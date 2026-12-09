@@ -110,6 +110,8 @@ button,input{font:inherit;color:inherit}
 .opt span{font-size:19px;line-height:1.35}
 .opt b{font-size:20px}
 .opt small{display:block;color:var(--mute);font-size:16px}
+.opt .chip{display:inline-block;margin-top:6px;font-style:normal;font-size:15px;font-weight:600;border-radius:8px;padding:2px 10px}
+.opt .chip.on{background:var(--on);color:#141519}.opt .chip.off{background:var(--off);color:#f6f4ec;box-shadow:inset 0 0 0 1px var(--line)}
 #mine:empty{display:none}
 #mine{padding-top:clamp(20px,4vw,32px)}
 #mine h2{font-size:clamp(24px,4vw,30px);margin-bottom:12px}
@@ -188,9 +190,19 @@ const norm=s=>s.toLowerCase().replace(/[’'`ʼ.ьъ]/g,'').replace(/[ёэє]/g,
 const stem=w=>w.length>=6?w.slice(0,-2):w.length>=5?w.slice(0,-1):w;
 const ALL=[];
 D.queues.forEach(q=>q.subs.forEach(s=>s.blocks.forEach(b=>{let d=b.d;b.items.forEach(it=>{const pm=it.match(/^([^:\d]{3,40}):\s*(.*)$/);if(pm){d=pm[1].replace(/\(/,' (').replace(/,/g,', ');it=pm[2]}const m=it.match(/^(.*?)\s+(\d.*)$/);const street=m?m[1]:it,houses=m?m[2]:'';ALL.push({q:q.q,sub:s.id,d,t:it,street,houses,ns:norm(street)})})})));
+ALL.forEach(x=>x.tk=x.ns.split(' '));
+const STREETS=[...new Set(ALL.map(x=>x.ns))].map(ns=>({ns,tk:ns.split(' ')}));
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
 function matchStreet(raw,loose){const words=norm(raw).split(' ').filter(w=>w.length>1);if(!words.length)return[];
-  let h=loose?[]:ALL.filter(x=>words.every(w=>x.ns.includes(w)));
-  if(!h.length){const sw=words.map(stem);h=ALL.filter(x=>sw.every(w=>x.ns.includes(w)))}
+  const sw=w=>tk=>tk.some(t=>t.startsWith(w)),by=f=>ALL.filter(x=>f(x.tk));
+  let h=[];
+  if(!loose)h=by(tk=>words.every(w=>sw(w)(tk)));
+  if(!h.length){const st=words.map(stem);h=by(tk=>st.every(w=>sw(w)(tk)))}
+  if(!h.length&&words.length>1)for(const w of words.filter(w=>w.length>=4).sort((a,b)=>b.length-a.length)){h=by(sw(w));if(!h.length)h=by(sw(stem(w)));if(h.length)break}
+  if(!h.length){const ws=words.filter(w=>w.length>=5);if(ws.length){
+    const ok=new Set(STREETS.filter(S=>ws.every(w=>{const th=w.length>=7?2:1;return S.tk.some(t=>lev(w,t)<=th||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1))})).map(S=>S.ns));
+    h=ALL.filter(x=>ok.has(x.ns))}}
+  if(!h.length)h=ALL.filter(x=>words.every(w=>w.length>=5&&x.ns.includes(w)));
   return h}
 function hasHouse(h,n){const re=/(?:^|[\s,])(\d+)([^\s,;\-]*)(?:-(\d+)|(-[^\d\s,;]))?/g;let m;
   while(m=re.exec(h)){if(m[4])continue;if(!/^([a-zа-яіїєґ]{0,2}|[\/:].*)$/i.test(m[2]))continue;const lo=+m[1],hi=m[3]?+m[3]:lo;if(n>=lo&&n<=(hi>=lo?hi:lo))return true}return false}
@@ -200,11 +212,11 @@ const CITY=/^(м\.?\s*)?херсон[,\s]+/i;
 /* street suggestions */
 const st=document.getElementById('st'),sug=document.getElementById('sug');
 let sugList=[],act=-1;
-function showSug(){const raw=st.value.replace(CITY,'').replace(PRE,'').replace(/[,\s]+\d.*$/,'');if(norm(raw).length<2){hideSug();return}
+function showSug(){const raw=parse().street;if(norm(raw).length<2){hideSug();return}
   const nq=norm(raw),m=new Map();for(const x of matchStreet(raw)){if(!m.has(x.street))m.set(x.street,new Set());m.get(x.street).add(x.d)}
   sugList=[...m.entries()].sort((a,b)=>(norm(b[0]).startsWith(nq)-norm(a[0]).startsWith(nq))||a[0].localeCompare(b[0],'uk')).slice(0,6);act=-1;
   if(!sugList.length){hideSug();return}
-  sug.innerHTML=sugList.map(([s,ds],i)=>`<li><button type="button" role="option" data-i="${i}" tabindex="-1">${esc(s)}<small>${esc([...ds].slice(0,2).join(' · '))}</small></button></li>`).join('');
+  sug.innerHTML=sugList.map(([s,ds],i)=>`<li><button type="button" role="option" data-i="${i}" tabindex="-1">${esc(pretty(s))}<small>${esc([...ds].slice(0,2).join(' · '))}</small></button></li>`).join('');
   sug.hidden=false;st.setAttribute('aria-expanded','true');
   sug.querySelectorAll('button').forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(+b.dataset.i)})}
 function hideSug(){sug.hidden=true;st.setAttribute('aria-expanded','false');act=-1}
@@ -219,7 +231,8 @@ const keyOf=h=>`${h.sub}|${h.t}|${h.num||''}`;
 let mine=[];try{mine=JSON.parse(store.get('gpv-list')||'[]')}catch(e){mine=[]}
 mine=mine.filter(m=>ALL.some(x=>x.t===m.t&&x.sub===m.sub));
 const saveMine=()=>store.set('gpv-list',JSON.stringify(mine));
-const nice=h=>`${h.street||h.t}${h.num?', '+h.num:h.range?', будинки '+h.range:''}`;
+const pretty=s=>String(s).replace(/\s*\(\s*/g,' (').replace(/\s*\)/g,')').replace(/([а-яіїєґ’'])([А-ЯІЇЄҐ][а-яіїєґ’'])/g,'$1 $2').replace(/([а-яіїєґ’'])([А-ЯІЇЄҐ]{1,2})(?=[\s()\/,]|$)/g,(m,a,b)=>a+' '+b.split('').join('. ')+'.').replace(/\s+/g,' ').trim();
+const nice=h=>`${pretty(h.street||h.t)}${h.num?', '+h.num:h.range?', будинки '+h.range:''}`;
 
 const ans=document.getElementById('ans');let last=null;
 const bulb=on=>`<svg class="bulb" viewBox="0 0 64 64" aria-hidden="true">${on?'<g stroke="#141519" stroke-width="3.5" stroke-linecap="round"><line x1="32" y1="1" x2="32" y2="7"/><line x1="10" y1="10" x2="15" y2="15"/><line x1="54" y1="10" x2="49" y2="15"/><line x1="2" y1="30" x2="9" y2="30"/><line x1="62" y1="30" x2="55" y2="30"/></g>':''}<path d="M32 12a17 17 0 0 0-10 30.5c2 1.6 3 3.6 3 6V51h14v-2.5c0-2.4 1-4.4 3-6A17 17 0 0 0 32 12z" fill="${on?'#fff':'none'}" stroke="${on?'#141519':'#8b8f98'}" stroke-width="3.5" stroke-linejoin="round"/><rect x="25" y="54" width="14" height="4" rx="2" fill="${on?'#141519':'#8b8f98'}"/><rect x="28" y="60" width="8" height="3" rx="1.5" fill="${on?'#141519':'#8b8f98'}"/></svg>`;
@@ -250,35 +263,40 @@ function drawMine(){const box=document.getElementById('mine');
 const nice2=h=>h.hs!==undefined?h.street:nice(h);
 function groups(title,text,list){
   last=null;
-  const by=new Map();for(const h of list){const k=h.sub+'|'+h.d+'|'+h.street;if(!by.has(k))by.set(k,{...h,hs:[]});if(h.houses)by.get(k).hs.push(h.houses)}
+  const by=new Map();for(const h of list){const k=h.q+'|'+h.d+'|'+h.street;if(!by.has(k))by.set(k,{...h,hs:[]});if(h.houses)by.get(k).hs.push(h.houses)}
   const q0=norm(parse().street),fn=g=>{const m=(g.hs[0]||'').match(/\d+/);return m?+m[0]:1e9};
   const gs=[...by.values()].sort((a,b)=>((norm(b.street)===q0||norm(b.street).startsWith(q0)&&!b.street.includes('/'))-(norm(a.street)===q0||norm(a.street).startsWith(q0)&&!a.street.includes('/')))||(a.street.includes('/')-b.street.includes('/'))||a.street.localeCompare(b.street,'uk')||fn(a)-fn(b)).slice(0,24);const multi=new Set(gs.map(g=>g.street)).size>1;
-  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.q}</span><span>${multi?`<b>${esc(g.street)}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small></span></button>`).join('')}</div></div>`;
+  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.q}</span><span>${multi?`<b>${esc(pretty(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${(()=>{const t=status(qOf(g.q),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'зараз світла немає':'зараз світло є'}</i>`})()}</span></button>`).join('')}</div></div>`;
   ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
 function note(t1,t2){last=null;ans.innerHTML=`<div class="msg"><h2>${esc(t1)}</h2><p>${esc(t2)}</p></div>`}
+const TYPEW=new Set(['вул','вулиця','вулица','ул','улица','просп','проспект','пр','прт','пр-т','пров','провулок','переулок','пер','бульв','бульвар','б-р','бр','пл','площа','площадь','узвиз','узвіз','туп','тупик','шосе','шоссе','мкр','микрорайон','мікрорайон','м','г','херсон','буд','будинок','дом','д','кв','квартира']);
 function parse(){
-  let v=st.value.trim().replace(CITY,'').replace(PRE,''),num='';
-  const m=v.match(/^(.{3,}?)[,\s]+(?:буд(инок)?\.?|дом|д\.)?\s*(\d+)\s*([а-яіїєa-z])?\b(?:.*)$/i);
-  if(m){v=m[1].replace(/[,\s]+$/,'');num=m[3]+(m[4]||'')}
-  return {street:v,num}}
+  let v=st.value.trim().replace(CITY,'').replace(/(^|[\s,])(кв|квартира)\.?\s*\d+\S*/gi,' ');
+  v=v.split(/\s+/).filter(w=>w&&!TYPEW.has(w.toLowerCase().replace(/[.,]/g,''))).join(' ').replace(/^[,\s]+|[,\s]+$/g,'');
+  let num='',m=v.match(/^(.*?\D)[,\s]+(?:№\s*)?(\d+)\s*([а-яіїєa-z])?(?:\s*\/\s*\d+)?$/i);
+  if(m){v=m[1];num=m[2]+(m[3]||'')}
+  else if(m=v.match(/^(\d+)\s*([а-яіїєa-z])?[,\s]+(\D.*)$/i)){num=m[1]+(m[2]||'');v=m[3]}
+  return {street:v.replace(/[,\s]+$/,''),num}}
 function find(){
   hideSug();const {street,num:hv}=parse();
   if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
   const hits=matchStreet(street);
   if(!hits.length){const w=norm(street).split(' ').filter(x=>x.length>2);const dh=w.length?ALL.filter(x=>w.every(y=>norm(x.d).includes(y))):[];
-    if(dh.length&&new Set(dh.map(h=>h.sub)).size===1){bigAnswer({...dh[0],street:dh[0].d,num:'',range:''});return}
+    if(dh.length&&new Set(dh.map(h=>h.q)).size===1){bigAnswer({...dh[0],street:dh[0].d,num:'',range:''});return}
     if(dh.length){groups('Оберіть свою вулицю','Натисніть на свою вулицю:',dh);return}}
   if(!hits.length){note('Такої вулиці не знайшли','Напишіть лише частину назви, наприклад «Кулик». Або спробуйте стару назву вулиці.');return}
   const num=parseInt(hv,10);
-  if(!hv){if(new Set(hits.map(h=>h.sub)).size===1){bigAnswer(hits[0]);return}
+  if(!hv){if(new Set(hits.map(h=>h.q)).size===1){bigAnswer(hits[0]);return}
     groups('Знайдіть свій будинок','На цій вулиці будинки в різних чергах. Натисніть на рядок, де є ваш номер:',hits);return}
   let ok=hits.filter(h=>hasHouse(h.houses,num));
   if(!ok.length)ok=matchStreet(street,true).filter(h=>hasHouse(h.houses,num));
   ok=ok.map(h=>({...h,num:hv}));
-  const uniq=[...new Map(ok.map(h=>[h.sub,h])).values()];
-  if(uniq.length===1){bigAnswer(uniq[0]);return}
-  if(uniq.length>1){groups('Оберіть свій район','Будинок № '+hv+' є в кількох місцях. Натисніть на свій:',uniq);return}
+  const uq=[...new Map(ok.map(h=>[h.q,h])).values()];
+  if(uq.length===1){bigAnswer(uq[0]);return}
+  if(uq.length>1){const sameD=new Set(ok.map(h=>h.d)).size===1;
+    if(sameD)groups('Будинок є у двох чергах','У графіку Херсонобленерго будинок № '+hv+' записаний у кількох чергах — так у їхньому файлі. Подивіться обидві або уточніть за телефоном\u00a0480\u2011620.',ok);
+    else groups('Оберіть свій район','Будинок № '+hv+' є в кількох районах. Натисніть на свій:',ok);return}
   groups(`Будинок № ${hv} не знайшли`,'Ось які будинки є на цій вулиці. Натисніть на рядок, де є ваш:',hits);
 }
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
