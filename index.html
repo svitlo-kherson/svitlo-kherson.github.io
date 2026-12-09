@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Коли не буде світла · Херсон</title>
+<title>Світло Херсон — графік відключень за адресою</title>
 <meta name="claude:search" content="Простий графік відключень світла для Херсона: людина пише свою вулицю і номер будинку та бачить великими літерами свою чергу, чи є зараз світло і в які години його немає. Схоже на просту довідку для людей похилого віку.">
 <meta name="google" content="notranslate">
 <meta name="theme-color" content="#23272f">
@@ -12,9 +12,9 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://svitlo-kherson.github.io/">
 <meta property="og:site_name" content="Світло Херсон">
-<meta property="og:title" content="Коли не буде світла? Графік відключень у Херсоні за адресою">
+<meta property="og:title" content="Світло Херсон — графік відключень світла за вашою адресою">
 <meta property="og:description" content="Напишіть вулицю і номер будинку — побачите свою чергу, чи є зараз світло, коли вимкнуть і коли увімкнуть. Безкоштовно, дані Херсонобленерго.">
-<meta property="og:image" content="https://svitlo-kherson.github.io/og.png">
+<meta property="og:image" content="https://svitlo-kherson.github.io/og.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="uk_UA">
@@ -103,8 +103,8 @@ button,input{font:inherit;color:inherit}
 </style>
 <header class="top">
   <div class="wrap">
-    <h1><a class="home" href="./" title="Оновити сторінку">Коли не буде <span>світла?</span></a></h1>
-    <p>Дізнайтеся, коли у вашому будинку не буде світла. Херсон.</p>
+    <h1><a class="home" href="./" title="Оновити сторінку">Світло <span>Херсон</span></a></h1>
+    <p>Графік відключень світла за вашою адресою.</p>
   </div>
 </header>
 <main>
@@ -183,16 +183,23 @@ button,input{font:inherit;color:inherit}
 #fxw{padding-top:12px}
 .fx{border-radius:18px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
 .fx[hidden]{display:none}
-.fx h2{font-size:19px;margin-bottom:8px}
-.fx .rw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.fx .c{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.fx h2{font-size:21px;margin-bottom:10px}
+.fx .rw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fx .cur{background:var(--bg);border-radius:14px;padding:12px;box-shadow:inset 0 0 0 1px var(--line);min-width:0}
+.fx .fh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.fx .fh b{display:block;font-size:20px;line-height:1.2}
+.fx .fh small{display:block;font-size:15px;color:var(--mute)}
 .fx .sy{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--on);color:#141519;font-size:22px;font-weight:700;flex:none}
-.fx .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.fx .nm{display:block;font-size:15px;color:var(--mute)}
-.fx .ch{font-size:14px;font-weight:600;white-space:nowrap}
+.fx .bs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fx .b{background:var(--card);border-radius:10px;padding:8px 10px;text-align:center;min-width:0}
+.fx .b small{display:block;font-size:16px;color:var(--mute);font-weight:600}
+.fx .b b{display:block;font-size:clamp(20px,5.6vw,24px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fx .alt{font-size:15px;color:var(--mute);margin:8px 0 0}
+.fx .ch{font-size:15px;font-weight:600;white-space:nowrap}
 .fx .up{color:light-dark(#a3220f,#ff9c8c)}.fx .dn{color:light-dark(#0f6e33,#5fd38a)}
-.fx small.src{display:block;margin-top:8px;font-size:14px;color:var(--mute)}
-@media(max-width:400px){.fx .rw{grid-template-columns:1fr}}
+.fx small.src{display:block;margin-top:10px;font-size:15px;line-height:1.45;color:var(--mute)}
+.fx small.src b{color:var(--ink)}
+@media(max-width:640px){.fx .rw{grid-template-columns:1fr}}
 </style>
 <section class="wrap" id="fxw"><div class="fx" id="fx" hidden></div></section>
 
@@ -235,6 +242,11 @@ button,input{font:inherit;color:inherit}
 .day .sub{color:var(--mute);margin:4px 0 14px;font-size:18px;line-height:1.45}
 .qs{display:grid;gap:10px}
 .qc{border-radius:16px}
+.fresh{font-size:16px;color:var(--mute);margin:8px 0 0;display:flex;gap:6px;align-items:baseline}
+.fresh:empty{display:none}
+.fresh::before{content:"✓";color:light-dark(#0f6e33,#5fd38a);font-weight:700}
+.fresh.stale{color:var(--ink);background:light-dark(#fff1d6,#3a2f12);border-radius:10px;padding:8px 10px;font-weight:600}
+.fresh.stale::before{content:"⚠";color:inherit}
 .qc>summary{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;list-style:none;cursor:pointer;border-radius:16px}
 .qc>summary::-webkit-details-marker{display:none}
 .qc .mo2{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -270,6 +282,7 @@ button,input{font:inherit;color:inherit}
 <section class="wrap day" id="day">
   <h2>Розклад усіх черг на сьогодні</h2>
   <p class="sub" id="ddate"></p>
+  <p class="fresh"></p>
   <div class="qs" id="qs"></div>
 </section>
 <style>
@@ -285,6 +298,19 @@ button,input{font:inherit;color:inherit}
 .thx1 span{font-size:18px}
 .thx1 a{display:inline-flex;gap:8px;align-items:center;min-height:48px;padding:6px 16px;border-radius:12px;background:var(--on);color:#141519;font-weight:700;font-size:18px;text-decoration:none}
 .thx1 a svg{color:#d7361f}
+</style>
+<section class="wrap" id="inst" hidden><div class="inst">
+  <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" style="flex:none"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/><path d="M12 6v7m-3-3l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="it"><h2>Додайте на екран телефону</h2><p>Буде значок, як у застосунку. Натиснули — і одразу бачите свою чергу. Працює навіть без інтернету.</p>
+  <div class="ib"><button class="btn pri" type="button" id="instb">Додати на екран</button><button class="btn" type="button" id="instx">Не треба</button></div>
+  <ol id="ios" hidden><li>Натисніть кнопку <b>«Поділитися»</b> <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> внизу екрана.</li><li>Прокрутіть і виберіть <b>«На екран «Додому»»</b>.</li><li>Натисніть <b>«Додати»</b>.</li></ol></div>
+</div></section>
+<style>
+.inst{display:flex;gap:14px;align-items:flex-start;border-radius:18px;padding:16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.inst h2{font-size:21px;margin-bottom:4px}.inst p{font-size:17px;margin:0 0 12px}
+.inst .ib{display:flex;flex-wrap:wrap;gap:8px}.inst .ib .btn{flex:1 1 160px}
+.inst ol{margin:12px 0 0;padding-left:22px;font-size:18px;line-height:1.5}
+#inst{padding-top:16px}
 </style>
 <section class="wrap thx">
   <div class="thxc">
@@ -411,7 +437,7 @@ function bigAnswer(h){
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div></div></div>
   <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
-  <div class="warn"><b>Буває й без графіка</b><p>Якщо сталася аварія, світло можуть вимкнути будь-коли. Тоді телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
+  <p class="fresh">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><b>Буває й без графіка</b><p>Якщо сталася аварія, світло можуть вимкнути будь-коли. Тоді телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   <div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
   try{drawAll()}catch(e){}
@@ -543,21 +569,56 @@ async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)
 load();setInterval(load,15*60*1000);
 }
 start(EMB);
-(async()=>{try{const r=await fetch('checked.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const c=await r.json();
-  const day=off=>{const d=new Date(Date.now()-off*864e5);let p;try{p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){p=d.toISOString().slice(0,10)}return p};
-  const v=String(c.checked||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;
-  const w=v===day(0)?'сьогодні':v===day(1)?'вчора':v.split('-').reverse().join('.');
-  const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряється автоматично кожні 30 хвилин, перевірено ${w}. `}catch(e){}})();
-(async()=>{try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const d=await r.json();
-  if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.reload()}}catch(e){}})();
+/* freshness: when the schedule was last checked; pick up a new schedule while the page stays open */
+async function fresh(){
+  try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();
+    if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;let ok=true;try{if(sessionStorage.getItem(k))ok=false;else sessionStorage.setItem(k,'1')}catch(e){ok=false}
+      if(ok&&!(document.activeElement&&document.activeElement.id==='st')){location.reload();return}}}}catch(e){}
+  try{const r=await fetch('checked.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const c=await r.json();
+    const m=String(c.checked||'').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);if(!m)return;
+    const kd=off=>{const d=new Date(Date.now()-off*864e5);try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){return d.toISOString().slice(0,10)}};
+    const v=`${m[1]}-${m[2]}-${m[3]}`;const w=v===kd(0)?'сьогодні':v===kd(1)?'вчора':`${m[3]}.${m[2]}`;
+    let stale=v!==kd(0)&&v!==kd(1);
+    if(m[4]&&v===kd(0)){let nowM=0;try{const pp=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>+pp.find(x=>x.type===t).value;nowM=g('hour')*60+g('minute')}catch(e){}
+      stale=nowM-(+m[4]*60+ +m[5])>180}
+    else if(m[4]&&v===kd(1))stale=true;
+    const at=m[4]?` о ${m[4]}:${m[5]}`:'';
+    window.FRESH={txt:stale?`Графік давно не перевіряли (${w}${at}). Він міг змінитися — уточніть за телефоном (0552) 48‑06‑20.`:`Графік перевірено ${w}${at}.`,stale};
+    const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряємо автоматично кожні 15 хвилин, востаннє — ${w}${at}. `;
+    document.querySelectorAll('.fresh').forEach(e=>{e.textContent=window.FRESH.txt;e.classList.toggle('stale',stale)})}catch(e){}}
+fresh();setInterval(fresh,10*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 
-/* exchange rates (NBU), from rates.json made by the updater */
-(async()=>{try{const r=await fetch('rates.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.json();if(!x||!x.usd)return;
-  const f=v=>Number(v).toFixed(2).replace('.',',');const ch=(v,p)=>{if(p==null)return '';const d=v-p;if(Math.abs(d)<0.005)return '<span class="ch">без змін</span>';return `<span class="ch ${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${f(Math.abs(d))}</span>`};
-  const c=(sy,nm,v,p)=>`<div class="c"><span class="sy">${sy}</span><span><span class="nm">${nm}</span><span class="v">${f(v)} ₴</span> ${ch(v,p)}</span></div>`;
-  const el=document.getElementById('fx');const dt=String(x.date||'').replace(/[^\d.]/g,'');
-  el.innerHTML=`<h2>Курс долара і євро</h2><div class="rw">${c('$','Долар',x.usd,x.usd_prev)}${c('€','Євро',x.eur,x.eur_prev)}</div><small class="src">Офіційний курс Національного банку${dt?` на ${dt}`:''}. У банках і обмінниках курс інший.</small>`;
-  el.hidden=false}catch(e){}})();
+/* exchange rates: bank buy/sell + official NBU, from rates.json made by the updater */
+(async()=>{try{const r=await fetch('rates.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.json();if(!x)return;
+  const f=v=>Number(v).toFixed(2).replace('.',',');const el=document.getElementById('fx');const bk=x.banks||{};
+  const ok=a=>Array.isArray(a)&&a.length===2&&a.every(v=>+v>0);
+  const src=ok((bk.privat||{}).usd)?['privat','ПриватБанк, готівка']:ok((bk.mono||{}).usd)?['mono','Монобанк, на картці']:null;
+  const nbuCh=(v,p)=>{if(p==null)return '';const d=v-p;if(Math.abs(d)<0.005)return '';return ` <span class="ch ${d>0?'up':'dn'}">${d>0?'▲':'▼'}${f(Math.abs(d))}</span>`};
+  const dt=String(x.date||'').replace(/[^\d.]/g,'').slice(0,5);
+  let html='<h2>Курс долара і євро</h2>';
+  if(src){const other=src[0]==='privat'?['mono','Монобанк']:['privat','ПриватБанк'];
+    const card=(k,sy,nm)=>{const v=bk[src[0]][k];if(!ok(v))return '';const o=(bk[other[0]]||{})[k];
+      return `<div class="cur"><div class="fh"><span class="sy">${sy}</span><span><b>${nm}</b><small>${src[1]}</small></span></div>
+      <div class="bs"><div class="b"><small>Купити</small><b>${f(v[1])} ₴</b></div><div class="b"><small>Продати</small><b>${f(v[0])} ₴</b></div></div>
+      ${ok(o)?`<p class="alt">${other[1]}: купити ${f(o[1])}, продати ${f(o[0])}</p>`:''}</div>`};
+    html+=`<div class="rw">${card('usd','$','Долар')}${card('eur','€','Євро')}</div>
+    <small class="src"><b>Купити</b> — скільки гривень ви заплатите за 1 долар чи євро. <b>Продати</b> — скільки гривень отримаєте. В обмінниках курс може бути інший.${x.usd?`<br>Офіційний курс НБУ${dt?` на ${dt}`:''}: долар ${f(x.usd)}${nbuCh(x.usd,x.usd_prev)}, євро ${f(x.eur)}${nbuCh(x.eur,x.eur_prev)}.`:''}</small>`}
+  else if(x.usd){html+=`<div class="rw"><div class="cur"><div class="fh"><span class="sy">$</span><span><b>Долар</b><small>курс НБУ</small></span></div><div class="bs"><div class="b"><b>${f(x.usd)} ₴</b>${nbuCh(x.usd,x.usd_prev)}</div></div></div><div class="cur"><div class="fh"><span class="sy">€</span><span><b>Євро</b><small>курс НБУ</small></span></div><div class="bs"><div class="b"><b>${f(x.eur)} ₴</b>${nbuCh(x.eur,x.eur_prev)}</div></div></div></div><small class="src">Офіційний курс Національного банку${dt?` на ${dt}`:''}. У банках і обмінниках курс інший.</small>`}
+  else return;
+  el.innerHTML=html;el.hidden=false}catch(e){}})();
+/* install as an app (PWA) */
+{const box=document.getElementById('inst'),b=document.getElementById('instb'),ios=document.getElementById('ios');let ev=null;
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const safari=isIOS&&!/CriOS|FxiOS|EdgiOS|Telegram|FBAN|Instagram|Viber/i.test(navigator.userAgent);
+ const no=()=>store.get('gpv-inst-no')==='1';
+ if(!standalone&&!no()){
+   addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;box.hidden=false});
+   if(safari)box.hidden=false;
+   b.onclick=async()=>{if(ev){ev.prompt();try{const r=await ev.userChoice;if(r.outcome==='accepted')box.hidden=true}catch(e){}ev=null}else{ios.hidden=false;b.hidden=true}};
+   document.getElementById('instx').onclick=()=>{store.set('gpv-inst-no','1');box.hidden=true};
+   addEventListener('appinstalled',()=>{box.hidden=true})}}
 {const tt=document.getElementById('totop');const upd=()=>tt.classList.toggle('show',scrollY>500);addEventListener('scroll',upd,{passive:true});upd();
  tt.onclick=()=>{scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(matchMedia('(pointer:fine)').matches){const st=document.getElementById('st');setTimeout(()=>st&&st.focus({preventScroll:true}),450)}}}
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}

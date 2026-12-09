@@ -1,53 +1,90 @@
 #!/usr/bin/env python3
-"""Fetch the official NBU exchange rate (USD, EUR) and write rates.json.
+"""Exchange rates for the page -> rates.json.
 
-rates.json: {"date": "10.12.2026", "usd": 41.95, "usd_prev": 41.90,
-             "eur": 48.70, "eur_prev": 48.80}
+  usd, eur, usd_prev, eur_prev, date  - official NBU rate (and the day before)
+  banks.privat.usd = [buy, sell]      - PrivatBank, cash in branches
+  banks.mono.usd   = [buy, sell]      - monobank, card
+  "buy" is what the bank pays you for 1 USD, "sell" is what you pay the bank.
 
-"prev" is the rate of the day before. Writes the file only when something
-changed. Any network or format error leaves the old file untouched and exits 0,
-so a hiccup at the bank never breaks the schedule update.
+Every source is optional: if one fails, the others (or the old values) stay.
+Writes the file only when something changed. Never fails the job.
 """
 import datetime, json, sys, urllib.request
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "rates.json"
-API = "https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json"
+UA = {"User-Agent": "svitlo-kherson/1.0"}
 
 
-def get(date=None):
-    url = API + (f"&date={date:%Y%m%d}" if date else "")
-    req = urllib.request.Request(url, headers={"User-Agent": "svitlo-kherson/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        rows = json.load(r)
+def fetch(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+        return json.load(r)
+
+
+def nbu(date=None):
+    url = "https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json"
+    if date:
+        url += f"&date={date:%Y%m%d}"
+    rows = fetch(url)
     out = {x["cc"]: float(x["rate"]) for x in rows if x.get("cc") in ("USD", "EUR")}
     day = next((x["exchangedate"] for x in rows if x.get("cc") == "USD"), None)
     if "USD" not in out or "EUR" not in out or not day:
-        raise ValueError("no USD/EUR in answer")
+        raise ValueError("NBU: no USD/EUR")
     return day, out
+
+
+def privat():
+    rows = fetch("https://api.privatbank.ua/p24api/pubinfo?exchange&json&coursid=5")
+    out = {}
+    for x in rows:
+        cc = str(x.get("ccy", "")).upper()
+        if cc in ("USD", "EUR") and str(x.get("base_ccy", "UAH")).upper() == "UAH":
+            out[cc.lower()] = [round(float(x["buy"]), 2), round(float(x["sale"]), 2)]
+    if "usd" not in out:
+        raise ValueError("PrivatBank: no USD")
+    return out
+
+
+def mono():
+    rows = fetch("https://api.monobank.ua/bank/currency")
+    code = {840: "usd", 978: "eur"}
+    out = {}
+    for x in rows:
+        if x.get("currencyCodeB") == 980 and x.get("currencyCodeA") in code and x.get("rateBuy") and x.get("rateSell"):
+            out[code[x["currencyCodeA"]]] = [round(float(x["rateBuy"]), 2), round(float(x["rateSell"]), 2)]
+    if "usd" not in out:
+        raise ValueError("monobank: no USD")
+    return out
 
 
 def main():
     try:
-        day, now = get()
-        d = datetime.datetime.strptime(day, "%d.%m.%Y").date()
-        _, prev = get(d - datetime.timedelta(days=1))
-    except Exception as e:  # noqa: BLE001
-        print(f"NBU rates: skipped ({e})")
-        return 0
-    data = {"date": day,
-            "usd": round(now["USD"], 4), "usd_prev": round(prev["USD"], 4),
-            "eur": round(now["EUR"], 4), "eur_prev": round(prev["EUR"], 4)}
-    old = None
-    try:
         old = json.loads(OUT.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
-        pass
-    if old == data:
-        print("NBU rates: no change")
+        old = {}
+    data = dict(old)
+    try:
+        day, now = nbu()
+        d = datetime.datetime.strptime(day, "%d.%m.%Y").date()
+        _, prev = nbu(d - datetime.timedelta(days=1))
+        data.update({"date": day,
+                     "usd": round(now["USD"], 4), "usd_prev": round(prev["USD"], 4),
+                     "eur": round(now["EUR"], 4), "eur_prev": round(prev["EUR"], 4)})
+    except Exception as e:  # noqa: BLE001
+        print(f"NBU: skipped ({e})")
+    banks = dict(old.get("banks") or {})
+    for name, fn in (("privat", privat), ("mono", mono)):
+        try:
+            banks[name] = fn()
+        except Exception as e:  # noqa: BLE001
+            print(f"{name}: skipped ({e})")
+    if banks:
+        data["banks"] = banks
+    if data == old:
+        print("rates: no change")
         return 0
     OUT.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
-    print("NBU rates:", data)
+    print("rates:", data)
     return 0
 
 

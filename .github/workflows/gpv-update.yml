@@ -1,54 +1,66 @@
 name: Оновлення графіка відключень (ГПВ)
 
+# Як це працює:
+# один запуск живе ~5 год 40 хв і кожні 15 хвилин перевіряє сайт Херсонобленерго,
+# а наприкінці сам запускає наступний. Розклад (cron) — запасний: якщо ланцюжок
+# колись обірветься, щогодинний запуск його відновить.
 on:
   schedule:
-    - cron: "7,37 * * * *"   # кожні 30 хвилин
-  workflow_dispatch: {}      # кнопка "Run workflow" для ручного запуску
+    - cron: "11 * * * *"
+  workflow_dispatch: {}
   push:
     branches: [main]
     paths: ['scripts/**', '.github/workflows/**']
 
 permissions:
   contents: write
-
-concurrency:
-  group: gpv-update
-  cancel-in-progress: false
+  actions: write
 
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - name: Чи вже працює інший запуск?
+        id: busy
+        run: |
+          # попередній запуск щойно запустив цей і ще кілька секунд завершується — зачекаємо
+          for i in 1 2 3 4 5 6; do
+            N=$(gh run list -R "$GITHUB_REPOSITORY" -w gpv-update.yml -s in_progress --json databaseId -q "[.[]|select(.databaseId!=${GITHUB_RUN_ID})]|length")
+            [ "$N" = "0" ] || [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] && break
+            sleep 30
+          done
+          echo "Інших запусків: $N"
+          if [ "$N" = "0" ]; then echo "mode=loop" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then echo "mode=once" >> "$GITHUB_OUTPUT"   # після зміни коду — одна перевірка
+          else echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.busy.outputs.skip != '1'
       - uses: actions/setup-python@v5
+        if: steps.busy.outputs.skip != '1'
         with:
           python-version: "3.12"
-      - run: pip install xlrd==2.0.2
-      - name: Завантажити gpv.xls і оновити data.json
-        run: python scripts/gpv_update.py
-      - name: Курс НБУ (долар, євро)
-        run: python scripts/rates.py || true
-      - name: Зберегти зміни (або щоденну позначку «перевірено»)
+      - if: steps.busy.outputs.skip != '1'
+        run: pip install xlrd==2.0.2
+      - name: Перевіряти кожні 15 хвилин
+        if: steps.busy.outputs.skip != '1'
         run: |
-          TODAY=$(TZ=Europe/Kyiv date +%Y-%m-%d)
-          LAST=$(python -c "import json;print(json.load(open('checked.json')).get('checked',''))" 2>/dev/null || true)
-          git config user.name "gpv-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          RATES=""
-          if [ -n "$(git status --porcelain -- rates.json)" ]; then RATES=1; git add rates.json; fi
-          if ! git diff --quiet -- data.json index.html; then
-            echo "{\"checked\": \"$TODAY\"}" > checked.json
-            git add data.json index.html checked.json
-            git commit -m "ГПВ: оновлено графік $(TZ=Europe/Kyiv date '+%d.%m.%Y %H:%M')"
-          elif [ -n "$RATES" ] && [ "$LAST" = "$TODAY" ]; then
-            git commit -m "Курс НБУ $(TZ=Europe/Kyiv date '+%d.%m.%Y')"
-          elif [ "$LAST" != "$TODAY" ]; then
-            echo "{\"checked\": \"$TODAY\"}" > checked.json
-            git add checked.json
-            git commit -m "Графік перевірено $TODAY"
-          else
-            echo "Графік не змінився, сьогодні вже позначено"
-            exit 0
-          fi
-          git push
+          END=$(( $(date +%s) + 340*60 ))
+          [ "${{ steps.busy.outputs.mode }}" = "once" ] && END=0
+          while :; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            echo "== $(TZ=Europe/Kyiv date '+%d.%m %H:%M')"
+            if python scripts/gpv_update.py; then
+              python scripts/rates.py || true
+              bash scripts/save.sh || echo "не вдалося зберегти, спробуємо наступного разу"
+            else
+              echo "сайт Херсонобленерго не відповів, старий графік лишається"
+            fi
+            [ "$(date +%s)" -ge "$END" ] && break
+            sleep 900
+          done
+      - name: Запустити наступний
+        if: steps.busy.outputs.mode == 'loop'
+        run: gh workflow run gpv-update.yml -R "$GITHUB_REPOSITORY" --ref main

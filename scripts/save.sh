@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Commit what the updaters changed and push, retrying if the branch moved.
+# Always records the time of this check in checked.json, so the page can say
+# "перевірено о 23:20".
+set -u
+NOW=$(TZ=Europe/Kyiv date '+%Y-%m-%d %H:%M')
+git config user.name "gpv-bot"
+git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+MSG="Перевірено $NOW"
+if ! git diff --quiet -- data.json index.html; then
+  MSG="ГПВ: оновлено графік $NOW"
+elif [ -n "$(git status --porcelain -- rates.json)" ]; then
+  MSG="Курс НБУ, перевірено $NOW"
+fi
+echo "{\"checked\": \"$NOW\"}" > checked.json
+git add data.json index.html checked.json
+[ -f rates.json ] && git add rates.json
+git commit -q -m "$MSG" || exit 0
+
+for i in 1 2 3 4 5; do
+  if git push -q; then echo "$MSG"; exit 0; fi
+  sleep $((i * 5))
+  git pull -q --rebase || { git rebase --abort; git reset -q --hard origin/main; exit 1; }
+done
+exit 1
