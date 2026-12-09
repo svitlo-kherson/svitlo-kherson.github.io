@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Download the Kherson outage schedule (ГПВ) from Khersonoblenergo and
+rebuild data.json for the page.
+
+Usage:
+  python scripts/gpv_update.py                 # download from the site
+  python scripts/gpv_update.py --file gpv.xls  # parse a local file instead
+
+Writes data.json only when the schedule itself changed. Exits with an error
+(and leaves the old data.json untouched) if the file can't be read or parsed,
+so a broken download never wipes the page.
+"""
+import argparse, datetime, hashlib, json, re, sys, urllib.request
+from pathlib import Path
+
+import xlrd
+
+URL = "https://ksoe.com.ua/statics/web/files/gpv.xls"
+OUT = Path(__file__).resolve().parent.parent / "data.json"
+
+DISTRICT = re.compile(
+    r"^Херсон\s+("
+    r"(?:\d+\s+та\s+\d+\s+)?Таврійський"
+    r"|Центр(?:,\s*Забалка)?(?:,\s*Дніпровський район)?"
+    r"|Житлосел[еи]ще(?:,\s*Дніпровський район)?"
+    r"|Дніпровський район(?:,\s*Склотара)?"
+    r"|[А-ЯІЇЄ][а-яіїє’']+ий район"
+    r"|район [А-ЯІЇЄ][а-яіїє’']+"
+    r")[\s,]*"
+)
+SPLIT = re.compile(r";\s*|,\s+(?=[А-ЯІЇЄҐ][а-яіїєґ’'])")
+TIME = re.compile(r"(\d{1,2}:\d\d)\s*-\s*(\d{1,2}:\d\d)")
+SUB = re.compile(r"^\d+\.\d+$")
+
+
+def pretty_district(raw):
+    d = re.sub(r"\s+", " ", raw).strip(" ,")
+    d = d.replace("Житлоселеще", "Житлоселище")
+    d = re.sub(r"^(\d+) та (\d+) Таврійський", r"\1-й та \2-й Таврійський", d)
+    return d[0].upper() + d[1:]
+
+
+def parse(data: bytes):
+    sh = xlrd.open_workbook(file_contents=data).sheet_by_index(0)
+    cell = lambda r, c: str(sh.cell_value(r, c)).strip() if c < sh.ncols else ""
+
+    # find the header row ("Час" | "№ черги" | ... | "Адреси") to locate columns
+    hdr = next((r for r in range(min(sh.nrows, 15))
+                if any("Адрес" in cell(r, c) for c in range(sh.ncols))), None)
+    if hdr is None:
+        raise ValueError("header row with 'Адреси' not found")
+    c_addr = next(c for c in range(sh.ncols) if "Адрес" in cell(hdr, c))
+    c_time, c_q, c_sub = 0, 1, 2
+
+    queues, notes, q, sub = [], [], None, None
+    for r in range(hdr + 1, sh.nrows):
+        t, qn, sn, txt = cell(r, c_time), cell(r, c_q), cell(r, c_sub), cell(r, c_addr)
+        if not (t or qn or sn or txt):
+            continue
+        if re.match(r"^(ПОВІДОМЛЯЄМО|Детальну|Примітка)", txt) or sn == "(*)":
+            notes.append(re.sub(r"\s+", " ", txt))
+            continue
+        if qn:
+            try:
+                n = int(float(qn))
+            except ValueError:
+                continue
+            times = [(a.zfill(5), b.zfill(5)) for a, b in TIME.findall(t)]
+            if not times:
+                raise ValueError(f"row {r+1}: queue {qn} has no times")
+            q = {"q": n, "times": times, "star": "(*)" in t, "subs": []}
+            queues.append(q)
+            sub = None
+        if q is None:
+            continue
+        if sn and SUB.match(sn.replace(",", ".")):
+            sub = {"id": sn.replace(",", "."), "blocks": []}
+            q["subs"].append(sub)
+        if not txt:
+            continue
+        if sub is None:
+            sub = {"id": f"{q['q']}", "blocks": []}
+            q["subs"].append(sub)
+        m = DISTRICT.match(txt)
+        if m:
+            label, body = pretty_district(m.group(1)), txt[m.end():]
+        else:
+            label, body = "Херсон", re.sub(r"^Херсон[\s,]*", "", txt)
+        items = [re.sub(r"\s+", " ", x).strip(" ,;") for x in SPLIT.split(body)]
+        items = [x for x in items if x]
+        if items:
+            sub["blocks"].append({"d": label, "items": items})
+
+    if len(queues) < 2 or not all(qq["subs"] for qq in queues):
+        raise ValueError(f"parsed only {len(queues)} queues — format changed?")
+    return {"queues": queues, "note": notes}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--file")
+    ap.add_argument("--out", default=str(OUT))
+    a = ap.parse_args()
+
+    last_mod = None
+    if a.file:
+        data = Path(a.file).read_bytes()
+    else:
+        req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (gpv-grafik updater)"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = resp.read()
+            last_mod = resp.headers.get("Last-Modified")
+
+    parsed = parse(data)
+    out = Path(a.out)
+    core = json.dumps(parsed, ensure_ascii=False, sort_keys=True)
+    sha = hashlib.sha256(core.encode()).hexdigest()[:16]
+
+    if out.exists():
+        try:
+            if json.loads(out.read_text(encoding="utf-8")).get("sha") == sha:
+                print("no change")
+                return
+        except json.JSONDecodeError:
+            pass
+
+    kyiv = datetime.timezone(datetime.timedelta(hours=2))  # display only
+    parsed.update({
+        "sha": sha,
+        "updated": datetime.datetime.now(kyiv).strftime("%d.%m.%Y %H:%M"),
+        "source": URL,
+        "source_modified": last_mod,
+    })
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(parsed, ensure_ascii=False), encoding="utf-8")
+    print(f"updated: {len(parsed['queues'])} queues, sha {sha}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:  # keep the old data.json, make the run fail visibly
+        print(f"ERROR: {e}", file=sys.stderr)
+        sys.exit(1)
