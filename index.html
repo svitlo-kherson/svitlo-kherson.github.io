@@ -53,21 +53,17 @@ button,input{font:inherit;color:inherit}
 <header class="top">
   <div class="wrap">
     <h1>Коли не буде <span>світла?</span></h1>
-    <p>Херсон. Напишіть свою вулицю і номер будинку.</p>
+    <p>Херсон. Напишіть вулицю і номер будинку — побачите свою чергу.</p>
   </div>
 </header>
 <section class="wrap" id="mine"></section>
 <section class="wrap formw" id="fw">
   <form class="form" id="sf" autocomplete="off">
     <div class="step">
-      <label for="st">Вулиця</label>
-      <input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="Наприклад: Ушакова">
+      <label for="st">Ваша адреса</label>
+      <input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="Наприклад: Ушакова 50" enterkeyhint="search">
       <ul class="sug" id="sug" role="listbox" hidden></ul>
-    </div>
-    <div class="step">
-      <label for="hn">Номер будинку</label>
-      <input id="hn" inputmode="numeric" placeholder="Наприклад: 50">
-      <small>Можна написати все в першому рядку: «вул. Ушакова 50».</small>
+      <small>Вулиця і номер будинку. Можна російською або стару назву вулиці.</small>
     </div>
     <button class="go" type="submit">Показати</button>
   </form>
@@ -96,6 +92,7 @@ button,input{font:inherit;color:inherit}
 .hrs ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .hrs li{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-radius:12px;background:var(--card)}
 .hrs li.cur{outline:3px solid var(--now)}
+.hrs li .pod{font-size:18px;font-weight:500;color:var(--mute)}
 .hrs li em{font-style:normal;font-size:16px;font-weight:600;color:#fff;background:var(--now);border-radius:8px;padding:2px 10px}
 .hrs p{margin:12px 0 0;font-size:17px;color:var(--mute)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;padding:0 22px 22px}
@@ -108,7 +105,8 @@ button,input{font:inherit;color:inherit}
 .opts{display:grid;gap:10px;margin-top:12px}
 .opt{display:flex;gap:14px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);text-align:left;cursor:pointer;width:100%}
 .opt .num{font-size:30px;font-weight:700;background:var(--off);color:var(--on);border-radius:10px;padding:2px 12px;flex:none}
-.opt span{font-size:18px}
+.opt span{font-size:19px;line-height:1.35}
+.opt b{font-size:20px}
 .opt small{display:block;color:var(--mute);font-size:16px}
 #mine:empty{display:none}
 #mine{padding-top:clamp(20px,4vw,32px)}
@@ -187,7 +185,7 @@ const PRE=/^(вул(иця)?|ул(ица)?|просп(ект)?|пр-?т|пр|п�
 const CITY=/^(м\.?\s*)?херсон[,\s]+/i;
 
 /* street suggestions */
-const st=document.getElementById('st'),hn=document.getElementById('hn'),sug=document.getElementById('sug');
+const st=document.getElementById('st'),sug=document.getElementById('sug');
 let sugList=[],act=-1;
 function showSug(){const raw=st.value.replace(CITY,'').replace(PRE,'').replace(/[,\s]+\d.*$/,'');if(norm(raw).length<2){hideSug();return}
   const nq=norm(raw),m=new Map();for(const x of matchStreet(raw)){if(!m.has(x.street))m.set(x.street,new Set());m.get(x.street).add(x.d)}
@@ -197,7 +195,7 @@ function showSug(){const raw=st.value.replace(CITY,'').replace(PRE,'').replace(/
   sug.hidden=false;st.setAttribute('aria-expanded','true');
   sug.querySelectorAll('button').forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(+b.dataset.i)})}
 function hideSug(){sug.hidden=true;st.setAttribute('aria-expanded','false');act=-1}
-function pick(i){const num=(st.value.match(/[,\s]+(\d+\s*[а-яіїєa-z]?)\s*$/i)||[])[1];st.value=sugList[i][0];if(num&&!hn.value.trim())hn.value=num.replace(/\s/g,'');hideSug();hn.focus()}
+function pick(i){const {num}=parse();st.value=sugList[i][0]+(num?' '+num:'');hideSug();st.blur();find();ans.scrollIntoView({behavior:'smooth',block:'start'})}
 st.addEventListener('input',showSug);st.addEventListener('blur',()=>setTimeout(hideSug,150));
 st.addEventListener('keydown',e=>{if(sug.hidden)return;const bs=sug.querySelectorAll('button');
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle('act',i===act))}
@@ -208,24 +206,25 @@ const keyOf=h=>`${h.sub}|${h.t}|${h.num||''}`;
 let mine=[];try{mine=JSON.parse(store.get('gpv-list')||'[]')}catch(e){mine=[]}
 mine=mine.filter(m=>ALL.some(x=>x.t===m.t&&x.sub===m.sub));
 const saveMine=()=>store.set('gpv-list',JSON.stringify(mine));
-const nice=h=>`${h.street||h.t}${h.num?', '+h.num:''}`;
+const nice=h=>`${h.street||h.t}${h.num?', '+h.num:h.range?', будинки '+h.range:''}`;
 
 const ans=document.getElementById('ans');let last=null;
 const bulb=on=>`<svg class="bulb" viewBox="0 0 64 64" aria-hidden="true">${on?'<g stroke="#141519" stroke-width="3.5" stroke-linecap="round"><line x1="32" y1="1" x2="32" y2="7"/><line x1="10" y1="10" x2="15" y2="15"/><line x1="54" y1="10" x2="49" y2="15"/><line x1="2" y1="30" x2="9" y2="30"/><line x1="62" y1="30" x2="55" y2="30"/></g>':''}<path d="M32 12a17 17 0 0 0-10 30.5c2 1.6 3 3.6 3 6V51h14v-2.5c0-2.4 1-4.4 3-6A17 17 0 0 0 32 12z" fill="${on?'#fff':'none'}" stroke="${on?'#141519':'#8b8f98'}" stroke-width="3.5" stroke-linejoin="round"/><rect x="25" y="54" width="14" height="4" rx="2" fill="${on?'#141519':'#8b8f98'}"/><rect x="28" y="60" width="8" height="3" rx="1.5" fill="${on?'#141519':'#8b8f98'}"/></svg>`;
+const pod=a=>{const h=+a.slice(0,2);return h<5?'вночі':h<11?'вранці':h<17?'вдень':h<23?'ввечері':'вночі'};
 function bigAnswer(h){
   last=h;const q=qOf(h.q),now=kyivNow(),s=status(q,now);
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;return {a,b:b24(b),cur:(now>=x&&now<y)||(now+1440>=x&&now+1440<y)}});
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
-  ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b><span class="ds">${esc(h.d)}</span>
+  ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
   <div class="qbig"><span class="lbl">Ваша черга</span><span class="num">${q.q}</span></div></div>
   <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div><div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${tw(s.until)}<b>${fmt(s.until)}</b>`:`Вимкнуть ${tw(s.from)}<b>${fmt(s.from)}</b>`}</div>
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div></div></div>
-  <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}">з ${i.a} до ${i.b}${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
+  <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
   <p>Так за графіком. Енергетики можуть його змінити.</p></div>
   <div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div></div>`;
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
-  document.getElementById('again').onclick=()=>{ans.innerHTML='';last=null;st.value='';hn.value='';document.getElementById('fw').scrollIntoView({behavior:'smooth'});st.focus({preventScroll:true})};
+  document.getElementById('again').onclick=()=>{ans.innerHTML='';last=null;st.value='';document.getElementById('fw').scrollIntoView({behavior:'smooth'});st.focus({preventScroll:true})};
 }
 function drawMine(){const box=document.getElementById('mine');
   if(mine.length<2){box.innerHTML='';return}
@@ -235,33 +234,41 @@ function drawMine(){const box=document.getElementById('mine');
   box.querySelectorAll('.mo').forEach(b=>b.onclick=()=>{bigAnswer(mine[+b.dataset.i]);ans.scrollIntoView({behavior:'smooth',block:'start'})});
   box.querySelectorAll('.mx').forEach(b=>b.onclick=()=>{mine.splice(+b.dataset.i,1);saveMine();drawMine();if(last)bigAnswer(last)});
 }
-function options(title,text,list){
+const nice2=h=>h.hs!==undefined?h.street:nice(h);
+function groups(title,text,list){
   last=null;
-  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="opts">${list.map((h,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${h.q}</span><span>${esc(h.t)}<small>${esc(h.d)}</small></span></button>`).join('')}</div></div>`;
-  ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{bigAnswer(list[+b.dataset.i]);ans.scrollIntoView({behavior:'smooth',block:'start'})});
+  const by=new Map();for(const h of list){const k=h.sub+'|'+h.d+'|'+h.street;if(!by.has(k))by.set(k,{...h,hs:[]});if(h.houses)by.get(k).hs.push(h.houses)}
+  const q0=norm(parse().street),fn=g=>{const m=(g.hs[0]||'').match(/\d+/);return m?+m[0]:1e9};
+  const gs=[...by.values()].sort((a,b)=>((norm(b.street)===q0||norm(b.street).startsWith(q0)&&!b.street.includes('/'))-(norm(a.street)===q0||norm(a.street).startsWith(q0)&&!a.street.includes('/')))||(a.street.includes('/')-b.street.includes('/'))||a.street.localeCompare(b.street,'uk')||fn(a)-fn(b)).slice(0,24);const multi=new Set(gs.map(g=>g.street)).size>1;
+  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.q}</span><span>${multi?`<b>${esc(g.street)}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small></span></button>`).join('')}</div></div>`;
+  ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
 function note(t1,t2){last=null;ans.innerHTML=`<div class="msg"><h2>${esc(t1)}</h2><p>${esc(t2)}</p></div>`}
-function cleanAddr(){
-  let v=st.value.trim().replace(CITY,'').replace(PRE,'');
+function parse(){
+  let v=st.value.trim().replace(CITY,'').replace(PRE,''),num='';
   const m=v.match(/^(.{3,}?)[,\s]+(?:буд(инок)?\.?|дом|д\.)?\s*(\d+)\s*([а-яіїєa-z])?\b(?:.*)$/i);
-  if(m&&!hn.value.trim()){v=m[1].replace(/[,\s]+$/,'');hn.value=m[3]+(m[4]||'')}
-  if(v!==st.value)st.value=v}
+  if(m){v=m[1].replace(/[,\s]+$/,'');num=m[3]+(m[4]||'')}
+  return {street:v,num}}
 function find(){
-  cleanAddr();const hv=hn.value.trim();hideSug();
-  if(norm(st.value).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
-  const hits=matchStreet(st.value);
+  hideSug();const {street,num:hv}=parse();
+  if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
+  const hits=matchStreet(street);
+  if(!hits.length){const w=norm(street).split(' ').filter(x=>x.length>2);const dh=w.length?ALL.filter(x=>w.every(y=>norm(x.d).includes(y))):[];
+    if(dh.length&&new Set(dh.map(h=>h.sub)).size===1){bigAnswer({...dh[0],street:dh[0].d,num:'',range:''});return}
+    if(dh.length){groups('Оберіть свою вулицю','Натисніть на свою вулицю:',dh);return}}
   if(!hits.length){note('Такої вулиці не знайшли','Напишіть лише частину назви, наприклад «Кулик». Або спробуйте стару назву вулиці.');return}
   const num=parseInt(hv,10);
-  if(!hv||isNaN(num)){if(new Set(hits.map(h=>h.sub)).size===1){bigAnswer(hits[0]);return}note('Напишіть номер будинку','На цій вулиці різні будинки в різних чергах.');hn.focus();return}
+  if(!hv){if(new Set(hits.map(h=>h.sub)).size===1){bigAnswer(hits[0]);return}
+    groups('Знайдіть свій будинок','На цій вулиці будинки в різних чергах. Натисніть на рядок, де є ваш номер:',hits);return}
   let ok=hits.filter(h=>hasHouse(h.houses,num));
-  if(!ok.length)ok=matchStreet(st.value,true).filter(h=>hasHouse(h.houses,num));
+  if(!ok.length)ok=matchStreet(street,true).filter(h=>hasHouse(h.houses,num));
   ok=ok.map(h=>({...h,num:hv}));
   const uniq=[...new Map(ok.map(h=>[h.sub,h])).values()];
   if(uniq.length===1){bigAnswer(uniq[0]);return}
-  if(uniq.length>1){options('Оберіть свій район','Такий будинок є в кількох районах. Натисніть на свій:',uniq);return}
-  options(`Будинок № ${hv} не знайшли`,'Знайдіть свій рядок у списку нижче і натисніть на нього:',hits.slice(0,30));
+  if(uniq.length>1){groups('Оберіть свій район','Будинок № '+hv+' є в кількох місцях. Натисніть на свій:',uniq);return}
+  groups(`Будинок № ${hv} не знайшли`,'Ось які будинки є на цій вулиці. Натисніть на рядок, де є ваш:',hits);
 }
-document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
 function drawAll(){
   const now=kyivNow();document.getElementById('clk').textContent=fmt(now);
