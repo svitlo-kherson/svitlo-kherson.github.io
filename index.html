@@ -35,17 +35,20 @@ button,input{font:inherit;color:inherit}
 .top h1{font-size:clamp(34px,7vw,50px)}
 .top h1 span{color:var(--on)}
 .top p{margin:10px 0 0;color:#d2d0c8}
-.wx{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 16px;background:var(--off);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;padding:10px 14px;color:#e9e7df}
+#wxw{padding-top:16px}
+.wx{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 18px;background:var(--off);box-shadow:inset 0 0 0 1px var(--line);border-radius:18px;padding:16px 18px;color:#e9e7df}
 .wx[hidden]{display:none}
-.wx .wi{display:flex;align-items:center;gap:8px}
-.wx .wi svg{width:42px;height:42px;flex:none}
-.wx .tp{font-size:30px;font-weight:700;color:#fff;line-height:1;display:block}
-.wx .ds{display:block;font-size:15px;color:#c9c7bf}
-.wx .dt{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:16px;line-height:1.35}
-.wx .dt b{color:#fff;font-weight:600}
-.wx .src{grid-column:1/-1;font-size:13px;color:#9c9b94}
+.wx .wi{display:flex;align-items:center;gap:10px}
+.wx .wi svg{width:52px;height:52px;flex:none}
+.wx .tp{font-size:40px;font-weight:700;color:#fff;line-height:1;display:block}
+.wx .ds{display:block;font-size:18px;color:#d6d4cc}
+.wx .dt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wx .k{background:#ffffff12;border-radius:12px;padding:8px 10px;text-align:center}
+.wx .k small{display:block;font-size:15px;color:#c9c7bf}
+.wx .k b{display:block;font-size:21px;color:#fff;font-weight:700;white-space:nowrap}
+.wx .src{grid-column:1/-1;font-size:14px;color:#9c9b94}
 .wx .src a{color:inherit}
-@media(max-width:520px){.wx .dt{font-size:15px;flex-direction:column;gap:0}.wx .tp{font-size:27px}}
+@media(max-width:700px){.wx{grid-template-columns:1fr}.wx .dt{grid-template-columns:1fr 1fr}}
 .formw{padding-block:clamp(20px,4vw,32px)}
 .form{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,26px);display:grid;gap:18px}
 .step{display:grid;gap:8px}
@@ -78,7 +81,6 @@ button,input{font:inherit;color:inherit}
     </div>
     <button class="go" type="submit">Показати</button>
   </form>
-  <div class="wx" id="wx" hidden></div>
 </section>
 
 <style>
@@ -138,6 +140,7 @@ button,input{font:inherit;color:inherit}
 .mx{background:transparent;border:0;border-left:1px solid #0002;color:inherit;width:58px;font-size:22px;cursor:pointer;flex:none}
 </style>
 <section class="wrap" id="ans" aria-live="polite"></section>
+<section class="wrap" id="wxw"><div class="wx" id="wx" hidden></div></section>
 
 <style>
 .all{padding-block:clamp(22px,4vw,36px)}
@@ -256,7 +259,7 @@ const CITY=/^(м\.?\s*)?херсон[,\s]+/i;
 const st=document.getElementById('st'),sug=document.getElementById('sug');
 let sugList=[],act=-1;
 function showSug(){const raw=parse().street;if(norm(raw).length<2){hideSug();return}
-  const nq=norm(raw),m=new Map();for(const x of matchStreet(raw)){if(!m.has(x.street))m.set(x.street,new Set());m.get(x.street).add(x.d)}
+  const nq=norm(raw),m=new Map();APPROX=false;let base=core(raw);if(!base.length)base=matchStreet(raw);for(const x of base){if(!m.has(x.street))m.set(x.street,new Set());m.get(x.street).add(x.d)}
   sugList=[...m.entries()].sort((a,b)=>(norm(b[0]).startsWith(nq)-norm(a[0]).startsWith(nq))||a[0].localeCompare(b[0],'uk')).slice(0,6);act=-1;
   if(!sugList.length){hideSug();return}
   sug.innerHTML=sugList.map(([s,ds],i)=>`<li><button type="button" role="option" data-i="${i}" tabindex="-1">${esc(pretty(s))}<small>${esc([...ds].slice(0,2).join(' · '))}</small></button></li>`).join('');
@@ -330,12 +333,12 @@ function find(){
   if(!hits.length){const w=norm(street).split(' ').filter(x=>x.length>2);const dh=w.length?ALL.filter(x=>w.every(y=>norm(x.d).includes(y))):[];
     if(dh.length&&new Set(dh.map(h=>h.q)).size===1){bigAnswer({...dh[0],street:dh[0].d,num:'',range:''});return}
     if(dh.length){groups('Оберіть свою вулицю','Натисніть на свою вулицю:',dh);return}}
-  if(!hits.length){note('Такої вулиці немає в графіку','Перевірте назву або напишіть лише частину, наприклад «Кулик». Можна стару або нову назву. Якщо назва правильна — цієї вулиці немає у файлі Херсонобленерго, уточніть за телефоном 480\u2011620.');return}
+  if(!hits.length){note('Такої вулиці немає в графіку','Перевірте, як написано. Можна написати лише початок назви, наприклад «Кулик». Якщо все правильно — уточніть за телефоном 480\u2011620.');return}
   const num=parseInt(hv,10);
   if(approx){let list=hits;if(hv){const ok=hits.filter(h=>hasHouse(h.houses,num)).map(h=>({...h,num:hv}));if(ok.length)list=ok}
-    groups('Можливо, ви мали на увазі:','Такої назви точно немає. Ось схожі вулиці — натисніть на свою:',list,true);return}
+    groups('Можливо, ви мали на увазі:','Натисніть на свою вулицю:',list,true);return}
   if(!hv){if(new Set(hits.map(h=>h.q)).size===1){bigAnswer(hits[0]);return}
-    groups('Знайдіть свій будинок','На цій вулиці будинки в різних чергах. Натисніть на рядок, де є ваш номер:',hits);return}
+    groups('Знайдіть свій будинок','Натисніть на рядок, де є номер вашого будинку:',hits);return}
   let ok=hits.filter(h=>hasHouse(h.houses,num));
   if(!ok.length)ok=matchStreet(street,true).filter(h=>hasHouse(h.houses,num));
   ok=ok.map(h=>({...h,num:hv}));
@@ -344,7 +347,7 @@ function find(){
   if(uq.length>1){const sameD=new Set(ok.map(h=>h.d)).size===1;
     if(sameD)groups('Будинок є у двох чергах','У графіку Херсонобленерго будинок № '+hv+' записаний у кількох чергах — так у їхньому файлі. Подивіться обидві або уточніть за телефоном\u00a0480\u2011620.',ok);
     else groups('Оберіть свій район','Будинок № '+hv+' є в кількох районах. Натисніть на свій:',ok);return}
-  groups(`Будинок № ${hv} не знайшли`,'Ось які будинки є на цій вулиці. Натисніть на рядок, де є ваш:',hits);
+  groups(`Будинок № ${hv} не знайшли`,'Натисніть на рядок, де є ваш будинок:',hits);
 }
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
@@ -375,9 +378,9 @@ const ic=c=>{const sun='<circle cx="20" cy="20" r="7" fill="#ffd21f"/><g stroke=
   if(c<=67||(c>=80&&c<=82))return cloud(0,-4)+drops; if(c<=77||c<=86)return cloud(0,-4)+flakes; if(c>=95)return cloud(0,-4)+bolt; return cloud()};
 const t=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v))+'°';
 function show(d,old){const c=d.current;
-  W.innerHTML=`<span class="wi"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(c.weather_code)}</svg><span><span class="tp">${t(c.temperature_2m)}</span><span class="ds">${desc(c.weather_code)}</span></span></span>
-  <span class="dt"><span>відчувається <b>${t(c.apparent_temperature)}</b></span><span>вітер <b>${Math.round(c.wind_speed_10m)} м/с</b>, ${dir(c.wind_direction_10m)}</span><span>вологість <b>${Math.round(c.relative_humidity_2m)}%</b></span>${d.daily?`<span>сьогодні від <b>${t(d.daily.temperature_2m_min[0])}</b> до <b>${t(d.daily.temperature_2m_max[0])}</b></span>`:''}</span>
-  <span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
+  W.innerHTML=`<span class="wi"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(c.weather_code)}</svg><span><span class="tp">${t(c.temperature_2m)}</span><span class="ds">Херсон, ${desc(c.weather_code)}</span></span></span>
+  <span class="dt"><span class="k"><small>Відчувається</small><b>${t(c.apparent_temperature)}</b></span><span class="k"><small>Вітер</small><b>${Math.round(c.wind_speed_10m)} м/с</b></span><span class="k"><small>Вологість</small><b>${Math.round(c.relative_humidity_2m)}%</b></span>${d.daily?`<span class="k"><small>Сьогодні</small><b>${t(d.daily.temperature_2m_min[0])}…${t(d.daily.temperature_2m_max[0])}</b></span>`:''}</span>
+  <span class="src">Погода${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
   W.hidden=false}
 const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=1';
 async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.current)throw 0;store.set('gpv-wx',JSON.stringify(d));show(d,false)}
