@@ -205,19 +205,35 @@ D.queues.forEach(q=>q.subs.forEach(s=>s.blocks.forEach(b=>{let d=b.d;b.items.for
 ALL.forEach(x=>x.tk=x.ns.split(' '));
 const STREETS=[...new Set(ALL.map(x=>x.ns))].map(ns=>({ns,tk:ns.split(' ')}));
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
-function matchStreet(raw,loose){const words=norm(raw).split(' ').filter(w=>w.length>1);if(!words.length)return[];
+let APPROX=false;
+function core(raw,loose){const words=norm(raw).split(' ').filter(w=>w.length>1);if(!words.length)return[];
   const sw=w=>tk=>tk.some(t=>t.startsWith(w)),by=f=>ALL.filter(x=>f(x.tk));
-  let h=[];
-  if(!loose)h=by(tk=>words.every(w=>sw(w)(tk)));
-  if(!h.length){const st=words.map(stem);h=by(tk=>st.every(w=>sw(w)(tk)))}
-  if(!h.length){const vs=words.map(w=>{const r=w.replace(/[аеиоуяюь]+$/,'');return r.length>=3?r:w});
-    h=by(tk=>vs.every(w=>sw(w)(tk)));
-    const close=h.filter(x=>vs.every(w=>x.tk.some(t=>t.startsWith(w)&&t.length<=w.length+1)));if(close.length)h=close}
-  if(!h.length&&words.length>1)for(const w of words.filter(w=>w.length>=4).sort((a,b)=>b.length-a.length)){h=by(sw(w));if(!h.length)h=by(sw(stem(w)));if(h.length)break}
-  if(!h.length){const ws=words.filter(w=>w.length>=5);if(ws.length){
-    const ok=new Set(STREETS.filter(S=>ws.every(w=>{const th=w.length>=7?2:1;return S.tk.some(t=>lev(w,t)<=th||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1))})).map(S=>S.ns));
-    h=ALL.filter(x=>ok.has(x.ns))}}
-  if(!h.length)h=ALL.filter(x=>words.every(w=>w.length>=5&&x.ns.includes(w)));
+  const close=(h,ws,extra)=>h.filter(x=>ws.every(w=>x.tk.some(t=>t.startsWith(w)&&t.length<=w.length+extra)));
+  let h=[],cand=[];
+  if(!loose){h=by(tk=>words.every(w=>sw(w)(tk)));if(h.length)return h}
+  const st=words.map(stem);h=by(tk=>st.every(w=>sw(w)(tk)));
+  if(h.length){const c=close(h,st,3);if(c.length)return c;cand=h}
+  const vs=words.map(w=>{const r=w.replace(/[аеиоуяюь]+$/,'');return r.length>=3?r:w});
+  h=by(tk=>vs.every(w=>sw(w)(tk)));
+  if(h.length){const c=close(h,vs,1);if(c.length)return c;if(!cand.length)cand=h}
+  if(words.length>1)for(const w of words.filter(w=>w.length>=4).sort((a,b)=>b.length-a.length)){h=by(sw(w));if(h.length){const c=close(h,[w],2);if(c.length)return c;if(!cand.length)cand=h;break}}
+  APPROX=true;if(cand.length)return cand;
+  const ws=words.filter(w=>w.length>=5);
+  if(ws.length){const ok=new Set(STREETS.filter(S=>ws.every(w=>{const th=w.length>=7?2:1;return S.tk.some(t=>lev(w,t)<=th||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1))})).map(S=>S.ns));
+    h=ALL.filter(x=>ok.has(x.ns));if(h.length)return h}
+  return ALL.filter(x=>words.every(w=>w.length>=5&&x.ns.includes(w)))}
+const ALIAS=[["Ушакова", "Незалежності"], ["Адмірала Сенявіна", "Національної гвардії України"], ["Сенявіна", "Національної гвардії"], ["Кутузова", "Романа Шухевича"], ["Ерделі", "Гілейський"], ["200-річчя Херсона", "Збройних сил України"], ["40-річчя Перемоги", "Нескорених"], ["Ганнібала", "Незламності"], ["Івана Мозгового", "Університетська"], ["Московська", "Студентська"], ["Потьомкінська", "Михайла Грушевського"], ["Волгоградська", "Маріупольська"], ["Суворова", "Європейська"], ["Суворова", "Католицька"], ["Воронцовська", "Ратушна"], ["Чернишевського", "Юрія Керпатенка"], ["Ломоносова", "Святомиколаївська"], ["Карбишева", "Каштанова"], ["Пушкінська", "Арнаутська"], ["Гагаріна", "Старомлинна"], ["Пестеля", "Повітряних сил"], ["Пугачова", "Бахмутська"], ["Степана Разіна", "Івана Мазепи"], ["Льва Толстого", "Романа Набєгова"], ["Молодогвардійська", "Андрія Тарчинського"], ["Некрасова", "Джона Говарда"], ["Кольцова", "Руслана Сторчеуса"], ["Комарова", "Забалківська"], ["Марії Фортус", "Морської піхоти"], ["Адмірала Макарова", "Віталія Новицького"], ["Качалова", "Харіса Ширінського"], ["Москвіна", "Івана Сагатовського"], ["Перова", "Феофана Василевського"], ["Сєрова", "Агронома Вагилевича"], ["Островського", "Сестер Диканських"], ["Олександрівська", "Героїв Рятувальників"], ["Говорова", "Генерала Петра Григоренка"], ["Пархоменка", "Степана Чарнецького"], ["28-ї армії", "Валентини Крицак"], ["Армії28", "Валентини Крицак"], ["Генерала Видригана", "Широка"], ["Видригана", "Широка"], ["Герцена", "Терентія Якушева"], ["Гончарова", "Федора Вовка"], ["Грибоєдова", "Івана Багряного"], ["Державіна", "Павла Чубинського"], ["Достоєвського", "Михайла Коцюбинського"], ["Жуковського", "Ігоря Сікорського"], ["Нестерова", "Левка Лук'яненка"], ["Огарьова", "Леся Курбаса"], ["Серафимовича", "Ганни Барвінок"], ["Сурикова", "Олександра Бережного"], ["Тургенєва", "Олени Пчілки"], ["Фонвізіна", "Євгена Яковенка"], ["Ціолковського", "Юрія Кондратюка"], ["Малиновського", "Скіфська"], ["Василевського", "Херсонських льотчиків"], ["2-а Комарова", "Володимира Різниченка"], ["Лавреньова", "Костя Гордієнка"], ["Латиських стрільців", "Отаманська"], ["Макаренка", "Софії Русової"], ["Маяковського", "Володимира Примаченка"], ["Мічуріна", "Володимира Симиренка"], ["Олексіївська", "Сарматська"], ["Академіка Павлова", "Академіка Глушкова"], ["Смольна", "Героїв територіальної оборони"], ["Тимірязєва", "Євгена Чикаленка"], ["Чайковського", "Андрія Орлова"], ["Чкалова", "Різницький"], ["Сибірський", "Сонячний"], ["Пугачова", "Гетьманський"], ["Пугачова", "Меморіальний"], ["Смоленський", "Влада Ковальова"], ["Островського", "Молочна балка"], ["Панфілова", "Миколи Хвильового"], ["Станіславського", "Отамана Сірка"], ["Левітана", "Поліни Райко"], ["Лермонтова", "Михайла Брайчевського"], ["Шишкіна", "Братів Бурлюків"], ["Вахтангова", "Георгія Вазова"], ["Гастелло", "Авіатора Уточкіна"], ["Крамського", "Івана Білокура"], ["Попова", "Конторський"], ["Сєдова", "Чигиринський"], ["Таманський", "Бахчисарайський"], ["Чехова", "Миколи Леонтовича"], ["Добролюбова", "Гната Хоткевича"], ["Крилова", "Леоніда Глібова"], ["Успенського", "Петра Карманського"], ["Степана Разіна", "Остапа Вишні"], ["Разіна", "Івана Мазепи"], ["Марії Фортус", "Піщаний"], ["Ватутіна", "Баранова-Росіне"]].map(([a,b])=>[norm(a),norm(b)]);
+function strictHits(n){const words=n.split(' ').filter(w=>w.length>1);const has=w=>x=>x.tk.some(t=>t.startsWith(w));
+  let h=ALL.filter(x=>words.every(w=>has(w)(x)));
+  if(!h.length&&words.length>1)for(const w of words.filter(w=>w.length>=4).sort((a,b)=>b.length-a.length)){h=ALL.filter(has(w));if(h.length)break}
+  return h}
+function aliasFor(raw){const words=norm(raw).split(' ').filter(w=>w.length>1);if(!words.length)return[];const out=new Set();
+  const v=w=>{const r=w.replace(/[аеиоуяюь]+$/,'');return r.length>=3?r:w};
+  for(const[a,b]of ALIAS)for(const[x,y]of[[a,b],[b,a]]){const tk=x.split(' ');if(words.every(w=>tk.some(t=>t.startsWith(w)||(w.length>=4&&t.startsWith(v(w))&&t.length<=v(w).length+2))))out.add(y)}
+  return [...out]}
+function matchStreet(raw,loose){APPROX=false;let h=core(raw,loose);const ap=APPROX;
+  const al=[];for(const alt of aliasFor(raw))for(const x of strictHits(alt))al.push(x);
+  if(ap&&al.length){h=al;APPROX=false}else{const seen=new Set(h);for(const x of al)if(!seen.has(x)){seen.add(x);h.push(x)}APPROX=ap}
   return h}
 function hasHouse(h,n){const re=/(?:^|[\s,])(\d+)([^\s,;\-]*)(?:-(\d+)|(-[^\d\s,;]))?/g;let m;
   while(m=re.exec(h)){if(m[4])continue;if(!/^([a-zа-яіїєґ]{0,2}|[\/:].*)$/i.test(m[2]))continue;const lo=+m[1],hi=m[3]?+m[3]:lo;if(n>=lo&&n<=(hi>=lo?hi:lo))return true}return false}
@@ -276,15 +292,15 @@ function drawMine(){const box=document.getElementById('mine');
   box.querySelectorAll('.mx').forEach(b=>b.onclick=()=>{mine.splice(+b.dataset.i,1);saveMine();drawMine();if(last)bigAnswer(last)});
 }
 const nice2=h=>h.hs!==undefined?h.street:nice(h);
-function groups(title,text,list){
+function groups(title,text,list,forceStreet){
   last=null;
   const by=new Map();for(const h of list){const k=h.q+'|'+h.d+'|'+h.street;if(!by.has(k))by.set(k,{...h,hs:[]});if(h.houses)by.get(k).hs.push(h.houses)}
   const q0=norm(parse().street),fn=g=>{const m=(g.hs[0]||'').match(/\d+/);return m?+m[0]:1e9};
   for(const g of by.values()){const parts=g.hs.join(', ').split(/,\s*/).filter(Boolean);const k=x=>{const m=x.match(/\d+/);return m?+m[0]:1e9};g.hs=[[...new Set(parts)].sort((a,b)=>k(a)-k(b)).join(', ')].filter(Boolean)}
-  const gs=[...by.values()].sort((a,b)=>((norm(b.street)===q0||norm(b.street).startsWith(q0)&&!b.street.includes('/'))-(norm(a.street)===q0||norm(a.street).startsWith(q0)&&!a.street.includes('/')))||(a.street.includes('/')-b.street.includes('/'))||a.street.localeCompare(b.street,'uk')||fn(a)-fn(b)).slice(0,24);const multi=new Set(gs.map(g=>g.street)).size>1;
+  const gs=[...by.values()].sort((a,b)=>((norm(b.street)===q0||norm(b.street).startsWith(q0)&&!b.street.includes('/'))-(norm(a.street)===q0||norm(a.street).startsWith(q0)&&!a.street.includes('/')))||(a.street.includes('/')-b.street.includes('/'))||a.street.localeCompare(b.street,'uk')||fn(a)-fn(b)).slice(0,24);const multi=forceStreet||new Set(gs.map(g=>g.street)).size>1;
   if(!multi&&gs.length&&/^Знайдіть|^Будинок №/.test(title))title=pretty(gs[0].street)+' — '+title.charAt(0).toLowerCase()+title.slice(1);
   ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.q}</span><span>${multi?`<b>${esc(pretty(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${(()=>{const t=status(qOf(g.q),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'зараз світла немає':'зараз світло є'}</i>`})()}</span></button>`).join('')}</div></div>`;
-  ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
+  ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;if(!h.num)h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
 function note(t1,t2){last=null;ans.innerHTML=`<div class="msg"><h2>${esc(t1)}</h2><p>${esc(t2)}</p></div>`}
 const TYPEW=new Set(['вул','вулиця','вулица','ул','улица','просп','проспект','пр','прт','пр-т','пров','провулок','переулок','пер','бульв','бульвар','б-р','бр','пл','площа','площадь','узвиз','узвіз','туп','тупик','шосе','шоссе','мкр','микрорайон','мікрорайон','м','г','херсон','буд','будинок','дом','д','кв','квартира']);
@@ -298,12 +314,14 @@ function parse(){
 function find(){
   hideSug();const {street,num:hv}=parse();
   if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
-  const hits=matchStreet(street);
+  const hits=matchStreet(street);const approx=APPROX;
   if(!hits.length){const w=norm(street).split(' ').filter(x=>x.length>2);const dh=w.length?ALL.filter(x=>w.every(y=>norm(x.d).includes(y))):[];
     if(dh.length&&new Set(dh.map(h=>h.q)).size===1){bigAnswer({...dh[0],street:dh[0].d,num:'',range:''});return}
     if(dh.length){groups('Оберіть свою вулицю','Натисніть на свою вулицю:',dh);return}}
-  if(!hits.length){note('Такої вулиці не знайшли','Напишіть лише частину назви, наприклад «Кулик». Або спробуйте стару назву вулиці.');return}
+  if(!hits.length){note('Такої вулиці немає в графіку','Перевірте назву або напишіть лише частину, наприклад «Кулик». Можна стару або нову назву. Якщо назва правильна — цієї вулиці немає у файлі Херсонобленерго, уточніть за телефоном 480\u2011620.');return}
   const num=parseInt(hv,10);
+  if(approx){let list=hits;if(hv){const ok=hits.filter(h=>hasHouse(h.houses,num)).map(h=>({...h,num:hv}));if(ok.length)list=ok}
+    groups('Можливо, ви мали на увазі:','Такої назви точно немає. Ось схожі вулиці — натисніть на свою:',list,true);return}
   if(!hv){if(new Set(hits.map(h=>h.q)).size===1){bigAnswer(hits[0]);return}
     groups('Знайдіть свій будинок','На цій вулиці будинки в різних чергах. Натисніть на рядок, де є ваш номер:',hits);return}
   let ok=hits.filter(h=>hasHouse(h.houses,num));
