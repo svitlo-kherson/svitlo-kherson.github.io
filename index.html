@@ -269,6 +269,8 @@ button,input{font:inherit;color:inherit}
 .qc>summary{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;list-style:none;cursor:pointer;border-radius:16px}
 .qc>summary::-webkit-details-marker{display:none}
 .qc .mo2{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.qc .mo2{width:fit-content}
+@media(max-width:360px){.qc>summary{gap:10px;padding:12px}.qc .n{width:46px;height:50px}.qc .n b{font-size:26px}.qc .st{font-size:18px}.qc .hr{font-size:17px}}
 .qc .mo2 svg{flex:none;transition:transform .2s}.qc[open] .mo2 svg{transform:rotate(180deg)}
 .qc[open] .mo2 .o1,.qc:not([open]) .mo2 .o2{display:none}
 .qc .qb{margin:0 10px 10px;background:var(--bg);color:var(--ink);border-radius:12px;padding:14px}
@@ -331,6 +333,7 @@ button,input{font:inherit;color:inherit}
 .inst .ib{display:flex;flex-wrap:wrap;gap:8px}.inst .ib .btn{flex:1 1 160px}
 .inst ol{margin:12px 0 0;padding-left:22px;font-size:18px;line-height:1.5}
 #inst{padding-top:16px}
+@media(max-width:400px){.inst>svg{display:none}}
 </style>
 <section class="wrap thx">
   <div class="thxc">
@@ -512,7 +515,7 @@ function find(){
   if(approx){let list=hits;if(hv){const ok=hits.filter(h=>hasHouse(h.houses,num)).map(h=>({...h,num:hv}));if(ok.length)list=ok}
     groups('Можливо, ви мали на увазі:','Натисніть на свою вулицю:',list,true);return}
   if(!hv){if(new Set(hits.map(h=>h.q)).size===1){bigAnswer(hits[0]);return}
-    groups('Знайдіть свій будинок','Натисніть на рядок, де є номер вашого будинку:',hits);return}
+    groups('Знайдіть свій будинок','Допишіть номер будинку в поле вгорі — або натисніть на рядок, де є ваш будинок:',hits);return}
   let ok=hits.filter(h=>hasHouse(h.houses,num));
   if(!ok.length)ok=matchStreet(street,true).filter(h=>hasHouse(h.houses,num));
   const nq=norm(street);ok=ok.map(h=>({...h,num:hv})).sort((a,b)=>(norm(b.street)===nq)-(norm(a.street)===nq)||(a.street.includes('/')-b.street.includes('/')));
@@ -557,7 +560,7 @@ function drawAll(){
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="n"><span><b>${q.q}</b><small>черга</small></span></span><span class="t">
       <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span></span>
       <span class="hr" style="display:block">Світла немає щодня:</span><span class="pls">${hrs}</span>
-      <span class="mo2"><span class="o1">Які вулиці в цій черзі?</span><span class="o2">Сховати вулиці</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="qb"></div></details>`}).join('');
+      <span class="mo2"><span class="o1">Показати вулиці</span><span class="o2">Сховати вулиці</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
     el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
 }
@@ -577,7 +580,7 @@ function fillQ(el,n){const qb=el.querySelector('.qb');const mineQ=savedQ===n;
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
-document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p style="margin-top:10px"><b>Екстрені служби</b></p><div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div><p class="sm">Кнопка «Знайти мою адресу» передає ваше місцезнаходження лише в OpenStreetMap, щоб дізнатися назву вулиці. Сайт його не зберігає.</p><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
+document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p style="margin-top:10px"><b>Екстрені служби</b></p><div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div><p class="sm">Кнопка «Знайти мою адресу» передає ваше місцезнаходження лише в OpenStreetMap, щоб дізнатися назву вулиці. Сайт його не зберігає.</p><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Останні зміни в графіку від Херсонобленерго: ${esc(D.updated).replace(' ',' о ')}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
