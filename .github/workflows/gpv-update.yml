@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 355
     env:
       GH_TOKEN: ${{ github.token }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
     steps:
       - name: Чи вже працює інший запуск?
         id: busy
@@ -47,19 +49,24 @@ jobs:
       - name: Перевіряти кожні 15 хвилин
         if: steps.busy.outputs.skip != '1'
         run: |
-          END=$(( $(date +%s) + 340*60 ))
+          END=$(( $(date +%s) + 325*60 ))
           [ "${{ steps.busy.outputs.mode }}" = "once" ] && END=0
           while :; do
             git fetch -q origin main && git reset -q --hard origin/main
             echo "== $(TZ=Europe/Kyiv date '+%d.%m %H:%M')"
+            cp data.json /tmp/old.json
             if python scripts/gpv_update.py; then
+              cmp -s data.json /tmp/old.json || python scripts/notify.py changed /tmp/old.json
               python scripts/rates.py || true
-              bash scripts/save.sh || echo "не вдалося зберегти, спробуємо наступного разу"
             else
               echo "сайт Херсонобленерго не відповів, старий графік лишається"
             fi
+            python scripts/notify.py remind
+            bash scripts/save.sh || echo "не вдалося зберегти, спробуємо наступного разу"
             [ "$(date +%s)" -ge "$END" ] && break
-            sleep 900
+            # спати до наступної перевірки (15 хв) або до наступного нагадування в Telegram
+            W=$(python scripts/notify.py next 900 | tail -1); case "$W" in ''|*[!0-9]*) W=900;; esac
+            sleep "$W"
           done
       - name: Запустити наступний
         if: steps.busy.outputs.mode == 'loop'
