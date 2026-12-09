@@ -96,17 +96,17 @@ button,input{font:inherit;color:inherit}
 <header class="top">
   <div class="wrap">
     <h1><a class="home" href="./" title="Оновити сторінку">Коли не буде <span>світла?</span></a></h1>
-    <p>Херсон: графік відключень світла за вашою адресою.</p>
+    <p>Дізнайтеся, коли у вашому будинку не буде світла. Херсон.</p>
   </div>
 </header>
 <section class="wrap" id="mine"></section>
 <section class="wrap formw" id="fw">
   <form class="form" id="sf" autocomplete="off">
     <div class="step">
-      <label for="st">Ваша адреса</label>
+      <label for="st">Напишіть вулицю і номер будинку</label>
       <input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="напр. Ушакова 50" enterkeyhint="search">
       <ul class="sug" id="sug" role="listbox" hidden></ul>
-      <small>Вулиця і номер будинку. Можна і стару назву вулиці.</small>
+      <small>Можна і стару назву вулиці. Потім натисніть «Показати».</small>
     </div>
     <button class="go" type="submit">Показати</button>
   </form>
@@ -278,7 +278,9 @@ function status(q,now){
   const w=q.win.find(x=>x[0]===s%1440);let e=w[1]+(s>=1440?1440:0);if(w[1]===1440){const nx=q.win.find(x=>x[0]===0);if(nx)e+=nx[1]}
   return{off:false,from:s,to:e}}
 const tw=s=>(s>=1440?'завтра ':'')+'о ';
-const dur=m=>{const h=Math.floor(m/60),mm=m%60;return [h?`${h} год`:'',mm||!h?`${mm} хв`:''].filter(Boolean).join(' ')};
+const when=(m,b)=>m%1440===0?(b?'<b>опівночі</b>':'опівночі'):tw(m)+(b?`<b>${fmt(m)}</b>`:fmt(m));
+const pl=(n,f)=>{const a=n%10,b=n%100;return f[(a===1&&b!==11)?0:(a>=2&&a<=4&&(b<10||b>=20))?1:2]};
+const dur=m=>{const h=Math.floor(m/60),mm=m%60;return [h?`${h} ${pl(h,['годину','години','годин'])}`:'',mm||!h?`${mm} ${pl(mm,['хвилину','хвилини','хвилин'])}`:''].filter(Boolean).join(' ')};
 
 /* matching: forgives Russian spelling, doubled letters, endings */
 const norm=s=>s.toLowerCase().replace(/[’'`ʼ.ьъ]/g,'').replace(/[ёэє]/g,'е').replace(/[іїыйi]/g,'и').replace(/ґ/g,'г').replace(/[^a-zа-я0-9 ]/g,' ').replace(/(.)\1+/g,'$1').replace(/\s+/g,' ').trim();
@@ -359,10 +361,10 @@ function bigAnswer(h){
   ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
   <div class="qbig"><span class="lbl">Ваша черга</span><span class="num">${q.q}</span></div></div>
   <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div><div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
-  <div class="t">${s.off?`Увімкнуть ${tw(s.until)}<b>${fmt(s.until)}</b>`:`Вимкнуть ${tw(s.from)}<b>${fmt(s.from)}</b>`}</div>
+  <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div></div></div>
   <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
-  <div class="warn"><b>Важливо</b><p>Графік діє лише для планових відключень. Під час <b>аварійних або екстрених</b> відключень світло можуть вимкнути будь-коли — тоді графік не діє. Телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
+  <div class="warn"><b>Буває й без графіка</b><p>Якщо сталася аварія, світло можуть вимкнути будь-коли. Тоді телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   <div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
   try{drawAll()}catch(e){}
@@ -372,7 +374,7 @@ function drawMine(){const box=document.getElementById('mine');
   if(mine.length<2){box.innerHTML='';return}
   const now=kyivNow();
   box.innerHTML=`<h2>Мої адреси</h2><div class="ml">${mine.map((h,i)=>{const q=qOf(h.q),s=status(q,now);
-    return `<div class="mi ${s.off?'off':'on'}"><button type="button" class="mo" data-i="${i}"><span class="num">${q.q}</span><span><b>${esc(nice(h))}</b><small>${s.off?`світла немає, увімкнуть о ${fmt(s.until)}`:`світло є, вимкнуть ${tw(s.from)}${fmt(s.from)}`}</small></span></button><button type="button" class="mx" data-i="${i}" aria-label="Прибрати адресу">✕</button></div>`}).join('')}</div>`;
+    return `<div class="mi ${s.off?'off':'on'}"><button type="button" class="mo" data-i="${i}"><span class="num">${q.q}</span><span><b>${esc(nice(h))}</b><small>${s.off?`світла немає, увімкнуть ${when(s.until)}`:`світло є, вимкнуть ${when(s.from)}`}</small></span></button><button type="button" class="mx" data-i="${i}" aria-label="Прибрати адресу">✕</button></div>`}).join('')}</div>`;
   box.querySelectorAll('.mo').forEach(b=>b.onclick=()=>{bigAnswer(mine[+b.dataset.i]);ans.scrollIntoView({behavior:'smooth',block:'start'})});
   box.querySelectorAll('.mx').forEach(b=>b.onclick=()=>{mine.splice(+b.dataset.i,1);saveMine();drawMine();if(last)bigAnswer(last)});
 }
@@ -430,12 +432,12 @@ function drawAll(){
   document.getElementById('qs').innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
     const hrs=q.times.map(([a,b])=>`<span class="pl">${a}–${b24(b)}</span>`).join('');
     return `<div class="qc ${s.off?'off':'on'}${me?' me':''}"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span><span class="t">
-      <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${tw(s.until)}${fmt(s.until)}`:`вимкнуть ${tw(s.from)}${fmt(s.from)}`}</span></span>
+      <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span></span>
       <span class="hr" style="display:block">Світла немає щодня:</span><span class="pls">${hrs}</span></span></div>`}).join('');
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
-document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Аварія або екстрені відключення — телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
+document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
 drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
