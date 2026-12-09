@@ -187,37 +187,38 @@ button,input{font:inherit;color:inherit}
 .foot a{color:inherit}
 </style>
 <style>
-.day{max-width:1180px;margin:0 auto;padding:clamp(22px,4vw,36px) max(4vw,16px) 8px}
-.dhd{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}
-.dhd .pill{background:var(--on);color:#141519;font-weight:700;font-size:clamp(22px,4vw,30px);border-radius:12px;padding:4px 14px}
-.dhd .dt{font-size:clamp(22px,4vw,30px);font-weight:700}
-.dhd .rt{margin-left:auto;text-align:right;font-size:15px;color:var(--mute);line-height:1.3}
-.dhd .rt b{display:inline-block;background:var(--on);color:#141519;border-radius:8px;padding:0 8px;font-size:16px}
-.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);margin-bottom:8px}
-.lg i{display:inline-block;width:18px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
-.dsc{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);background:var(--bg)}
-.dg{display:grid;grid-template-columns:118px minmax(0,1fr);min-width:860px}
-.dg .lab{position:sticky;left:0;z-index:2;background:var(--card);display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
-.dg .lab .qn{font-size:30px;font-weight:700;line-height:1;min-width:22px;text-align:center}
-.dg .lab small{display:block;font-size:13px;color:var(--mute);line-height:1.25}
-.dg .lab b{display:block;font-size:15px}
-.dg .tr{position:relative;height:64px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0 calc(100%/24 - 1px),var(--line) calc(100%/24 - 1px) calc(100%/24))}
-.dg .tr.me{background-color:light-dark(#fff8d9,#262212)}
-.dg .hd{height:30px;background:var(--card)}
-.dg .hd span{position:absolute;top:6px;transform:translateX(-50%);}
-.dg .hd span:first-child{transform:none;margin-left:3px}.dg .hd span:last-child{transform:translateX(-100%);margin-left:-3px}
-.dg .hd span{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.dg .blk{position:absolute;top:6px;bottom:22px;background-color:light-dark(#c9cacd,#4a4e57);border-radius:4px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2 5 14h6l-1 8 8-12h-6z' fill='%23141519'/%3E%3Cpath d='M4 4l16 16' stroke='%23141519' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:repeat-x;background-position:center;box-shadow:inset 0 0 0 1px #0002}
-.dg .tm{position:absolute;bottom:3px;font-size:12px;font-weight:600;color:light-dark(#1f4fa8,#8fb4ff);white-space:nowrap;font-variant-numeric:tabular-nums}
-.dg .nl{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--now);z-index:1;padding:0}
-.dg .past{position:absolute;top:0;bottom:0;left:0;background:light-dark(#ffffff99,#12131699);z-index:1;pointer-events:none}
-.hint{font-size:15px;color:var(--mute);margin:8px 2px 0}
-@media(min-width:900px){.hint{display:none}}
+.day{padding-block:clamp(22px,4vw,36px) 8px}
+.day h2{font-size:clamp(24px,4vw,30px)}
+.day .sub{color:var(--mute);margin:2px 0 12px;font-size:18px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px;margin-bottom:10px}
+.lg i{display:inline-block;width:22px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.dsc{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);background:var(--card)}
+.dg{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:34px;grid-auto-rows:54px;min-width:720px}
+.dg>.hd{height:auto}
+.dg .lab{position:sticky;left:0;z-index:3;background:var(--card);display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);line-height:1.1;overflow:hidden}
+.dg .lab.me{background:light-dark(#ffe9e5,#3a1d19)}
+.dg .lab b{font-size:28px;min-width:20px;text-align:center}
+.dg .lab small{font-size:14px;color:var(--mute)}
+.dg .lab small i{display:block;font-style:normal;font-weight:700;color:light-dark(#a3220f,#ff9c8c)}
+.dg .lab em.x{font-style:normal;font-size:12px;font-weight:700;background:var(--now);color:#fff;border-radius:6px;padding:1px 6px;align-self:flex-start;margin-top:3px}
+.dg .tr{position:relative;height:auto;border-bottom:1px solid var(--line);background:var(--on)}
+.dg .tr::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/24 - 1px),#0000001f calc(100%/24 - 1px) calc(100%/24));pointer-events:none;z-index:1}
+.dg .tr.me{}
+.dg .hd{background:var(--card)}
+.dg .hd::before{display:none}
+.dg .hd span{position:absolute;top:8px;width:calc(100%/24);text-align:center;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.dg .blk{position:absolute;top:0;bottom:0;background:#1d2027;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;z-index:2;font-variant-numeric:tabular-nums;border-left:1px solid #0006;border-right:1px solid #0006}
+.dg .nl{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--now);z-index:4}
+.dg .hd .ntag{position:absolute;top:7px;width:auto;text-align:left;background:var(--now);color:#fff;font-size:13px;font-weight:700;border-radius:6px;padding:1px 7px;z-index:5;white-space:nowrap}
+.hint{font-size:16px;color:var(--mute);margin:8px 2px 0}
+@media(min-width:760px){.hint{display:none}}
 </style>
-<section class="day" id="day">
-  <div class="dhd"><span class="pill">Сьогодні</span><span class="dt" id="ddate"></span><span class="rt">Херсон · графік відключень<br><span id="dupd"></span> <b id="clk">--:--</b></span></div>
-  <div class="lg"><span><i style="background:light-dark(#c9cacd,#4a4e57)"></i>відключення за графіком</span><span><i style="background:var(--now);width:4px"></i>зараз</span><span><i style="background:light-dark(#fff8d9,#262212);box-shadow:inset 0 0 0 1px var(--line)"></i>ваша черга</span></div>
-  <div class="dsc" id="dsc"><div class="dg" id="dg"></div></div>
+<section class="wrap day" id="day">
+  <h2>Усі черги на сьогодні</h2>
+  <p class="sub" id="ddate"></p>
+  <div class="lg"><span><i style="background:var(--on)"></i>світло є</span><span><i style="background:#1d2027"></i>світла немає</span><span><i style="background:var(--now);width:4px"></i>зараз</span></div>
+  <p class="sub" style="font-size:16px;margin-top:-4px">Цифри в темних смугах — години без світла, напр. «08–11» = з 08:00 до 11:00.</p>
+  <div class="dsc" id="dsc" tabindex="0" role="region" aria-label="Графік відключень усіх черг на сьогодні"><div class="dg" id="dg"></div></div>
   <p class="hint">Гортайте таблицю вбік, щоб побачити всю добу →</p>
 </section>
 <style>
@@ -411,24 +412,23 @@ function find(){
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
 function drawAll(){
-  const now=kyivNow();document.getElementById('clk').textContent=fmt(now);
+  const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
-  document.getElementById('ddate').textContent=dd;
-  document.getElementById('dupd').textContent=D.updated?`графік від ${D.updated.slice(0,10)} · зараз`:'зараз';
-  const myQ=mine.length?mine[0].q:(last&&last.q);
-  let h=`<div class="lab hd"><small>Черга</small></div><div class="tr hd">${Array.from({length:25},(_,i)=>`<span style="left:${i/24*100}%">${String(i).padStart(2,'0')}</span>`).join('')}</div>`;
+  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+', ':''}зараз ${fmt(now)}`;
+  const myQ=last&&last.q;
+  let h=`<div class="lab hd"><small>Черга</small></div><div class="tr hd">${Array.from({length:24},(_,i)=>Math.abs((i+.5)*60-now)<(now>1200||now<120?150:110)?'':`<span style="left:${i/24*100}%">${String(i).padStart(2,'0')}</span>`).join('')}<span class="ntag" style="left:${now/14.4}%;transform:translateX(${now>1200?'-100%':now<120?'0':'-50%'})">зараз ${fmt(now)}</span></div>`;
   for(const q of D.queues){
-    const subs=q.subs.map(x=>x.id).join(' · ');
-    h+=`<div class="lab"><span class="qn">${q.q}</span><span><b>${q.hours} год</b><small>${esc(subs)}</small></span></div><div class="tr${q.q===myQ?' me':''}">`;
-    for(const[s0,e0]of q.win){const w=(e0-s0)/1440*100,l=s0/1440*100,hrs=(e0-s0)/60;
-      h+=`<div class="blk" style="left:calc(${l}% + 2px);width:calc(${w}% - 4px);background-size:calc(100% / ${hrs}) 60%"></div>`;
-      if(s0>0)h+=`<span class="tm" style="left:calc(${l}% + 4px)">${fmt(s0)}</span>`;
-      if(e0<1440)h+=`<span class="tm" style="left:calc(${e0/1440*100}% - 4px);transform:translateX(-100%)">${fmt(e0)}</span>`}
-    h+=`<div class="past" style="width:${now/14.4}%"></div><div class="nl" style="left:${now/14.4}%"></div></div>`}
-  const g=document.getElementById('dg');g.innerHTML=h;
+    const ids=q.subs.map(x=>x.id);const sub=ids.length>1?`${ids[0]}–${ids[ids.length-1]}`:ids[0];
+    h+=`<div class="lab${q.q===myQ?' me':''}" title="Підчерги ${esc(sub)}"><b>${q.q}</b><small>${q.hours} год${q.q===myQ?'<i>ваша</i>':''}</small></div><div class="tr${q.q===myQ?' me':''}">`;
+    for(const[a,b]of q.times){let s0=toM(a),e0=toM(b);if(e0<=s0)e0+=1440;
+      const pieces=e0>1440?[[s0,1440],[0,e0-1440]]:[[s0,e0]];
+      for(const[x,y]of pieces){const w=(y-x)/1440*100,lab=(y-x)>=100?`${a.slice(0,2)}–${b24(b).slice(0,2)}`:'';
+        h+=`<div class="blk" style="left:${x/1440*100}%;width:${w}%" title="Немає світла з ${a} до ${b24(b)}">${lab}</div>`}}
+    h+=`<div class="nl" style="left:${now/14.4}%"></div></div>`}
+  document.getElementById('dg').innerHTML=h;
 }
 const sc=document.getElementById('dsc');let scrolled=false;
-const autoScroll=()=>{if(scrolled||sc.scrollWidth<=sc.clientWidth)return;scrolled=true;const now=kyivNow();sc.scrollLeft=Math.max(0,(now/1440)*(sc.scrollWidth-118)-sc.clientWidth/3)};
+const autoScroll=()=>{if(scrolled||sc.scrollWidth<=sc.clientWidth)return;scrolled=true;const now=kyivNow();sc.scrollLeft=Math.max(0,(now/1440)*(sc.scrollWidth-92)-sc.clientWidth/3)};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
 document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Аварія або екстрені відключення — телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
