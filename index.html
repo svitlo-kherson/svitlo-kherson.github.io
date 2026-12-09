@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="uk" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Коли не буде світла · Херсон</title>
 <meta name="claude:search" content="Простий графік відключень світла для Херсона: людина пише свою вулицю і номер будинку та бачить великими літерами свою чергу, чи є зараз світло і в які години його немає. Схоже на просту довідку для людей похилого віку.">
+<meta name="google" content="notranslate">
 <meta name="theme-color" content="#23272f">
 <meta name="description" content="Графік відключень світла в Херсоні за вашою адресою: ваша черга, чи є зараз світло, коли вимкнуть і коли увімкнуть. Дані Херсонобленерго, оновлюються автоматично.">
 <link rel="canonical" href="https://svitlo-kherson.github.io/">
@@ -44,11 +45,11 @@ button,input{font:inherit;color:inherit}
 <body>
 
 <style>
-.top{background:var(--off);color:#f6f4ec;padding:clamp(24px,5vw,40px) 0}
-.top h1{font-size:clamp(34px,7vw,50px)}
+.top{background:var(--off);color:#f6f4ec;padding:clamp(14px,3vw,28px) 0 clamp(14px,3vw,26px)}
+.top h1{font-size:clamp(28px,6vw,46px)}
 .top h1 span{color:var(--on)}
-.top p{margin:10px 0 0;color:#d2d0c8}
-@media(max-width:400px){.top{padding:18px 0 20px}.top h1{font-size:30px}.top p{font-size:18px;margin-top:6px;line-height:1.4}.formw{padding-block:16px}}
+.top p{margin:6px 0 0;color:#d2d0c8;font-size:clamp(16px,2.4vw,19px);line-height:1.4}
+@media(max-width:400px){.top{padding:12px 0 14px}.top h1{font-size:27px}.top p{font-size:16px}}
 #wxw{padding-top:16px}
 .wx{display:grid;gap:12px;background:var(--off);box-shadow:inset 0 0 0 1px var(--line);border-radius:18px;padding:16px 18px;color:#e9e7df}
 .wx[hidden]{display:none}
@@ -64,13 +65,12 @@ button,input{font:inherit;color:inherit}
 .wx .src{font-size:14px;color:#9c9b94}
 .wx .src a{color:inherit}
 @media(max-width:560px){.wx .dt{grid-template-columns:1fr 1fr}}
-.formw{padding-block:16px}}
-.formw{padding-block:clamp(20px,4vw,32px)}
-.form{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,26px);display:grid;gap:18px}
+.formw{padding-block:clamp(12px,3vw,24px)}
+.form{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:clamp(14px,3vw,26px);display:grid;gap:clamp(12px,2.4vw,18px)}
 .step{display:grid;gap:8px}
-.step label{font-size:22px;font-weight:600}
+.step label{font-size:clamp(19px,4.6vw,22px);font-weight:600}
 .step input{width:100%;font-size:24px;padding:14px 16px;min-height:64px;border:2px solid var(--ink);border-radius:12px;background:var(--bg)}
-.step small{font-size:17px;color:var(--mute)}
+.step small{font-size:16px;color:var(--mute)}
 .sug{list-style:none;margin:0;padding:6px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);display:grid;gap:4px}
 .sug[hidden]{display:none}
 .sug button{width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:10px 12px;min-height:56px;font-size:21px;font-weight:600;cursor:pointer;line-height:1.25}
@@ -83,7 +83,7 @@ button,input{font:inherit;color:inherit}
 <header class="top">
   <div class="wrap">
     <h1>Коли не буде <span>світла?</span></h1>
-    <p>Графік відключень світла в Херсоні. Напишіть свою адресу — побачите свою чергу, чи є зараз світло і коли його вимкнуть.</p>
+    <p>Херсон: графік відключень світла за вашою адресою.</p>
   </div>
 </header>
 <section class="wrap" id="mine"></section>
