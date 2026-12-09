@@ -108,6 +108,10 @@ button,input{font:inherit;color:inherit}
 .sug button:hover,.sug button.act{background:var(--on);color:#141519}
 .sug button:hover small,.sug button.act small{color:#141519}
 .go{border:0;border-radius:14px;background:var(--on);color:#141519;font-size:24px;font-weight:700;min-height:68px;cursor:pointer;box-shadow:0 3px 0 #b8940a}
+.gps{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:19px;font-weight:600;cursor:pointer;padding:8px 14px}
+.gps:disabled{opacity:.7;cursor:progress}
+.gpsm{margin:0;font-size:17px;line-height:1.4}.gpsm:empty{display:none}
+.gpsm.err{background:light-dark(#fff1d6,#3a2f12);border-radius:10px;padding:8px 10px}
 .go:active{transform:translateY(2px);box-shadow:0 1px 0 #b8940a}
 </style>
 <header class="top">
@@ -129,6 +133,8 @@ button,input{font:inherit;color:inherit}
       <small>Можна і стару назву вулиці. Потім натисніть «Показати».</small>
     </div>
     <button class="go" type="submit">Показати</button>
+    <button class="gps" type="button" id="gps"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex:none"><path d="M12 22s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg><span>Знайти мою адресу</span></button>
+    <p class="gpsm" id="gpsm" aria-live="polite"></p>
   </form>
 </section>
 
@@ -517,6 +523,28 @@ function find(){
     else groups('Оберіть свій район','Будинок № '+hv+' є в кількох районах. Натисніть на свій:',ok);return}
   groups(`Будинок № ${hv} не знайшли`,'Натисніть на рядок, де є ваш будинок:',hits);
 }
+/* "I'm at home": GPS -> street and house via OpenStreetMap */
+{const gb=document.getElementById('gps'),gm=document.getElementById('gpsm'),lab=gb.querySelector('span'),L0=lab.textContent;
+ const msg=(t,err)=>{gm.textContent=t;gm.classList.toggle('err',!!err)};
+ const done=()=>{gb.disabled=false;lab.textContent=L0};
+ async function rev(lat,lon){
+   try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=uk`);if(r.ok){const a=(await r.json()).address||{};const road=a.road||a.pedestrian||a.residential||a.square||'';if(road)return{road,num:a.house_number||''}}}catch(e){}
+   try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);if(r.ok){const p=((await r.json()).features||[])[0];const q=p&&p.properties||{};const road=q.street||(q.type==='street'?q.name:'');if(road)return{road,num:q.housenumber||''}}}catch(e){}
+   return null}
+ gb.onclick=()=>{
+   if(!('geolocation' in navigator)){msg('Цей браузер не вміє визначати місцезнаходження. Напишіть адресу вручну.',1);return}
+   gb.disabled=true;lab.textContent='Шукаємо, зачекайте…';msg('');
+   navigator.geolocation.getCurrentPosition(async pos=>{
+     const {latitude:la,longitude:lo,accuracy:acc}=pos.coords;
+     if(la<46.52||la>46.78||lo<32.40||lo>32.85){done();msg('Схоже, ви зараз не в Херсоні. Напишіть адресу вручну.',1);return}
+     const a=await rev(la.toFixed(6),lo.toFixed(6));done();
+     if(!a){msg('Не вдалося дізнатися назву вулиці. Напишіть адресу вручну.',1);return}
+     const num=String(a.num).split(/[;,]/)[0].trim();
+     st.value=`${a.road}${num?' '+num:''}`;
+     const rn=a.road.replace(/^вулиця\s+/i,"");msg(num?`Ми знайшли: ${rn}, ${num}. Якщо номер будинку не той — виправте його і натисніть «Показати».`:`Ми знайшли вулицю: ${rn}. Допишіть номер будинку і натисніть «Показати».`,acc>60);
+     if(num){find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})}else st.focus()},
+   e=>{done();msg(e.code===1?'Ви не дозволили визначити місцезнаходження. Можна дозволити в налаштуваннях телефону або просто написати адресу.':'Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або напишіть адресу.',1)},
+   {enableHighAccuracy:true,timeout:20000,maximumAge:60000})}}
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
 function drawAll(){
@@ -549,7 +577,7 @@ function fillQ(el,n){const qb=el.querySelector('.qb');const mineQ=savedQ===n;
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
-document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p style="margin-top:10px"><b>Екстрені служби</b></p><div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
+document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p style="margin-top:10px"><b>Екстрені служби</b></p><div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div><p class="sm">Кнопка «Знайти мою адресу» передає ваше місцезнаходження лише в OpenStreetMap, щоб дізнатися назву вулиці. Сайт його не зберігає.</p><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
