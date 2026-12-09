@@ -64,16 +64,24 @@ button,input{font:inherit;color:inherit}
 .wx .k small{display:block;font-size:15px;color:#c9c7bf;overflow-wrap:anywhere;line-height:1.25}
 .wx .k b{display:block;font-size:clamp(17px,4.6vw,21px);color:#fff;font-weight:700;white-space:nowrap}
 .wx .k b.rg{white-space:normal;line-height:1.15}.wx .k b.rg span{white-space:nowrap}
-.wx .wk h3{font-size:19px;color:#fff;margin:6px 0 8px}
+.wx .sun{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:17px;color:#d6d4cc;background:#ffffff0d;border-radius:12px;padding:10px 12px}
+.wx .sun b{color:#fff}
+.wx .more{margin-top:6px}
+.wx .more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;background:#ffffff1f;color:#fff;font-size:18px;font-weight:600;padding:8px 12px}
+.wx .more>summary::-webkit-details-marker{display:none}
+.wx .more>summary:hover{background:#ffffff2b}
+.wx .more>summary .cv{transition:transform .2s}.wx .more[open]>summary .cv{transform:rotate(180deg)}
+.wx .more[open]>summary .o1,.wx .more:not([open])>summary .o2{display:none}
+.wx .more>ul{margin-top:4px}
 .wx .wk ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .wx .wk li{display:grid;grid-template-columns:minmax(0,1.4fr) 34px minmax(0,1.3fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#ffffff0d;font-size:17px}
-.wx .wk li:first-child{background:#ffffff1f}
 .wx .wk .dn{font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wx .wk .dn small{font-weight:400;color:#c9c7bf;font-size:14px}
 .wx .wk svg{width:32px;height:32px}
 .wx .wk .dd{color:#d6d4cc;font-size:16px}
 .wx .wk .tt{white-space:nowrap;text-align:right;color:#c9c7bf;font-variant-numeric:tabular-nums}
 .wx .wk .tt b{color:#fff;font-size:19px;margin-right:4px}
+@media(max-width:340px){.wx .wk .dn small{display:none}}
 @media(max-width:420px){.wx .wk li{grid-template-columns:minmax(0,1fr) 30px auto;gap:8px}.wx .wk .dd{display:none}}
 .wx .src{font-size:14px;color:#9c9b94}
 .wx .src a{color:inherit}
@@ -99,6 +107,7 @@ button,input{font:inherit;color:inherit}
     <p>Дізнайтеся, коли у вашому будинку не буде світла. Херсон.</p>
   </div>
 </header>
+<main>
 <section class="wrap" id="mine"></section>
 <section class="wrap formw" id="fw">
   <form class="form" id="sf" autocomplete="off">
@@ -170,6 +179,22 @@ button,input{font:inherit;color:inherit}
 </style>
 <section class="wrap" id="ans" aria-live="polite"></section>
 <section class="wrap" id="wxw"><div class="wx" id="wx" hidden></div></section>
+<style>
+#fxw{padding-top:12px}
+.fx{border-radius:18px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.fx[hidden]{display:none}
+.fx h2{font-size:19px;margin-bottom:8px}
+.fx .rw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fx .c{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.fx .sy{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--on);color:#141519;font-size:22px;font-weight:700;flex:none}
+.fx .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fx .nm{display:block;font-size:15px;color:var(--mute)}
+.fx .ch{font-size:14px;font-weight:600;white-space:nowrap}
+.fx .up{color:light-dark(#a3220f,#ff9c8c)}.fx .dn{color:light-dark(#0f6e33,#5fd38a)}
+.fx small.src{display:block;margin-top:8px;font-size:14px;color:var(--mute)}
+@media(max-width:400px){.fx .rw{grid-template-columns:1fr}}
+</style>
+<section class="wrap" id="fxw"><div class="fx" id="fx" hidden></div></section>
 
 <style>
 .all{padding-block:clamp(22px,4vw,36px)}
@@ -189,6 +214,11 @@ button,input{font:inherit;color:inherit}
 .call.sm{font-size:clamp(16px,5vw,19px);min-height:56px;width:100%;padding:8px 8px;gap:6px}
 .call.sm svg{width:20px;height:20px}
 .call span{white-space:nowrap}
+.sos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;margin:6px auto 16px}
+.sos a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);text-decoration:none;font-size:15px}
+.foot .sos a{color:var(--ink)}
+.sos a b{font-size:24px;line-height:1.1}
+@media(max-width:380px){.sos{grid-template-columns:1fr 1fr}}
 .calls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 16px}
 .call{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px 20px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:22px;font-weight:700;text-decoration:none;white-space:nowrap;width:min(100%,320px)}
 .call:active{transform:translateY(1px)}
@@ -204,7 +234,23 @@ button,input{font:inherit;color:inherit}
 .day h2{font-size:clamp(24px,4vw,30px)}
 .day .sub{color:var(--mute);margin:4px 0 14px;font-size:18px;line-height:1.45}
 .qs{display:grid;gap:10px}
-.qc{display:flex;gap:14px;align-items:flex-start;border-radius:16px;padding:14px 16px}
+.qc{border-radius:16px}
+.qc>summary{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;list-style:none;cursor:pointer;border-radius:16px}
+.qc>summary::-webkit-details-marker{display:none}
+.qc .mo2{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.qc .mo2 svg{flex:none;transition:transform .2s}.qc[open] .mo2 svg{transform:rotate(180deg)}
+.qc[open] .mo2 .o1,.qc:not([open]) .mo2 .o2{display:none}
+.qc .qb{margin:0 10px 10px;background:var(--bg);color:var(--ink);border-radius:12px;padding:14px}
+.qc .qb .btn{width:100%;margin-bottom:12px}
+.qc .qb p{font-size:17px;margin:0 0 8px}
+.qc .ds2{border-top:1px solid var(--line)}
+.qc .ds2>summary{cursor:pointer;padding:12px 4px;font-size:18px;font-weight:600;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.qc .ds2>summary::-webkit-details-marker{display:none}.qc .ds2>summary{list-style:none}
+.qc .ds2>summary span{flex:1}.qc .ds2>summary svg{flex:none;transition:transform .2s}.qc .ds2[open]>summary svg{transform:rotate(180deg)}
+.qc .ds2>summary small{font-weight:400;color:var(--mute);font-size:15px;white-space:nowrap}
+.qc .ds2 ul{list-style:none;margin:0 0 10px;padding:0;font-size:17px;line-height:1.45;columns:2 260px;column-gap:24px}
+.qc .ds2 li{break-inside:avoid;padding:3px 0;border-bottom:1px dashed var(--line)}
+#myq{margin-top:4px}
 .qc.on{background:var(--on);color:#141519}
 .qc.off{background:var(--off);color:#f6f4ec;box-shadow:inset 0 0 0 1px var(--line)}
 .qc.me{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--now)}
@@ -248,6 +294,7 @@ button,input{font:inherit;color:inherit}
     <small>Через monobank · можна будь‑якою карткою</small>
   </div>
 </section>
+</main>
 <footer class="foot"><div class="wrap" id="foot"></div></footer>
 <style>
 .totop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;border:0;background:var(--on);color:#141519;font-size:13px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 14px #0005,0 0 0 2px #141519;opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .2s,transform .2s}
@@ -371,6 +418,10 @@ function bigAnswer(h){
   document.getElementById('again').onclick=()=>{ans.innerHTML='';last=null;st.value='';document.getElementById('fw').scrollIntoView({behavior:'smooth'});st.focus({preventScroll:true})};
 }
 function drawMine(){const box=document.getElementById('mine');
+  if(!mine.length&&savedQ){const q=qOf(savedQ),s=status(q,kyivNow());
+    box.innerHTML=`<div class="ml" id="myq"><div class="mi ${s.off?'off':'on'}"><button type="button" class="mo"><span class="num">${q.q}</span><span><b>Ваша черга ${q.q}</b><small>${s.off?`світла немає, увімкнуть ${when(s.until)}`:`світло є, вимкнуть ${when(s.from)}`}</small></span></button><button type="button" class="mx" aria-label="Забути чергу">✕</button></div></div>`;
+    box.querySelector('.mo').onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
+    box.querySelector('.mx').onclick=()=>{savedQ=null;store.set('gpv-q','');drawAll();drawMine()};return}
   if(mine.length<2){box.innerHTML='';return}
   const now=kyivNow();
   box.innerHTML=`<h2>Мої адреси</h2><div class="ml">${mine.map((h,i)=>{const q=qOf(h.q),s=status(q,now);
@@ -428,16 +479,33 @@ function drawAll(){
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
   document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+'. ':''}Черга — це група будинків з однаковим розкладом. Свою чергу ви побачите, коли напишете адресу вгорі.`;
-  const myQ=last&&last.q;
-  document.getElementById('qs').innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
+  const myQ=last?last.q:savedQ;const box=document.getElementById('qs');
+  box.innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
     const hrs=q.times.map(([a,b])=>`<span class="pl">${a}–${b24(b)}</span>`).join('');
-    return `<div class="qc ${s.off?'off':'on'}${me?' me':''}"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span><span class="t">
+    return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="n"><span><b>${q.q}</b><small>черга</small></span></span><span class="t">
       <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span></span>
-      <span class="hr" style="display:block">Світла немає щодня:</span><span class="pls">${hrs}</span></span></div>`}).join('');
+      <span class="hr" style="display:block">Світла немає щодня:</span><span class="pls">${hrs}</span>
+      <span class="mo2"><span class="o1">Які вулиці в цій черзі?</span><span class="o2">Сховати вулиці</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="qb"></div></details>`}).join('');
+  box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
+    el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
+}
+const openQ=new Set(),openD=new Set();
+let savedQ=null;try{savedQ=+store.get('gpv-q')||null}catch(e){}
+if(savedQ&&!qOf(savedQ))savedQ=null;
+const byDistrict=n=>{const m=new Map();for(const sb of qOf(n).subs)for(const b of sb.blocks){const k=b.d||'Інші адреси';if(!m.has(k))m.set(k,new Set());for(const it of b.items)m.get(k).add(pretty(it).replace(/^(\d+)(?=[А-ЯІЇЄҐ])/,'$1 '))}
+  return [...m].map(([d,set])=>[d,[...set].sort((a,b)=>a.localeCompare(b,'uk'))])};
+function fillQ(el,n){const qb=el.querySelector('.qb');const mineQ=savedQ===n;
+  const ds=byDistrict(n);
+  qb.innerHTML=`${mineQ?`<button class="btn" type="button" data-f>✓ Це ваша черга. Забути</button>`:`<button class="btn pri" type="button" data-s>Це моя черга — запам’ятати</button>`}
+    <p>Натисніть на свій район, щоб побачити вулиці:</p>${ds.map(([d,list])=>`<details class="ds2" data-d="${n}|${esc(d)}"${openD.has(n+'|'+d)?' open':''}><summary><span>${esc(d)}</span><small>${list.length} ${pl(list.length,['адреса','адреси','адрес'])}</small><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}`;
+  qb.querySelectorAll('.ds2').forEach(x=>x.addEventListener('toggle',()=>{const k=x.dataset.d.replace(/&amp;/g,'&');x.open?openD.add(k):openD.delete(k)}));
+  const sv=qb.querySelector('[data-s]');if(sv)sv.onclick=()=>{savedQ=n;store.set('gpv-q',String(n));drawAll();drawMine();
+    const c=document.querySelector(`details.qc[data-q="${n}"] [data-f]`);if(c)c.focus({preventScroll:true})};
+  const fg=qb.querySelector('[data-f]');if(fg)fg.onclick=()=>{savedQ=null;store.set('gpv-q','');drawAll();drawMine()};
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
-document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
+document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p style="margin-top:10px"><b>Екстрені служби</b></p><div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
 drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
@@ -446,7 +514,7 @@ setInterval(()=>{drawAll();drawMine();if(last&&!ans.contains(document.activeElem
 
 /* weather (Open-Meteo, free) */
 {
-const W=document.getElementById('wx');
+const W=document.getElementById('wx');let wkOpen=false;
 const desc=c=>c===0?'ясно':c<=1?'переважно ясно':c===2?'мінлива хмарність':c===3?'хмарно':c<=48?'туман':c<=57?'мряка':c<=65?'дощ':c<=67?'крижаний дощ':c<=77?'сніг':c<=82?'злива':c<=86?'снігопад':'гроза';
 const dir=d=>['північний','північно-східний','східний','південно-східний','південний','південно-західний','західний','північно-західний'][Math.round(((d%360)+360)%360/45)%8];
 const ic=c=>{const sun='<circle cx="20" cy="20" r="7" fill="#ffd21f"/><g stroke="#ffd21f" stroke-width="2.5" stroke-linecap="round"><path d="M20 4v4M20 32v4M4 20h4M32 20h4M8.7 8.7l2.8 2.8M28.5 28.5l2.8 2.8M8.7 31.3l2.8-2.8M28.5 11.5l2.8-2.8"/></g>';
@@ -460,13 +528,16 @@ const ic=c=>{const sun='<circle cx="20" cy="20" r="7" fill="#ffd21f"/><g stroke=
 const t=v=>{const r=Math.round(v);return (r>0?'+':r<0?'−':'')+Math.abs(r)+'°'};
 function show(d,old){const c=d.current;
   const dy=d.daily||{};const days=(dy.time||[]).map((tm,i)=>({tm,c:(dy.weather_code||[])[i],lo:(dy.temperature_2m_min||[])[i],hi:(dy.temperature_2m_max||[])[i],p:(dy.precipitation_probability_max||[])[i]})).filter(x=>x.lo!=null&&x.hi!=null);
+  const toM2=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b};
   const dname=(tm,i)=>{if(i===0)return 'Сьогодні';if(i===1)return 'Завтра';try{const dt=new Date(tm+'T12:00:00');const w=new Intl.DateTimeFormat('uk-UA',{weekday:'long'}).format(dt).replace(/^./,c=>c.toUpperCase());return `${w} <small>${tm.slice(8,10)}.${tm.slice(5,7)}</small>`}catch(e){return tm}};
+  const row=(x,i)=>`<li><span class="dn">${dname(x.tm,i)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><span class="dd">${desc(x.c??3)}${x.p>=40?`, ${Math.round(x.p)}%`:''}</span><span class="tt"><b>${t(x.hi)}</b> ${t(x.lo)}</span></li>`;
   W.innerHTML=`<span class="wi"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(c.weather_code)}</svg><span><span class="tp">${t(c.temperature_2m)}</span><span class="ds">Херсон зараз: ${desc(c.weather_code)}</span></span></span>
   <span class="dt"><span class="k"><small>Відчувається</small><b>${t(c.apparent_temperature)}</b></span><span class="k"><small>Вітер</small><b>${Math.round(c.wind_speed_10m)} м/с</b></span><span class="k"><small>Вологість</small><b>${Math.round(c.relative_humidity_2m)}%</b></span>${days[0]?`<span class="k"><small>Сьогодні</small><b class="rg"><span>${t(days[0].lo)}</span> … <span>${t(days[0].hi)}</span></b></span>`:''}</span>
-  ${days.length>1?`<div class="wk"><h3>Прогноз на тиждень</h3><ul>${days.map((x,i)=>`<li><span class="dn">${dname(x.tm,i)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><span class="dd">${desc(x.c??3)}${x.p>=40?`, ${Math.round(x.p)}%`:''}</span><span class="tt"><b>${t(x.hi)}</b> ${t(x.lo)}</span></li>`).join('')}</ul></div>`:''}
+  ${dy.sunrise&&dy.sunset?(()=>{const sr=String(dy.sunrise[0]).slice(11,16),ss=String(dy.sunset[0]).slice(11,16);const len=toM2(ss)-toM2(sr);return `<div class="sun"><span>Світанок <b>${sr}</b></span><span>Темніє о <b>${ss}</b></span><span>Світлого дня <b>${Math.floor(len/60)} год ${len%60} хв</b></span></div>`})():''}
+  ${days.length>1?`<div class="wk"><ul>${row(days[1],1)}</ul>${days.length>2?`<details class="more" id="wkm"${wkOpen?' open':''}><summary><span class="o1">Погода на тиждень</span><span class="o2">Сховати</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>${days.slice(2).map((x,i)=>row(x,i+2)).join('')}</ul></details>`:''}</div>`:''}
   <span class="src">Погода${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
-  W.hidden=false}
-const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=7';
+  W.hidden=false;const m=document.getElementById('wkm');if(m)m.addEventListener('toggle',()=>{wkOpen=m.open})}
+const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=7';
 async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.current)throw 0;store.set('gpv-wx',JSON.stringify(d));show(d,false)}
   catch(e){try{const d=JSON.parse(store.get('gpv-wx')||'null');if(d&&d.current)show(d,true)}catch(_){}}}
 load();setInterval(load,15*60*1000);
@@ -479,6 +550,14 @@ start(EMB);
   const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряється автоматично кожні 30 хвилин, перевірено ${w}. `}catch(e){}})();
 (async()=>{try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const d=await r.json();
   if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.reload()}}catch(e){}})();
+
+/* exchange rates (NBU), from rates.json made by the updater */
+(async()=>{try{const r=await fetch('rates.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.json();if(!x||!x.usd)return;
+  const f=v=>Number(v).toFixed(2).replace('.',',');const ch=(v,p)=>{if(p==null)return '';const d=v-p;if(Math.abs(d)<0.005)return '<span class="ch">без змін</span>';return `<span class="ch ${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${f(Math.abs(d))}</span>`};
+  const c=(sy,nm,v,p)=>`<div class="c"><span class="sy">${sy}</span><span><span class="nm">${nm}</span><span class="v">${f(v)} ₴</span> ${ch(v,p)}</span></div>`;
+  const el=document.getElementById('fx');const dt=String(x.date||'').replace(/[^\d.]/g,'');
+  el.innerHTML=`<h2>Курс долара і євро</h2><div class="rw">${c('$','Долар',x.usd,x.usd_prev)}${c('€','Євро',x.eur,x.eur_prev)}</div><small class="src">Офіційний курс Національного банку${dt?` на ${dt}`:''}. У банках і обмінниках курс інший.</small>`;
+  el.hidden=false}catch(e){}})();
 {const tt=document.getElementById('totop');const upd=()=>tt.classList.toggle('show',scrollY>500);addEventListener('scroll',upd,{passive:true});upd();
  tt.onclick=()=>{scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(matchMedia('(pointer:fine)').matches){const st=document.getElementById('st');setTimeout(()=>st&&st.focus({preventScroll:true}),450)}}}
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}

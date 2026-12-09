@@ -27,16 +27,22 @@ jobs:
       - run: pip install xlrd==2.0.2
       - name: Завантажити gpv.xls і оновити data.json
         run: python scripts/gpv_update.py
+      - name: Курс НБУ (долар, євро)
+        run: python scripts/rates.py || true
       - name: Зберегти зміни (або щоденну позначку «перевірено»)
         run: |
           TODAY=$(TZ=Europe/Kyiv date +%Y-%m-%d)
           LAST=$(python -c "import json;print(json.load(open('checked.json')).get('checked',''))" 2>/dev/null || true)
           git config user.name "gpv-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          RATES=""
+          if [ -n "$(git status --porcelain -- rates.json)" ]; then RATES=1; git add rates.json; fi
           if ! git diff --quiet -- data.json index.html; then
             echo "{\"checked\": \"$TODAY\"}" > checked.json
             git add data.json index.html checked.json
             git commit -m "ГПВ: оновлено графік $(TZ=Europe/Kyiv date '+%d.%m.%Y %H:%M')"
+          elif [ -n "$RATES" ] && [ "$LAST" = "$TODAY" ]; then
+            git commit -m "Курс НБУ $(TZ=Europe/Kyiv date '+%d.%m.%Y')"
           elif [ "$LAST" != "$TODAY" ]; then
             echo "{\"checked\": \"$TODAY\"}" > checked.json
             git add checked.json
