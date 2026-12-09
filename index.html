@@ -210,6 +210,9 @@ function matchStreet(raw,loose){const words=norm(raw).split(' ').filter(w=>w.len
   let h=[];
   if(!loose)h=by(tk=>words.every(w=>sw(w)(tk)));
   if(!h.length){const st=words.map(stem);h=by(tk=>st.every(w=>sw(w)(tk)))}
+  if(!h.length){const vs=words.map(w=>{const r=w.replace(/[аеиоуяюь]+$/,'');return r.length>=3?r:w});
+    h=by(tk=>vs.every(w=>sw(w)(tk)));
+    const close=h.filter(x=>vs.every(w=>x.tk.some(t=>t.startsWith(w)&&t.length<=w.length+1)));if(close.length)h=close}
   if(!h.length&&words.length>1)for(const w of words.filter(w=>w.length>=4).sort((a,b)=>b.length-a.length)){h=by(sw(w));if(!h.length)h=by(sw(stem(w)));if(h.length)break}
   if(!h.length){const ws=words.filter(w=>w.length>=5);if(ws.length){
     const ok=new Set(STREETS.filter(S=>ws.every(w=>{const th=w.length>=7?2:1;return S.tk.some(t=>lev(w,t)<=th||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1))})).map(S=>S.ns));
@@ -277,7 +280,9 @@ function groups(title,text,list){
   last=null;
   const by=new Map();for(const h of list){const k=h.q+'|'+h.d+'|'+h.street;if(!by.has(k))by.set(k,{...h,hs:[]});if(h.houses)by.get(k).hs.push(h.houses)}
   const q0=norm(parse().street),fn=g=>{const m=(g.hs[0]||'').match(/\d+/);return m?+m[0]:1e9};
+  for(const g of by.values()){const parts=g.hs.join(', ').split(/,\s*/).filter(Boolean);const k=x=>{const m=x.match(/\d+/);return m?+m[0]:1e9};g.hs=[[...new Set(parts)].sort((a,b)=>k(a)-k(b)).join(', ')].filter(Boolean)}
   const gs=[...by.values()].sort((a,b)=>((norm(b.street)===q0||norm(b.street).startsWith(q0)&&!b.street.includes('/'))-(norm(a.street)===q0||norm(a.street).startsWith(q0)&&!a.street.includes('/')))||(a.street.includes('/')-b.street.includes('/'))||a.street.localeCompare(b.street,'uk')||fn(a)-fn(b)).slice(0,24);const multi=new Set(gs.map(g=>g.street)).size>1;
+  if(!multi&&gs.length&&/^Знайдіть|^Будинок №/.test(title))title=pretty(gs[0].street)+' — '+title.charAt(0).toLowerCase()+title.slice(1);
   ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.q}</span><span>${multi?`<b>${esc(pretty(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${(()=>{const t=status(qOf(g.q),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'зараз світла немає':'зараз світло є'}</i>`})()}</span></button>`).join('')}</div></div>`;
   ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
