@@ -173,7 +173,8 @@ button,input{font:inherit;color:inherit}
 .warn{margin-top:14px;border-radius:14px;padding:14px 16px;background:light-dark(#fff4d6,#2b2410);border-left:6px solid #e8a400;color:var(--ink)}
 .warn>b{display:block;font-size:19px;margin-bottom:4px}
 .warn p{margin:0 0 12px;font-size:18px;color:var(--ink)}
-.call.sm{font-size:19px;min-height:56px;width:100%;padding:8px 10px;gap:8px}
+.call.sm{font-size:clamp(16px,5vw,19px);min-height:56px;width:100%;padding:8px 8px;gap:6px}
+.call.sm svg{width:20px;height:20px}
 .call span{white-space:nowrap}
 .calls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 16px}
 .call{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px 20px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:22px;font-weight:700;text-decoration:none;white-space:nowrap;width:min(100%,320px)}
@@ -185,10 +186,39 @@ button,input{font:inherit;color:inherit}
 .foot{text-align:center}
 .foot a{color:inherit}
 </style>
-<section class="wrap all">
-  <h2>Усі черги зараз</h2>
-  <div class="clock">Київський час: <b id="clk">--:--</b></div>
-  <div class="tiles" id="tiles"></div>
+<style>
+.day{max-width:1180px;margin:0 auto;padding:clamp(22px,4vw,36px) max(4vw,16px) 8px}
+.dhd{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}
+.dhd .pill{background:var(--on);color:#141519;font-weight:700;font-size:clamp(22px,4vw,30px);border-radius:12px;padding:4px 14px}
+.dhd .dt{font-size:clamp(22px,4vw,30px);font-weight:700}
+.dhd .rt{margin-left:auto;text-align:right;font-size:15px;color:var(--mute);line-height:1.3}
+.dhd .rt b{display:inline-block;background:var(--on);color:#141519;border-radius:8px;padding:0 8px;font-size:16px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);margin-bottom:8px}
+.lg i{display:inline-block;width:18px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.dsc{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);background:var(--bg)}
+.dg{display:grid;grid-template-columns:118px minmax(0,1fr);min-width:860px}
+.dg .lab{position:sticky;left:0;z-index:2;background:var(--card);display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.dg .lab .qn{font-size:30px;font-weight:700;line-height:1;min-width:22px;text-align:center}
+.dg .lab small{display:block;font-size:13px;color:var(--mute);line-height:1.25}
+.dg .lab b{display:block;font-size:15px}
+.dg .tr{position:relative;height:64px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0 calc(100%/24 - 1px),var(--line) calc(100%/24 - 1px) calc(100%/24))}
+.dg .tr.me{background-color:light-dark(#fff8d9,#262212)}
+.dg .hd{height:30px;background:var(--card)}
+.dg .hd span{position:absolute;top:6px;transform:translateX(-50%);}
+.dg .hd span:first-child{transform:none;margin-left:3px}.dg .hd span:last-child{transform:translateX(-100%);margin-left:-3px}
+.dg .hd span{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.dg .blk{position:absolute;top:6px;bottom:22px;background-color:light-dark(#c9cacd,#4a4e57);border-radius:4px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2 5 14h6l-1 8 8-12h-6z' fill='%23141519'/%3E%3Cpath d='M4 4l16 16' stroke='%23141519' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:repeat-x;background-position:center;box-shadow:inset 0 0 0 1px #0002}
+.dg .tm{position:absolute;bottom:3px;font-size:12px;font-weight:600;color:light-dark(#1f4fa8,#8fb4ff);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dg .nl{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--now);z-index:1;padding:0}
+.dg .past{position:absolute;top:0;bottom:0;left:0;background:light-dark(#ffffff99,#12131699);z-index:1;pointer-events:none}
+.hint{font-size:15px;color:var(--mute);margin:8px 2px 0}
+@media(min-width:900px){.hint{display:none}}
+</style>
+<section class="day" id="day">
+  <div class="dhd"><span class="pill">Сьогодні</span><span class="dt" id="ddate"></span><span class="rt">Херсон · графік відключень<br><span id="dupd"></span> <b id="clk">--:--</b></span></div>
+  <div class="lg"><span><i style="background:light-dark(#c9cacd,#4a4e57)"></i>відключення за графіком</span><span><i style="background:var(--now);width:4px"></i>зараз</span><span><i style="background:light-dark(#fff8d9,#262212);box-shadow:inset 0 0 0 1px var(--line)"></i>ваша черга</span></div>
+  <div class="dsc" id="dsc"><div class="dg" id="dg"></div></div>
+  <p class="hint">Гортайте таблицю вбік, щоб побачити всю добу →</p>
 </section>
 <style>
 .thx{padding-block:clamp(24px,4vw,36px)}
@@ -323,6 +353,7 @@ function bigAnswer(h){
   <div class="warn"><b>Важливо</b><p>Графік діє лише для планових відключень. Під час <b>аварійних або екстрених</b> відключень світло можуть вимкнути будь-коли — тоді графік не діє. Телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   <div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
+  try{drawAll()}catch(e){}
   document.getElementById('again').onclick=()=>{ans.innerHTML='';last=null;st.value='';document.getElementById('fw').scrollIntoView({behavior:'smooth'});st.focus({preventScroll:true})};
 }
 function drawMine(){const box=document.getElementById('mine');
@@ -381,12 +412,27 @@ document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();s
 
 function drawAll(){
   const now=kyivNow();document.getElementById('clk').textContent=fmt(now);
-  document.getElementById('tiles').innerHTML=D.queues.map(q=>{const s=status(q,now);return `<div class="tile ${s.off?'off':'on'}"><span class="n">Черга ${q.q}</span><span class="w">${s.off?'світла немає':'світло є'}</span><span class="s">${s.off?`увімкнуть о ${fmt(s.until)}`:`вимкнуть ${tw(s.from)}${fmt(s.from)}`}</span></div>`}).join('');
+  let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
+  document.getElementById('ddate').textContent=dd;
+  document.getElementById('dupd').textContent=D.updated?`графік від ${D.updated.slice(0,10)} · зараз`:'зараз';
+  const myQ=mine.length?mine[0].q:(last&&last.q);
+  let h=`<div class="lab hd"><small>Черга</small></div><div class="tr hd">${Array.from({length:25},(_,i)=>`<span style="left:${i/24*100}%">${String(i).padStart(2,'0')}</span>`).join('')}</div>`;
+  for(const q of D.queues){
+    const subs=q.subs.map(x=>x.id).join(' · ');
+    h+=`<div class="lab"><span class="qn">${q.q}</span><span><b>${q.hours} год</b><small>${esc(subs)}</small></span></div><div class="tr${q.q===myQ?' me':''}">`;
+    for(const[s0,e0]of q.win){const w=(e0-s0)/1440*100,l=s0/1440*100,hrs=(e0-s0)/60;
+      h+=`<div class="blk" style="left:calc(${l}% + 2px);width:calc(${w}% - 4px);background-size:calc(100% / ${hrs}) 60%"></div>`;
+      if(s0>0)h+=`<span class="tm" style="left:calc(${l}% + 4px)">${fmt(s0)}</span>`;
+      if(e0<1440)h+=`<span class="tm" style="left:calc(${e0/1440*100}% - 4px);transform:translateX(-100%)">${fmt(e0)}</span>`}
+    h+=`<div class="past" style="width:${now/14.4}%"></div><div class="nl" style="left:${now/14.4}%"></div></div>`}
+  const g=document.getElementById('dg');g.innerHTML=h;
 }
+const sc=document.getElementById('dsc');let scrolled=false;
+const autoScroll=()=>{if(scrolled||sc.scrollWidth<=sc.clientWidth)return;scrolled=true;const now=kyivNow();sc.scrollLeft=Math.max(0,(now/1440)*(sc.scrollWidth-118)-sc.clientWidth/3)};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
 document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Аварія або екстрені відключення — телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
-drawAll();drawMine();
+drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
 setInterval(()=>{drawAll();drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last)},30000);
 }
