@@ -306,7 +306,7 @@ function drawAll(){
   document.getElementById('tiles').innerHTML=D.queues.map(q=>{const s=status(q,now);return `<div class="tile ${s.off?'off':'on'}"><span class="n">Черга ${q.q}</span><span class="w">${s.off?'світла немає':'світло є'}</span><span class="s">${s.off?`увімкнуть о ${fmt(s.until)}`:`вимкнуть ${tw(s.from)}${fmt(s.from)}`}</span></div>`}).join('');
 }
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
-document.getElementById('foot').innerHTML=`<p>Питання — телефонуйте в Херсонобленерго:<br>${phones.map(p=>`<span class="ph">${esc(p)}</span>`).join(' або ')}</p><p class="sm">${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
+document.getElementById('foot').innerHTML=`<p>Питання — телефонуйте в Херсонобленерго:<br>${phones.map(p=>`<span class="ph">${esc(p)}</span>`).join(' або ')}</p><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm">${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
 drawAll();drawMine();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
