@@ -48,6 +48,8 @@ button,input{font:inherit;color:inherit}
 .top{background:var(--off);color:#f6f4ec;padding:clamp(14px,3vw,28px) 0 clamp(14px,3vw,26px)}
 .top h1{font-size:clamp(28px,6vw,46px)}
 .top h1 span{color:var(--on)}
+.top a.home{color:inherit;text-decoration:none;display:inline-block}
+.top a.home:active{opacity:.8}
 .top p{margin:6px 0 0;color:#d2d0c8;font-size:clamp(16px,2.4vw,19px);line-height:1.4}
 @media(max-width:400px){.top{padding:12px 0 14px}.top h1{font-size:27px}.top p{font-size:16px}}
 #wxw{padding-top:16px}
@@ -62,6 +64,17 @@ button,input{font:inherit;color:inherit}
 .wx .k small{display:block;font-size:15px;color:#c9c7bf;overflow-wrap:anywhere;line-height:1.25}
 .wx .k b{display:block;font-size:clamp(17px,4.6vw,21px);color:#fff;font-weight:700;white-space:nowrap}
 .wx .k b.rg{white-space:normal;line-height:1.15}.wx .k b.rg span{white-space:nowrap}
+.wx .wk h3{font-size:19px;color:#fff;margin:6px 0 8px}
+.wx .wk ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.wx .wk li{display:grid;grid-template-columns:minmax(0,1.4fr) 34px minmax(0,1.3fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#ffffff0d;font-size:17px}
+.wx .wk li:first-child{background:#ffffff1f}
+.wx .wk .dn{font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx .wk .dn small{font-weight:400;color:#c9c7bf;font-size:14px}
+.wx .wk svg{width:32px;height:32px}
+.wx .wk .dd{color:#d6d4cc;font-size:16px}
+.wx .wk .tt{white-space:nowrap;text-align:right;color:#c9c7bf;font-variant-numeric:tabular-nums}
+.wx .wk .tt b{color:#fff;font-size:19px;margin-right:4px}
+@media(max-width:420px){.wx .wk li{grid-template-columns:minmax(0,1fr) 30px auto;gap:8px}.wx .wk .dd{display:none}}
 .wx .src{font-size:14px;color:#9c9b94}
 .wx .src a{color:inherit}
 @media(max-width:560px){.wx .dt{grid-template-columns:1fr 1fr}}
@@ -82,7 +95,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <header class="top">
   <div class="wrap">
-    <h1>Коли не буде <span>світла?</span></h1>
+    <h1><a class="home" href="./" title="Оновити сторінку">Коли не буде <span>світла?</span></a></h1>
     <p>Херсон: графік відключень світла за вашою адресою.</p>
   </div>
 </header>
@@ -189,37 +202,29 @@ button,input{font:inherit;color:inherit}
 <style>
 .day{padding-block:clamp(22px,4vw,36px) 8px}
 .day h2{font-size:clamp(24px,4vw,30px)}
-.day .sub{color:var(--mute);margin:2px 0 12px;font-size:18px}
-.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px;margin-bottom:10px}
-.lg i{display:inline-block;width:22px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
-.dsc{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);background:var(--card)}
-.dg{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:34px;grid-auto-rows:54px;min-width:720px}
-.dg>.hd{height:auto}
-.dg .lab{position:sticky;left:0;z-index:3;background:var(--card);display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);line-height:1.1;overflow:hidden}
-.dg .lab.me{background:light-dark(#ffe9e5,#3a1d19)}
-.dg .lab b{font-size:28px;min-width:20px;text-align:center}
-.dg .lab small{font-size:14px;color:var(--mute)}
-.dg .lab small i{display:block;font-style:normal;font-weight:700;color:light-dark(#a3220f,#ff9c8c)}
-.dg .lab em.x{font-style:normal;font-size:12px;font-weight:700;background:var(--now);color:#fff;border-radius:6px;padding:1px 6px;align-self:flex-start;margin-top:3px}
-.dg .tr{position:relative;height:auto;border-bottom:1px solid var(--line);background:var(--on)}
-.dg .tr::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/24 - 1px),#0000001f calc(100%/24 - 1px) calc(100%/24));pointer-events:none;z-index:1}
-.dg .tr.me{}
-.dg .hd{background:var(--card)}
-.dg .hd::before{display:none}
-.dg .hd span{position:absolute;top:8px;width:calc(100%/24);text-align:center;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.dg .blk{position:absolute;top:0;bottom:0;background:#1d2027;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;z-index:2;font-variant-numeric:tabular-nums;border-left:1px solid #0006;border-right:1px solid #0006}
-.dg .nl{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--now);z-index:4}
-.dg .hd .ntag{position:absolute;top:7px;width:auto;text-align:left;background:var(--now);color:#fff;font-size:13px;font-weight:700;border-radius:6px;padding:1px 7px;z-index:5;white-space:nowrap}
-.hint{font-size:16px;color:var(--mute);margin:8px 2px 0}
-@media(min-width:760px){.hint{display:none}}
+.day .sub{color:var(--mute);margin:4px 0 14px;font-size:18px;line-height:1.45}
+.qs{display:grid;gap:10px}
+.qc{display:flex;gap:14px;align-items:flex-start;border-radius:16px;padding:14px 16px}
+.qc.on{background:var(--on);color:#141519}
+.qc.off{background:var(--off);color:#f6f4ec;box-shadow:inset 0 0 0 1px var(--line)}
+.qc.me{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--now)}
+.qc .n{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:14px;background:#0000001a;line-height:1;text-align:center}
+.qc.off .n{background:#ffffff1a}
+.qc .n b{font-size:30px}
+.qc .n small{display:block;font-size:12px;font-weight:600;margin-top:2px}
+.qc .t{min-width:0;flex:1;display:block}
+.qc .st{font-size:20px;font-weight:700;line-height:1.25}
+.qc .st span{font-weight:500}
+.qc .hr{font-size:18px;margin-top:4px;line-height:1.4}
+.qc .pls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qc .pl{white-space:nowrap;font-size:clamp(16px,4.3vw,18px);font-weight:700;border-radius:8px;padding:3px 7px;font-variant-numeric:tabular-nums}
+.qc.on .pl{background:#141519;color:#fff}.qc.off .pl{background:#f6f4ec;color:#141519}
+.qc .me-l{display:inline-block;background:var(--now);color:#fff;font-size:14px;font-weight:700;border-radius:7px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 </style>
 <section class="wrap day" id="day">
-  <h2>Усі черги на сьогодні</h2>
+  <h2>Розклад усіх черг на сьогодні</h2>
   <p class="sub" id="ddate"></p>
-  <div class="lg"><span><i style="background:var(--on)"></i>світло є</span><span><i style="background:#1d2027"></i>світла немає</span><span><i style="background:var(--now);width:4px"></i>зараз</span></div>
-  <p class="sub" style="font-size:16px;margin-top:-4px">Цифри в темних смугах — години без світла, напр. «08–11» = з 08:00 до 11:00.</p>
-  <div class="dsc" id="dsc" tabindex="0" role="region" aria-label="Графік відключень усіх черг на сьогодні"><div class="dg" id="dg"></div></div>
-  <p class="hint">Гортайте таблицю вбік, щоб побачити всю добу →</p>
+  <div class="qs" id="qs"></div>
 </section>
 <style>
 .thx{padding-block:clamp(24px,4vw,36px)}
@@ -244,6 +249,12 @@ button,input{font:inherit;color:inherit}
   </div>
 </section>
 <footer class="foot"><div class="wrap" id="foot"></div></footer>
+<style>
+.totop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;border:0;background:var(--on);color:#141519;font-size:13px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 14px #0005,0 0 0 2px #141519;opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .2s,transform .2s}
+.totop.show{opacity:1;transform:none;pointer-events:auto}
+.totop svg{width:26px;height:26px;margin-bottom:1px}
+</style>
+<button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
 
 <script>
 {
@@ -414,21 +425,15 @@ document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();s
 function drawAll(){
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
-  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+', ':''}зараз ${fmt(now)}`;
+  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+'. ':''}Черга — це група будинків з однаковим розкладом. Свою чергу ви побачите, коли напишете адресу вгорі.`;
   const myQ=last&&last.q;
-  let h=`<div class="lab hd"><small>Черга</small></div><div class="tr hd">${Array.from({length:24},(_,i)=>Math.abs((i+.5)*60-now)<(now>1200||now<120?150:110)?'':`<span style="left:${i/24*100}%">${String(i).padStart(2,'0')}</span>`).join('')}<span class="ntag" style="left:${now/14.4}%;transform:translateX(${now>1200?'-100%':now<120?'0':'-50%'})">зараз ${fmt(now)}</span></div>`;
-  for(const q of D.queues){
-    const ids=q.subs.map(x=>x.id);const sub=ids.length>1?`${ids[0]}–${ids[ids.length-1]}`:ids[0];
-    h+=`<div class="lab${q.q===myQ?' me':''}" title="Підчерги ${esc(sub)}"><b>${q.q}</b><small>${q.hours} год${q.q===myQ?'<i>ваша</i>':''}</small></div><div class="tr${q.q===myQ?' me':''}">`;
-    for(const[a,b]of q.times){let s0=toM(a),e0=toM(b);if(e0<=s0)e0+=1440;
-      const pieces=e0>1440?[[s0,1440],[0,e0-1440]]:[[s0,e0]];
-      for(const[x,y]of pieces){const w=(y-x)/1440*100,lab=(y-x)>=100?`${a.slice(0,2)}–${b24(b).slice(0,2)}`:'';
-        h+=`<div class="blk" style="left:${x/1440*100}%;width:${w}%" title="Немає світла з ${a} до ${b24(b)}">${lab}</div>`}}
-    h+=`<div class="nl" style="left:${now/14.4}%"></div></div>`}
-  document.getElementById('dg').innerHTML=h;
+  document.getElementById('qs').innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
+    const hrs=q.times.map(([a,b])=>`<span class="pl">${a}–${b24(b)}</span>`).join('');
+    return `<div class="qc ${s.off?'off':'on'}${me?' me':''}"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span><span class="t">
+      <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${tw(s.until)}${fmt(s.until)}`:`вимкнуть ${tw(s.from)}${fmt(s.from)}`}</span></span>
+      <span class="hr" style="display:block">Світла немає щодня:</span><span class="pls">${hrs}</span></span></div>`}).join('');
 }
-const sc=document.getElementById('dsc');let scrolled=false;
-const autoScroll=()=>{if(scrolled||sc.scrollWidth<=sc.clientWidth)return;scrolled=true;const now=kyivNow();sc.scrollLeft=Math.max(0,(now/1440)*(sc.scrollWidth-92)-sc.clientWidth/3)};
+const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
 document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Аварія або екстрені відключення — телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
@@ -452,11 +457,14 @@ const ic=c=>{const sun='<circle cx="20" cy="20" r="7" fill="#ffd21f"/><g stroke=
   if(c<=67||(c>=80&&c<=82))return cloud(0,-4)+drops; if(c<=77||c<=86)return cloud(0,-4)+flakes; if(c>=95)return cloud(0,-4)+bolt; return cloud()};
 const t=v=>{const r=Math.round(v);return (r>0?'+':r<0?'−':'')+Math.abs(r)+'°'};
 function show(d,old){const c=d.current;
-  W.innerHTML=`<span class="wi"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(c.weather_code)}</svg><span><span class="tp">${t(c.temperature_2m)}</span><span class="ds">Херсон, ${desc(c.weather_code)}</span></span></span>
-  <span class="dt"><span class="k"><small>Відчувається</small><b>${t(c.apparent_temperature)}</b></span><span class="k"><small>Вітер</small><b>${Math.round(c.wind_speed_10m)} м/с</b></span><span class="k"><small>Вологість</small><b>${Math.round(c.relative_humidity_2m)}%</b></span>${d.daily?`<span class="k"><small>Сьогодні</small><b class="rg"><span>${t(d.daily.temperature_2m_min[0])}</span> … <span>${t(d.daily.temperature_2m_max[0])}</span></b></span>`:''}</span>
+  const dy=d.daily||{};const days=(dy.time||[]).map((tm,i)=>({tm,c:(dy.weather_code||[])[i],lo:(dy.temperature_2m_min||[])[i],hi:(dy.temperature_2m_max||[])[i],p:(dy.precipitation_probability_max||[])[i]})).filter(x=>x.lo!=null&&x.hi!=null);
+  const dname=(tm,i)=>{if(i===0)return 'Сьогодні';if(i===1)return 'Завтра';try{const dt=new Date(tm+'T12:00:00');const w=new Intl.DateTimeFormat('uk-UA',{weekday:'long'}).format(dt).replace(/^./,c=>c.toUpperCase());return `${w} <small>${tm.slice(8,10)}.${tm.slice(5,7)}</small>`}catch(e){return tm}};
+  W.innerHTML=`<span class="wi"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(c.weather_code)}</svg><span><span class="tp">${t(c.temperature_2m)}</span><span class="ds">Херсон зараз: ${desc(c.weather_code)}</span></span></span>
+  <span class="dt"><span class="k"><small>Відчувається</small><b>${t(c.apparent_temperature)}</b></span><span class="k"><small>Вітер</small><b>${Math.round(c.wind_speed_10m)} м/с</b></span><span class="k"><small>Вологість</small><b>${Math.round(c.relative_humidity_2m)}%</b></span>${days[0]?`<span class="k"><small>Сьогодні</small><b class="rg"><span>${t(days[0].lo)}</span> … <span>${t(days[0].hi)}</span></b></span>`:''}</span>
+  ${days.length>1?`<div class="wk"><h3>Прогноз на тиждень</h3><ul>${days.map((x,i)=>`<li><span class="dn">${dname(x.tm,i)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><span class="dd">${desc(x.c??3)}${x.p>=40?`, ${Math.round(x.p)}%`:''}</span><span class="tt"><b>${t(x.hi)}</b> ${t(x.lo)}</span></li>`).join('')}</ul></div>`:''}
   <span class="src">Погода${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
   W.hidden=false}
-const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=1';
+const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=7';
 async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.current)throw 0;store.set('gpv-wx',JSON.stringify(d));show(d,false)}
   catch(e){try{const d=JSON.parse(store.get('gpv-wx')||'null');if(d&&d.current)show(d,true)}catch(_){}}}
 load();setInterval(load,15*60*1000);
@@ -469,6 +477,8 @@ start(EMB);
   const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряється автоматично кожні 30 хвилин, перевірено ${w}. `}catch(e){}})();
 (async()=>{try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const d=await r.json();
   if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.reload()}}catch(e){}})();
+{const tt=document.getElementById('totop');const upd=()=>tt.classList.toggle('show',scrollY>500);addEventListener('scroll',upd,{passive:true});upd();
+ tt.onclick=()=>{scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(matchMedia('(pointer:fine)').matches){const st=document.getElementById('st');setTimeout(()=>st&&st.focus({preventScroll:true}),450)}}}
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 }
 </script>
