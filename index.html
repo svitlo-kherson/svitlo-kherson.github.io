@@ -6,13 +6,13 @@
 <title>Коли не буде світла · Херсон</title>
 <meta name="claude:search" content="Простий графік відключень світла для Херсона: людина пише свою вулицю і номер будинку та бачить великими літерами свою чергу, чи є зараз світло і в які години його немає. Схоже на просту довідку для людей похилого віку.">
 <meta name="theme-color" content="#23272f">
-<meta name="description" content="Херсон: напишіть вулицю і номер будинку — побачите свою чергу відключень, чи є зараз світло і в які години його немає.">
+<meta name="description" content="Графік відключень світла в Херсоні за вашою адресою: ваша черга, чи є зараз світло, коли вимкнуть і коли увімкнуть. Дані Херсонобленерго, оновлюються автоматично.">
 <link rel="canonical" href="https://svitlo-kherson.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://svitlo-kherson.github.io/">
 <meta property="og:site_name" content="Світло Херсон">
-<meta property="og:title" content="Коли не буде світла? Херсон">
-<meta property="og:description" content="Напишіть вулицю і номер будинку — побачите свою чергу, чи є зараз світло і в які години його немає.">
+<meta property="og:title" content="Коли не буде світла? Графік відключень у Херсоні за адресою">
+<meta property="og:description" content="Напишіть вулицю і номер будинку — побачите свою чергу, чи є зараз світло, коли вимкнуть і коли увімкнуть. Безкоштовно, дані Херсонобленерго.">
 <meta property="og:image" content="https://svitlo-kherson.github.io/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -48,6 +48,7 @@ button,input{font:inherit;color:inherit}
 .top h1{font-size:clamp(34px,7vw,50px)}
 .top h1 span{color:var(--on)}
 .top p{margin:10px 0 0;color:#d2d0c8}
+@media(max-width:400px){.top{padding:18px 0 20px}.top h1{font-size:30px}.top p{font-size:18px;margin-top:6px;line-height:1.4}.formw{padding-block:16px}}
 #wxw{padding-top:16px}
 .wx{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 18px;background:var(--off);box-shadow:inset 0 0 0 1px var(--line);border-radius:18px;padding:16px 18px;color:#e9e7df}
 .wx[hidden]{display:none}
@@ -80,7 +81,7 @@ button,input{font:inherit;color:inherit}
 <header class="top">
   <div class="wrap">
     <h1>Коли не буде <span>світла?</span></h1>
-    <p>Херсон. Напишіть вулицю і номер будинку — побачите свою чергу.</p>
+    <p>Графік відключень світла в Херсоні. Напишіть свою адресу — побачите свою чергу, чи є зараз світло і коли його вимкнуть.</p>
   </div>
 </header>
 <section class="wrap" id="mine"></section>
