@@ -27,14 +27,22 @@ jobs:
       - run: pip install xlrd==2.0.2
       - name: Завантажити gpv.xls і оновити data.json
         run: python scripts/gpv_update.py
-      - name: Зберегти зміни
+      - name: Зберегти зміни (або щоденну позначку «перевірено»)
         run: |
-          if git diff --quiet -- data.json index.html; then
-            echo "Графік не змінився"
-            exit 0
-          fi
+          TODAY=$(TZ=Europe/Kyiv date +%Y-%m-%d)
+          LAST=$(python -c "import json;print(json.load(open('checked.json')).get('checked',''))" 2>/dev/null || true)
           git config user.name "gpv-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json index.html
-          git commit -m "ГПВ: оновлено графік $(TZ=Europe/Kyiv date '+%d.%m.%Y %H:%M')"
+          if ! git diff --quiet -- data.json index.html; then
+            echo "{\"checked\": \"$TODAY\"}" > checked.json
+            git add data.json index.html checked.json
+            git commit -m "ГПВ: оновлено графік $(TZ=Europe/Kyiv date '+%d.%m.%Y %H:%M')"
+          elif [ "$LAST" != "$TODAY" ]; then
+            echo "{\"checked\": \"$TODAY\"}" > checked.json
+            git add checked.json
+            git commit -m "Графік перевірено $TODAY"
+          else
+            echo "Графік не змінився, сьогодні вже позначено"
+            exit 0
+          fi
           git push

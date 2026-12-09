@@ -357,7 +357,7 @@ function drawAll(){
   document.getElementById('tiles').innerHTML=D.queues.map(q=>{const s=status(q,now);return `<div class="tile ${s.off?'off':'on'}"><span class="n">Черга ${q.q}</span><span class="w">${s.off?'світла немає':'світло є'}</span><span class="s">${s.off?`увімкнуть о ${fmt(s.until)}`:`вимкнуть ${tw(s.from)}${fmt(s.from)}`}</span></div>`}).join('');
 }
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
-document.getElementById('foot').innerHTML=`<p>Питання — телефонуйте в Херсонобленерго:<br>${phones.map(p=>`<span class="ph">${esc(p)}</span>`).join(' або ')}</p><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm">${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
+document.getElementById('foot').innerHTML=`<p>Питання — телефонуйте в Херсонобленерго:<br>${phones.map(p=>`<span class="ph">${esc(p)}</span>`).join(' або ')}</p><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Графік з сайту Херсонобленерго, востаннє змінився ${esc(D.updated)}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
 drawAll();drawMine();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
@@ -389,6 +389,11 @@ async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)
 load();setInterval(load,15*60*1000);
 }
 start(EMB);
+(async()=>{try{const r=await fetch('checked.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const c=await r.json();
+  const day=off=>{const d=new Date(Date.now()-off*864e5);let p;try{p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){p=d.toISOString().slice(0,10)}return p};
+  const v=String(c.checked||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;
+  const w=v===day(0)?'сьогодні':v===day(1)?'вчора':v.split('-').reverse().join('.');
+  const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряється автоматично кожні 30 хвилин, перевірено ${w}. `}catch(e){}})();
 (async()=>{try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const d=await r.json();
   if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.reload()}}catch(e){}})();
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
