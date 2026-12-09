@@ -29,12 +29,12 @@ jobs:
         run: python scripts/gpv_update.py
       - name: Зберегти зміни
         run: |
-          if git diff --quiet -- data.json; then
+          if git diff --quiet -- data.json index.html; then
             echo "Графік не змінився"
             exit 0
           fi
           git config user.name "gpv-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json
+          git add data.json index.html
           git commit -m "ГПВ: оновлено графік $(TZ=Europe/Kyiv date '+%d.%m.%Y %H:%M')"
           git push

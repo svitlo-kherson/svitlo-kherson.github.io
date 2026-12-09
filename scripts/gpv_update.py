@@ -132,7 +132,15 @@ def main():
         "source_modified": last_mod,
     })
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(parsed, ensure_ascii=False), encoding="utf-8")
+    text = json.dumps(parsed, ensure_ascii=False)
+    out.write_text(text, encoding="utf-8")
+    # keep the schedule built into the page in step, so it shows instantly even on a slow connection
+    page = out.parent / "index.html"
+    if page.exists():
+        html = page.read_text(encoding="utf-8")
+        new, n = re.subn(r"/\*EMB\*/.*?/\*EMB\*/", lambda m: "/*EMB*/" + text.replace("</", "<\\/") + "/*EMB*/", html, count=1, flags=re.S)
+        if n == 1:
+            page.write_text(new, encoding="utf-8")
     print(f"updated: {len(parsed['queues'])} queues, sha {sha}")
 
 
