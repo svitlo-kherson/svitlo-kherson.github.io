@@ -1,0 +1,129 @@
+"""Self-check of the live page: opens index.html in a real browser (phone and computer)
+and makes sure the main things work. Exit code 1 + a list of problems if anything is broken.
+
+Run by .github/workflows/site-check.yml after every change of the page or the data.
+Locally:  python scripts/site_check.py   (needs: pip install playwright; playwright install chromium)
+"""
+import datetime
+import http.server
+import json
+import pathlib
+import socketserver
+import sys
+import threading
+from zoneinfo import ZoneInfo
+
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+KYIV = ZoneInfo("Europe/Kyiv")
+PROBLEMS = []
+
+
+def bad(msg):
+    PROBLEMS.append(msg)
+    print("  ✗", msg)
+
+
+def ok(msg):
+    print("  ✓", msg)
+
+
+def serve():
+    class H(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=str(ROOT), **k)
+
+        def log_message(self, *a):
+            pass
+
+    srv = socketserver.TCPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{srv.server_address[1]}/"
+
+
+def live_items():
+    """Announcements for today that are still ahead or going on (what the page must show)."""
+    try:
+        n = json.loads((ROOT / "news.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return 0
+    now = datetime.datetime.now(KYIV)
+    if n.get("date") != now.date().isoformat():
+        return 0
+    hm = now.hour * 60 + now.minute
+    cnt = 0
+    for p in n.get("posts", []):
+        if p.get("cancel"):
+            continue
+        for it in p.get("items", []):
+            h, m = map(int, it["to"].split(":"))
+            f = sum(int(x) * k for x, k in zip(it["from"].split(":"), (60, 1)))
+            end = h * 60 + m
+            if end <= f:          # crosses midnight
+                end += 1440
+            if end > hm:
+                cnt += 1
+    return cnt
+
+
+def check(pw, url, label, **ctx):
+    print(f"— {label}")
+    b = pw.chromium.launch()
+    c = b.new_context(**ctx)
+    pg = c.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    # outside services (weather, banks, counter) are not part of this check
+    pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1500)
+
+    data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    nq = len(data["queues"])
+    cards = pg.locator("#qs .qc").count()
+    (ok if cards == nq else bad)(f"розклад усіх черг: {cards} карток з {nq}")
+    wish = pg.inner_text("#wish").strip()
+    (ok if wish else bad)("побажання в шапці")
+
+    exp = live_items()
+    rows = pg.locator("#newsd .nr").count()
+    if exp:
+        (ok if rows else bad)(f"оголошення ХМВА: у файлі {exp} актуальних, на сторінці {rows}")
+    else:
+        ok("актуальних оголошень зараз немає")
+
+    for q, must in [("Ушакова 50", "підчерга"), ("Миру 22А", "підчерга"), ("2.3", "2.3"),
+                    ("Федора Вовка 5", "Не знайшли")]:
+        pg.fill("#st", q)
+        pg.click(".go")
+        pg.wait_for_timeout(500)
+        t = pg.inner_text("#ans") if pg.locator("#ans").count() else ""
+        good = must.lower() in t.lower() and (must == "Не знайшли" or pg.locator("#ans .now").count() == 1)
+        (ok if good else bad)(f"пошук «{q}»")
+
+    pg.click("#pwr summary")
+    pg.locator("#pwl .pr").first.click()
+    pg.wait_for_timeout(200)
+    (ok if "Разом" in pg.inner_text("#pwt") else bad)("калькулятор техніки")
+
+    wide = pg.evaluate("document.documentElement.scrollWidth>innerWidth+1")
+    (bad if wide else ok)("нічого не вилазить за край екрана")
+    (ok if not errs else bad)("помилки в коді сторінки: " + ("немає" if not errs else "; ".join(errs[:3])))
+    b.close()
+
+
+def main():
+    url = serve()
+    with sync_playwright() as pw:
+        check(pw, url, "телефон", **pw.devices["Pixel 5"])
+        check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
+    if PROBLEMS:
+        print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
+        (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")
+        sys.exit(1)
+    print("\nУсе працює.")
+
+
+if __name__ == "__main__":
+    main()

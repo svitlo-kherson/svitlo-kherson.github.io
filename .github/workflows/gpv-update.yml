@@ -72,8 +72,13 @@ jobs:
             # кожні 5 хвилин: свіжі оголошення ХМВА
             python scripts/news.py || true
             python scripts/notify.py remind
+            BEFORE=$(git rev-parse HEAD)
             if [ "$FULL" = 1 ]; then bash scripts/save.sh || echo "не вдалося зберегти"
             else bash scripts/save.sh light || echo "не вдалося зберегти"; fi
+            # змінився графік чи оголошення — перевірити, що сторінка показує все правильно
+            if [ "$(git rev-parse HEAD)" != "$BEFORE" ] && git log -1 --format=%s | grep -qE '^(ГПВ:|Оголошення)'; then
+              gh workflow run site-check.yml -R "$GITHUB_REPOSITORY" --ref main || true
+            fi
             i=$((i + 1))
             [ "$(date +%s)" -ge "$END" ] && break
             W=$(python scripts/notify.py next 300 | tail -1); case "$W" in ''|*[!0-9]*) W=300;; esac

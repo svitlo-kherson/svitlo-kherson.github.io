@@ -1,0 +1,55 @@
+name: Перевірка сайту
+
+# Відкриває сторінку в справжньому браузері (телефон і комп'ютер) і перевіряє головне:
+# пошук адреси, розклад черг, оголошення ХМВА, калькулятор, помилки в коді.
+# Якщо щось зламалось — відкриває задачу (Issue) «Сайт: перевірка не пройшла»,
+# про неї GitHub надсилає лист. Коли все знову гаразд — сам її закриває.
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'sw.js', 'scripts/site_check.py', '.github/workflows/site-check.yml']
+  workflow_dispatch: {}
+  schedule:
+    - cron: "37 */3 * * *"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: site-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: "Сайт: перевірка не пройшла"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium
+      - name: Перевірити сторінку
+        run: python scripts/site_check.py
+      - name: Повідомити про проблему
+        if: failure()
+        run: |
+          {
+            echo "Автоматична перевірка знайшла проблему на https://svitlo-kherson.github.io/"
+            echo
+            [ -f site_check_problems.txt ] && cat site_check_problems.txt || echo "- перевірка не запустилась, дивіться журнал"
+            echo
+            echo "Журнал: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > body.md
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number -q '.[0].number')
+          if [ -n "$N" ]; then gh issue comment "$N" -R "$GITHUB_REPOSITORY" -F body.md
+          else gh issue create -R "$GITHUB_REPOSITORY" -t "$TITLE" -F body.md; fi
+      - name: Закрити задачу, якщо все знову гаразд
+        if: success()
+        run: |
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number -q '.[0].number')
+          [ -z "$N" ] || gh issue close "$N" -R "$GITHUB_REPOSITORY" -c "Перевірка знову пройшла — все працює."
