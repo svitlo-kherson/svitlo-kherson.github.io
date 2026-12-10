@@ -213,7 +213,9 @@ main{display:flex;flex-direction:column}
 
 <style>
 #ans:empty{display:none}#newsw:not(:has(.newsc,.gevn)){display:none}#newsw{padding-top:4px}
-#ans{padding-bottom:12px}
+#ans{padding-bottom:12px}.ret #ans{padding-top:16px}
+.kept{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:56px;padding:6px 6px 6px 16px;border-radius:14px;border:2px solid #23824a;color:light-dark(#17613a,#8fe0ad);font-weight:700;font-size:18px}
+.acts .kept .btn.sm{flex:none;min-height:44px;width:auto;margin:0;padding:6px 16px;font-size:17px;color:var(--ink)}.kept{flex-wrap:nowrap}.kept span{min-width:0}
 .big{border-radius:22px;overflow:hidden;border:3px solid var(--ink)}
 .hd{padding:18px 22px;background:var(--card);border-bottom:2px solid var(--line)}
 .hd .lb{display:block;font-size:20px}
@@ -819,10 +821,12 @@ function bigAnswer(h){
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
   <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
-  ${tgCard()}<div class="acts">${h.isQ?(savedQ===(h.sub||String(q.q))?'<button class="btn" type="button" disabled>✓ Запам’ятали</button>':`<button class="btn pri" type="button" id="addq">Це моя ${h.sub?'підчерга':'черга'} — запам’ятати</button>`)+'<button class="btn" type="button" id="strq">Які тут вулиці?</button>':saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
+  ${tgCard()}<div class="acts">${h.isQ?(savedQ===(h.sub||String(q.q))?'<div class="kept"><span>✓ Запам’ятали</span><button class="btn sm" type="button" id="forgetq">Забути</button></div>':`<button class="btn pri" type="button" id="addq">Це моя ${h.sub?'підчерга':'черга'} — запам’ятати</button>`)+'<button class="btn" type="button" id="strq">Які тут вулиці?</button>':saved?'<div class="kept"><span>✓ Адресу запам’ятали</span><button class="btn sm" type="button" id="forget">Забути</button></div>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
 <details class="shw"><summary>📤 Надіслати рідним</summary>${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</details><div class="thx1"><span>Знайшли свою чергу? Підтримайте сайт 💛</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a></div></div>`;
   const sq=document.getElementById('strq');if(sq)sq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
   const aq=document.getElementById('addq');if(aq)aq.onclick=()=>{savedQ=h.sub||String(q.q);store.set('gpv-q',savedQ);drawAll();drawMine();bigAnswer(h)};
+  const fg=document.getElementById('forget');if(fg)fg.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));saveMine();drawMine();document.body.classList.remove('ret');bigAnswer(h)};
+  const fq=document.getElementById('forgetq');if(fq)fq.onclick=()=>{savedQ=null;store.set('gpv-q',null);drawAll();drawMine();bigAnswer(h)};
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
   try{drawAll()}catch(e){}
   wireShare('shr-ans',`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`);
