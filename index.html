@@ -144,6 +144,9 @@ button,input{font:inherit;color:inherit}
 .qbig .lbl{font-size:clamp(20px,6vw,24px);font-weight:600;line-height:1.2;min-width:0}
 .qbig .lbl small{display:block;font-size:17px;font-weight:400;color:var(--mute)}
 .news{margin-top:14px;border-radius:14px;padding:14px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.news>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:18px;min-height:32px}
+.news>summary::-webkit-details-marker{display:none}.news>summary b{white-space:nowrap}
+.news>summary .cv{flex:none;transition:transform .2s}.news[open]>summary .cv{transform:rotate(180deg)}.news[open]>summary{margin-bottom:8px}
 .news h3{font-size:20px;margin:0 0 6px}.news p{margin:0 0 8px;font-size:18px;color:var(--ink)}
 .news ul{list-style:none;margin:0 0 8px;padding:0;font-size:18px;line-height:1.4;display:block}
 .news li{display:flex;gap:10px;align-items:flex-start;padding:4px 0}
@@ -159,10 +162,11 @@ button,input{font:inherit;color:inherit}
 .now .w{font-size:clamp(30px,7vw,40px);font-weight:700;line-height:1.1}
 .now .t{font-size:23px;margin-top:6px}
 .now .c{font-size:19px;opacity:.85}
+.now .soon{margin-top:8px;display:inline-block;font-size:17px;font-weight:700;background:#141519;color:var(--on);border-radius:10px;padding:4px 10px}
 .hrs{padding:20px 22px}
-.hrs h3{font-size:23px;margin-bottom:10px}
+.hrs h3{font-size:21px;margin-bottom:8px}
 .hrs>ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.hrs>ul>li{font-size:clamp(22px,7vw,28px);font-weight:600;font-variant-numeric:tabular-nums;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-radius:12px;background:var(--card)}
+.hrs>ul>li{font-size:clamp(20px,5.8vw,24px);font-weight:600;font-variant-numeric:tabular-nums;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:6px 14px;border-radius:12px;background:var(--card)}
 .hrs>ul>li.cur{outline:3px solid var(--now)}
 .hrs>ul>li>span:first-child{white-space:nowrap}
 .hrs>ul>li .pod{font-size:18px;font-weight:500;color:var(--mute)}
@@ -270,7 +274,7 @@ button,input{font:inherit;color:inherit}
 .shr a,.shr button{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;border:0;font:inherit;font-size:18px;font-weight:700;text-decoration:none;cursor:pointer;color:#fff}
 .shr .sv{background:#665cac}.shr .st{background:#0b6fa4}
 .shr .so,.shr .sc{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
-.shw{margin:14px 16px 12px}
+.shw{margin:0 16px 12px}
 .shw>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;font-size:18px;font-weight:700;box-shadow:inset 0 0 0 2px var(--line);background:var(--card)}
 .shw>summary::-webkit-details-marker{display:none}
 .shw[open]>summary{margin-bottom:8px}
@@ -677,17 +681,17 @@ function bigAnswer(h){
   <div class="qbig"><span class="lbl">Ваша підчерга<small>це черга ${q.q}</small></span><span class="num">${h.sub||q.q}</span></div></div>
   <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div><div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
-  <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div></div></div>
+  <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div>${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}</div></div>
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
     return window.NEWS&&window.NEWS.posts&&window.NEWS.posts.length?`<p class="nn">Поки що в сьогоднішніх оголошеннях ХМВА вашої підчерги немає.</p>`:''})()}
   ${dayBar(q,now)}
   <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
-  <div class="news"><h3>Як читати новини про світло</h3><p><b>Ваш номер — ${h.sub||q.q}.</b></p>
+  <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
-  <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></div>
+  <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
   <p class="fresh">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><b>Буває й без графіка</b><p>Якщо сталася аварія, світло можуть вимкнути будь-коли. Тоді телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
-  <details class="shw"><summary>📤 Надіслати рідним</summary>${shareBtns(`Світло Херсон: ${nice(h)} — підчерга ${h.sub||q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</details>
-  ${tgCard()}<div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
+  ${tgCard()}<div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
+<details class="shw"><summary>📤 Надіслати рідним</summary>${shareBtns(`Світло Херсон: ${nice(h)} — підчерга ${h.sub||q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</details><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
   try{drawAll()}catch(e){}
   wireShare('shr-ans',`Світло Херсон: ${nice(h)} — підчерга ${h.sub||q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`);
