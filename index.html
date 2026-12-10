@@ -861,7 +861,10 @@ function queueOf(raw){const m=String(raw).match(QRX);if(!m)return null;const q=q
 function queueAnswer({q,sub}){const subs=sub?q.subs.filter(x=>x.id===sub):q.subs;
   const ds=[...new Set(subs.flatMap(x=>x.blocks.map(b=>b.d)).filter(Boolean))].join('; ');
   bigAnswer({q:q.q,sub,isQ:true,street:sub?`Підчерга ${sub}`:`Черга ${q.q}`,t:'',d:ds,num:'',range:''})}
-function find(){
+/* count the outcome of every search (no address is sent — only "found / not found") */
+function find(){find0();try{const t=ans.textContent||'';const k=ans.querySelector('.big')?(last&&last.isQ?'Пошук: черга':'Пошук: знайшли адресу')
+  :ans.querySelector('.msg.nf')?'Пошук: не знайшли вулицю':/не знайшли/i.test(t)?'Пошук: не знайшли будинок':t.trim()?'Пошук: треба вибрати зі списку':'';if(k&&window.gcEvent)window.gcEvent(k)}catch(e){}}
+function find0(){
   hideSug();{const qa=queueOf(st.value);if(qa){queueAnswer(qa);return}
     if(/^\s*(?:(?:під)?черг[а-яії]*\s*)?№?\s*\d+(?:\s*[.,]\s*\d+)?\s*(?:(?:під)?черг[а-яії]*)?\s*$/i.test(st.value)){const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));
       note('Такої черги немає',`У графіку черги з 1 до ${D.queues.length}. Підчерги: ${all.join(', ')}. Або напишіть вулицю і номер будинку.`);return}}
@@ -916,7 +919,7 @@ function find(){
      st.value=`${a.road}${num?' '+num:''}`;
      const rn=a.road.replace(/^вулиця\s+/i,"");msg(num?`Ми знайшли: ${rn}, ${num}. Якщо номер будинку не той — виправте його і натисніть «Показати».`:`Ми знайшли вулицю: ${rn}. Допишіть номер будинку і натисніть «Показати».`,acc>60);
      if(num){find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})}else st.focus()},
-   e=>{done();msg(e.code===1?'Ви не дозволили визначити місцезнаходження. Можна дозволити в налаштуваннях телефону або просто написати адресу.':'Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або напишіть адресу.',1)},
+   e=>{done();try{window.gcEvent&&window.gcEvent(e.code===1?'GPS: не дозволили':'GPS: не вдалося')}catch(_){}msg(e.code===1?'Ви не дозволили визначити місцезнаходження. Можна дозволити в налаштуваннях телефону або просто написати адресу.':'Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або напишіть адресу.',1)},
    {enableHighAccuracy:true,timeout:20000,maximumAge:60000})}}
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();window.LASTSUBMIT=Date.now();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
@@ -999,9 +1002,10 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
  new IntersectionObserver(es=>{for(const e of es)tt.classList.toggle('away',e.isIntersecting)},{rootMargin:'0px 0px -40px 0px'}).observe(f.querySelector('.sm')||f)})();
 /* visit counter: GoatCounter (no cookies, no personal data). Loads after the page, only on the real site.
    Stats: https://svitlo-kherson.goatcounter.com — visits plus clicks on the main buttons (events, no addresses) */
+window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{gc.count({path:'event-'+title.toLowerCase().replace(/[^a-zа-яіїєґ0-9]+/gi,'-').replace(/^-|-$/g,''),title,event:true})}catch(e){}};
 (function(){if(!location.hostname.endsWith('github.io'))return;
  addEventListener('load',()=>setTimeout(()=>{const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter='https://svitlo-kherson.goatcounter.com/count';document.body.appendChild(sc)},800));
- const EV=[['.go','Натиснули «Показати»'],['#gps','Знайти мою адресу (GPS)'],['.shr .sv','Поділились у Viber'],['.shr .st','Поділились у Telegram'],['.shr [data-copy]','Скопіювали посилання'],
+ const EV=[['#gps','Знайти мою адресу (GPS)'],['.shr .sv','Поділились у Viber'],['.shr .st','Поділились у Telegram'],['.shr [data-copy]','Скопіювали посилання'],
   ['#add,#addq','Запам’ятали адресу'],['.thxc a,.thx1 a','Подякувати'],['#pwr>details>summary','Відкрили калькулятор'],['.up2','Нагору з підвалу']];
  document.addEventListener('click',e=>{const gc=window.goatcounter;if(!gc||!gc.count)return;for(const[sel,title]of EV){if(e.target.closest(sel)){
   try{gc.count({path:'click-'+title.toLowerCase().replace(/[^a-zа-яіїєґ0-9]+/gi,'-').replace(/^-|-$/g,''),title,event:true})}catch(_){}break}}},true);
