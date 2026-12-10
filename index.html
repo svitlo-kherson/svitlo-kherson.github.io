@@ -244,8 +244,8 @@ button,input{font:inherit;color:inherit}
 .foot .sos a{color:var(--ink)}
 .sos a b{font-size:22px;line-height:1.1}
 @media(max-width:380px){.sos{grid-template-columns:1fr 1fr}}
-.calls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 0}
-@media(max-width:420px){.calls{grid-template-columns:1fr}}
+.calls{display:grid;grid-template-columns:1fr;gap:8px;margin:6px 0 0}
+@media(min-width:520px){.calls{grid-template-columns:1fr 1fr}}
 .foot .call{width:100%;min-height:52px;font-size:19px;padding:6px 10px;border-radius:12px}
 .foot .call svg{width:20px;height:20px}
 .call{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px 20px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:22px;font-weight:700;text-decoration:none;white-space:nowrap;width:min(100%,320px)}
@@ -265,6 +265,18 @@ button,input{font:inherit;color:inherit}
 .qc{border-radius:16px}
 .fresh{font-size:16px;color:var(--mute);margin:8px 0 0;display:flex;gap:6px;align-items:baseline}
 .fresh:empty{display:none}
+.shr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shr>:last-child:nth-child(odd){grid-column:1/-1}
+.shr a,.shr button{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;border:0;font:inherit;font-size:18px;font-weight:700;text-decoration:none;cursor:pointer;color:#fff}
+.shr .sv{background:#665cac}.shr .st{background:#0b6fa4}
+.shr .so,.shr .sc{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.shw{margin:14px 16px 12px}
+.shw>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;font-size:18px;font-weight:700;box-shadow:inset 0 0 0 2px var(--line);background:var(--card)}
+.shw>summary::-webkit-details-marker{display:none}
+.shw[open]>summary{margin-bottom:8px}
+#shw2{padding-top:16px}
+.shc{border-radius:16px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.shc h2{font-size:20px;margin:0 0 4px}.shc p{margin:0 0 10px;font-size:17px;color:var(--mute)}
 .dbar{margin:14px 16px 0}
 .dbar .dbt{margin:0 0 26px;font-size:18px}
 .dbar .bar{position:relative;height:30px;border-radius:10px;background:var(--on);overflow:visible;box-shadow:inset 0 0 0 1px #0002}
@@ -296,13 +308,29 @@ button,input{font:inherit;color:inherit}
 .tips>summary .cv{flex:none;transition:transform .2s}.tips[open]>summary .cv{transform:rotate(180deg)}
 .tips ul{list-style:none;margin:0;padding:0 16px 14px;display:grid;gap:8px;font-size:18px;line-height:1.4}
 .tips li{display:flex;gap:10px}.tips li span{flex:none;width:28px;font-size:22px}
-#tips{padding-top:16px}
+#tips{padding-top:16px}#volt{padding-top:10px}
+.vbody{padding:0 16px 14px}
+.vscale{display:flex;height:16px;border-radius:8px;overflow:hidden;margin-top:6px}
+.vscale i{display:block;height:100%}.vscale .g{background:#2e9e5b}.vscale .y{background:#e8b400}.vscale .r{background:#d5442f}
+.vtk{position:relative;height:20px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.vtk span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}.vtk span:first-child{transform:none}.vtk span:last-child{transform:none}
+@media(max-width:360px){.vtk span:nth-child(4){display:none}}
+.tips .vz{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.tips .vz li{display:block}
+.vz li{font-size:16px;line-height:1.4;padding:8px 10px 8px 12px;border-radius:10px;background:var(--bg);border-left:6px solid}
+.vz li b{display:block;font-size:17px}
+.vz .g{border-color:#2e9e5b}.vz .y{border-color:#e8b400}.vz .r{border-color:#d5442f}
+.vcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;margin-top:10px}
+.vcards div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;line-height:1.4}
+.vcards b{display:block;font-size:17px;margin-bottom:2px}
+.vnote{margin:10px 0 0;font-size:16px;color:var(--mute)}
 .svc{display:grid;gap:6px;margin:0;text-align:left}
-.svc a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 12px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 1px var(--line)}
+.svc a{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;min-height:52px;padding:6px 12px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 1px var(--line)}
 .svc b{display:block;font-size:17px}.svc small{display:block;font-size:14px;color:var(--mute)}
-.svc .nm{display:inline-flex;align-items:center;gap:6px;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.svc>a>span:first-child{min-width:0}
+.svc .nm{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .svc .nm svg{width:18px;height:18px}
-.newsc{margin-top:12px;border-radius:16px;padding:14px 16px;background:light-dark(#e8f1ff,#14233a);box-shadow:inset 0 0 0 2px light-dark(#a9c8f5,#2c4f80);display:grid;gap:8px}
+.newsc{margin:12px 0 14px;border-radius:16px;padding:14px 16px;background:light-dark(#e8f1ff,#14233a);box-shadow:inset 0 0 0 2px light-dark(#a9c8f5,#2c4f80);display:grid;gap:8px}
 .newsc h3{font-size:20px;margin:0}
 .newsc .hint{margin:0;font-size:16px;color:var(--mute)}
 .newsc small{font-size:15px;color:var(--mute)}.newsc a{color:inherit}
@@ -414,6 +442,23 @@ button,input{font:inherit;color:inherit}
     <li><span>🔌</span>Витягніть з розетки телевізор і комп’ютер — коли світло дадуть, буває стрибок напруги.</li>
     <li><span>🛗</span>Не сідайте в ліфт незадовго до відключення.</li>
   </ul></details></section>
+<section class="wrap" id="volt"><details class="tips vt"><summary><span>⚡ Напруга в мережі: що нормально і як захистити техніку</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <div class="vbody">
+  <div class="vscale" role="img" aria-label="Норма напруги від 207 до 253 вольт"><i class="r" style="width:30.8%"></i><i class="y" style="width:13.1%"></i><i class="g" style="width:35.4%"></i><i class="r" style="flex:1"></i></div>
+  <div class="vtk"><span style="left:0">150</span><span style="left:30.8%">190</span><span style="left:43.8%">207</span><span style="left:61.5%">230</span><span style="left:79.2%">253</span><span style="right:0">280&nbsp;В</span></div>
+  <ul class="vz">
+    <li class="g"><b>207–253 В — норма</b>(230 В ± 10%). Можна все.</li>
+    <li class="y"><b>190–207 В — знижена</b>Світло, телефон, ноутбук — можна. Холодильник, пральку, бойлер, насос, мікрохвильовку краще не вмикати надовго.</li>
+    <li class="r"><b>Нижче 190 В — низька</b>Вимкніть холодильник і все з двигуном: компресор перегрівається і може згоріти.</li>
+    <li class="r"><b>Вище 253 В — висока</b>Вимкніть з розеток телевізор, комп’ютер, зарядки — може згоріти електроніка.</li>
+  </ul>
+  <div class="vcards">
+    <div><b>🛡 Реле напруги</b>Ставиться в щиток або в розетку. Само вимикає живлення, коли напруга виходить за межі, і вмикає, коли все гаразд. Звичні пороги — приблизно 190 і 250 В, увімкнення із затримкою кілька хвилин.</div>
+    <div><b>🔁 Стабілізатор</b>Вирівнює напругу, коли вона довго занижена чи завищена. Корисний для холодильника, котла, насоса.</div>
+    <div><b>🔌 Мережевий фільтр</b>Рятує лише від коротких стрибків, але не від низької напруги.</div>
+  </div>
+  <p class="vnote">Коли світло дали — зачекайте кілька хвилин, перш ніж вмикати холодильник і бойлер. Якщо лампи тьмяніють або блимають — напруга низька.</p>
+  </div></details></section>
 <section class="wrap" id="inst" hidden><div class="inst">
   <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" style="flex:none"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/><path d="M12 6v7m-3-3l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div class="it"><h2>Додайте на екран телефону</h2><p>Значок на телефоні — натиснули і бачите свою чергу. Працює і без інтернету.</p>
@@ -428,6 +473,7 @@ button,input{font:inherit;color:inherit}
 #inst{padding-top:16px}
 @media(max-width:400px){.inst>svg{display:none}}
 </style>
+<section class="wrap" id="shw2"><div class="shc"><h2>Розкажіть рідним і сусідам</h2><p>Надішліть посилання — кожен знайде свою чергу за адресою.</p><div id="shr-site-slot"></div></div></section>
 <section class="wrap thx">
   <div class="thxc">
     <h2>Сайт вам допоміг?</h2>
@@ -496,6 +542,13 @@ function dayBar(q,now){const segs=[];for(const[a,b]of q.times){let x=hm(a),y=hm(
   <div class="bar" role="img" aria-label="Без світла: ${esc(q.times.map(([a,b])=>a+'–'+b).join(', '))}">${segs.map(([x,y])=>`<i style="left:${(x/14.4).toFixed(2)}%;width:${((y-x)/14.4).toFixed(2)}%"></i>`).join('')}<b class="nw" style="left:${(now/14.4).toFixed(2)}%"><span>зараз</span></b></div>
   <div class="tks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
   <div class="lgd"><span class="y">світло є</span><span class="d">світла немає</span></div></div>`}
+/* share: Viber, Telegram, the phone's own menu, copy */
+const SITE='https://svitlo-kherson.github.io/';
+function shareBtns(text,id){const t=encodeURIComponent(text),u=encodeURIComponent(SITE);
+  return `<div class="shr" id="${id}"><a class="sv" href="viber://forward?text=${t}">Viber</a><a class="st" href="https://t.me/share/url?url=${u}&text=${encodeURIComponent(text.replace(SITE,'').trim())}" target="_blank" rel="noopener">Telegram</a>${navigator.share?'<button type="button" class="so" data-more>Інше…</button>':''}<button type="button" class="sc" data-copy>Копіювати</button></div>`}
+function wireShare(id,text){const b=document.getElementById(id);if(!b)return;
+  const m=b.querySelector('[data-more]');if(m)m.onclick=()=>{navigator.share({text}).catch(()=>{})};
+  const c=b.querySelector('[data-copy]');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(text)}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){}ta.remove()}c.textContent='✓ Скопійовано';setTimeout(()=>c.textContent='Копіювати',2500)}}
 function start(D){
 const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -633,9 +686,11 @@ function bigAnswer(h){
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></div>
   <p class="fresh">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><b>Буває й без графіка</b><p>Якщо сталася аварія, світло можуть вимкнути будь-коли. Тоді телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
+  <details class="shw"><summary>📤 Надіслати рідним</summary>${shareBtns(`Світло Херсон: ${nice(h)} — підчерга ${h.sub||q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</details>
   ${tgCard()}<div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
   try{drawAll()}catch(e){}
+  wireShare('shr-ans',`Світло Херсон: ${nice(h)} — підчерга ${h.sub||q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`);
   document.getElementById('again').onclick=()=>{ans.innerHTML='';last=null;st.value='';document.getElementById('fw').scrollIntoView({behavior:'smooth'});st.focus({preventScroll:true})};
 }
 function drawMine(){const box=document.getElementById('mine');
@@ -848,6 +903,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
   else if(x.usd){body=`<table><tbody>${row('$','Долар',[x.usd])}${row('€','Євро',[x.eur])}</tbody></table><small class="src">Офіційний курс НБУ</small>`}
   else return;
   el.innerHTML=`<h2>Курс валют</h2>${body}`;el.hidden=false}catch(e){}})();
+{const T=`Світло Херсон — графік відключень світла за адресою. Напишіть вулицю і будинок — побачите, коли не буде світла: ${SITE}`;document.getElementById('shr-site-slot').innerHTML=shareBtns(T,'shr-site');wireShare('shr-site',T)}
 /* a kind word on every visit */
 {const W=['Нехай світло буде і в домі, і на душі.','Бережіть себе і рідних. Все буде добре!','Херсон сильний. І ви теж 💛','Чашка теплого чаю — і вечір уже кращий ☕','Посміхніться — вам дуже пасує 🙂','Хай сьогодні буде більше добрих новин.','Обійміть рідних — це заряджає краще за павербанк.','Тепла вам і затишку вдома.','Хай кожен день приносить трохи радості.','Ви молодець, що плануєте наперед 👍','Світло вимикають, а доброту — ніколи.','Темрява минає, світло повертається. Завжди.','Зателефонуйте сьогодні тому, за ким скучили.','Хай удома буде тепло, а на серці — спокійно.','Кожен новий день — крок до кращого.','Ми тримаємось разом 💛','Добрих вам сусідів і теплих зустрічей.','Пам’ятайте: ви не самі.','Сонце світить для всіх однаково ☀️','Нехай сьогодні все вдасться.','Посмішка — найекономніше світло 😊','Відпочиньте трохи — ви на це заслуговуєте.','Хай ваша оселя буде повна добра.','Маленька радість — теж радість. Помітьте її сьогодні.','Після зими завжди приходить весна 🌷','Дякуємо, що ви тут. Гарного вам дня!','Хай у вашому домі завжди буде світло і сміх.','Найтепліше світло — від людей поруч.'];
  const el=document.getElementById('wish');let h=12;try{h=+new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){}
