@@ -45,18 +45,44 @@ button,input{font:inherit;color:inherit}
 .colL,.colR{display:contents}
 main{display:flex;flex-direction:column}
 .colL>.wrap,.colR>.wrap{width:100%}
-#mine{order:1}#fw{order:2}#ans{order:3}#wxw{order:4}#fxw{order:5}#day{order:6}#cityd{order:7}#tips{order:8}#volt{order:9}#inst{order:10}#shw2{order:11}.thx{order:12}
+#mine{order:1}#fw{order:2}#ans{order:3}#wxw{order:4}#fxw{order:5}#day{order:6}#cityd{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}#shw2{order:11}.thx{order:12}
 @media(min-width:1000px){
  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;max-width:1160px;margin:0 auto;padding:0 28px;align-items:start}
  .colL,.colR{display:block;min-width:0}
- .colR{padding-top:6px}
+ .colR{padding-top:6px;position:sticky;top:var(--rt,16px)}
  .colL>.wrap,.colR>.wrap{max-width:none;padding-inline:0;margin-inline:0}
  .top .wrap,.foot .wrap{max-width:1160px;padding-inline:28px}
  .foot .fz{max-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;align-items:start}
  .fz .fc h3{margin-top:0}.foot .fz .fc+.fc{margin-top:0}
- .fz>.sm{grid-column:1/-1}
+ .fz>.sm{grid-column:1/-1;max-width:62ch;justify-self:center}
+ .foot .fz{align-items:stretch}.fz .fc{display:flex;flex-direction:column}
+ .fz .fc>.calls,.fz .fc>.sos,.fz .fc>.svc{flex:1}
+ .foot .calls{grid-template-columns:1fr;grid-auto-rows:1fr}
+ .foot .sos{grid-template-columns:1fr 1fr;grid-auto-rows:1fr}.foot .sos a b{font-size:26px}
+ .foot .svc{grid-auto-rows:1fr}
 }
 @media(min-width:1200px){main{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 36px}}
+/* header in the middle on every screen */
+.top .wrap{text-align:center}
+@media(min-width:1000px){.top h1{font-size:52px}.top p{font-size:21px}.top p.wish{font-size:20px}}
+/* big monitors: the whole page a bit larger, so text is easy to read and the width is used */
+@media(min-width:1280px){body{zoom:1.1}}
+@media(min-width:1480px){body{zoom:1.2}}
+@media(min-width:1800px){body{zoom:1.32}}
+
+.pwb{padding:0 16px 14px;display:grid;gap:10px}
+.pwh,.pwn{margin:0;font-size:16px;line-height:1.45;color:var(--mute)}.pwh b{color:var(--ink)}
+.pwl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px}
+.pr{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;font-size:17px;line-height:1.25}
+.pr input{width:24px;height:24px;margin:0;accent-color:#23824a;cursor:pointer}
+.pr small{display:block;font-size:13px;color:var(--mute)}
+.pr .w{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.pr:has(input:checked){box-shadow:inset 0 0 0 2px #23824a;background:light-dark(#eef8f1,#14281b)}
+.pr.hv .w{color:light-dark(#b3261e,#ff8a7a)}
+.pwt2{position:sticky;bottom:8px;z-index:2;border-radius:14px;padding:12px 14px;background:var(--off);color:#f6f4ec;display:grid;gap:4px;font-size:16px;line-height:1.4;box-shadow:0 4px 14px #0003}
+.pwt2 .tot{font-size:22px;font-weight:700}.pwt2 .tot b{color:var(--on)}
+.pwt2 .clr{justify-self:start;margin-top:4px;background:transparent;color:#f6f4ec;border:1px solid #f6f4ec88;border-radius:10px;padding:6px 12px;font:inherit;font-size:15px;cursor:pointer;min-height:40px}
+.pwt2 .wr{color:#ffb4a8}
 </style>
 </head>
 <body>
@@ -78,8 +104,7 @@ main{display:flex;flex-direction:column}
 .hq b{display:block}
 .hq .ar{margin-left:auto;flex:none;font-size:22px}
 @media(max-width:400px){.top{padding:12px 0 14px}.top h1{font-size:27px}.top p{font-size:16px}}
-@media(max-width:560px){.top .wrap{text-align:center}}
-h1,h2,h3,h4,label,.top p,summary,.tip,.vz b,.svc b{text-wrap:balance}p,small,li{text-wrap:pretty}
+.top h1,.top p{text-wrap:balance}h2,h3,h4,label,summary,.tip,p,small,li{text-wrap:pretty}
 #wxw{padding-top:16px}
 .wx{display:grid;gap:12px;background:var(--off);box-shadow:inset 0 0 0 1px var(--line);border-radius:18px;padding:16px 18px;color:#e9e7df}
 .wx[hidden]{display:none}
@@ -141,7 +166,7 @@ h1,h2,h3,h4,label,.top p,summary,.tip,.vz b,.svc b{text-wrap:balance}p,small,li{
 <section class="wrap formw" id="fw">
   <form class="form" id="sf" autocomplete="off">
     <div class="step">
-      <label for="st">Напишіть вулицю і номер будинку</label>
+      <label for="st">Вулиця і номер будинку</label>
       <input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="напр. Ушакова 50" enterkeyhint="search">
       <ul class="sug" id="sug" role="listbox" hidden></ul>
       <small>Можна і стару назву вулиці або номер черги, наприклад 2.3. Потім натисніть «Показати».</small>
@@ -358,7 +383,9 @@ h1,h2,h3,h4,label,.top p,summary,.tip,.vz b,.svc b{text-wrap:balance}p,small,li{
 .vz li b{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:18px;margin-bottom:2px}.vz li b i{font-style:normal;font-size:14px;font-weight:700;padding:1px 9px;border-radius:999px;background:light-dark(#fbe3df,#4a1f19);color:light-dark(#9c2b1b,#ffb4a8)}.vz li.g b i{background:light-dark(#dff2e6,#173b25);color:light-dark(#17613a,#8fe0ad)}.vz li.y b i{background:light-dark(#fbefc4,#463a10);color:light-dark(#6b5200,#ffe27a)}.tips .vz li div>span{display:block;width:auto;font-size:inherit;flex:initial;text-wrap:wrap}.vz li div>span+span{margin-top:2px}
 .tips .vz li.g{border-left-color:#23824a}.tips .vz li.y{border-left-color:#e8b400}.tips .vz li.r{border-left-color:#c43a26}
 .vh{font-size:17px;margin:14px 0 6px}
-.vcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px}
+.vcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(min-width:720px) and (max-width:999px){.vcards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.vcards{grid-template-columns:1fr}}
 .vcards div{background:var(--bg);border-radius:10px;padding:10px;font-size:15px;line-height:1.4;text-align:center}
 .vcards svg{width:44px;height:44px;display:block;margin:0 auto 4px;color:var(--ink)}
 .vcards b{display:block;font-size:17px;margin-bottom:2px}
@@ -491,8 +518,16 @@ h1,h2,h3,h4,label,.top p,summary,.tip,.vz b,.svc b{text-wrap:balance}p,small,li{
     <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="4" width="24" height="40" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="16" y="10" width="16" height="9" rx="1.5" fill="currentColor"/><text x="24" y="17.3" text-anchor="middle" font-size="7" font-weight="700" fill="var(--card)" font-family="sans-serif">230</text><circle cx="20" cy="27" r="2.2" fill="currentColor"/><circle cx="28" cy="27" r="2.2" fill="currentColor"/><path d="M16 36h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><b>Реле напруги</b>Само вимикає світло, коли напруга вийшла за межі, і вмикає, коли все гаразд. Пороги — близько 190 і 250 В.</div>
     <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 31a11 11 0 0 1 22 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M24 31l6-7" stroke="#2e9e5b" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="31" r="2.5" fill="currentColor"/></svg><b>Стабілізатор</b>Вирівнює напругу, коли вона довго занижена чи завищена. Для холодильника, котла, насоса.</div>
     <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="20" width="40" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="14" cy="27" r="2.6" fill="currentColor"/><circle cx="24" cy="27" r="2.6" fill="currentColor"/><circle cx="34" cy="27" r="2.6" fill="currentColor"/><path d="M44 27c3 0 3-9-3-12s-6-8-2-11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><b>Мережевий фільтр</b>Рятує лише від коротких стрибків. Від низької напруги — не захищає.</div>
+    <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="4" width="26" height="40" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="11" width="12" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="20.5" y="12.5" width="7" height="6.5" rx="1" fill="currentColor"/><circle cx="24" cy="35" r="4" fill="none" stroke="currentColor" stroke-width="2.5"/><text x="24" y="37.6" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" font-family="sans-serif">T</text></svg><b>УЗО (ПЗВ)</b>Миттєво вимикає світло, якщо струм пішов не туди, — рятує людину від удару струмом. Обов’язково для ванної та пральної машини.</div>
   </div>
   <p class="vnote">Коли світло дали — зачекайте кілька хвилин, перш ніж вмикати холодильник і бойлер. Якщо лампи тьмяніють або блимають — напруга низька.</p>
+  </div></details></section>
+<section class="wrap" id="pwr"><details class="tips pwt"><summary><span>🔌 Скільки споживає техніка: порахуйте своє навантаження</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <div class="pwb">
+  <p class="pwh">Позначте, що хочете вмикати <b>одночасно</b> — внизу побачите, скільки це разом і якої потужності потрібні інвертор, зарядна станція чи генератор. 1&nbsp;кВт&nbsp;=&nbsp;1000&nbsp;Вт.</p>
+  <div class="pwl" id="pwl"></div>
+  <div class="pwt2" id="pwt" aria-live="polite"></div>
+  <p class="pwn">Цифри приблизні — точну потужність дивіться на наклейці чи в паспорті приладу («Вт», «W» або «кВт»).</p>
   </div></details></section>
 <section class="wrap" id="inst" hidden><div class="inst">
   <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" style="flex:none"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/><path d="M12 6v7m-3-3l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -882,6 +917,39 @@ function fillQ(el,n){const qb=el.querySelector('.qb');const q=qOf(n);
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
+/* appliance load calculator: tick what runs at once -> total watts, inverter size, battery time */
+(function(){const L=document.getElementById('pwl'),T=document.getElementById('pwt');if(!L)return;
+ /* name, shown range, typical W, average W over an hour, start-up W (motors) */
+ const A=[['Лампа LED','5–15 Вт',10,10],['Зарядка телефону','5–20 Вт',10,10],['Wi‑Fi роутер','5–15 Вт',10,10],['Ноутбук','40–90 Вт',65,65],
+  ['Телевізор','50–150 Вт',100,100],['Комп’ютер','200–500 Вт',300,300],['Газовий котел','з насосом, 60–150 Вт',100,100,300],
+  ['Холодильник','100–300 Вт, при старті до 1000',150,60,1000],['Морозильна камера','100–200 Вт, при старті до 800',120,50,800],
+  ['Насос для води','500–1200 Вт, при старті ×3',750,750,2200],['Мультиварка','500–900 Вт',700,500],
+  ['Пральна машина','з нагрівом води до 2200 Вт',2000,800,2200],['Мікрохвильовка','800–1200 Вт',1000,1000],
+  ['Пилосос','1000–2000 Вт',1400,1400],['Фен','1000–2000 Вт',1500,1500],['Праска','1500–2400 Вт',2000,1400],
+  ['Електрочайник','1800–2200 Вт',2000,2000],['Бойлер','1500–2000 Вт',2000,2000],['Обігрівач','1000–2000 Вт',1500,1200],
+  ['Кондиціонер','700–2500 Вт',1000,800,2000],['Електроплита','одна конфорка, 1000–2000 Вт',1500,1000]];
+ const kw=w=>w>=1000?`${(w/1000).toFixed(w%1000?1:0).replace('.',',')} кВт`:`${w} Вт`;
+ const up=w=>Math.ceil(w/100)*100;
+ L.innerHTML=A.map((a,i)=>`<label class="pr${a[2]>=1500?' hv':''}"><input type="checkbox" data-i="${i}"><span>${a[0]}<small>${a[1]}</small></span><span class="w">${kw(a[2])}</span></label>`).join('');
+ const draw=()=>{const on=[...L.querySelectorAll('input:checked')].map(x=>A[+x.dataset.i]);
+  if(!on.length){T.innerHTML='<span>Нічого не позначено. Натисніть на прилади вище.</span>';return}
+  const sum=on.reduce((t,a)=>t+a[2],0),avg=on.reduce((t,a)=>t+a[3],0);
+  const peak=sum+Math.max(0,...on.map(a=>a[4]?a[4]-a[2]:0));
+  const need=up(Math.max(peak,sum*1.2));const h=850/avg;
+  const hrs=h>=10?`${Math.round(h)} год`:h>=1?`${h.toFixed(1).replace('.',',')} год`:`${Math.max(5,Math.round(h*60/5)*5)} хв`;
+  const heavy=on.filter(a=>a[2]>=1500).length;
+  T.innerHTML=`<span class="tot">Разом: <b>${kw(sum)}</b></span>
+   ${peak>sum?`<span>При старті мотора — до ${kw(peak)}.</span>`:''}
+   <span>Потрібен інвертор, зарядна станція чи генератор від <b>${kw(need)}</b>.</span>
+   <span>Станція на 1&nbsp;кВт·год протягне приблизно <b>${hrs}</b>.</span>
+   ${heavy>1?'<span class="wr">⚠ Кілька потужних приладів разом — краще вмикати по черзі.</span>':''}
+   <button type="button" class="clr">Очистити</button>`;
+  T.querySelector('.clr').onclick=()=>{L.querySelectorAll('input:checked').forEach(x=>x.checked=false);draw()}};
+ L.addEventListener('change',draw);draw()})();
+/* computer: the right column follows the page — when it is taller than the screen it sticks by its bottom edge, so no empty gap */
+(function(){const r=document.querySelector('.colR');if(!r||!window.ResizeObserver)return;
+ const set=()=>{const z=parseFloat(getComputedStyle(document.body).zoom)||1;r.style.setProperty('--rt',Math.min(16,(innerHeight-16)/z-r.offsetHeight-16)+'px')};
+ new ResizeObserver(set).observe(r);addEventListener('resize',set);set()})();
 document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
   <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span><small>(0552)</small> ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div></div><div class="fc">
