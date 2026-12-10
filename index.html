@@ -161,6 +161,7 @@ button,input{font:inherit;color:inherit}
 .bulb{width:clamp(58px,15vw,78px);height:auto;flex:none}
 .now .w{font-size:clamp(30px,7vw,40px);font-weight:700;line-height:1.1}
 .now .t{font-size:23px;margin-top:6px}
+@media(max-width:380px){.now{padding:16px 14px;gap:12px}.bulb{width:48px}.now .w{font-size:28px}.now .t{font-size:20px}.now .c{font-size:17px}}
 .now .c{font-size:19px;opacity:.85}
 .now .soon{margin-top:8px;display:inline-block;font-size:17px;font-weight:700;background:#141519;color:var(--on);border-radius:10px;padding:4px 10px}
 .hrs{padding:20px 22px}
@@ -497,6 +498,7 @@ button,input{font:inherit;color:inherit}
 .totop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;border:0;background:var(--on);color:#141519;font-size:13px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 14px #0005,0 0 0 2px #141519;opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .2s,transform .2s}
 .totop.show{opacity:1;transform:none;pointer-events:auto}
 .totop svg{width:26px;height:26px;margin-bottom:1px}
+@media(max-width:420px){.totop{width:52px;height:52px;font-size:0;right:10px;bottom:max(12px,env(safe-area-inset-bottom));box-shadow:0 2px 8px #0005,0 0 0 2px #141519}.totop svg{width:24px;height:24px;margin:0}}
 </style>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
 
