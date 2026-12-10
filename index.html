@@ -511,7 +511,9 @@ const tgCard=()=>TG?`<a class="tgc" href="https://t.me/${TG}" target="_blank" re
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* today's announcements from ХМВА (news.json, made by the updater from t.me/kherson_miskrada) */
 window.NEWS=null;
-const newsItems=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])out.push({...it,at:p.at,url:p.url});return out};
+/* only what is still ahead or going on now: finished outages disappear by themselves */
+const itemLive=it=>{const a=hm(it.from);let b=hm(it.to);if(b<=a)b+=1440;return kyivMin()<b};
+const newsItems=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(itemLive(it))out.push({...it,at:p.at,url:p.url});return out};
 const newsFor=(sub,q)=>newsItems().filter(it=>it.subs.some(x=>x===sub||x===String(q)));
 const subWord=a=>a.every(x=>x.includes('.'))?(a.length>1?'Підчерги ':'Підчерга '):(a.length>1?'Черги ':'Черга ');
 window.NEWSOPEN=new Set();
@@ -519,7 +521,8 @@ const kyivMin=()=>{try{const pp=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europ
 const hm=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+(b||0)};
 function newsCard(){const n=window.NEWS;if(!n||!n.posts||!n.posts.length)return'';
   const now=kyivMin(),mine=window.MYSUB||'';const chev='<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  let k=0;const rows=n.posts.map(p=>p.items&&p.items.length?p.items.map(it=>{const key=p.id+':'+(k++);
+  let k=0;const fresh=p=>now-hm(p.at)<240;
+  const rows=n.posts.filter(p=>!p.cancel&&(p.items&&p.items.length?p.items.some(itemLive):fresh(p))).map(p=>p.items&&p.items.length?p.items.filter(itemLive).map(it=>{const key=p.id+':'+(k++);
       const a=hm(it.from),b=hm(it.to)<=a?hm(it.to)+1440:hm(it.to);
       const st=p.cancel?['cx','скасовано']:now>=a&&now<b?['on',`зараз без світла · увімкнуть о ${esc(it.to)}`]:now<a?['wait',`почнеться о ${esc(it.from)}`]:['done','вже закінчилось'];
       const me=mine&&it.subs.some(x=>x===mine||x===mine.split('.')[0]);
@@ -529,17 +532,19 @@ function newsCard(){const n=window.NEWS;if(!n||!n.posts||!n.posts.length)return'
         <span class="l2"><i class="stt">${st[1]}</i></span>
         ${ds.length?`<span class="l3">${esc([...new Set(ds)].join('; '))}</span>`:''}
         <span class="mo3"><span class="o1">Які вулиці?</span><span class="o2">Сховати вулиці</span>${chev}</span></summary><div class="nb2"></div></details>`}).join(''):`<div class="nr tx"><span>${esc(p.text.slice(0,220))}${p.text.length>220?'…':''}</span> <a href="${esc(p.url)}" target="_blank" rel="noopener">читати</a></div>`).join('');
-  const last=n.posts[n.posts.length-1];
+  if(!rows)return'';const last=n.posts[n.posts.length-1];
   return `<div class="newsc"><h3>📢 Сьогодні оголосили відключення</h3><p class="hint">Натисніть на рядок — побачите вулиці. Свою підчергу дізнаєтеся, коли напишете адресу вгорі.</p>${rows}<small>Джерело: ХМВА, останнє повідомлення о ${esc(last.at)} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний.</small></div>`}
 const CITYK={water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
 function cityCard(){const n=window.NEWS;if(!n||!Array.isArray(n.city)||!n.city.length)return'';
   const myst=(window.MYSTREET||'').split(' ').filter(w=>w.length>=4);
   const clean=t=>String(t).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^До уваги (херсонців|мешканців)[^!.]*[!.]\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'');
-  const items=n.city.map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));
+  const now=kyivMin();const until=p=>{const m=String(p.text).match(/до\s+(\d{1,2})[:.](\d{2})/);const t0=hm(p.at);if(m){const e=+m[1]*60+ +m[2];if(e>t0)return e}return t0+360};
+  const items=n.city.filter(p=>now<until(p)).map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));
     const short=p.text.length>230?p.text.slice(0,200).replace(/\s+\S*$/,'')+'…':p.text;
     return {me,id:p.id,html:`<li class="${me?'me':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':''}</b> <small>${esc(p.at)}</small>
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
       <a href="${esc(p.url)}" target="_blank" rel="noopener">в Telegram</a></div></li>`}}).sort((a,b)=>(b.me-a.me)||(b.id-a.id));
+  if(!items.length)return'';
   return `<div class="cityc"><h3>Сьогодні в місті</h3><p class="hint">Вода, тепло, газ і транспорт — з каналу ХМВА.</p><ul>${items.map(x=>x.html).join('')}</ul></div>`}
 function drawNews(){const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard();const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
   const box=el.querySelector('.newsc');if(box){const rk=x=>(x.classList.contains('me')?0:10)+(x.classList.contains('on')?0:x.classList.contains('wait')?1:x.classList.contains('tx')?2:3);
@@ -690,7 +695,7 @@ function bigAnswer(h){
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div>${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}</div></div>
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
-    return window.NEWS&&window.NEWS.posts&&window.NEWS.posts.length?`<p class="nn">Поки що в сьогоднішніх оголошеннях ХМВА вашої підчерги немає.</p>`:''})()}
+    return newsItems().length?`<p class="nn">Поки що в сьогоднішніх оголошеннях ХМВА вашої підчерги немає.</p>`:''})()}
   ${dayBar(q,now)}
   <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
   <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
