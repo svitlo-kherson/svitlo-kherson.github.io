@@ -49,7 +49,15 @@ CITY = [("water", re.compile(r"водопостачан|водопровід|б�
 # not e.g. a meeting about water tariffs
 CHANGE = {"transport": re.compile(r"змін|не курсу|курсуватим|тимчасово|припин|відновл|запуска|об.?їзд|перекрит|продовж", re.I)}
 DISRUPT = re.compile(r"відсутн|відключ|без (?:води|тепла|газу|опалення)|перебо|аварі|ремонт|припин|обмеж|тиск|не буде|відновл|подач\w* (?:води|тепла|газу)|графік подачі", re.I)
+# light gone not by the schedule (accident, attack on the grid) or brought back — no черги in the text
+POWER = re.compile(r"перебо\w*\s+(?:зі?|із|в|у)\s+(?:світл|електропостач|електроенерг|енергопостач)|без світла|знеструмл"
+                   r"|аварійн\w*\s+відключ|відключ\w*\s+(?:світла|електро)|(?:відновл|відновил|повертаю|повернул)\w*\s+(?:електропостач|світл|подач\w*\s+електро|енергопостач)"
+                   r"|(?:світло|електропостачання|енергопостачання)\b[^.!?\n]{0,40}?(?:віднов|поверн|поверта)", re.I)
+
+
 def city_kind(text):
+    if POWER.search(text) and not QUEUE.search(text) and not re.search(r"тариф|засідан|нарад|графік\w* погодинн", text, re.I):
+        return "power"
     kind = next((k for k, rx in CITY if rx.search(text)), None)
     if kind and (CHANGE.get(kind) or DISRUPT).search(text) and not re.search(r"тариф|засідан|нарад", text, re.I):
         return kind
@@ -181,7 +189,7 @@ def main():
     tomorrow = today + datetime.timedelta(days=1)
     keep, city, nxt = [], [], []
     for pid, when, text in posts(page):
-        if when.date() == today and not DANGER.search(text) and not (OUTAGE.search(text) and QUEUE.search(text)):
+        if when.date() == today and (not DANGER.search(text) or city_kind(text) == "power") and not (OUTAGE.search(text) and QUEUE.search(text)):
             kind = city_kind(text)
             if kind:
                 city.append({"id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}",

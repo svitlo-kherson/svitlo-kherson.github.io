@@ -576,6 +576,7 @@ body{zoom:var(--uz,1)}
 .qc .ds2>summary>span,.nr .ds2>summary>span{grid-column:1;overflow-wrap:break-word;min-width:0}
 .qc .ds2>summary>small,.nr .ds2>summary>small{grid-column:1;grid-row:2;white-space:normal}
 .qc .ds2>summary>svg,.nr .ds2>summary>svg{grid-column:2;grid-row:1/3;align-self:center}
+.cityc li.pw{box-shadow:inset 4px 0 0 var(--on)}#ans .warn .pwn a{color:inherit;font-weight:600}#ans .warn .pwn{background:light-dark(#fff4c2,#3a3212);border-radius:10px;padding:8px 10px;margin-bottom:8px}
 .qc .me-l{display:inline-block;background:var(--now);color:#fff;font-size:14px;font-weight:700;border-radius:7px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 </style>
 <style>
@@ -705,16 +706,17 @@ function newsCard(nx){const n=nx?window.NEXT:window.NEWS;if(!n||!n.posts||!n.pos
   :`<div class="newsc"><h2>📢 Сьогодні оголосили відключення</h2><p class="hint">Натисніть на рядок — побачите вулиці.${window.MYSUB?' Ваша підчерга позначена «ваша».':' Свою підчергу дізнаєтеся, коли напишете адресу вгорі.'}</p>${rows}<small>Джерело: ХМВА, останнє повідомлення о ${esc(atOf(last))} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний.</small></div>`}
 const nxDay=d=>{const[y,m,dd]=String(d).split('-');return `${dd}.${m}`};
 const nextFor=(sub,q)=>{const n=window.NEXT;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(it.subs.some(x=>x===sub||x===String(q)))out.push({...it,at:p.at,posted:p.posted});return out};
-const CITYK={water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
+window.powerNow=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.city))return null;const now=kyivMin();const ps=n.city.filter(p=>p.kind==='power'&&now>=hm(p.at)&&now<hm(p.at)+240).sort((a,b)=>b.id-a.id);return ps[0]||null};
+const CITYK={power:['⚡','Світло не за графіком'],water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
 function cityCard(){const n=window.NEWS;if(!n||!Array.isArray(n.city)||!n.city.length)return'';
   const myst=(window.MYSTREET||'').split(' ').filter(w=>w.length>=4);
   const clean=t=>String(t).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^До уваги (херсонців|мешканців)[^!.]*[!.]\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'');
   const now=kyivMin();const until=p=>{const m=String(p.text).match(/до\s+(\d{1,2})[:.](\d{2})/);const t0=hm(p.at);if(m){const e=+m[1]*60+ +m[2];if(e>t0)return e}return t0+360};
   const items=n.city.filter(p=>now<until(p)).map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));
     const short=p.text.length>230?p.text.slice(0,200).replace(/\s+\S*$/,'')+'…':p.text;
-    return {me,id:p.id,html:`<li class="${me?'me':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':''}</b> <small>${esc(p.at)}</small>
+    return {me,pw:p.kind==='power',id:p.id,html:`<li class="${me?'me':''}${p.kind==='power'?' pw':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':''}</b> <small>${esc(p.at)}</small>
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
-      <a href="${esc(p.url)}" target="_blank" rel="noopener">в Telegram</a></div></li>`}}).sort((a,b)=>(b.me-a.me)||(b.id-a.id));
+      <a href="${esc(p.url)}" target="_blank" rel="noopener">в Telegram</a></div></li>`}}).sort((a,b)=>(b.pw-a.pw)||(b.me-a.me)||(b.id-a.id));
   if(!items.length)return'';
   return `<div class="cityc"><h2>Сьогодні в місті</h2><ul>${items.map(x=>x.html).join('')}</ul></div>`}
 function drawNews(){const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
@@ -881,7 +883,7 @@ function bigAnswer(h){
   <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
-  <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
+  <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn">${(()=>{const pw=window.powerNow&&window.powerNow();return pw?`<p class="pwn">⚡ <b>О ${esc(pw.at)} у місті повідомили:</b> ${esc(String(pw.text).replace(/^[^\p{L}]+/u,"").slice(0,140))}${pw.text.length>140?"…":""} <a href="${esc(pw.url)}" target="_blank" rel="noopener">в Telegram</a></p>`:""})()}<p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   ${tgCard()}<div class="acts">${h.isQ?(savedQ===(h.sub||String(q.q))?'<div class="kept"><span>✓ Запам’ятали</span><button class="btn sm" type="button" id="forgetq">Забути</button></div>':`<button class="btn pri" type="button" id="addq">Це моя ${h.sub?'підчерга':'черга'} — запам’ятати</button>`)+'<button class="btn" type="button" id="strq">Які тут вулиці?</button>':saved?'<div class="kept"><span>✓ Адресу запам’ятали</span><button class="btn sm" type="button" id="forget">Забути</button></div>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
 <details class="shw"><summary>📤 Надіслати рідним</summary>${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</details><div class="thx1"><span>Знайшли свою чергу? Підтримайте сайт 💛</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a></div></div>`;
   const sq=document.getElementById('strq');if(sq)sq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
