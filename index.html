@@ -127,13 +127,14 @@ body{zoom:var(--uz,1)}
 @media(max-width:420px){.svc a{gap:2px 8px;padding-left:8px}}@media(max-width:350px){.svc a .ic{display:none}.svc a{grid-template-columns:minmax(0,1fr) auto!important}}
 
 .top .wrap{position:relative}
-.fsz{position:absolute;top:0;right:max(0px,calc(4vw - 8px));display:inline-flex;align-items:baseline;gap:1px;min-width:52px;min-height:44px;justify-content:center;padding:4px 10px;border-radius:12px;border:2px solid #f6f4ec88;background:#ffffff14;color:#f6f4ec;font:inherit;font-weight:700;font-size:20px;line-height:1;cursor:pointer;z-index:2}
-.fsz b{font-size:22px;color:var(--on)}.fsz[aria-pressed=true]{background:var(--on);color:#141519;border-color:var(--on)}.fsz[aria-pressed=true] b{color:#141519}
+.fsz{position:absolute;top:0;right:max(0px,calc(4vw - 8px));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 10px;border-radius:999px;border:2px solid #f6f4ec99;background:#ffffff14;color:#f6f4ec;font:inherit;font-weight:700;font-size:17px;line-height:1.1;cursor:pointer;z-index:2}
+.fsz svg{flex:none;color:var(--on)}.fsz[data-on="1"]{background:var(--on);color:#141519;border-color:var(--on)}.fsz[data-on="1"] svg{color:#141519}
+@media(max-width:860px){.fsz{position:static;margin:0 0 4px auto;display:flex;width:fit-content}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:560px){.top h1{padding-inline:56px}}
 
 
-#day .fresh{margin-bottom:14px}
+
+
 .wxm{margin-top:10px;border-radius:12px;background:#ffffff0f}
 .wxm>summary,.fxd>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;cursor:pointer;font-weight:700}
 .wxm>summary{padding:6px 12px;font-size:17px;color:#f6f4ec}
@@ -221,7 +222,7 @@ body{zoom:var(--uz,1)}
 </style>
 <header class="top">
   <div class="wrap">
-    <button type="button" class="fsz" id="fsz" aria-pressed="false" title="Більший шрифт"><span aria-hidden="true">Аа</span><b>+</b><span class="sr">Більший шрифт</span></button>
+    <button type="button" class="fsz" id="fsz" data-on="0"><svg viewBox="0 0 32 18" width="34" height="19" aria-hidden="true" focusable="false"><circle cx="7.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13.3 9.2q2.7-2 5.4 0M1.7 9 0 4M30.3 9 32 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="fl">Більший шрифт</span></button>
     <h1><a class="home" href="./" title="Оновити сторінку"><svg class="bulb0" viewBox="0 0 32 40" aria-hidden="true" focusable="false"><circle cx="16" cy="15" r="15" fill="url(#bg0)"/><defs><radialGradient id="bg0"><stop offset=".35" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs><path d="M16 4a10 10 0 0 0-6 18c1.4 1.1 2 2.4 2 4v1h8v-1c0-1.6.6-2.9 2-4A10 10 0 0 0 16 4z" fill="#ffd23f"/><path d="M13 22c0-3 1-5 3-8 2 3 3 5 3 8" fill="none" stroke="#b07d00" stroke-width="1.6" stroke-linecap="round"/><path d="M12 29h8M12.5 32h7M14 35h4" stroke="#c9c7bf" stroke-width="2.2" stroke-linecap="round"/></svg>Світло <span>Херсон</span></a></h1>
     <p>Графік відключень світла за вашою адресою.</p>
     <p class="wish" id="wish"></p>
@@ -328,8 +329,7 @@ body{zoom:var(--uz,1)}
 <section class="wrap" id="ans" aria-live="polite"></section>
 <section class="wrap" id="newsw"><div id="gevw"></div><div id="newsd"></div></section>
 <section class="wrap day" id="day">
-  <h2>Розклад усіх черг на сьогодні</h2>
-  <p class="sub" id="ddate"></p>
+  <h2>Усі черги сьогодні <small id="ddate"></small></h2>
   <p class="fresh"></p>
   <div id="tgd"></div>
   <div class="qs" id="qs"></div>
@@ -379,6 +379,8 @@ body{zoom:var(--uz,1)}
 .calls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.1em),1fr));gap:8px;margin:6px 0 0;font-size:18px}
 .foot .call{width:100%;min-height:48px;font-size:inherit;padding:4px 8px;gap:6px;border-radius:12px}.foot .call small{font-size:.8em;font-weight:600;opacity:.85}
 .foot .call svg{width:20px;height:20px}
+.foot .calls a.call,.foot .calls a.call span{background:var(--on);color:#141519}.foot .calls a.call{border:2px solid #141519;box-shadow:0 3px 0 #141519}.foot .calls a.call small{opacity:.8}
+
 .call{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px 20px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:22px;font-weight:700;text-decoration:none;white-space:nowrap;width:min(100%,320px)}
 .call:active{transform:translateY(1px)}
 .foot a.call,.warn a.call,a.call{color:var(--bg)}
@@ -549,8 +551,12 @@ body{zoom:var(--uz,1)}
 .qc .st span{font-weight:500}
 .qc .hr{font-size:18px;margin-top:4px;line-height:1.4}
 .qc .pls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.qc .t{flex:1;min-width:0}
-.qc .pl{white-space:nowrap;font-size:clamp(16px,4.3vw,18px);font-weight:700;border-radius:8px;padding:3px 7px;font-variant-numeric:tabular-nums}
+.qc .pl{white-space:nowrap;font-size:clamp(15.5px,4vw,18px);font-weight:700;border-radius:8px;padding:3px 6px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .qc.on .pl{background:#141519;color:#fff}.qc.off .pl{background:#f6f4ec;color:#141519}
+.qc>summary{display:block;padding-inline:13px}.qc .qh{display:flex;gap:12px;align-items:center}
+.qc .hr{display:block;margin-top:10px;font-size:17px}.qc .pls{gap:6px 5px}
+.day h2 small{display:block;font-size:17px;font-weight:400;color:var(--mute);margin-top:2px}
+#day .fresh{margin:6px 0 12px}
 .qc .me-l{display:inline-block;background:var(--now);color:#fff;font-size:14px;font-weight:700;border-radius:7px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 </style>
 <style>
@@ -977,15 +983,14 @@ document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();w
 function drawAll(){
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
-  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+'. ':''}${window.MYSUB?'Ваша черга позначена «ваша».':'Свою чергу і підчергу ви побачите, коли напишете адресу вгорі.'}`;
+  document.getElementById('ddate').textContent=dd?dd.charAt(0).toUpperCase()+dd.slice(1):'';
   const myQ=last?last.q:savedQn();const box=document.getElementById('qs');
   box.innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
     const hrs=q.times.map(([a,b])=>`<span class="pl">${a}–${b24(b)}</span>`).join('');
-    return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="n"><span><b>${q.q}</b><small>черга</small></span></span><span class="t">
-      <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span></span>
-      <span class="hr" style="display:block">Світла немає щодня:</span><span class="pls">${hrs}</span>
-      <span class="sbs">Підчерги: ${q.subs.map(x=>`<b>${x.id}</b>`).join(' ')}</span>
-      <span class="mo2"><span class="o1">Підчерги і вулиці</span><span class="o2">Сховати</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="qb"></div></details>`}).join('');
+    return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
+      <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span></span></span>
+      <span class="hr">Світла немає щодня:</span><span class="pls">${hrs}</span>
+      <span class="mo2"><span class="o1">Підчерги ${q.subs.map(x=>x.id).join(', ')} і вулиці</span><span class="o2">Сховати</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
     el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
 }
@@ -1189,7 +1194,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
   else return;
   el.innerHTML=`<h2>Курс валют</h2>${body}`;el.hidden=false}catch(e){}})();
 /* "Аа+" in the header: bigger text for people who see poorly; remembered on this phone */
-(function(){const b=document.getElementById('fsz');if(!b)return;const set=on=>{document.body.style.setProperty('--uz',on?'1.22':'1');b.setAttribute('aria-pressed',on?'true':'false');b.querySelector('b').textContent=on?'−':'+';b.title=on?'Звичайний шрифт':'Більший шрифт';b.querySelector('.sr').textContent=b.title};
+(function(){const b=document.getElementById('fsz');if(!b)return;const set=on=>{document.body.style.setProperty('--uz',on?'1.22':'1');b.dataset.on=on?"1":"0";b.querySelector('.fl').textContent=on?'Звичайний шрифт':'Більший шрифт'};
  set(store.get('gpv-big')==='1');b.addEventListener('click',()=>{const on=store.get('gpv-big')!=='1';store.set('gpv-big',on?'1':null);set(on);try{window.dispatchEvent(new Event('resize'))}catch(e){}})})();
 {const T=`Світло Херсон — графік відключень світла за адресою. Напишіть вулицю і будинок — побачите, коли не буде світла: ${SITE}`;document.getElementById('shr-site-slot').innerHTML=shareBtns(T,'shr-site');wireShare('shr-site',T)}
 /* a kind word on every visit */
