@@ -131,7 +131,17 @@ body{zoom:var(--uz,1)}
 .fsz b{font-size:22px;color:var(--on)}.fsz[aria-pressed=true]{background:var(--on);color:#141519;border-color:var(--on)}.fsz[aria-pressed=true] b{color:#141519}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:560px){.top h1{padding-inline:56px}}
-.hrs .speak{margin-top:12px;min-height:52px;font-size:18px;font-weight:700}
+
+
+#day .fresh{margin-bottom:14px}
+.wxm{margin-top:10px;border-radius:12px;background:#ffffff0f}
+.wxm>summary,.fxd>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;cursor:pointer;font-weight:700}
+.wxm>summary{padding:6px 12px;font-size:17px;color:#f6f4ec}
+.wxm>summary::-webkit-details-marker,.fxd>summary::-webkit-details-marker{display:none}
+.wxm[open]>summary .cv,.fxd[open]>summary .cv{transform:rotate(180deg)}
+.wxm>.chips,.wxm>.strip,.wxm>.src{margin-left:10px;margin-right:10px}.wxm>.src{display:block;padding-bottom:10px}
+.fxd>summary h2{margin:0}
+.fx{padding-block:6px}
 </style>
 </head>
 <body>
@@ -413,7 +423,7 @@ body{zoom:var(--uz,1)}
 .dbar .lgd .y::before{background:var(--on)}.dbar .lgd .d::before{background:var(--off)}
 .dbar{padding-top:16px}
 .cityc{margin:0;border-radius:16px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
-.cityc h2{font-size:20px;margin:0}.cityc .hint{margin:2px 0 8px;font-size:16px;color:var(--mute)}
+.cityc h2{font-size:20px;margin:0 0 10px}.cityc .hint{margin:2px 0 8px;font-size:16px;color:var(--mute)}
 .cityc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .cityc li{display:block;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:17px;line-height:1.4}
 .cityc li.me{box-shadow:inset 0 0 0 3px var(--on)}
@@ -679,7 +689,7 @@ function cityCard(){const n=window.NEWS;if(!n||!Array.isArray(n.city)||!n.city.l
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
       <a href="${esc(p.url)}" target="_blank" rel="noopener">в Telegram</a></div></li>`}}).sort((a,b)=>(b.me-a.me)||(b.id-a.id));
   if(!items.length)return'';
-  return `<div class="cityc"><h2>Сьогодні в місті</h2><p class="hint">Вода, тепло, газ і транспорт — з каналу ХМВА.</p><ul>${items.map(x=>x.html).join('')}</ul></div>`}
+  return `<div class="cityc"><h2>Сьогодні в місті</h2><ul>${items.map(x=>x.html).join('')}</ul></div>`}
 function drawNews(){const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
   el.querySelectorAll('.newsc').forEach(box=>{const rk=x=>(x.classList.contains('me')?0:10)+(x.classList.contains('on')?0:x.classList.contains('wait')?1:x.classList.contains('tx')?2:3);
     const it=[...box.querySelectorAll(':scope>.nr')];const end=box.querySelector(':scope>small');it.sort((a,b)=>rk(a)-rk(b)).forEach(x=>box.insertBefore(x,end))});
@@ -837,10 +847,10 @@ function bigAnswer(h){
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}</div></div>
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
-    return newsItems().length?`<p class="nn">Сьогодні міська влада не оголошувала додаткових відключень для вашої підчерги.</p>`:''})()}
+    return newsItems().length?'':''})()}
   ${(()=>{const t=nextFor(h.sub,q.q);return t.length&&window.NEXT?`<div class="nb nxt"><b>📅 Завтра (${esc(nxDay(window.NEXT.date))}) оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${t.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА. Час орієнтовний, може змінитися.</small></div>`:''})()}
   ${dayBar(q,now)}
-  <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>${'speechSynthesis' in window?'<button class="btn speak" type="button" id="speak">🔊 Прочитати вголос</button>':''}
+  <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
   <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
@@ -849,12 +859,6 @@ function bigAnswer(h){
 <details class="shw"><summary>📤 Надіслати рідним</summary>${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</details><div class="thx1"><span>Знайшли свою чергу? Підтримайте сайт 💛</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a></div></div>`;
   const sq=document.getElementById('strq');if(sq)sq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
   const aq=document.getElementById('addq');if(aq)aq.onclick=()=>{savedQ=h.sub||String(q.q);store.set('gpv-q',savedQ);drawAll();drawMine();bigAnswer(h)};
-  const sp=document.getElementById('speak');if(sp)sp.onclick=()=>{try{const ss=speechSynthesis;if(ss.speaking){ss.cancel();sp.textContent='🔊 Прочитати вголос';return}
-    const tx=x=>(x||'').replace(/\s+/g,' ').trim();const hrs=[...ans.querySelectorAll('.hrs>ul>li')].map(li=>tx(li.querySelector('span')&&li.querySelector('span').textContent));
-    let t=[tx(ans.querySelector('.hd .st')&&ans.querySelector('.hd .st').textContent),(h.sub?'Ваша підчерга '+h.sub:'Ваша черга '+q.q),(ans.querySelector('.now')?ans.querySelector('.now').innerText.split(/\n+/).map(tx).filter(Boolean).join('. '):''),hrs.length?'Світла немає щодня: '+hrs.join(', '):''].filter(Boolean).join('. ');
-    t=t.replace(/(\d{1,2}):00/g,(m,a)=>String(+a)).replace(/(\d{1,2}):(\d{2})/g,(m,a,b)=>+a+' '+b).replace(/(\d)\.(\d)/g,'$1 крапка $2').replace(/ о (\d{1,2})(?=\.|,|$)/g,' о $1 годині').replace(/⚠/g,'');
-    const u=new SpeechSynthesisUtterance(t);u.lang='uk-UA';u.rate=.9;const v=ss.getVoices().find(x=>/^uk/i.test(x.lang));if(v)u.voice=v;
-    u.onend=u.onerror=()=>{sp.textContent='🔊 Прочитати вголос'};ss.cancel();ss.speak(u);sp.textContent='⏹ Зупинити'}catch(e){}};
   const fg=document.getElementById('forget');if(fg)fg.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));saveMine();drawMine();document.body.classList.remove('ret');bigAnswer(h)};
   const fq=document.getElementById('forgetq');if(fq)fq.onclick=()=>{savedQ=null;store.set('gpv-q',null);drawAll();drawMine();bigAnswer(h)};
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
@@ -1131,9 +1135,10 @@ function show(d,old){const c=d.current;
   const sr=dy.sunrise?String(dy.sunrise[0]).slice(11,16):'',ss=dy.sunset?String(dy.sunset[0]).slice(11,16):'';
   W.innerHTML=`<div class="w1"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(code)}</svg><div class="mid"><span class="tp">${t(c.temperature_2m)}</span><span class="ds">${desc(code).replace(/^./,x=>x.toUpperCase())}, відчувається ${t(fl)}</span></div>${days[0]?`<div class="hl">сьогодні<b>${t(d0.hi)}</b>${t(d0.lo)}</div>`:''}</div>
   <p class="tip">${String(tip).replace(/ — /g,"\u00a0— ")}</p>
+  <details class="wxm"${innerWidth>=1000?' open':''}><summary><span>Прогноз на тиждень</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="chips"><span>💨 <i class="lb">Вітер </i><b>${Math.round(wind)} м/с</b></span><span>💧 <i class="lb">Вологість </i><b>${Math.round(c.relative_humidity_2m)}%</b></span>${sr?`<span class="sn">🌅 Світає <b>${sr}</b></span><span class="sn">🌇 Темніє <b>${ss}</b></span>`:''}</div>
   ${days.length>1?`<ul class="strip" aria-label="Погода на тиждень">${days.slice(1).map((x,i)=>`<li><span class="dn">${dshort(x.tm,i+1)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><b>${t(x.hi)}</b><small>${t(x.lo)}</small>${x.p>=40?`<i title="ймовірність опадів">${Math.round(x.p)}%</i>`:''}</li>`).join('')}</ul>`:''}
-  <span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
+  <span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span></details>`;
   W.hidden=false}
 const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=7';
 async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.current)throw 0;store.set('gpv-wx',JSON.stringify(d));show(d,false)}
@@ -1181,7 +1186,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
     body=`<table><thead><tr><td></td><th scope="col">Купити</th><th scope="col">Продати</th></tr></thead><tbody>${row('$','Долар',[B.usd[1],B.usd[0]])}${ok(B.eur)?row('€','Євро',[B.eur[1],B.eur[0]]):''}</tbody></table><small class="src">${src[1]}</small>`}
   else if(x.usd){body=`<table><tbody>${row('$','Долар',[x.usd])}${row('€','Євро',[x.eur])}</tbody></table><small class="src">Офіційний курс НБУ</small>`}
   else return;
-  el.innerHTML=`<h2>Курс валют</h2>${body}`;el.hidden=false}catch(e){}})();
+  el.innerHTML=`<details class="fxd"><summary><h2>💵 Курс валют</h2><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>${body}</details>`;el.hidden=false}catch(e){}})();
 /* "Аа+" in the header: bigger text for people who see poorly; remembered on this phone */
 (function(){const b=document.getElementById('fsz');if(!b)return;const set=on=>{document.body.style.setProperty('--uz',on?'1.22':'1');b.setAttribute('aria-pressed',on?'true':'false');b.querySelector('b').textContent=on?'−':'+';b.title=on?'Звичайний шрифт':'Більший шрифт';b.querySelector('.sr').textContent=b.title};
  set(store.get('gpv-big')==='1');b.addEventListener('click',()=>{const on=store.get('gpv-big')!=='1';store.set('gpv-big',on?'1':null);set(on);try{window.dispatchEvent(new Event('resize'))}catch(e){}})})();
