@@ -970,6 +970,8 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
 /* the "up" button steps aside while the bottom of the footer is on screen */
 (function(){const tt=document.getElementById('totop'),f=document.querySelector('.foot');if(!tt||!f||!window.IntersectionObserver)return;
  new IntersectionObserver(es=>{for(const e of es)tt.classList.toggle('away',e.isIntersecting)},{rootMargin:'0px 0px -40px 0px'}).observe(f.querySelector('.sm')||f)})();
+/* visit counter (hits.sh: no cookies, no registration). One request after the page has loaded; stats: https://hits.sh/svitlo-kherson.github.io/ */
+addEventListener('load',()=>{if(location.hostname.endsWith('github.io'))setTimeout(()=>{try{new Image().src='https://hits.sh/svitlo-kherson.github.io.svg'}catch(e){}},1500)});
 document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
   <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span><small>(0552)</small> ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div></div><div class="fc">
