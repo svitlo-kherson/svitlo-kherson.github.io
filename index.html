@@ -88,7 +88,11 @@ main{display:flex;flex-direction:column}
 <body>
 
 <style>
-.top{background:var(--off);color:#f6f4ec;padding:clamp(14px,3vw,28px) 0 clamp(14px,3vw,26px)}
+.top{background:var(--off);color:#f6f4ec;padding:clamp(14px,3vw,28px) 0 0;position:relative}
+.top .sky{display:block;width:100%;height:clamp(38px,5vw,64px);margin-top:clamp(8px,1.5vw,14px)}
+.top h1 .home{display:inline-flex;align-items:center;gap:.12em}
+.bulb0{width:.78em;height:.98em;flex:none;margin-top:-.08em;filter:drop-shadow(0 0 6px #ffd23f88)}
+@media(prefers-reduced-motion:no-preference){.bulb0{animation:glow 3.5s ease-in-out infinite}@keyframes glow{50%{filter:drop-shadow(0 0 14px #ffd23fcc)}}}
 .top h1{font-size:clamp(28px,6vw,46px)}
 .top h1 span{color:var(--on)}
 .top a.home{color:inherit;text-decoration:none;display:inline-block}
@@ -103,7 +107,7 @@ main{display:flex;flex-direction:column}
 .hq.off .n{background:#ffffff1f;color:var(--on)}
 .hq b{display:block}
 .hq .ar{margin-left:auto;flex:none;font-size:22px}
-@media(max-width:400px){.top{padding:12px 0 14px}.top h1{font-size:27px}.top p{font-size:16px}}
+@media(max-width:400px){.top{padding:12px 0 0}.top h1{font-size:27px}.top p{font-size:16px}}
 .top h1,.top p{text-wrap:balance}h2,h3,h4,label,summary,.tip,p,small,li{text-wrap:pretty}
 #wxw{padding-top:16px}
 .wx{display:grid;gap:12px;background:var(--off);box-shadow:inset 0 0 0 1px var(--line);border-radius:18px;padding:16px 18px;color:#e9e7df}
@@ -154,11 +158,12 @@ main{display:flex;flex-direction:column}
 </style>
 <header class="top">
   <div class="wrap">
-    <h1><a class="home" href="./" title="Оновити сторінку">Світло <span>Херсон</span></a></h1>
+    <h1><a class="home" href="./" title="Оновити сторінку"><svg class="bulb0" viewBox="0 0 32 40" aria-hidden="true" focusable="false"><circle cx="16" cy="15" r="15" fill="url(#bg0)"/><defs><radialGradient id="bg0"><stop offset=".35" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs><path d="M16 4a10 10 0 0 0-6 18c1.4 1.1 2 2.4 2 4v1h8v-1c0-1.6.6-2.9 2-4A10 10 0 0 0 16 4z" fill="#ffd23f"/><path d="M13 22c0-3 1-5 3-8 2 3 3 5 3 8" fill="none" stroke="#b07d00" stroke-width="1.6" stroke-linecap="round"/><path d="M12 29h8M12.5 32h7M14 35h4" stroke="#c9c7bf" stroke-width="2.2" stroke-linecap="round"/></svg>Світло <span>Херсон</span></a></h1>
     <p>Графік відключень світла за вашою адресою.</p>
     <p class="wish" id="wish"></p>
     <button type="button" class="hq" id="hq" hidden></button>
   </div>
+  <svg class="sky" viewBox="0 0 1600 80" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ffd23f" stop-opacity=".9"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs><rect x="0" y="70" width="1600" height="10" fill="#1a2533"/><path d="M0 72 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0" fill="none" stroke="#3c5a7a" stroke-width="1.5" opacity=".8"/><path d="M0 70V47h46V70zM49 70V41h30V70zM80 70V48h28V70zM109 70V44h32V70zM144 70V37h49V70zM193 70V35h46V70zM239 70V34h55V70zM295 70V42h35V70zM331 70V53h58V70zM392 70V26h32V70zM426 70V33h48V70zM474 70V33h42V70zM516 70V26h43V70zM562 70V26h38V70zM604 70V34h56V70zM960 70V47h34V70zM995 70V26h35V70zM1030 70V36h54V70zM1084 70V37h39V70zM1124 70V29h36V70zM1160 70V42h33V70zM1195 70V47h51V70zM1246 70V51h42V70zM1292 70V54h34V70zM1327 70V53h42V70zM1370 70V28h44V70zM1416 70V48h38V70zM1456 70V46h53V70zM1509 70V33h42V70zM1554 70V31h28V70zM1586 70V36h50V70z" fill="#323845"/><path d="M14 52h4v4h-4zM32 52h4v4h-4zM23 60h4v4h-4zM32 60h4v4h-4zM54 46h4v4h-4zM54 54h4v4h-4zM94 53h4v4h-4zM85 61h4v4h-4zM132 49h4v4h-4zM114 57h4v4h-4zM123 57h4v4h-4zM158 42h4v4h-4zM176 42h4v4h-4zM185 50h4v4h-4zM158 58h4v4h-4zM198 56h4v4h-4zM244 39h4v4h-4zM253 39h4v4h-4zM262 39h4v4h-4zM280 39h4v4h-4zM271 47h4v4h-4zM280 63h4v4h-4zM309 47h4v4h-4zM300 55h4v4h-4zM318 55h4v4h-4zM406 31h4v4h-4zM415 31h4v4h-4zM397 39h4v4h-4zM406 39h4v4h-4zM397 47h4v4h-4zM406 47h4v4h-4zM415 47h4v4h-4zM397 55h4v4h-4zM415 55h4v4h-4zM415 63h4v4h-4zM440 38h4v4h-4zM440 46h4v4h-4zM449 54h4v4h-4zM488 54h4v4h-4zM488 62h4v4h-4zM539 47h4v4h-4zM548 47h4v4h-4zM539 63h4v4h-4zM567 39h4v4h-4zM585 47h4v4h-4zM567 55h4v4h-4zM585 55h4v4h-4zM609 39h4v4h-4zM627 39h4v4h-4zM609 47h4v4h-4zM627 47h4v4h-4zM645 47h4v4h-4zM618 55h4v4h-4zM627 55h4v4h-4zM636 63h4v4h-4zM974 52h4v4h-4zM965 60h4v4h-4zM974 60h4v4h-4zM1009 31h4v4h-4zM1018 31h4v4h-4zM1018 47h4v4h-4zM1000 55h4v4h-4zM1009 55h4v4h-4zM1018 55h4v4h-4zM1009 63h4v4h-4zM1035 65h4v4h-4zM1044 65h4v4h-4zM1062 65h4v4h-4zM1107 42h4v4h-4zM1098 50h4v4h-4zM1089 58h4v4h-4zM1138 42h4v4h-4zM1174 47h4v4h-4zM1165 55h4v4h-4zM1165 63h4v4h-4zM1209 60h4v4h-4zM1236 60h4v4h-4zM1278 56h4v4h-4zM1251 64h4v4h-4zM1315 59h4v4h-4zM1332 58h4v4h-4zM1384 33h4v4h-4zM1402 33h4v4h-4zM1384 41h4v4h-4zM1375 49h4v4h-4zM1402 49h4v4h-4zM1439 53h4v4h-4zM1421 61h4v4h-4zM1430 61h4v4h-4zM1461 51h4v4h-4zM1479 59h4v4h-4zM1488 59h4v4h-4zM1541 46h4v4h-4zM1541 54h4v4h-4zM1523 62h4v4h-4zM1541 62h4v4h-4zM1559 36h4v4h-4zM1627 41h4v4h-4zM1591 65h4v4h-4z" fill="#ffd23f" opacity=".85"/><g fill="#3a4150"><path d="M720 70V44h70v26z"/><path d="M738 44v-8h34v8z"/><path d="M742 36a13 13 0 0 1 26 0z"/><path d="M754 23h2v-8h-2z"/><path d="M751 17h8v2h-8z"/><path d="M792 70V30h18v40z"/><path d="M794 30l7-22 7 22z"/><path d="M800 8h2V1h-2z"/><path d="M798 3h6v1.6h-6z"/></g><path d="M727 52h6v8h-6zM745 52h6v8h-6zM763 52h6v8h-6zM798 40h6v8h-6z" fill="#ffd23f" opacity=".8"/><path d="M868.0 70L883.7 14M868.0 70L889.9 14M872.0 70L885.2 14M872.0 70L891.4 14M876.0 70L886.8 14M876.0 70L893.0 14M880.0 70L888.3 14M880.0 70L879.0 14M884.0 70L889.9 14M884.0 70L880.6 14M888.0 70L891.4 14M888.0 70L882.1 14M892.0 70L893.0 14M892.0 70L883.7 14M896.0 70L879.0 14M896.0 70L885.2 14M900.0 70L880.6 14M900.0 70L886.8 14M904.0 70L882.1 14M904.0 70L888.3 14" stroke="#55607a" stroke-width="1.1" fill="none"/><path d="M868 70L879 14M904 70L893 14" stroke="#55607a" stroke-width="1.6"/><path d="M876 14h20v-3h-20z" fill="#4a5263"/><path d="M880 11h12V4h-12z" fill="#4a5263"/><circle cx="886" cy="8" r="16" fill="url(#gl)"/><circle cx="886" cy="7.5" r="3.2" fill="#ffe680"/></svg>
 </header>
 <main>
 <div class="colL">
