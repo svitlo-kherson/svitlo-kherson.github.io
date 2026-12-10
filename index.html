@@ -710,11 +710,12 @@ window.powerNow=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.city))return nu
 const CITYK={power:['⚡','Світло не за графіком'],water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
 function cityCard(){const n=window.NEWS;if(!n||!Array.isArray(n.city)||!n.city.length)return'';
   const myst=(window.MYSTREET||'').split(' ').filter(w=>w.length>=4);
+  const dst=(window.normG||(x=>x.toLowerCase()))(window.MYDIST||'').split(/[^\p{L}]+/u).filter(w=>w.length>=5&&!/^район/.test(w)).map(w=>w.length>7?w.slice(0,-2):w);
   const clean=t=>String(t).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^До уваги (херсонців|мешканців)[^!.]*[!.]\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'');
   const now=kyivMin();const until=p=>{const m=String(p.text).match(/до\s+(\d{1,2})[:.](\d{2})/);const t0=hm(p.at);if(m){const e=+m[1]*60+ +m[2];if(e>t0)return e}return t0+360};
-  const items=n.city.filter(p=>now<until(p)).map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));
+  const items=n.city.filter(p=>now<until(p)).map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
     const short=p.text.length>230?p.text.slice(0,200).replace(/\s+\S*$/,'')+'…':p.text;
-    return {me,pw:p.kind==='power',id:p.id,html:`<li class="${me?'me':''}${p.kind==='power'?' pw':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':''}</b> <small>${esc(p.at)}</small>
+    return {me:me||md,pw:p.kind==='power',id:p.id,html:`<li class="${me||md?'me':''}${p.kind==='power'?' pw':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':md?' <i class="yo">ваш район</i>':''}</b> <small>${esc(p.at)}</small>
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
       <a href="${esc(p.url)}" target="_blank" rel="noopener">в Telegram</a></div></li>`}}).sort((a,b)=>(b.pw-a.pw)||(b.me-a.me)||(b.id-a.id));
   if(!items.length)return'';
@@ -867,7 +868,7 @@ const bulb=on=>`<svg class="bulb" viewBox="0 0 64 64" aria-hidden="true">${on?'<
 const phoneIcon='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex:none"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z"/></svg>';
 const pod=a=>{const h=+a.slice(0,2);return h<5?'вночі':h<11?'вранці':h<17?'вдень':h<23?'ввечері':'вночі'};
 function bigAnswer(h){
-  last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst;window.MYSTREET=myst;if(chg){window.MYSUB=h.sub||'';try{drawNews();drawAll()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
+  last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst||window.MYDIST!==(h.d||'');window.MYSTREET=myst;window.MYDIST=h.d||'';if(chg){window.MYSUB=h.sub||'';try{drawNews();drawAll()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;return {a,b:b24(b),cur:(now>=x&&now<y)||(now+1440>=x&&now+1440<y)}});
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
   ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
