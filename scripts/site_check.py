@@ -113,11 +113,43 @@ def check(pw, url, label, **ctx):
     b.close()
 
 
+def clock_check(pw, url):
+    """The page at different times of day, the updater checked 10 minutes ago:
+    no errors and no false «давно не перевіряли» (also right after midnight)."""
+    b = pw.chromium.launch()
+    for h, m in ((0, 5), (0, 40), (6, 0), (12, 30), (23, 50)):
+        now = datetime.datetime(2026, 12, 11, h, m, tzinfo=KYIV)
+        chk = (now - datetime.timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M")
+        c = b.new_context(viewport={"width": 393, "height": 850}, timezone_id="Europe/Kyiv")
+        pg = c.new_page()
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.clock.install(time=now)
+        body = json.dumps({"checked": chk})
+        pg.route("**/checked.json*", (lambda bd: (lambda r: r.fulfill(status=200, content_type="application/json", body=bd)))(body))
+        pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(1200)
+        fresh = pg.evaluate("window.FRESH")
+        cards = pg.evaluate("document.querySelectorAll('details.qc').length")
+        t = f"{h:02d}:{m:02d}"
+        if errs:
+            bad(f"о {t}: помилка на сторінці: {errs[0][:120]}")
+        elif not fresh or fresh.get("stale"):
+            bad(f"о {t}: пише «{(fresh or {}).get('txt', 'нічого')}», хоча графік перевірили 10 хвилин тому")
+        elif cards != 5:
+            bad(f"о {t}: видно {cards} черг замість 5")
+        c.close()
+    b.close()
+    ok("час доби (північ, ранок, день, ніч): позначка «Графік перевірено» правильна")
+
+
 def main():
     url = serve()
     with sync_playwright() as pw:
         check(pw, url, "телефон", **pw.devices["Pixel 5"])
         check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
+        clock_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")
