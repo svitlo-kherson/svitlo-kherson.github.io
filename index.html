@@ -93,6 +93,8 @@ main{display:flex;flex-direction:column}
 .ret #fw .step small,.ret #fw .gps{display:none}
 .ret #fw .form{padding-block:14px}
 .newsc .al{font-weight:400;font-size:.85em;color:var(--mute)}
+
+@media(max-width:700px){.step:has(#st:focus:not(:placeholder-shown))>small{display:none}}
 </style>
 </head>
 <body>
@@ -747,8 +749,10 @@ function showSug(){if(queueOf(st.value)){hideSug();return}const pr=parse(),raw=p
   sug.innerHTML=sugList.map(([s,ds],i)=>{const nm=disp(s),mm=nm.match(/^(.*?)\s*(\([^()]*\))$/);return `<li><button type="button" role="option" data-i="${i}" tabindex="-1">${mm?`${esc(mm[1])} <span class="old">${esc(mm[2])}</span>`:esc(nm)}<small>${esc([...ds].slice(0,2).join(' · '))}</small></button></li>`}).join('');
   sug.hidden=false;st.setAttribute('aria-expanded','true');
   sug.querySelectorAll('button').forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(+b.dataset.i)})}
-/* phone: when typing, lift the field to the top of the screen so the suggestions are not under the keyboard */
-st.addEventListener('focus',()=>{if(innerWidth>700)return;const t0=Date.now();setTimeout(()=>{if(document.activeElement!==st||(window.LASTSUBMIT||0)>=t0)return;const r=st.getBoundingClientRect();if(r.top>innerHeight*0.25||r.top<0)scrollBy({top:r.top-12-(document.querySelector('#fw label')?.offsetHeight||0),behavior:'smooth'})},350)});
+/* phone: when typing, lift the field to the very top of the screen so the suggestions fit above the keyboard */
+const lift=()=>{if(innerWidth>700||document.activeElement!==st)return;const r=st.getBoundingClientRect();if(Math.abs(r.top-8)>4)scrollBy({top:r.top-8,behavior:'smooth'})};
+st.addEventListener('focus',()=>{if(innerWidth>700)return;const t0=Date.now();setTimeout(()=>{if((window.LASTSUBMIT||0)>=t0)return;lift()},350)});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(document.activeElement===st)setTimeout(lift,60)});
 function hideSug(){sug.hidden=true;st.setAttribute('aria-expanded','false');act=-1}
 function pick(i){const {num}=parse();st.value=sugList[i][0]+(num?' '+num:'');hideSug();st.blur();find();ans.scrollIntoView({behavior:'smooth',block:'start'})}
 st.addEventListener('input',showSug);st.addEventListener('blur',()=>setTimeout(hideSug,150));
