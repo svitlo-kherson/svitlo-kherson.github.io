@@ -123,6 +123,10 @@ body{zoom:var(--uz,1)}
 .svc a{grid-template-columns:auto minmax(0,1fr) auto!important;border-left:6px solid var(--c,var(--line))}
 .svc a .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;background:color-mix(in srgb,var(--c) 18%,var(--bg))}
 .svc a .nm svg{color:var(--c)}
+.fz .fc,.fz details.more{container-type:inline-size}
+.svc b,.svc small{overflow-wrap:break-word;hyphens:auto}
+@container (max-width:19.5em){.svc a{grid-template-columns:auto minmax(0,1fr)!important;padding-block:8px}.svc a .ic{grid-row:span 2}.svc a .nm{grid-column:2;font-size:18px}.sos{grid-template-columns:1fr 1fr!important}.sos a{min-height:52px}}
+
 .c-water{--c:#1e88e5}.c-heat{--c:#e65100}.c-gov{--c:#3949ab}.c-pens{--c:#8e24aa}.c-tax{--c:#2e7d32}.c-doc{--c:#00897b}.c-job{--c:#6d4c41}.c-post{--c:#f9a825}
 @media(max-width:420px){.svc a{gap:2px 8px;padding-left:8px}}@media(max-width:350px){.svc a .ic{display:none}.svc a{grid-template-columns:minmax(0,1fr) auto!important}}
 
