@@ -124,7 +124,7 @@ button,input{font:inherit;color:inherit}
       <label for="st">Напишіть вулицю і номер будинку</label>
       <input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="напр. Ушакова 50" enterkeyhint="search">
       <ul class="sug" id="sug" role="listbox" hidden></ul>
-      <small>Можна і стару назву вулиці. Потім натисніть «Показати».</small>
+      <small>Можна і стару назву вулиці або номер черги, наприклад 2.3. Потім натисніть «Показати».</small>
     </div>
     <button class="go" type="submit">Показати</button>
     <button class="gps" type="button" id="gps"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex:none"><path d="M12 22s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg><span>Знайти мою адресу</span></button>
@@ -638,7 +638,7 @@ const CITY=/^(м\.?\s*)?херсон[,\s]+/i;
 /* street suggestions */
 const st=document.getElementById('st'),sug=document.getElementById('sug');
 let sugList=[],act=-1;
-function showSug(){const raw=parse().street;if(norm(raw).length<2){hideSug();return}
+function showSug(){if(queueOf(st.value)){hideSug();return}const raw=parse().street;if(norm(raw).length<2){hideSug();return}
   const nq=norm(raw),m=new Map();APPROX=false;let base=core(raw);if(!base.length)base=matchStreet(raw);for(const x of base){if(!m.has(x.street))m.set(x.street,new Set());m.get(x.street).add(x.d)}
   sugList=[...m.entries()].sort((a,b)=>(norm(b[0]).startsWith(nq)-norm(a[0]).startsWith(nq))||a[0].localeCompare(b[0],'uk')).slice(0,6);act=-1;
   if(!sugList.length){hideSug();return}
@@ -683,7 +683,7 @@ function bigAnswer(h){
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;return {a,b:b24(b),cur:(now>=x&&now<y)||(now+1440>=x&&now+1440<y)}});
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
   ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
-  <div class="qbig"><span class="lbl">Ваша підчерга<small>це черга ${q.q}</small></span><span class="num">${h.sub||q.q}</span></div></div>
+  <div class="qbig"><span class="lbl">${h.isQ?(h.sub?'Підчерга':'Черга'):'Ваша підчерга'}${h.sub?`<small>це черга ${q.q}</small>`:''}</span><span class="num">${h.sub||q.q}</span></div></div>
   <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div><div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div>${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}</div></div>
@@ -695,11 +695,13 @@ function bigAnswer(h){
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
   <p class="fresh">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><b>Буває й без графіка</b><p>Якщо сталася аварія, світло можуть вимкнути будь-коли. Тоді телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
-  ${tgCard()}<div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
-<details class="shw"><summary>📤 Надіслати рідним</summary>${shareBtns(`Світло Херсон: ${nice(h)} — підчерга ${h.sub||q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</details><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
+  ${tgCard()}<div class="acts">${h.isQ?(savedQ===(h.sub||String(q.q))?'<button class="btn" type="button" disabled>✓ Запам’ятали</button>':`<button class="btn pri" type="button" id="addq">Це моя ${h.sub?'підчерга':'черга'} — запам’ятати</button>`)+'<button class="btn" type="button" id="strq">Які тут вулиці?</button>':saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
+<details class="shw"><summary>📤 Надіслати рідним</summary>${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</details><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
+  const sq=document.getElementById('strq');if(sq)sq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
+  const aq=document.getElementById('addq');if(aq)aq.onclick=()=>{savedQ=h.sub||String(q.q);store.set('gpv-q',savedQ);drawAll();drawMine();bigAnswer(h)};
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
   try{drawAll()}catch(e){}
-  wireShare('shr-ans',`Світло Херсон: ${nice(h)} — підчерга ${h.sub||q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`);
+  wireShare('shr-ans',`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`);
   document.getElementById('again').onclick=()=>{ans.innerHTML='';last=null;st.value='';document.getElementById('fw').scrollIntoView({behavior:'smooth'});st.focus({preventScroll:true})};
 }
 function drawMine(){const box=document.getElementById('mine');
@@ -737,8 +739,17 @@ function parse(){
   if(m){v=m[1];num=m[2]+(m[3]||'')}
   else if(m=v.match(/^(\d+)\s*([а-яіїєa-z])?[,\s]+(\D.*)$/i)){num=m[1]+(m[2]||'');v=m[3]}
   return {street:v.replace(/[,\s]+$/,''),num}}
+const QRX=/^\s*(?:№\s*)?(?:(?:під)?черг[аиіу]?\s*№?\s*)?([1-6])(?:\s*[.,]\s*([1-9]))?\s*(?:(?:під)?черг[аиіу]?)?\s*$/i;
+function queueOf(raw){const m=String(raw).match(QRX);if(!m)return null;const q=qOf(+m[1]);if(!q)return null;
+  const sub=m[2]?`${m[1]}.${m[2]}`:'';if(sub&&!q.subs.some(x=>x.id===sub))return null;return{q,sub}}
+function queueAnswer({q,sub}){const subs=sub?q.subs.filter(x=>x.id===sub):q.subs;
+  const ds=[...new Set(subs.flatMap(x=>x.blocks.map(b=>b.d)).filter(Boolean))].join('; ');
+  bigAnswer({q:q.q,sub,isQ:true,street:sub?`Підчерга ${sub}`:`Черга ${q.q}`,t:'',d:ds,num:'',range:''})}
 function find(){
-  hideSug();const {street,num:hv}=parse();
+  hideSug();{const qa=queueOf(st.value);if(qa){queueAnswer(qa);return}
+    if(/^\s*(?:(?:під)?черг[а-яії]*\s*)?№?\s*\d+(?:\s*[.,]\s*\d+)?\s*(?:(?:під)?черг[а-яії]*)?\s*$/i.test(st.value)){const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));
+      note('Такої черги немає',`У графіку черги з 1 до ${D.queues.length}. Підчерги: ${all.join(', ')}. Або напишіть вулицю і номер будинку.`);return}}
+  const {street,num:hv}=parse();
   if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
   const hits=matchStreet(street);const approx=APPROX;
   if(!hits.length){const w=norm(street).split(' ').filter(x=>x.length>2);const dh=w.length?ALL.filter(x=>w.every(y=>norm(x.d).includes(y))):[];
