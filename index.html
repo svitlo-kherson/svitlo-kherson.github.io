@@ -78,6 +78,11 @@ body{zoom:var(--uz,1)}
 .pr{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;font-size:17px;line-height:1.25}
 .pr input{width:24px;height:24px;margin:0;accent-color:#23824a;cursor:pointer}
 .pr small{display:block;font-size:14px;color:var(--mute)}
+#pwl,.vtk{container-type:inline-size}
+.pr>span:not(.w){overflow-wrap:break-word}
+@container (max-width:300px){.vtk span{font-size:12.5px}.vtk span:nth-child(4){display:none}}@container (max-width:220px){.vtk span:nth-child(6){display:none}}
+@container (max-width:280px){.pr{grid-template-columns:26px minmax(0,1fr)}.pr input{grid-row:span 2}.pr .w{grid-column:2;text-align:left}}
+
 .pr .w{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .pr:has(input:checked){box-shadow:inset 0 0 0 2px #23824a;background:light-dark(#eef8f1,#14281b)}
 .pr.hv .w{color:light-dark(#b3261e,#ff8a7a)}
@@ -196,7 +201,8 @@ body{zoom:var(--uz,1)}
 .wx .strip svg{width:32px;height:32px}
 .wx .strip b{font-size:17px;color:#fff;font-variant-numeric:tabular-nums}
 .wx .strip small{font-size:14px;color:#c9c7bf;font-variant-numeric:tabular-nums}
-.wx .strip i{font-style:normal;font-size:14px;color:#9fd3ff;font-weight:600}
+.wx .strip i{font-style:normal;font-size:14px;color:#9fd3ff;font-weight:700;display:inline-flex;align-items:center;gap:1px;white-space:nowrap}.wx .strip i.lo{color:#a9a79f;font-weight:500}
+.wx .um,.wx .strip i svg.um{width:12px;height:12px;flex:none;margin:0}.wx .um-l{display:flex;align-items:center;gap:4px}.wx .um-l .um{color:#9fd3ff}
 .wx{container-type:inline-size}
 @container (max-width:310px){.wx .strip{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px}.wx .chips{grid-template-columns:1fr}}
 @media(max-width:360px){.wx .w1{gap:8px}.wx .w1>svg{width:44px;height:44px}.wx .tp{font-size:38px}.wx .ds{font-size:16px;overflow-wrap:anywhere}}
@@ -566,6 +572,10 @@ body{zoom:var(--uz,1)}
 .qc .mo2 i,.qclose i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0000001f}.qc.off .mo2 i{background:#ffffff26}
 .qclose{display:flex;justify-content:flex-end;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:14px;padding:6px 0 0;border:0;border-top:2px solid var(--line);background:none;color:inherit;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
 .qclose i{background:var(--on);color:#141519}
+.qc .ds2>summary,.nr .ds2>summary{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:0}
+.qc .ds2>summary>span,.nr .ds2>summary>span{grid-column:1;overflow-wrap:break-word;min-width:0}
+.qc .ds2>summary>small,.nr .ds2>summary>small{grid-column:1;grid-row:2;white-space:normal}
+.qc .ds2>summary>svg,.nr .ds2>summary>svg{grid-column:2;grid-row:1/3;align-self:center}
 .qc .me-l{display:inline-block;background:var(--now);color:#fff;font-size:14px;font-weight:700;border-radius:7px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 </style>
 <style>
@@ -1153,8 +1163,8 @@ function show(d,old){const c=d.current;
   W.innerHTML=`<div class="w1"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(code)}</svg><div class="mid"><span class="tp">${t(c.temperature_2m)}</span><span class="ds">${desc(code).replace(/^./,x=>x.toUpperCase())}, відчувається ${t(fl)}</span></div>${days[0]?`<div class="hl">сьогодні<b>${t(d0.hi)}</b>${t(d0.lo)}</div>`:''}</div>
   <p class="tip">${String(tip).replace(/ — /g,"\u00a0— ")}</p>
   <div class="chips"><span>💨 <i class="lb">Вітер </i><b>${Math.round(wind)} м/с</b></span><span>💧 <i class="lb">Вологість </i><b>${Math.round(c.relative_humidity_2m)}%</b></span>${sr?`<span class="sn">🌅 Світає <b>${sr}</b></span><span class="sn">🌇 Темніє <b>${ss}</b></span>`:''}</div>
-  ${days.length>1?`<ul class="strip" aria-label="Погода на тиждень">${days.slice(1).map((x,i)=>`<li><span class="dn">${dshort(x.tm,i+1)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><b>${t(x.hi)}</b><small>${t(x.lo)}</small>${x.p>=40?`<i title="ймовірність опадів">${Math.round(x.p)}%</i>`:''}</li>`).join('')}</ul>`:''}
-  <span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
+  ${days.length>1?`<ul class="strip" aria-label="Погода на тиждень">${days.slice(1).map((x,i)=>`<li><span class="dn">${dshort(x.tm,i+1)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><b>${t(x.hi)}</b><small>${t(x.lo)}</small>${x.p!=null?`<i class="${x.p>=40?'hi':'lo'}" title="імовірність дощу чи снігу"><svg class="um" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9z" fill="currentColor"/><path d="M12 12v6.5a2 2 0 0 1-4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${Math.round(x.p)}%</i>`:''}</li>`).join('')}</ul>`:''}
+  ${days.length>1?`<span class="src um-l"><svg class="um" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9z" fill="currentColor"/><path d="M12 12v6.5a2 2 0 0 1-4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> — імовірність дощу чи снігу</span>`:''}<span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
   W.hidden=false}
 const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=7';
 async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.current)throw 0;store.set('gpv-wx',JSON.stringify(d));show(d,false)}
