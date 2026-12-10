@@ -218,7 +218,8 @@ main{display:flex;flex-direction:column}
 #ans:empty{display:none}#newsw:not(:has(.newsc,.gevn)){display:none}#newsw{padding-top:4px}
 #ans{padding-bottom:12px}.ret #ans{padding-top:16px}
 .kept{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:56px;padding:6px 6px 6px 16px;border-radius:14px;border:2px solid #23824a;color:light-dark(#17613a,#8fe0ad);font-weight:700;font-size:18px}
-.acts .kept .btn.sm{flex:none;min-height:44px;width:auto;margin:0;padding:6px 16px;font-size:17px;color:var(--ink)}.kept{flex-wrap:nowrap}.kept span{min-width:0}
+.acts .kept .btn.sm{flex:none;min-height:44px;width:auto;margin:0;padding:6px 16px;font-size:17px;font-weight:700;color:light-dark(#b3261e,#ff9a8c);border-color:light-dark(#b3261e,#ff9a8c);background:light-dark(#fff1ef,#3a1714)}
+.acts .kept .btn.sm::before{content:'✕ ';font-weight:700}.kept{flex-wrap:nowrap}.kept span{min-width:0}
 .big{border-radius:22px;overflow:hidden;border:3px solid var(--ink)}
 .hd{padding:18px 22px;background:var(--card);border-bottom:2px solid var(--line)}
 .hd .lb{display:block;font-size:20px}
@@ -1068,6 +1069,7 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
    ['Пенсійний фонд','пенсії, субсидії','0800503753','0 800 503 753'],
    ['Податкова','ДПС, безкоштовно','0800501007','0 800 501 007'],
    ['ЦНАП Херсон','паспорти, довідки','+380632679526','063 267 95 26'],
+   ['Служба зайнятості','робота, допомога по безробіттю','0800337020','0 800 33 70 20'],
    ['Укрпошта','пенсія, посилки','0800300545','0 800 300 545'],
    ['Урядова гаряча лінія','скарги, питання до влади','1545','1545']
   ].map(([n,d,t,v])=>`<a href="tel:${t}"><span><b>${n}</b><small>${d}</small></span><span class="nm">${phoneIcon}${v}</span></a>`).join('')}</div></details>
