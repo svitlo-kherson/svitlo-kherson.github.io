@@ -40,6 +40,23 @@ h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0;font-weight:700}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:4px solid var(--now);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* computer: two columns — address and schedule on the left, weather, city and tips on the right */
+.colL,.colR{display:contents}
+main{display:flex;flex-direction:column}
+.colL>.wrap,.colR>.wrap{width:100%}
+#mine{order:1}#fw{order:2}#ans{order:3}#wxw{order:4}#fxw{order:5}#day{order:6}#cityd{order:7}#tips{order:8}#volt{order:9}#inst{order:10}#shw2{order:11}.thx{order:12}
+@media(min-width:1000px){
+ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;max-width:1160px;margin:0 auto;padding:0 28px;align-items:start}
+ .colL,.colR{display:block;min-width:0}
+ .colR{padding-top:6px}
+ .colL>.wrap,.colR>.wrap{max-width:none;padding-inline:0;margin-inline:0}
+ .top .wrap,.foot .wrap{max-width:1160px;padding-inline:28px}
+ .foot .fz{max-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;align-items:start}
+ .fz .fc h3{margin-top:0}.foot .fz .fc+.fc{margin-top:0}
+ .fz>.sm{grid-column:1/-1}
+}
+@media(min-width:1200px){main{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 36px}}
 </style>
 </head>
 <body>
@@ -61,6 +78,8 @@ button,input{font:inherit;color:inherit}
 .hq b{display:block}
 .hq .ar{margin-left:auto;flex:none;font-size:22px}
 @media(max-width:400px){.top{padding:12px 0 14px}.top h1{font-size:27px}.top p{font-size:16px}}
+@media(max-width:560px){.top .wrap{text-align:center}}
+h1,h2,h3,h4,label,.top p,summary,.tip,.vz b,.svc b{text-wrap:balance}p,small,li{text-wrap:pretty}
 #wxw{padding-top:16px}
 .wx{display:grid;gap:12px;background:var(--off);box-shadow:inset 0 0 0 1px var(--line);border-radius:18px;padding:16px 18px;color:#e9e7df}
 .wx[hidden]{display:none}
@@ -117,6 +136,7 @@ button,input{font:inherit;color:inherit}
   </div>
 </header>
 <main>
+<div class="colL">
 <section class="wrap" id="mine"></section>
 <section class="wrap formw" id="fw">
   <form class="form" id="sf" autocomplete="off">
@@ -208,6 +228,16 @@ button,input{font:inherit;color:inherit}
 .mx{background:transparent;border:0;border-left:1px solid #0002;color:inherit;width:58px;font-size:22px;cursor:pointer;flex:none}
 </style>
 <section class="wrap" id="ans" aria-live="polite"></section>
+<section class="wrap day" id="day">
+  <h2>Розклад усіх черг на сьогодні</h2>
+  <p class="sub" id="ddate"></p>
+  <p class="fresh"></p>
+  <div id="tgd"></div>
+  <div id="gevw"></div>
+  <div id="newsd"></div>
+  <div class="qs" id="qs"></div>
+</section>
+</div><div class="colR">
 <section class="wrap" id="wxw"><div class="wx" id="wx" hidden></div></section>
 <style>
 #fxw{padding-top:12px}
@@ -235,7 +265,7 @@ button,input{font:inherit;color:inherit}
 .tile .w{font-weight:700;font-size:21px}
 .tile .s{font-size:18px}
 .foot{background:var(--card);border-top:2px solid var(--line);font-size:17px;padding-block:clamp(18px,3vw,28px)}
-.fz{max-width:560px;margin:0 auto}
+.fz{max-width:560px;margin:0 auto}.fc+.fc{margin-top:14px}
 .fz h3{font-size:17px;margin:14px 0 6px}.fz h3:first-child{margin-top:0}
 .foot p{margin:0 0 10px}
 .warn{margin-top:14px;border-radius:14px;padding:14px 16px;background:light-dark(#fff4d6,#2b2410);border-left:6px solid #e8a400;color:var(--ink)}
@@ -323,9 +353,9 @@ button,input{font:inherit;color:inherit}
 .vtk span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}.vtk span:first-child{transform:none}.vtk span:last-child{transform:none}
 @media(max-width:360px){.vtk span:nth-child(4){display:none}}
 .tips .vz{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px}
-.tips .vz li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.4;padding:8px 10px;border-radius:10px;background:var(--bg);border-left:6px solid}
-.vz .vi{flex:none;font-size:22px;line-height:1.2;width:auto}
-.vz li b{display:block;font-size:17px}
+.tips .vz li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;font-size:16px;line-height:1.4;padding:10px 12px;border-radius:12px;background:var(--bg);border-left:6px solid}
+.vz .vi{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:700;line-height:1;color:#fff;background:#c43a26;margin-top:1px}.vz li.g .vi{background:#23824a}.vz li.y .vi{background:#e8b400;color:#141519}
+.vz li b{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:18px;margin-bottom:2px}.vz li b i{font-style:normal;font-size:14px;font-weight:700;padding:1px 9px;border-radius:999px;background:light-dark(#fbe3df,#4a1f19);color:light-dark(#9c2b1b,#ffb4a8)}.vz li.g b i{background:light-dark(#dff2e6,#173b25);color:light-dark(#17613a,#8fe0ad)}.vz li.y b i{background:light-dark(#fbefc4,#463a10);color:light-dark(#6b5200,#ffe27a)}.tips .vz li div>span{display:block;width:auto;font-size:inherit;flex:initial;text-wrap:wrap}.vz li div>span+span{margin-top:2px}
 .tips .vz li.g{border-left-color:#23824a}.tips .vz li.y{border-left-color:#e8b400}.tips .vz li.r{border-left-color:#c43a26}
 .vh{font-size:17px;margin:14px 0 6px}
 .vcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px}
@@ -421,15 +451,6 @@ button,input{font:inherit;color:inherit}
 .qc.on .pl{background:#141519;color:#fff}.qc.off .pl{background:#f6f4ec;color:#141519}
 .qc .me-l{display:inline-block;background:var(--now);color:#fff;font-size:14px;font-weight:700;border-radius:7px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 </style>
-<section class="wrap day" id="day">
-  <h2>Розклад усіх черг на сьогодні</h2>
-  <p class="sub" id="ddate"></p>
-  <p class="fresh"></p>
-  <div id="tgd"></div>
-  <div id="gevw"></div>
-  <div id="newsd"></div>
-  <div class="qs" id="qs"></div>
-</section>
 <style>
 .thx{padding-block:clamp(24px,4vw,36px)}
 .thxc{background:var(--on);color:#141519;border-radius:20px;padding:clamp(20px,4vw,28px);text-align:center;display:grid;gap:14px;justify-items:center}
@@ -460,10 +481,10 @@ button,input{font:inherit;color:inherit}
   <div class="vscale" role="img" aria-label="Норма напруги від 207 до 253 вольт"><i class="r" style="width:30.8%">низька</i><i class="y" style="width:13.1%"></i><i class="g" style="width:35.4%">норма</i><i class="r" style="flex:1">висока</i></div>
   <div class="vtk"><span style="left:0">150</span><span style="left:30.8%">190</span><span style="left:43.8%">207</span><span style="left:61.5%">230</span><span style="left:79.2%">253</span><span style="right:0">280&nbsp;В</span></div>
   <ul class="vz">
-    <li class="g"><span class="vi">✅</span><div><b>207–253 В — норма</b>Можна вмикати все.</div></li>
-    <li class="y"><span class="vi">⚠️</span><div><b>190–207 В — знижена</b>💡 📱 💻 — можна. 🧊 холодильник, 🧺 пральку, 🚿 бойлер — краще не вмикати надовго.</div></li>
-    <li class="r"><span class="vi">🔻</span><div><b>Нижче 190 В — низька</b>Вимкніть 🧊 холодильник і все з мотором — компресор може згоріти.</div></li>
-    <li class="r"><span class="vi">🔺</span><div><b>Вище 253 В — висока</b>Витягніть з розеток 📺 телевізор, 💻 комп’ютер і зарядки.</div></li>
+    <li class="g"><span class="vi" aria-hidden="true">✓</span><div><b>207–253 В <i>норма</i></b>Можна вмикати все.</div></li>
+    <li class="y"><span class="vi" aria-hidden="true">!</span><div><b>190–207 В <i>знижена</i></b><span class="ok">Можна: світло, телефон, ноутбук.</span><span>Краще не вмикати надовго: холодильник, пральну машину, бойлер.</span></div></li>
+    <li class="r"><span class="vi" aria-hidden="true">↓</span><div><b>Нижче 190 В <i>низька</i></b>Вимкніть холодильник, пральну машину й усе, що з мотором, — мотор може згоріти.</div></li>
+    <li class="r"><span class="vi" aria-hidden="true">↑</span><div><b>Вище 253 В <i>висока</i></b>Витягніть із розеток телевізор, комп’ютер і зарядки — може згоріти електроніка.</div></li>
   </ul>
   <h4 class="vh">Чим захистити техніку</h4>
   <div class="vcards">
@@ -496,6 +517,7 @@ button,input{font:inherit;color:inherit}
     <small>Через monobank, будь‑якою карткою</small>
   </div>
 </section>
+</div>
 </main>
 <footer class="foot"><div class="wrap" id="foot"></div></footer>
 <style>
@@ -860,13 +882,13 @@ function fillQ(el,n){const qb=el.querySelector('.qb');const q=qOf(n);
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
-document.getElementById('foot').innerHTML=`<div class="fz">
+document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
-  <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span><small>(0552)</small> ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div>
+  <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span><small>(0552)</small> ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div></div><div class="fc">
   <h3>Екстрені служби</h3>
-  <div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div>
+  <div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div></div><div class="fc">
   <h3>Міські служби</h3>
-  <div class="svc">${[['Водоканал','аварійна','+380660400132','066 040 01 32'],['Тепло','Херсонтеплоенерго','+380671748842','067 174 88 42'],['Гаряча лінія','безкоштовно','0800101102','0 800 101 102']].map(([n,d,t,v])=>`<a href="tel:${t}"><span><b>${n}</b><small>${d}</small></span><span class="nm">${phoneIcon}${v}</span></a>`).join('')}</div>
+  <div class="svc">${[['Водоканал','аварійна','+380660400132','066 040 01 32'],['Тепло','Херсонтеплоенерго','+380671748842','067 174 88 42'],['Гаряча лінія','безкоштовно','0800101102','0 800 101 102']].map(([n,d,t,v])=>`<a href="tel:${t}"><span><b>${n}</b><small>${d}</small></span><span class="nm">${phoneIcon}${v}</span></a>`).join('')}</div></div>
   <p class="sm">Неофіційний сайт, місцезнаходження не зберігається. <span id="chk"></span>${D.updated?`Зміни від Херсонобленерго: ${esc(D.updated).replace(' ',' о ')}. `:''}Офіційні файли: <a href="https://ksoe.com.ua/statics/web/files/gpv.xls">графік (XLS)</a>, <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></p></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
@@ -897,7 +919,7 @@ function show(d,old){const c=d.current;
   const tip=code>=95||d0.c>=95?'⛈ Гроза — краще побути вдома':isSnow(code)||(isSnow(d0.c)&&p0>=40)?'❄️ Сніг — обережно, може бути слизько':isRain(code)||(isRain(d0.c)&&p0>=40)?'☂️ Можливий дощ — візьміть парасольку':wind>=12?'💨 Сильний вітер — будьте обережні':fl<=-5?'🧣 Морозно — одягніться тепло':(c.temperature_2m<=1&&(d0.lo??9)<=0)?'🧊 Може бути слизько — обережно на вулиці':(d0.hi??0)>=30?'🥤 Спекотно — пийте більше води':fl<=8?'🧥 Прохолодно — одягніться тепліше':'🙂 Гарна погода — гарного дня!';
   const sr=dy.sunrise?String(dy.sunrise[0]).slice(11,16):'',ss=dy.sunset?String(dy.sunset[0]).slice(11,16):'';
   W.innerHTML=`<div class="w1"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(code)}</svg><div class="mid"><span class="tp">${t(c.temperature_2m)}</span><span class="ds">${desc(code).replace(/^./,x=>x.toUpperCase())}, відчувається ${t(fl)}</span></div>${days[0]?`<div class="hl">сьогодні<b>${t(d0.hi)}</b>${t(d0.lo)}</div>`:''}</div>
-  <p class="tip">${tip}</p>
+  <p class="tip">${String(tip).replace(/ — /g,"\u00a0— ")}</p>
   <div class="chips"><span>💨 <i class="lb">Вітер </i><b>${Math.round(wind)} м/с</b></span><span>💧 <i class="lb">Вологість </i><b>${Math.round(c.relative_humidity_2m)}%</b></span>${sr?`<span class="sn">🌅 Світає <b>${sr}</b></span><span class="sn">🌇 Темніє <b>${ss}</b></span>`:''}</div>
   ${days.length>1?`<ul class="strip" aria-label="Погода на тиждень">${days.slice(1).map((x,i)=>`<li><span class="dn">${dshort(x.tm,i+1)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><b>${t(x.hi)}</b><small>${t(x.lo)}</small>${x.p>=40?`<i title="ймовірність опадів">${Math.round(x.p)}%</i>`:''}</li>`).join('')}</ul>`:''}
   <span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
