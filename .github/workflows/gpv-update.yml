@@ -46,28 +46,37 @@ jobs:
           python-version: "3.12"
       - if: steps.busy.outputs.skip != '1'
         run: pip install xlrd==2.0.2 pypdf==5.1.0
-      - name: Перевіряти кожні 15 хвилин
+      - name: Перевіряти (графік — 15 хв, оголошення — 5 хв)
         if: steps.busy.outputs.skip != '1'
         run: |
           END=$(( $(date +%s) + 325*60 ))
           [ "${{ steps.busy.outputs.mode }}" = "once" ] && END=0
+          i=0
           while :; do
             git fetch -q origin main && git reset -q --hard origin/main
             echo "== $(TZ=Europe/Kyiv date '+%d.%m %H:%M')"
-            cp data.json /tmp/old.json
-            if python scripts/gpv_update.py; then
-              cmp -s data.json /tmp/old.json || python scripts/notify.py changed /tmp/old.json
-              python scripts/rates.py || true
+            if [ $((i % 3)) -eq 0 ]; then
+              # кожні 15 хвилин: графік, курс, файл екстрених відключень
+              cp data.json /tmp/old.json
+              if python scripts/gpv_update.py; then
+                cmp -s data.json /tmp/old.json || python scripts/notify.py changed /tmp/old.json
+                python scripts/rates.py || true
+              else
+                echo "сайт Херсонобленерго не відповів, старий графік лишається"
+              fi
+              python scripts/gev_fetch.py || true
+              FULL=1
             else
-              echo "сайт Херсонобленерго не відповів, старий графік лишається"
+              FULL=0
             fi
+            # кожні 5 хвилин: свіжі оголошення ХМВА
             python scripts/news.py || true
-            python scripts/gev_fetch.py || true
             python scripts/notify.py remind
-            bash scripts/save.sh || echo "не вдалося зберегти, спробуємо наступного разу"
+            if [ "$FULL" = 1 ]; then bash scripts/save.sh || echo "не вдалося зберегти"
+            else bash scripts/save.sh light || echo "не вдалося зберегти"; fi
+            i=$((i + 1))
             [ "$(date +%s)" -ge "$END" ] && break
-            # спати до наступної перевірки (15 хв) або до наступного нагадування в Telegram
-            W=$(python scripts/notify.py next 900 | tail -1); case "$W" in ''|*[!0-9]*) W=900;; esac
+            W=$(python scripts/notify.py next 300 | tail -1); case "$W" in ''|*[!0-9]*) W=300;; esac
             sleep "$W"
           done
       - name: Запустити наступний

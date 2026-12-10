@@ -270,6 +270,7 @@ button,input{font:inherit;color:inherit}
 .qc{border-radius:16px}
 .fresh{font-size:16px;color:var(--mute);margin:8px 0 0;display:flex;gap:6px;align-items:baseline}
 .fresh:empty{display:none}
+.gevn{margin:10px 0 0;font-size:16px;font-weight:600;background:light-dark(#fff1d6,#3a2f12);border-radius:10px;padding:8px 10px}.gevn a{color:inherit}
 .shr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .shr>:last-child:nth-child(odd){grid-column:1/-1}
 .shr a,.shr button{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;border:0;font:inherit;font-size:18px;font-weight:700;text-decoration:none;cursor:pointer;color:#fff}
@@ -423,6 +424,7 @@ button,input{font:inherit;color:inherit}
   <p class="sub" id="ddate"></p>
   <p class="fresh"></p>
   <div id="tgd"></div>
+  <div id="gevw"></div>
   <div id="newsd"></div>
   <div class="qs" id="qs"></div>
 </section>
@@ -581,6 +583,10 @@ function status(q,now){
   const st=q.win.map(w=>w[0]).filter(s=>s>now);const s=st.length?st[0]:q.win[0][0]+1440;
   const w=q.win.find(x=>x[0]===s%1440);let e=w[1]+(s>=1440?1440:0);if(w[1]===1440){const nx=q.win.find(x=>x[0]===0);if(nx)e+=nx[1]}
   return{off:false,from:s,to:e}}
+/* today's announcement for this підчерга is more precise than the general schedule */
+function statusN(q,sub,now){const an=newsFor(sub||'',q.q).map(i=>{const a=hm(i.from);let b=hm(i.to);if(b<=a)b+=1440;return[a,b]}).sort((x,y)=>x[0]-y[0]);
+  const cur=an.find(([a,b])=>now>=a&&now<b),nx=an.find(([a])=>a>now);
+  if(cur)return{off:true,until:cur[1],news:1};if(nx)return{off:false,from:nx[0],to:nx[1],news:1};return status(q,now)}
 const tw=s=>(s>=1440?'завтра ':'')+'о ';
 const when=(m,b)=>m%1440===0?(b?'<b>опівночі</b>':'опівночі'):tw(m)+(b?`<b>${fmt(m)}</b>`:fmt(m));
 const pl=(n,f)=>{const a=n%10,b=n%100;return f[(a===1&&b!==11)?0:(a>=2&&a<=4&&(b<10||b>=20))?1:2]};
@@ -686,14 +692,14 @@ const bulb=on=>`<svg class="bulb" viewBox="0 0 64 64" aria-hidden="true">${on?'<
 const phoneIcon='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex:none"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z"/></svg>';
 const pod=a=>{const h=+a.slice(0,2);return h<5?'вночі':h<11?'вранці':h<17?'вдень':h<23?'ввечері':'вночі'};
 function bigAnswer(h){
-  last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst;window.MYSTREET=myst;if(chg){window.MYSUB=h.sub||'';try{drawNews()}catch(e){}}const q=qOf(h.q),now=kyivNow(),s=status(q,now);
+  last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst;window.MYSTREET=myst;if(chg){window.MYSUB=h.sub||'';try{drawNews()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;return {a,b:b24(b),cur:(now>=x&&now<y)||(now+1440>=x&&now+1440<y)}});
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
   ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
   <div class="qbig"><span class="lbl">${h.isQ?(h.sub?'Підчерга':'Черга'):'Ваша підчерга'}${h.sub?`<small>це черга ${q.q}</small>`:''}</span><span class="num">${h.sub||q.q}</span></div></div>
   <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div><div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
-  <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div>${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}</div></div>
+  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}</div></div>
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
     return newsItems().length?`<p class="nn">Поки що в сьогоднішніх оголошеннях ХМВА вашої підчерги немає.</p>`:''})()}
   ${dayBar(q,now)}
@@ -713,14 +719,14 @@ function bigAnswer(h){
 }
 function drawMine(){const box=document.getElementById('mine');
   const hq=document.getElementById('hq');
-  if(!mine.length&&savedQ){const q=qOf(savedQn()),t=status(q,kyivNow());const isSub=savedQ.includes('.');
+  if(!mine.length&&savedQ){const q=qOf(savedQn()),t=statusN(q,savedQ.includes('.')?savedQ:'',kyivNow());const isSub=savedQ.includes('.');
     hq.className='hq '+(t.off?'off':'on');hq.hidden=false;
     const nf=newsFor(isSub?savedQ:'',q.q);hq.innerHTML=`<span class="n">${esc(savedQ)}</span><span><b>Ваша ${isSub?'підчерга':'черга'} ${esc(savedQ)}: ${t.off?'світла немає':'світло є'}</b>${t.off?`увімкнуть ${when(t.until)}`:`вимкнуть ${when(t.from)}`}${nf.length?`<br>📢 сьогодні оголосили: ${nf.map(i=>esc(i.from)+'–'+esc(i.to)).join(', ')}`:''}</span><span class="ar" aria-hidden="true">›</span>`;
     hq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}}}
   else hq.hidden=true;
   if(mine.length<2){box.innerHTML='';return}
   const now=kyivNow();
-  box.innerHTML=`<h2>Мої адреси</h2><div class="ml">${mine.map((h,i)=>{const q=qOf(h.q),s=status(q,now);
+  box.innerHTML=`<h2>Мої адреси</h2><div class="ml">${mine.map((h,i)=>{const q=qOf(h.q),s=statusN(q,h.sub,now);
     return `<div class="mi ${s.off?'off':'on'}"><button type="button" class="mo" data-i="${i}"><span class="num">${h.sub||q.q}</span><span><b>${esc(nice(h))}</b><small>${s.off?`світла немає, увімкнуть ${when(s.until)}`:`світло є, вимкнуть ${when(s.from)}`}</small></span></button><button type="button" class="mx" data-i="${i}" aria-label="Прибрати адресу">✕</button></div>`}).join('')}</div>`;
   box.querySelectorAll('.mo').forEach(b=>b.onclick=()=>{bigAnswer(mine[+b.dataset.i]);ans.scrollIntoView({behavior:'smooth',block:'start'})});
   box.querySelectorAll('.mx').forEach(b=>b.onclick=()=>{mine.splice(+b.dataset.i,1);saveMine();drawMine();if(last)bigAnswer(last)});
@@ -854,7 +860,7 @@ document.getElementById('foot').innerHTML=`<div class="fz">
   <h3>Міські служби</h3>
   <div class="svc">${[['Водоканал','аварійна, цілодобово','+380660400132','066 040 01 32'],['Тепло','Херсонтеплоенерго','+380671748842','067 174 88 42'],['Контакт-центр','Херсонщина, безкоштовно','0800101102','0 800 101 102']].map(([n,d,t,v])=>`<a href="tel:${t}"><span><b>${n}</b><small>${d}</small></span><span class="nm">${phoneIcon}${v}</span></a>`).join('')}</div>
   <p class="sm">Неофіційний сайт для зручності. Ваше місцезнаходження не зберігається.</p>
-  <p class="sm"><span id="chk"></span>${D.updated?`Останні зміни в графіку від Херсонобленерго: ${esc(D.updated).replace(' ',' о ')}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p></div>`;
+  <p class="sm"><span id="chk"></span>${D.updated?`Останні зміни в графіку від Херсонобленерго: ${esc(D.updated).replace(' ',' о ')}. `:''}Офіційні файли: <a href="https://ksoe.com.ua/statics/web/files/gpv.xls">графік (XLS)</a>, <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></p></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
@@ -899,7 +905,9 @@ start(EMB);
 async function loadNews(){try{const r=await fetch('news.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const n=await r.json();
   let today='';try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){}
   window.NEWS=n&&n.date===today?n:null;drawNews();window.dispatchEvent(new Event('news'))}catch(e){}}
-async function fresh(){loadNews();
+async function loadGev(){try{const r=await fetch('gev.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const g=await r.json();const el=document.getElementById('gevw');if(!el)return;
+  el.innerHTML=g&&g.match===false?`<p class="gevn">Херсонобленерго оновило файл «Графік екстрених відключень» (${esc(g.updated||'')}), і він відрізняється від цього графіка. Перевірте свою адресу у <a href="${esc(encodeURI(g.url))}" target="_blank" rel="noopener">файлі PDF</a> або за телефоном (0552) 48‑06‑20.</p>`:''}catch(e){}}
+async function fresh(){loadNews();loadGev();
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();
     if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;let ok=true;try{if(sessionStorage.getItem(k))ok=false;else sessionStorage.setItem(k,'1')}catch(e){ok=false}
       if(ok&&!(document.activeElement&&document.activeElement.id==='st')){location.reload();return}}}}catch(e){}

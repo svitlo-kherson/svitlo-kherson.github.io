@@ -7,6 +7,18 @@ NOW=$(TZ=Europe/Kyiv date '+%Y-%m-%d %H:%M')
 git config user.name "gpv-bot"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+# "light": only today's announcements were checked — commit only if they changed,
+# so the site isn't rebuilt every 5 minutes for nothing
+if [ "${1:-}" = "light" ]; then
+  [ -n "$(git status --porcelain -- news.json tg.json)" ] || exit 0
+  git add news.json; [ -f tg.json ] && git add tg.json
+  git commit -q -m "Оголошення ХМВА $NOW" || exit 0
+  for i in 1 2 3 4 5; do
+    if git push -q; then echo "news saved"; exit 0; fi
+    sleep $((i * 5)); git pull -q --rebase || { git rebase --abort; git reset -q --hard origin/main; exit 1; }
+  done
+  exit 1
+fi
 MSG="Перевірено $NOW"
 if ! git diff --quiet -- data.json index.html; then
   MSG="ГПВ: оновлено графік $NOW"

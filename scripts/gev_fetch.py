@@ -68,18 +68,37 @@ def main():
         old = json.loads(meta_p.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         old = {}
-    if old.get("sha") == sha:
+    ext = "pdf" if data.startswith(b"%PDF") else "xls"
+    changed = old.get("sha") != sha
+    if changed:
+        (ROOT / f"gev.{ext}").write_bytes(data)
+        if ext == "pdf":
+            (ROOT / "gev.txt").write_text(pdf_text(data), encoding="utf-8")
+    meta = {"url": url, "sha": sha,
+            "updated": old.get("updated") if not changed else
+            datetime.datetime.now(ZoneInfo("Europe/Kyiv")).strftime("%d.%m.%Y %H:%M")}
+    meta.update(compare())
+    if meta == old:
         print("gev: no change")
         return 0
-    ext = "pdf" if data.startswith(b"%PDF") else "xls"
-    (ROOT / f"gev.{ext}").write_bytes(data)
-    if ext == "pdf":
-        (ROOT / "gev.txt").write_text(pdf_text(data), encoding="utf-8")
-    now = datetime.datetime.now(ZoneInfo("Europe/Kyiv")).strftime("%d.%m.%Y %H:%M")
-    meta_p.write_text(json.dumps({"url": url, "sha": sha, "updated": now}, ensure_ascii=False) + "\n",
-                      encoding="utf-8")
-    print(f"gev: updated ({len(data)} bytes, {url})")
+    meta_p.write_text(json.dumps(meta, ensure_ascii=False) + "\n", encoding="utf-8")
+    print("gev:", "updated" if changed else "re-checked", meta)
     return 0
+
+
+def compare():
+    """Does the PDF hold the same addresses and hours as gpv.xls (data.json)?"""
+    try:
+        text = re.sub(r"\s+", "", (ROOT / "gev.txt").read_text(encoding="utf-8"))
+        d = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+    if not text:
+        return {}
+    items = [it for q in d["queues"] for s in q["subs"] for b in s["blocks"] for it in b["items"]]
+    missing = sum(1 for it in items if re.sub(r"\s+", "", it) not in text)
+    hours = all(f"{a}-{b}" in text for q in d["queues"] for a, b in q["times"])
+    return {"match": missing == 0 and hours, "missing": missing, "items": len(items)}
 
 
 if __name__ == "__main__":
