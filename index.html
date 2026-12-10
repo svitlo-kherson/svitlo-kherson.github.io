@@ -211,23 +211,14 @@ button,input{font:inherit;color:inherit}
 #fxw{padding-top:12px}
 .fx{border-radius:18px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
 .fx[hidden]{display:none}
-.fx h2{font-size:21px;margin-bottom:10px}
-.fx .rw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fx .cur{background:var(--bg);border-radius:14px;padding:12px;box-shadow:inset 0 0 0 1px var(--line);min-width:0}
-.fx .fh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.fx .fh b{display:block;font-size:20px;line-height:1.2}
-.fx .fh small{display:block;font-size:15px;color:var(--mute)}
-.fx .sy{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--on);color:#141519;font-size:22px;font-weight:700;flex:none}
-.fx .bs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.fx .b{background:var(--card);border-radius:10px;padding:8px 10px;text-align:center;min-width:0}
-.fx .b small{display:block;font-size:16px;color:var(--mute);font-weight:600}
-.fx .b b{display:block;font-size:clamp(20px,5.6vw,24px);font-variant-numeric:tabular-nums;white-space:nowrap}
-.fx .alt{font-size:15px;color:var(--mute);margin:8px 0 0}
-.fx .ch{font-size:15px;font-weight:600;white-space:nowrap}
-.fx .up{color:light-dark(#a3220f,#ff9c8c)}.fx .dn{color:light-dark(#0f6e33,#5fd38a)}
-.fx small.src{display:block;margin-top:10px;font-size:15px;line-height:1.45;color:var(--mute)}
-.fx small.src b{color:var(--ink)}
-@media(max-width:640px){.fx .rw{grid-template-columns:1fr}}
+.fx h2{font-size:21px;margin-bottom:6px}
+.fx table{width:100%;border-collapse:collapse;font-size:20px}
+.fx thead th{font-size:16px;font-weight:600;color:var(--mute);text-align:right;padding:0 0 4px 12px}
+.fx tbody th{text-align:left;font-weight:600;padding:6px 0;display:flex;align-items:center;gap:10px}
+.fx td{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;padding:6px 0 6px 12px;white-space:nowrap}
+.fx tbody tr+tr{border-top:1px solid var(--line)}
+.fx .sy{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--on);color:#141519;font-size:18px;font-weight:700;flex:none}
+.fx small.src{display:block;margin-top:4px;font-size:15px;color:var(--mute)}
 </style>
 <section class="wrap" id="fxw"><div class="fx" id="fx" hidden></div></section>
 
@@ -340,7 +331,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <section class="wrap" id="inst" hidden><div class="inst">
   <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" style="flex:none"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/><path d="M12 6v7m-3-3l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div class="it"><h2>Додайте на екран телефону</h2><p>Буде значок, як у застосунку. Натиснули — і одразу бачите свою чергу. Працює навіть без інтернету.</p>
+  <div class="it"><h2>Додайте на екран телефону</h2><p>Значок на телефоні — натиснули і бачите свою чергу. Працює і без інтернету.</p>
   <div class="ib"><button class="btn pri" type="button" id="instb">Додати на екран</button><button class="btn" type="button" id="instx">Не треба</button></div>
   <ol id="ios" hidden><li>Натисніть кнопку <b>«Поділитися»</b> <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> внизу екрана.</li><li>Прокрутіть і виберіть <b>«На екран «Додому»»</b>.</li><li>Натисніть <b>«Додати»</b>.</li></ol></div>
 </div></section>
@@ -355,9 +346,9 @@ button,input{font:inherit;color:inherit}
 <section class="wrap thx">
   <div class="thxc">
     <h2>Сайт вам допоміг?</h2>
-    <p>Він безкоштовний і без реклами. Якщо хочете, щоб він працював і далі, — можна подякувати будь‑якою сумою.</p>
+    <p>Він безкоштовний і без реклами. Можна подякувати будь‑якою сумою.</p>
     <a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a>
-    <small>Через monobank · можна будь‑якою карткою</small>
+    <small>Через monobank, будь‑якою карткою</small>
   </div>
 </section>
 </main>
@@ -479,9 +470,9 @@ function bigAnswer(h){
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div></div></div>
   <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
-  <div class="news"><h3>Як читати новини про світло</h3><p>У новинах пишуть номер черги або підчерги. <b>Ваш номер — ${h.sub||q.q}.</b></p>
+  <div class="news"><h3>Як читати новини про світло</h3><p><b>Ваш номер — ${h.sub||q.q}.</b></p>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
-  <p class="sm2">Якщо в новинах інший час, ніж тут, — вірте новинам: Херсонобленерго може змінити час у день відключення.</p></div>
+  <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></div>
   <p class="fresh">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><b>Буває й без графіка</b><p>Якщо сталася аварія, світло можуть вимкнути будь-коли. Тоді телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   ${tgCard()}<div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
@@ -573,7 +564,7 @@ document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();s
 function drawAll(){
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
-  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+'. ':''}Черга — це група будинків з однаковим розкладом. Кожна черга ділиться на підчерги: 1.1, 1.2 і так далі. Свою підчергу ви побачите, коли напишете адресу вгорі.`;
+  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+'. ':''}Свою чергу і підчергу ви побачите, коли напишете адресу вгорі.`;
   const myQ=last?last.q:savedQn();const box=document.getElementById('qs');
   box.innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
     const hrs=q.times.map(([a,b])=>`<span class="pl">${a}–${b24(b)}</span>`).join('');
@@ -605,7 +596,7 @@ function fillQ(el,n){const qb=el.querySelector('.qb');const q=qOf(n);
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
-document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p style="margin-top:10px"><b>Екстрені служби</b></p><div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div><p class="sm">Кнопка «Знайти мою адресу» передає ваше місцезнаходження лише в OpenStreetMap, щоб дізнатися назву вулиці. Сайт його не зберігає.</p><p class="sm">Це неофіційний сайт, зроблений для зручності. Офіційна інформація — у Херсонобленерго.</p><p class="sm"><span id="chk"></span>${D.updated?`Останні зміни в графіку від Херсонобленерго: ${esc(D.updated).replace(' ',' о ')}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
+document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p style="margin-top:10px"><b>Екстрені служби</b></p><div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div><p class="sm">Неофіційний сайт для зручності. Ваше місцезнаходження не зберігається.</p><p class="sm"><span id="chk"></span>${D.updated?`Останні зміни в графіку від Херсонобленерго: ${esc(D.updated).replace(' ',' о ')}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
@@ -663,24 +654,18 @@ async function fresh(){
 fresh();setInterval(fresh,10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 
-/* exchange rates: bank buy/sell + official NBU, from rates.json made by the updater */
+/* exchange rates: one small card — bank buy/sell, or the NBU rate if no bank answered */
 (async()=>{try{const r=await fetch('rates.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.json();if(!x)return;
   const f=v=>Number(v).toFixed(2).replace('.',',');const el=document.getElementById('fx');const bk=x.banks||{};
   const ok=a=>Array.isArray(a)&&a.length===2&&a.every(v=>+v>0);
-  const src=ok((bk.privat||{}).usd)?['privat','ПриватБанк, готівка']:ok((bk.mono||{}).usd)?['mono','Монобанк, на картці']:null;
-  const nbuCh=(v,p)=>{if(p==null)return '';const d=v-p;if(Math.abs(d)<0.005)return '';return ` <span class="ch ${d>0?'up':'dn'}">${d>0?'▲':'▼'}${f(Math.abs(d))}</span>`};
-  const dt=String(x.date||'').replace(/[^\d.]/g,'').slice(0,5);
-  let html='<h2>Курс долара і євро</h2>';
-  if(src){const other=src[0]==='privat'?['mono','Монобанк']:['privat','ПриватБанк'];
-    const card=(k,sy,nm)=>{const v=bk[src[0]][k];if(!ok(v))return '';const o=(bk[other[0]]||{})[k];
-      return `<div class="cur"><div class="fh"><span class="sy">${sy}</span><span><b>${nm}</b><small>${src[1]}</small></span></div>
-      <div class="bs"><div class="b"><small>Купити</small><b>${f(v[1])} ₴</b></div><div class="b"><small>Продати</small><b>${f(v[0])} ₴</b></div></div>
-      ${ok(o)?`<p class="alt">${other[1]}: купити ${f(o[1])}, продати ${f(o[0])}</p>`:''}</div>`};
-    html+=`<div class="rw">${card('usd','$','Долар')}${card('eur','€','Євро')}</div>
-    <small class="src"><b>Купити</b> — скільки гривень ви заплатите за 1 долар чи євро. <b>Продати</b> — скільки гривень отримаєте. В обмінниках курс може бути інший.${x.usd?`<br>Офіційний курс НБУ${dt?` на ${dt}`:''}: долар ${f(x.usd)}${nbuCh(x.usd,x.usd_prev)}, євро ${f(x.eur)}${nbuCh(x.eur,x.eur_prev)}.`:''}</small>`}
-  else if(x.usd){html+=`<div class="rw"><div class="cur"><div class="fh"><span class="sy">$</span><span><b>Долар</b><small>курс НБУ</small></span></div><div class="bs"><div class="b"><b>${f(x.usd)} ₴</b>${nbuCh(x.usd,x.usd_prev)}</div></div></div><div class="cur"><div class="fh"><span class="sy">€</span><span><b>Євро</b><small>курс НБУ</small></span></div><div class="bs"><div class="b"><b>${f(x.eur)} ₴</b>${nbuCh(x.eur,x.eur_prev)}</div></div></div></div><small class="src">Офіційний курс Національного банку${dt?` на ${dt}`:''}. У банках і обмінниках курс інший.</small>`}
+  const src=ok((bk.privat||{}).usd)?['privat','ПриватБанк, готівка']:ok((bk.mono||{}).usd)?['mono','Монобанк']:null;
+  const row=(sy,nm,v)=>`<tr><th scope="row"><span class="sy">${sy}</span>${nm}</th>${v.map(n=>`<td>${f(n)}</td>`).join('')}</tr>`;
+  let body;
+  if(src){const B=bk[src[0]];
+    body=`<table><thead><tr><td></td><th scope="col">Купити</th><th scope="col">Продати</th></tr></thead><tbody>${row('$','Долар',[B.usd[1],B.usd[0]])}${ok(B.eur)?row('€','Євро',[B.eur[1],B.eur[0]]):''}</tbody></table><small class="src">${src[1]}</small>`}
+  else if(x.usd){body=`<table><tbody>${row('$','Долар',[x.usd])}${row('€','Євро',[x.eur])}</tbody></table><small class="src">Офіційний курс НБУ</small>`}
   else return;
-  el.innerHTML=html;el.hidden=false}catch(e){}})();
+  el.innerHTML=`<h2>Курс валют</h2>${body}`;el.hidden=false}catch(e){}})();
 /* a kind word on every visit */
 {const W=['Нехай світло буде і в домі, і на душі.','Бережіть себе і рідних. Все буде добре!','Херсон сильний. І ви теж 💛','Чашка теплого чаю — і вечір уже кращий ☕','Посміхніться — вам дуже пасує 🙂','Хай сьогодні буде більше добрих новин.','Обійміть рідних — це заряджає краще за павербанк.','Тепла вам і затишку вдома.','Хай кожен день приносить трохи радості.','Ви молодець, що плануєте наперед 👍','Світло вимикають, а доброту — ніколи.','Темрява минає, світло повертається. Завжди.','Зателефонуйте сьогодні тому, за ким скучили.','Хай удома буде тепло, а на серці — спокійно.','Кожен новий день — крок до кращого.','Ми тримаємось разом 💛','Добрих вам сусідів і теплих зустрічей.','Пам’ятайте: ви не самі.','Сонце світить для всіх однаково ☀️','Нехай сьогодні все вдасться.','Посмішка — найекономніше світло 😊','Відпочиньте трохи — ви на це заслуговуєте.','Хай ваша оселя буде повна добра.','Маленька радість — теж радість. Помітьте її сьогодні.','Після зими завжди приходить весна 🌷','Дякуємо, що ви тут. Гарного вам дня!','Хай у вашому домі завжди буде світло і сміх.','Найтепліше світло — від людей поруч.'];
  const el=document.getElementById('wish');let h=12;try{h=+new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){}
