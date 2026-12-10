@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Today's outage announcements from the public Telegram channel of the Kherson
+city military administration (ХМВА) -> news.json.
+
+Reads the channel's public web page https://t.me/s/kherson_miskrada (no login,
+no bot), keeps today's posts (Kyiv time) about planned power outages and pulls
+out which черги / підчерги and from-to times, e.g.
+
+  "… відключення електроенергії черги 1 (підчерга 1.3). Орієнтовний час
+   відключення: з 09:40 до 11:00."
+  -> {"subs": ["1.3"], "from": "09:40", "to": "11:00"}
+
+news.json:
+  {"date": "2026-12-10", "source": "https://t.me/kherson_miskrada",
+   "posts": [{"id": 85382, "url": ..., "at": "07:34", "text": "...",
+              "items": [{"subs": ["1.3"], "from": "09:40", "to": "11:00"}],
+              "cancel": false}]}
+
+If a post can't be parsed, it is still kept (items empty) so the page can show
+its text. Any network or format error leaves the old file untouched.
+"""
+import datetime, html, json, re, sys, urllib.request
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+CHANNEL = "kherson_miskrada"
+URL = f"https://t.me/s/{CHANNEL}"
+OUT = Path(__file__).resolve().parent.parent / "news.json"
+KYIV = ZoneInfo("Europe/Kyiv")
+
+OUTAGE = re.compile(r"відключен\w*\s+(електро|світла)|знеструмлен|графік\w*\s+відключ", re.I)
+QUEUE = re.compile(r"\bчерг\w*", re.I)
+SUBID = re.compile(r"\b([1-6])\.([1-9])\b")
+TIME = re.compile(r"(?:з|із|від)\s*(\d{1,2})[:.](\d{2})\s*(?:год\.?)?\s*(?:до|по|-|–)\s*(\d{1,2})[:.](\d{2})", re.I)
+WHOLE = re.compile(r"\bчерг[аиі]?\s*№?\s*([1-6])(?![.\d])", re.I)
+
+
+def fetch():
+    req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (svitlo-kherson)",
+                                               "Accept-Language": "uk,en;q=0.8"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def text_of(fragment):
+    t = re.sub(r"<br\s*/?>", "\n", fragment)
+    t = re.sub(r"<[^>]+>", "", t)
+    return html.unescape(t).replace("\xa0", " ").strip()
+
+
+def posts(page):
+    """[(id, datetime_kyiv, text)] from the channel's web page."""
+    out = []
+    for block in re.split(r'(?=<div class="tgme_widget_message_wrap)', page)[1:]:
+        m = re.search(r'data-post="[^"/]+/(\d+)"', block)
+        t = re.search(r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', block, re.S)
+        d = re.search(r'<time[^>]+datetime="([^"]+)"', block)
+        if not (m and t and d):
+            continue
+        try:
+            when = datetime.datetime.fromisoformat(d.group(1)).astimezone(KYIV)
+        except ValueError:
+            continue
+        out.append((int(m.group(1)), when, text_of(t.group(1))))
+    return out
+
+
+def subs_in(chunk):
+    """Sub-queues named nearest before a time: 1.3 -> ["1.3"]; "черга 2" alone -> ["2"]."""
+    for seg in reversed([x for x in re.split(r"\n+|(?<=[.!?;])\s+", chunk) if x.strip()]):
+        got = subs_one(seg)
+        if got:
+            return got
+    return []
+
+
+def subs_one(chunk):
+    found = [f"{a}.{b}" for a, b in SUBID.findall(chunk)]
+    if found:
+        return found
+    return [q for q in WHOLE.findall(chunk)]
+
+
+def parse(text):
+    """[{"subs": [...], "from": "HH:MM", "to": "HH:MM"}] in the order they appear."""
+    items, last = [], 0
+    for m in TIME.finditer(text):
+        chunk = text[last:m.start()]
+        subs = subs_in(chunk)
+        if not subs and items:          # "…з 08:00 до 11:00 та з 14:00 до 17:00" — same subs
+            subs = items[-1]["subs"]
+        if subs:
+            items.append({"subs": list(dict.fromkeys(subs)),
+                          "from": f"{int(m.group(1)):02d}:{m.group(2)}",
+                          "to": f"{int(m.group(3)):02d}:{m.group(4)}"})
+        last = m.end()
+    return items
+
+
+def for_day(text, posted):
+    """Which day the post is about: "сьогодні, 10.12" / "завтра" / its own date."""
+    m = re.search(r"\b(\d{1,2})\.(\d{2})(?:\.(\d{2,4}))?\b", text)
+    if m:
+        y = posted.year
+        try:
+            return datetime.date(y, int(m.group(2)), int(m.group(1)))
+        except ValueError:
+            pass
+    if re.search(r"\bзавтра\b", text, re.I):
+        return posted.date() + datetime.timedelta(days=1)
+    return posted.date()
+
+
+def main():
+    try:
+        page = fetch()
+    except Exception as e:  # noqa: BLE001
+        print(f"news: skipped ({e})")
+        return 0
+    today = datetime.datetime.now(KYIV).date()
+    keep = []
+    for pid, when, text in posts(page):
+        if not OUTAGE.search(text) or not QUEUE.search(text):
+            continue
+        if for_day(text, when) != today:
+            continue
+        keep.append({"id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}",
+                     "text": text[:600], "items": parse(text),
+                     "cancel": bool(re.search(r"скасован|не відбудет|не буде відключ", text, re.I))})
+    try:
+        old = json.loads(OUT.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        old = None
+    # the channel is busy (air alerts), so a morning post can scroll off the page
+    # within an hour: keep today's posts found earlier
+    if old and old.get("date") == today.isoformat():
+        seen = {p["id"] for p in keep}
+        keep += [p for p in old.get("posts", []) if p.get("id") not in seen]
+    keep.sort(key=lambda p: p["id"])
+    data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep}
+    if old == data:
+        print("news: no change")
+        return 0
+    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print("news:", len(keep), "posts today", [p["items"] for p in keep])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

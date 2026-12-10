@@ -17,6 +17,7 @@ echo "{\"checked\": \"$NOW\"}" > checked.json
 git add data.json index.html checked.json
 [ -f rates.json ] && git add rates.json
 [ -f tg.json ] && git add tg.json
+[ -f news.json ] && git add news.json
 git commit -q -m "$MSG" || exit 0
 
 for i in 1 2 3 4 5; do

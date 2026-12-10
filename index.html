@@ -260,6 +260,18 @@ button,input{font:inherit;color:inherit}
 .qc{border-radius:16px}
 .fresh{font-size:16px;color:var(--mute);margin:8px 0 0;display:flex;gap:6px;align-items:baseline}
 .fresh:empty{display:none}
+.newsc{margin-top:12px;border-radius:16px;padding:14px 16px;background:light-dark(#e8f1ff,#14233a);box-shadow:inset 0 0 0 2px light-dark(#a9c8f5,#2c4f80)}
+.newsc h3{font-size:20px;margin:0 0 8px}
+.newsc ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.newsc li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:19px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.newsc li span{font-weight:600;font-variant-numeric:tabular-nums}
+.newsc li.cx{text-decoration:line-through;opacity:.7}
+.newsc li.tx span{font-weight:400;font-size:17px}
+.newsc small{font-size:15px;color:var(--mute)}.newsc a{color:inherit}
+.big .nb{margin:14px 16px 0;border-radius:14px;padding:12px 14px;background:light-dark(#e8f1ff,#14233a);box-shadow:inset 0 0 0 2px light-dark(#a9c8f5,#2c4f80);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.big .nb b{flex-basis:100%;font-size:18px}.big .nb span{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.big .nb small{flex-basis:100%;font-size:15px;color:var(--mute)}
+.big .nn{margin:12px 16px 0;font-size:16px;color:var(--mute)}
 .tgc{display:flex;gap:12px;align-items:center;margin-top:14px;padding:12px 14px;border-radius:14px;background:light-dark(#e8f5fd,#10283a);color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 2px light-dark(#9fd3f2,#1f5677);font-size:16px;line-height:1.35}
 .tgc b{display:block;font-size:18px}
 .fresh::before{content:"✓";color:light-dark(#0f6e33,#5fd38a);font-weight:700}
@@ -310,6 +322,7 @@ button,input{font:inherit;color:inherit}
   <p class="sub" id="ddate"></p>
   <p class="fresh"></p>
   <div id="tgd"></div>
+  <div id="newsd"></div>
   <div class="qs" id="qs"></div>
 </section>
 <style>
@@ -363,8 +376,17 @@ const EMB=/*EMB*/{"queues": [{"q": 1, "times": [["08:00", "11:00"], ["14:00", "1
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const TG='';/* e.g. 'svitlo_kherson' — the Telegram channel with reminders */
 const tgCard=()=>TG?`<a class="tgc" href="https://t.me/${TG}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="12" fill="#2aa3df"/><path d="M5.4 11.7l11.2-4.4c.5-.2 1 .1.8.9l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.8z" fill="#fff"/></svg><span><b>Нагадування в Telegram</b>За 30 хвилин до відключення — повідомлення на телефон</span></a>`:'';
-function start(D){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* today's announcements from ХМВА (news.json, made by the updater from t.me/kherson_miskrada) */
+window.NEWS=null;
+const newsItems=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])out.push({...it,at:p.at,url:p.url});return out};
+const newsFor=(sub,q)=>newsItems().filter(it=>it.subs.some(x=>x===sub||x===String(q)));
+const subWord=a=>a.every(x=>x.includes('.'))?(a.length>1?'Підчерги ':'Підчерга '):(a.length>1?'Черги ':'Черга ');
+function newsCard(){const n=window.NEWS;if(!n||!n.posts||!n.posts.length)return'';
+  const rows=n.posts.map(p=>p.items&&p.items.length?p.items.map(it=>`<li${p.cancel?' class="cx"':''}><b>${subWord(it.subs)}${it.subs.map(esc).join(', ')}</b><span>з ${esc(it.from)} до ${esc(it.to)}${p.cancel?' — скасовано':''}</span></li>`).join(''):`<li class="tx"><span>${esc(p.text.slice(0,220))}${p.text.length>220?'…':''}</span></li>`).join('');
+  const last=n.posts[n.posts.length-1];
+  return `<div class="newsc"><h3>📢 Сьогодні оголосили відключення</h3><ul>${rows}</ul><small>За повідомленням ХМВА о ${esc(last.at)} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний.</small></div>`}
+function start(D){
 const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const b24=b=>b==='00:00'?'24:00':b;
@@ -488,6 +510,8 @@ function bigAnswer(h){
   <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div><div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div></div></div>
+  ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
+    return window.NEWS&&window.NEWS.posts&&window.NEWS.posts.length?`<p class="nn">Поки що в сьогоднішніх оголошеннях ХМВА вашої підчерги немає.</p>`:''})()}
   <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
   <div class="news"><h3>Як читати новини про світло</h3><p><b>Ваш номер — ${h.sub||q.q}.</b></p>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
@@ -502,7 +526,7 @@ function drawMine(){const box=document.getElementById('mine');
   const hq=document.getElementById('hq');
   if(!mine.length&&savedQ){const q=qOf(savedQn()),t=status(q,kyivNow());const isSub=savedQ.includes('.');
     hq.className='hq '+(t.off?'off':'on');hq.hidden=false;
-    hq.innerHTML=`<span class="n">${esc(savedQ)}</span><span><b>Ваша ${isSub?'підчерга':'черга'} ${esc(savedQ)}: ${t.off?'світла немає':'світло є'}</b>${t.off?`увімкнуть ${when(t.until)}`:`вимкнуть ${when(t.from)}`}</span><span class="ar" aria-hidden="true">›</span>`;
+    const nf=newsFor(isSub?savedQ:'',q.q);hq.innerHTML=`<span class="n">${esc(savedQ)}</span><span><b>Ваша ${isSub?'підчерга':'черга'} ${esc(savedQ)}: ${t.off?'світла немає':'світло є'}</b>${t.off?`увімкнуть ${when(t.until)}`:`вимкнуть ${when(t.from)}`}${nf.length?`<br>📢 сьогодні оголосили: ${nf.map(i=>esc(i.from)+'–'+esc(i.to)).join(', ')}`:''}</span><span class="ar" aria-hidden="true">›</span>`;
     hq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}}}
   else hq.hidden=true;
   if(mine.length<2){box.innerHTML='';return}
@@ -626,6 +650,7 @@ document.getElementById('foot').innerHTML=`<p><b>Світла немає не з
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
 setInterval(()=>{drawAll();drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last)},30000);
+addEventListener('news',()=>{drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last)});
 }
 
 /* weather (Open-Meteo, free) */
@@ -662,7 +687,10 @@ load();setInterval(load,15*60*1000);
 }
 start(EMB);
 /* freshness: when the schedule was last checked; pick up a new schedule while the page stays open */
-async function fresh(){
+async function loadNews(){try{const r=await fetch('news.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const n=await r.json();
+  let today='';try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){}
+  window.NEWS=n&&n.date===today?n:null;document.getElementById('newsd').innerHTML=newsCard();window.dispatchEvent(new Event('news'))}catch(e){}}
+async function fresh(){loadNews();
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();
     if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;let ok=true;try{if(sessionStorage.getItem(k))ok=false;else sessionStorage.setItem(k,'1')}catch(e){ok=false}
       if(ok&&!(document.activeElement&&document.activeElement.id==='st')){location.reload();return}}}}catch(e){}

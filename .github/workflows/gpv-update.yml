@@ -61,6 +61,7 @@ jobs:
             else
               echo "сайт Херсонобленерго не відповів, старий графік лишається"
             fi
+            python scripts/news.py || true
             python scripts/notify.py remind
             bash scripts/save.sh || echo "не вдалося зберегти, спробуємо наступного разу"
             [ "$(date +%s)" -ge "$END" ] && break
