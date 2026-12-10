@@ -32,6 +32,12 @@ OUTAGE = re.compile(r"відключен\w*\s+(електро|світла)|зн
 QUEUE = re.compile(r"\bчерг\w*", re.I)
 SUBID = re.compile(r"\b([1-6])\.([1-9])\b")
 TIME = re.compile(r"(?:з|із|від)\s*(\d{1,2})[:.](\d{2})\s*(?:год\.?)?\s*(?:до|по|-|–)\s*(\d{1,2})[:.](\d{2})", re.I)
+CITY = [("water", re.compile(r"водопостачан|водопровід|без води|подач\w* води|водоканал", re.I)),
+        ("heat", re.compile(r"теплопостачан|опаленн|теплоенерго|гаряч\w* вод", re.I)),
+        ("gas", re.compile(r"газопостачан|херсонгаз|подач\w* газу", re.I)),
+        ("transport", re.compile(r"електротранспорт|тролейбус|трамва|автобус|маршрут\w* №|громадськ\w* транспорт|рух транспорту", re.I))]
+# posts about attacks are left out on purpose: this page is not an alert service
+DANGER = re.compile(r"шахед|дрон|бпла|тривог|обстріл|ракет|загроз|вибух|укритт|артилер|каб\b|fpv", re.I)
 WHOLE = re.compile(r"\bчерг[аиі]?\s*№?\s*([1-6])(?![.\d])", re.I)
 
 
@@ -118,8 +124,13 @@ def main():
         print(f"news: skipped ({e})")
         return 0
     today = datetime.datetime.now(KYIV).date()
-    keep = []
+    keep, city = [], []
     for pid, when, text in posts(page):
+        if when.date() == today and not DANGER.search(text) and not (OUTAGE.search(text) and QUEUE.search(text)):
+            kind = next((k for k, rx in CITY if rx.search(text)), None)
+            if kind:
+                city.append({"id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}",
+                             "kind": kind, "text": text[:500]})
         if not OUTAGE.search(text) or not QUEUE.search(text):
             continue
         if for_day(text, when) != today:
@@ -136,13 +147,16 @@ def main():
     if old and old.get("date") == today.isoformat():
         seen = {p["id"] for p in keep}
         keep += [p for p in old.get("posts", []) if p.get("id") not in seen]
+        seen = {p["id"] for p in city}
+        city += [p for p in old.get("city", []) if p.get("id") not in seen]
     keep.sort(key=lambda p: p["id"])
-    data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep}
+    city.sort(key=lambda p: p["id"])
+    data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:]}
     if old == data:
         print("news: no change")
         return 0
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print("news:", len(keep), "posts today", [p["items"] for p in keep])
+    print("news:", len(keep), "posts today", [p["items"] for p in keep], "| city:", [p["kind"] for p in city])
     return 0
 
 
