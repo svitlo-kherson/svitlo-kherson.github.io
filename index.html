@@ -80,7 +80,8 @@ main{display:flex;flex-direction:column}
 .pr .w{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .pr:has(input:checked){box-shadow:inset 0 0 0 2px #23824a;background:light-dark(#eef8f1,#14281b)}
 .pr.hv .w{color:light-dark(#b3261e,#ff8a7a)}
-.pwt2{position:sticky;bottom:8px;z-index:2;border-radius:14px;padding:12px 14px;background:var(--off);color:#f6f4ec;display:grid;gap:4px;font-size:16px;line-height:1.4;box-shadow:0 4px 14px #0003}
+.pwt2{border-radius:14px;padding:12px 14px;background:var(--off);color:#f6f4ec;display:grid;gap:4px;font-size:16px;line-height:1.4}
+.pws{margin:0;font-size:17px;font-weight:700;min-height:1.4em}.pws b{background:var(--on);color:#141519;border-radius:8px;padding:1px 8px}
 .pwt2 .tot{font-size:22px;font-weight:700}.pwt2 .tot b{color:var(--on)}
 .pwt2 .clr{justify-self:start;margin-top:4px;background:transparent;color:#f6f4ec;border:1px solid #f6f4ec88;border-radius:10px;padding:6px 12px;font:inherit;font-size:15px;cursor:pointer;min-height:40px}
 .pwt2 .wr{color:#ffb4a8}
@@ -533,7 +534,8 @@ main{display:flex;flex-direction:column}
   </div></details></section>
 <section class="wrap" id="pwr"><details class="tips pwt"><summary><i class="ti" aria-hidden="true">🔌</i><span>Скільки споживає техніка</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="pwb">
-  <p class="pwh">Позначте, що хочете вмикати <b>одночасно</b> — внизу побачите, скільки це разом і якої потужності потрібні інвертор, зарядна станція чи генератор. 1&nbsp;кВт&nbsp;=&nbsp;1000&nbsp;Вт.</p>
+  <p class="pwh">Позначте, що хочете вмикати <b>одночасно</b>&nbsp;— внизу побачите, скільки це разом і якої потужності потрібні інвертор, зарядна станція чи генератор. 1&nbsp;кВт&nbsp;=&nbsp;1000&nbsp;Вт.</p>
+  <p class="pws" id="pws" aria-live="polite"></p>
   <div class="pwl" id="pwl"></div>
   <div class="pwt2" id="pwt" aria-live="polite"></div>
   <p class="pwn">Цифри приблизні — точну потужність дивіться на наклейці чи в паспорті приладу («Вт», «W» або «кВт»).</p>
@@ -927,7 +929,7 @@ function fillQ(el,n){const qb=el.querySelector('.qb');const q=qOf(n);
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
 /* appliance load calculator: tick what runs at once -> total watts, inverter size, battery time */
-(function(){const L=document.getElementById('pwl'),T=document.getElementById('pwt');if(!L)return;
+(function(){const L=document.getElementById('pwl'),T=document.getElementById('pwt'),S=document.getElementById('pws');if(!L)return;
  /* name, shown range, typical W, average W over an hour, start-up W (motors) */
  const A=[['Лампа LED','5–15 Вт',10,10],['Зарядка телефону','5–20 Вт',10,10],['Wi‑Fi роутер','5–15 Вт',10,10],['Ноутбук','40–90 Вт',65,65],
   ['Телевізор','50–150 Вт',100,100],['Комп’ютер','200–500 Вт',300,300],['Газовий котел','з насосом, 60–150 Вт',100,100,300],
@@ -941,12 +943,13 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
  const up=w=>Math.ceil(w/100)*100;
  L.innerHTML=A.map((a,i)=>`<label class="pr${a[2]>=1500?' hv':''}"><input type="checkbox" data-i="${i}"><span>${a[0]}<small>${a[1]}</small></span><span class="w">${kw(a[2])}</span></label>`).join('');
  const draw=()=>{const on=[...L.querySelectorAll('input:checked')].map(x=>A[+x.dataset.i]);
-  if(!on.length){T.innerHTML='<span>Нічого не позначено. Натисніть на прилади вище.</span>';return}
+  if(!on.length){T.innerHTML='<span>Нічого не позначено. Натисніть на прилади вище.</span>';S.textContent='Нічого не позначено';return}
   const sum=on.reduce((t,a)=>t+a[2],0),avg=on.reduce((t,a)=>t+a[3],0);
   const peak=sum+Math.max(0,...on.map(a=>a[4]?a[4]-a[2]:0));
   const need=up(Math.max(peak,sum*1.2));const h=850/avg;
   const hrs=h>=10?`${Math.round(h)} год`:h>=1?`${h.toFixed(1).replace('.',',')} год`:`${Math.max(5,Math.round(h*60/5)*5)} хв`;
   const heavy=on.filter(a=>a[2]>=1500).length;
+  S.innerHTML=`Позначено: ${on.length} · разом <b>${kw(sum)}</b> <small style="font-weight:400;color:var(--mute)">— підсумок унизу</small>`;
   T.innerHTML=`<span class="tot">Разом: <b>${kw(sum)}</b></span>
    ${peak>sum?`<span>При старті мотора — до ${kw(peak)}.</span>`:''}
    <span>Потрібен інвертор, зарядна станція чи генератор від <b>${kw(need)}</b>.</span>
