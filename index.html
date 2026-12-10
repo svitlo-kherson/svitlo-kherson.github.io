@@ -229,7 +229,9 @@ button,input{font:inherit;color:inherit}
 .tile .n{font-weight:700;font-size:21px;min-width:100px}
 .tile .w{font-weight:700;font-size:21px}
 .tile .s{font-size:18px}
-.foot{background:var(--card);border-top:2px solid var(--line);font-size:18px;padding-block:clamp(22px,4vw,36px)}
+.foot{background:var(--card);border-top:2px solid var(--line);font-size:17px;padding-block:clamp(18px,3vw,28px)}
+.fz{max-width:560px;margin:0 auto}
+.fz h3{font-size:17px;margin:16px 0 6px}.fz h3:first-child{margin-top:0}
 .foot p{margin:0 0 10px}
 .warn{margin-top:14px;border-radius:14px;padding:14px 16px;background:light-dark(#fff4d6,#2b2410);border-left:6px solid #e8a400;color:var(--ink)}
 .warn>b{display:block;font-size:19px;margin-bottom:4px}
@@ -237,18 +239,21 @@ button,input{font:inherit;color:inherit}
 .call.sm{font-size:clamp(16px,5vw,19px);min-height:56px;width:100%;padding:8px 8px;gap:6px}
 .call.sm svg{width:20px;height:20px}
 .call span{white-space:nowrap}
-.sos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;margin:6px auto 16px}
-.sos a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);text-decoration:none;font-size:15px}
+.sos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.sos a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);text-decoration:none;font-size:14px}
 .foot .sos a{color:var(--ink)}
-.sos a b{font-size:24px;line-height:1.1}
+.sos a b{font-size:22px;line-height:1.1}
 @media(max-width:380px){.sos{grid-template-columns:1fr 1fr}}
-.calls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 16px}
+.calls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 0}
+@media(max-width:420px){.calls{grid-template-columns:1fr}}
+.foot .call{width:100%;min-height:52px;font-size:19px;padding:6px 10px;border-radius:12px}
+.foot .call svg{width:20px;height:20px}
 .call{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px 20px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:22px;font-weight:700;text-decoration:none;white-space:nowrap;width:min(100%,320px)}
 .call:active{transform:translateY(1px)}
 .foot a.call,.warn a.call,a.call{color:var(--bg)}
 .msg a.tel{color:inherit;font-weight:700;white-space:nowrap}
 .foot .ph{font-size:26px;font-weight:700;white-space:nowrap}
-.foot .sm{font-size:16px;color:var(--mute)}
+.foot .sm{font-size:14px;color:var(--mute);margin:12px 0 0}
 .foot{text-align:center}
 .foot a{color:inherit}
 </style>
@@ -272,13 +277,14 @@ button,input{font:inherit;color:inherit}
 .dbar .lgd span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
 .dbar .lgd .y::before{background:var(--on)}.dbar .lgd .d::before{background:var(--off)}
 .dbar{padding-top:16px}
-.cityc{margin-top:12px;border-radius:16px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.cityc{margin:0;border-radius:16px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
 .cityc h3{font-size:20px;margin:0}.cityc .hint{margin:2px 0 8px;font-size:16px;color:var(--mute)}
 .cityc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.cityc li{display:flex;gap:10px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:17px;line-height:1.4}
+.cityc li{display:block;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:17px;line-height:1.4}
 .cityc li.me{box-shadow:inset 0 0 0 3px var(--on)}
 .cityc .ci{font-size:24px;line-height:1.2;flex:none}
 .cityc li>div{min-width:0}
+#cityd{padding-top:16px}#cityd:empty{display:none}
 .cityc b{font-size:18px}.cityc small{color:var(--mute)}
 .cityc .yo{font-style:normal;font-size:14px;font-weight:700;background:var(--on);color:#141519;border-radius:999px;padding:1px 9px}
 .cityc p{margin:4px 0}.cityc summary{cursor:pointer;list-style:none;margin:4px 0}.cityc summary::-webkit-details-marker{display:none}
@@ -291,10 +297,11 @@ button,input{font:inherit;color:inherit}
 .tips ul{list-style:none;margin:0;padding:0 16px 14px;display:grid;gap:8px;font-size:18px;line-height:1.4}
 .tips li{display:flex;gap:10px}.tips li span{flex:none;width:28px;font-size:22px}
 #tips{padding-top:16px}
-.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;max-width:560px;margin:6px auto 14px}
-.svc a:last-child:nth-child(odd){grid-column:1/-1}
-.svc a{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 8px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 2px var(--line)}
-.svc b{font-size:17px}.svc span{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.svc small{font-size:14px;color:var(--mute)}
+.svc{display:grid;gap:6px;margin:0;text-align:left}
+.svc a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 12px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 1px var(--line)}
+.svc b{display:block;font-size:17px}.svc small{display:block;font-size:14px;color:var(--mute)}
+.svc .nm{display:inline-flex;align-items:center;gap:6px;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.svc .nm svg{width:18px;height:18px}
 .newsc{margin-top:12px;border-radius:16px;padding:14px 16px;background:light-dark(#e8f1ff,#14233a);box-shadow:inset 0 0 0 2px light-dark(#a9c8f5,#2c4f80);display:grid;gap:8px}
 .newsc h3{font-size:20px;margin:0}
 .newsc .hint{margin:0;font-size:16px;color:var(--mute)}
@@ -380,7 +387,6 @@ button,input{font:inherit;color:inherit}
   <p class="fresh"></p>
   <div id="tgd"></div>
   <div id="newsd"></div>
-  <div id="cityd"></div>
   <div class="qs" id="qs"></div>
 </section>
 <style>
@@ -397,6 +403,7 @@ button,input{font:inherit;color:inherit}
 .thx1 a{display:inline-flex;gap:8px;align-items:center;min-height:48px;padding:6px 16px;border-radius:12px;background:var(--on);color:#141519;font-weight:700;font-size:18px;text-decoration:none}
 .thx1 a svg{color:#d7361f}
 </style>
+<section class="wrap" id="cityd"></section>
 <section class="wrap" id="tips"><details class="tips"><summary><span>💡 Коли немає світла: прості поради</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <ul>
     <li><span>🔋</span>Заряджайте телефон і павербанк, поки світло є.</li>
@@ -470,10 +477,11 @@ function newsCard(){const n=window.NEWS;if(!n||!n.posts||!n.posts.length)return'
 const CITYK={water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
 function cityCard(){const n=window.NEWS;if(!n||!Array.isArray(n.city)||!n.city.length)return'';
   const myst=(window.MYSTREET||'').split(' ').filter(w=>w.length>=4);
-  const items=n.city.map(p=>{const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));
-    const short=p.text.length>170?p.text.slice(0,170).replace(/\s+\S*$/,'')+'…':p.text;
-    return {me,id:p.id,html:`<li class="${me?'me':''}"><span class="ci" aria-hidden="true">${k[0]}</span><div><b>${k[1]}${me?' <i class="yo">ваша вулиця</i>':''}</b> <small>${esc(p.at)}</small>
-      ${p.text.length>170?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
+  const clean=t=>String(t).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^До уваги (херсонців|мешканців)[^!.]*[!.]\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'');
+  const items=n.city.map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));
+    const short=p.text.length>230?p.text.slice(0,200).replace(/\s+\S*$/,'')+'…':p.text;
+    return {me,id:p.id,html:`<li class="${me?'me':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':''}</b> <small>${esc(p.at)}</small>
+      ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
       <a href="${esc(p.url)}" target="_blank" rel="noopener">в Telegram</a></div></li>`}}).sort((a,b)=>(b.me-a.me)||(b.id-a.id));
   return `<div class="cityc"><h3>Сьогодні в місті</h3><p class="hint">Вода, тепло, газ і транспорт — з каналу ХМВА.</p><ul>${items.map(x=>x.html).join('')}</ul></div>`}
 function drawNews(){const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard();const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
@@ -756,7 +764,15 @@ function fillQ(el,n){const qb=el.querySelector('.qb');const q=qOf(n);
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
-document.getElementById('foot').innerHTML=`<p><b>Світла немає не за графіком?</b><br>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p><div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div><p style="margin-top:10px"><b>Екстрені служби</b></p><div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div><p style="margin-top:10px"><b>Міські служби</b></p><div class="svc"><a href="tel:+380660400132"><b>Водоканал</b><span>066 040 01 32</span><small>аварійна, цілодобово</small></a><a href="tel:+380671748842"><b>Тепло</b><span>067 174 88 42</span><small>Херсонтеплоенерго</small></a><a href="tel:0800101102"><b>Контакт-центр</b><span>0 800 101 102</span><small>безкоштовно</small></a></div><p class="sm">Неофіційний сайт для зручності. Ваше місцезнаходження не зберігається.</p><p class="sm"><span id="chk"></span>${D.updated?`Останні зміни в графіку від Херсонобленерго: ${esc(D.updated).replace(' ',' о ')}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p>`;
+document.getElementById('foot').innerHTML=`<div class="fz">
+  <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
+  <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span>(0552) ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div>
+  <h3>Екстрені служби</h3>
+  <div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div>
+  <h3>Міські служби</h3>
+  <div class="svc">${[['Водоканал','аварійна, цілодобово','+380660400132','066 040 01 32'],['Тепло','Херсонтеплоенерго','+380671748842','067 174 88 42'],['Контакт-центр','Херсонщина, безкоштовно','0800101102','0 800 101 102']].map(([n,d,t,v])=>`<a href="tel:${t}"><span><b>${n}</b><small>${d}</small></span><span class="nm">${phoneIcon}${v}</span></a>`).join('')}</div>
+  <p class="sm">Неофіційний сайт для зручності. Ваше місцезнаходження не зберігається.</p>
+  <p class="sm"><span id="chk"></span>${D.updated?`Останні зміни в графіку від Херсонобленерго: ${esc(D.updated).replace(' ',' о ')}. `:''}<a href="https://ksoe.com.ua/statics/web/files/gpv.xls">Офіційний файл</a></p></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
