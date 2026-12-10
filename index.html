@@ -64,37 +64,31 @@ button,input{font:inherit;color:inherit}
 #wxw{padding-top:16px}
 .wx{display:grid;gap:12px;background:var(--off);box-shadow:inset 0 0 0 1px var(--line);border-radius:18px;padding:16px 18px;color:#e9e7df}
 .wx[hidden]{display:none}
-.wx .wi{display:flex;align-items:center;gap:12px}
-.wx .wi svg{width:52px;height:52px;flex:none}
-.wx .tp{font-size:40px;font-weight:700;color:#fff;line-height:1;display:block}
+.wx .w1{display:flex;align-items:center;gap:12px}
+.wx .w1>svg{width:60px;height:60px;flex:none}
+.wx .w1 .mid{flex:1;min-width:0}
+.wx .tp{font-size:44px;font-weight:700;color:#fff;line-height:1;display:block}
 .wx .ds{display:block;font-size:18px;color:#d6d4cc}
-.wx .dt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.wx .k{background:#ffffff12;border-radius:12px;padding:8px 6px;text-align:center;min-width:0}
-.wx .k small{display:block;font-size:15px;color:#c9c7bf;overflow-wrap:anywhere;line-height:1.25}
-.wx .k b{display:block;font-size:clamp(17px,4.6vw,21px);color:#fff;font-weight:700;white-space:nowrap}
-.wx .k b.rg{white-space:normal;line-height:1.15}.wx .k b.rg span{white-space:nowrap}
-.wx .sun{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:17px;color:#d6d4cc;background:#ffffff0d;border-radius:12px;padding:10px 12px}
-.wx .sun b{color:#fff}
-.wx .more{margin-top:6px}
-.wx .more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;background:#ffffff1f;color:#fff;font-size:18px;font-weight:600;padding:8px 12px}
-.wx .more>summary::-webkit-details-marker{display:none}
-.wx .more>summary:hover{background:#ffffff2b}
-.wx .more>summary .cv{transition:transform .2s}.wx .more[open]>summary .cv{transform:rotate(180deg)}
-.wx .more[open]>summary .o1,.wx .more:not([open])>summary .o2{display:none}
-.wx .more>ul{margin-top:4px}
-.wx .wk ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.wx .wk li{display:grid;grid-template-columns:minmax(0,1.4fr) 34px minmax(0,1.3fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#ffffff0d;font-size:17px}
-.wx .wk .dn{font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wx .wk .dn small{font-weight:400;color:#c9c7bf;font-size:14px}
-.wx .wk svg{width:32px;height:32px}
-.wx .wk .dd{color:#d6d4cc;font-size:16px}
-.wx .wk .tt{white-space:nowrap;text-align:right;color:#c9c7bf;font-variant-numeric:tabular-nums}
-.wx .wk .tt b{color:#fff;font-size:19px;margin-right:4px}
-@media(max-width:340px){.wx .wk .dn small{display:none}}
-@media(max-width:420px){.wx .wk li{grid-template-columns:minmax(0,1fr) 30px auto;gap:8px}.wx .wk .dd{display:none}}
+.wx .hl{flex:none;text-align:right;font-size:15px;color:#c9c7bf;line-height:1.3}
+.wx .hl b{display:block;font-size:20px;color:#fff;white-space:nowrap}
+.wx .tip{margin:0;font-size:18px;font-weight:600;color:#141519;background:var(--on);border-radius:12px;padding:8px 12px}
+.wx .chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wx .chips span{background:#ffffff14;border-radius:12px;padding:6px 8px;font-size:clamp(14px,3.9vw,16px);color:#e9e7df;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx .chips b{color:#fff;white-space:nowrap}.wx .chips i{font-style:normal}
+.wx .strip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.wx .strip li{display:flex;flex-direction:column;align-items:center;gap:1px;background:#ffffff0f;border-radius:12px;padding:8px 0;text-align:center;min-width:0}
+.wx .strip li:first-child{background:#ffffff1f}
+.wx .strip .dn{font-size:14px;font-weight:600;color:#fff}
+.wx .strip svg{width:32px;height:32px}
+.wx .strip b{font-size:17px;color:#fff;font-variant-numeric:tabular-nums}
+.wx .strip small{font-size:14px;color:#c9c7bf;font-variant-numeric:tabular-nums}
+.wx .strip i{font-style:normal;font-size:13px;color:#9fd3ff;font-weight:600}
+@media(max-width:380px){.wx .strip{grid-template-columns:repeat(5,minmax(0,1fr))}.wx .strip li:nth-child(n+6){display:none}}
+@media(max-width:340px){.wx .strip{grid-template-columns:repeat(4,minmax(0,1fr))}.wx .strip li:nth-child(n+5){display:none}}
+@media(max-width:360px){.wx .w1{gap:8px}.wx .w1>svg{width:44px;height:44px}.wx .tp{font-size:38px}.wx .ds{font-size:16px;overflow-wrap:anywhere}}
+@media(max-width:360px){.wx .chips .lb{display:none}.wx .chips .sn{grid-column:1/-1}}
 .wx .src{font-size:14px;color:#9c9b94}
 .wx .src a{color:inherit}
-@media(max-width:560px){.wx .dt{grid-template-columns:1fr 1fr}}
 .formw{padding-block:clamp(12px,3vw,24px)}
 .form{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:clamp(14px,3vw,26px);display:grid;gap:clamp(12px,2.4vw,18px)}
 .step{display:grid;gap:8px}
@@ -619,15 +613,17 @@ const ic=c=>{const sun='<circle cx="20" cy="20" r="7" fill="#ffd21f"/><g stroke=
 const t=v=>{const r=Math.round(v);return (r>0?'+':r<0?'−':'')+Math.abs(r)+'°'};
 function show(d,old){const c=d.current;
   const dy=d.daily||{};const days=(dy.time||[]).map((tm,i)=>({tm,c:(dy.weather_code||[])[i],lo:(dy.temperature_2m_min||[])[i],hi:(dy.temperature_2m_max||[])[i],p:(dy.precipitation_probability_max||[])[i]})).filter(x=>x.lo!=null&&x.hi!=null);
-  const toM2=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b};
-  const dname=(tm,i)=>{if(i===0)return 'Сьогодні';if(i===1)return 'Завтра';try{const dt=new Date(tm+'T12:00:00');const w=new Intl.DateTimeFormat('uk-UA',{weekday:'long'}).format(dt).replace(/^./,c=>c.toUpperCase());return `${w} <small>${tm.slice(8,10)}.${tm.slice(5,7)}</small>`}catch(e){return tm}};
-  const row=(x,i)=>`<li><span class="dn">${dname(x.tm,i)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><span class="dd">${desc(x.c??3)}${x.p>=40?`, ${Math.round(x.p)}%`:''}</span><span class="tt"><b>${t(x.hi)}</b> ${t(x.lo)}</span></li>`;
-  W.innerHTML=`<span class="wi"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(c.weather_code)}</svg><span><span class="tp">${t(c.temperature_2m)}</span><span class="ds">Херсон зараз: ${desc(c.weather_code)}</span></span></span>
-  <span class="dt"><span class="k"><small>Відчувається</small><b>${t(c.apparent_temperature)}</b></span><span class="k"><small>Вітер</small><b>${Math.round(c.wind_speed_10m)} м/с</b></span><span class="k"><small>Вологість</small><b>${Math.round(c.relative_humidity_2m)}%</b></span>${days[0]?`<span class="k"><small>Сьогодні</small><b class="rg"><span>${t(days[0].lo)}</span> … <span>${t(days[0].hi)}</span></b></span>`:''}</span>
-  ${dy.sunrise&&dy.sunset?(()=>{const sr=String(dy.sunrise[0]).slice(11,16),ss=String(dy.sunset[0]).slice(11,16);const len=toM2(ss)-toM2(sr);return `<div class="sun"><span>Світанок <b>${sr}</b></span><span>Темніє о <b>${ss}</b></span><span>Світлого дня <b>${Math.floor(len/60)} год ${len%60} хв</b></span></div>`})():''}
-  ${days.length>1?`<div class="wk"><ul>${row(days[1],1)}</ul>${days.length>2?`<details class="more" id="wkm"${wkOpen?' open':''}><summary><span class="o1">Погода на тиждень</span><span class="o2">Сховати</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>${days.slice(2).map((x,i)=>row(x,i+2)).join('')}</ul></details>`:''}</div>`:''}
-  <span class="src">Погода${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
-  W.hidden=false;const m=document.getElementById('wkm');if(m)m.addEventListener('toggle',()=>{wkOpen=m.open})}
+  const dshort=(tm,i)=>{if(i===1)return 'Завтра';try{return new Intl.DateTimeFormat('uk-UA',{weekday:'short'}).format(new Date(tm+'T12:00:00')).replace(/\.$/,'').replace(/^./,c=>c.toUpperCase())}catch(e){return tm.slice(8,10)}};
+  const d0=days[0]||{};const code=c.weather_code,fl=c.apparent_temperature,wind=c.wind_speed_10m,p0=d0.p||0;
+  const isSnow=x=>(x>=71&&x<=77)||x===85||x===86,isRain=x=>(x>=51&&x<=67)||(x>=80&&x<=82);
+  const tip=code>=95||d0.c>=95?'⛈ Гроза — краще побути вдома':isSnow(code)||(isSnow(d0.c)&&p0>=40)?'❄️ Сніг — обережно, може бути слизько':isRain(code)||(isRain(d0.c)&&p0>=40)?'☂️ Можливий дощ — візьміть парасольку':wind>=12?'💨 Сильний вітер — будьте обережні':fl<=-5?'🧣 Морозно — одягніться тепло':(c.temperature_2m<=1&&(d0.lo??9)<=0)?'🧊 Може бути слизько — обережно на вулиці':(d0.hi??0)>=30?'🥤 Спекотно — пийте більше води':fl<=8?'🧥 Прохолодно — одягніться тепліше':'🙂 Гарна погода — гарного дня!';
+  const sr=dy.sunrise?String(dy.sunrise[0]).slice(11,16):'',ss=dy.sunset?String(dy.sunset[0]).slice(11,16):'';
+  W.innerHTML=`<div class="w1"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(code)}</svg><div class="mid"><span class="tp">${t(c.temperature_2m)}</span><span class="ds">${desc(code).replace(/^./,x=>x.toUpperCase())}, відчувається ${t(fl)}</span></div>${days[0]?`<div class="hl">сьогодні<b>${t(d0.hi)}</b>${t(d0.lo)}</div>`:''}</div>
+  <p class="tip">${tip}</p>
+  <div class="chips"><span>💨 <i class="lb">Вітер </i><b>${Math.round(wind)} м/с</b></span><span>💧 <i class="lb">Вологість </i><b>${Math.round(c.relative_humidity_2m)}%</b></span>${sr?`<span class="sn">🌅 Світає <b>${sr}</b></span><span class="sn">🌇 Темніє <b>${ss}</b></span>`:''}</div>
+  ${days.length>1?`<ul class="strip" aria-label="Погода на тиждень">${days.slice(1).map((x,i)=>`<li><span class="dn">${dshort(x.tm,i+1)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><b>${t(x.hi)}</b><small>${t(x.lo)}</small>${x.p>=40?`<i title="ймовірність опадів">${Math.round(x.p)}%</i>`:''}</li>`).join('')}</ul>`:''}
+  <span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
+  W.hidden=false}
 const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=7';
 async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.current)throw 0;store.set('gpv-wx',JSON.stringify(d));show(d,false)}
   catch(e){try{const d=JSON.parse(store.get('gpv-wx')||'null');if(d&&d.current)show(d,true)}catch(_){}}}

@@ -1,6 +1,6 @@
 // Offline support: always try the network first (bypassing the browser cache),
 // fall back to the last saved copy only when there is no internet.
-const C = 'grafik-v35';
+const C = 'grafik-v36';
 const DATA = './data.json';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(['./', DATA, './manifest.webmanifest', './icon-192.png'])));
