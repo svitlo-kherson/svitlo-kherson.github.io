@@ -14,7 +14,8 @@ news.json:
   {"date": "2026-12-10", "source": "https://t.me/kherson_miskrada",
    "posts": [{"id": 85382, "url": ..., "at": "07:34", "text": "...",
               "items": [{"subs": ["1.3"], "from": "09:40", "to": "11:00"}],
-              "cancel": false}]}
+              "cancel": false}],
+   "next": {"date": "2026-12-11", "posts": [...]}}   # announced for tomorrow
 
 If a post can't be parsed, it is still kept (items empty) so the page can show
 its text. Any network or format error leaves the old file untouched.
@@ -29,7 +30,7 @@ OUT = Path(__file__).resolve().parent.parent / "news.json"
 KYIV = ZoneInfo("Europe/Kyiv")
 
 OUTAGE = re.compile(r"відключен\w*\s+(електро|світла)|знеструмлен|графік\w*\s+відключ", re.I)
-QUEUE = re.compile(r"\bчерг\w*", re.I)
+QUEUE = re.compile(r"(?:\b|під)черг\w*", re.I)
 SUBID = re.compile(r"\b([1-6])\.([1-9])\b")
 TIME = re.compile(r"(?:з|із|від)\s*(\d{1,2})[:.](\d{2})\s*(?:год\.?)?\s*(?:до|по|-|–)\s*(\d{1,2})[:.](\d{2})", re.I)
 CITY = [("water", re.compile(r"водопостачан|водопровід|без води|подач\w* води|водоканал", re.I)),
@@ -104,17 +105,23 @@ def parse(text):
 
 
 def for_day(text, posted):
-    """Which day the post is about: "сьогодні, 10.12" / "завтра" / its own date."""
-    m = re.search(r"\b(\d{1,2})\.(\d{2})(?:\.(\d{2,4}))?\b", text)
-    if m:
-        y = posted.year
-        try:
-            return datetime.date(y, int(m.group(2)), int(m.group(1)))
-        except ValueError:
-            pass
+    """Which day the post is about: "сьогодні, 10.12" / "завтра" / its own date.
+    A date is a dd.mm within a week of the post (so "з 10.30 до 12.00" is never
+    taken for a date); "завтра" without a date means the next day."""
+    base = posted.date()
+    for m in re.finditer(r"(?<![\d.:])(\d{1,2})\.(\d{2})(?:\.(\d{2,4}))?(?![\d:])", text):
+        if re.search(r"(?:з|із|від|до|по|о|об)\s*$", text[max(0, m.start() - 5):m.start()], re.I):
+            continue
+        for y in (base.year, base.year + 1, base.year - 1):
+            try:
+                d = datetime.date(y, int(m.group(2)), int(m.group(1)))
+            except ValueError:
+                break
+            if abs((d - base).days) <= 7:
+                return d
     if re.search(r"\bзавтра\b", text, re.I):
-        return posted.date() + datetime.timedelta(days=1)
-    return posted.date()
+        return base + datetime.timedelta(days=1)
+    return base
 
 
 def main():
@@ -124,7 +131,8 @@ def main():
         print(f"news: skipped ({e})")
         return 0
     today = datetime.datetime.now(KYIV).date()
-    keep, city = [], []
+    tomorrow = today + datetime.timedelta(days=1)
+    keep, city, nxt = [], [], []
     for pid, when, text in posts(page):
         if when.date() == today and not DANGER.search(text) and not (OUTAGE.search(text) and QUEUE.search(text)):
             kind = next((k for k, rx in CITY if rx.search(text)), None)
@@ -133,11 +141,13 @@ def main():
                              "kind": kind, "text": text[:500]})
         if not OUTAGE.search(text) or not QUEUE.search(text):
             continue
-        if for_day(text, when) != today:
+        day = for_day(text, when)
+        if day not in (today, tomorrow):
             continue
-        keep.append({"id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}",
-                     "text": text[:600], "items": parse(text),
-                     "cancel": bool(re.search(r"скасован|не відбудет|не буде відключ", text, re.I))})
+        (keep if day == today else nxt).append({
+            "id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}",
+            "posted": f"{when:%d.%m}", "text": text[:600], "items": parse(text),
+            "cancel": bool(re.search(r"скасован|не відбудет|не буде відключ", text, re.I))})
     try:
         old = json.loads(OUT.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
@@ -149,14 +159,24 @@ def main():
         keep += [p for p in old.get("posts", []) if p.get("id") not in seen]
         seen = {p["id"] for p in city}
         city += [p for p in old.get("city", []) if p.get("id") not in seen]
+    old_next = (old or {}).get("next") or {}
+    if old_next.get("date") == today.isoformat():      # yesterday's "завтра" is today now
+        seen = {p["id"] for p in keep}
+        keep += [p for p in old_next.get("posts", []) if p.get("id") not in seen]
+    elif old_next.get("date") == tomorrow.isoformat():
+        seen = {p["id"] for p in nxt}
+        nxt += [p for p in old_next.get("posts", []) if p.get("id") not in seen]
+    nxt.sort(key=lambda p: p["id"])
     keep.sort(key=lambda p: p["id"])
     city.sort(key=lambda p: p["id"])
-    data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:]}
+    data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
+            "next": {"date": tomorrow.isoformat(), "posts": nxt}}
     if old == data:
         print("news: no change")
         return 0
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print("news:", len(keep), "posts today", [p["items"] for p in keep], "| city:", [p["kind"] for p in city])
+    print("news:", len(keep), "posts today", [p["items"] for p in keep], "| tomorrow:",
+          [p["items"] for p in nxt], "| city:", [p["kind"] for p in city])
     return 0
 
 
