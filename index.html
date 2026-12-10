@@ -147,8 +147,17 @@ button,input{font:inherit;color:inherit}
 .hd .st{display:block;font-size:26px;line-height:1.2}
 .hd .ds{display:block;font-size:17px;color:var(--mute)}
 .qbig{display:flex;align-items:center;gap:16px;margin-top:10px}
-.qbig .lbl{font-size:clamp(20px,6vw,24px);font-weight:600;white-space:nowrap}
-.qbig .num{font-size:clamp(52px,16vw,68px);font-weight:700;line-height:1;background:var(--off);color:var(--on);border-radius:16px;padding:6px 24px}
+.qbig .lbl{font-size:clamp(20px,6vw,24px);font-weight:600;line-height:1.2;min-width:0}
+.qbig .lbl small{display:block;font-size:17px;font-weight:400;color:var(--mute)}
+.news{margin-top:14px;border-radius:14px;padding:14px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.news h3{font-size:20px;margin:0 0 6px}.news p{margin:0 0 8px;font-size:18px;color:var(--ink)}
+.news ul{list-style:none;margin:0 0 8px;padding:0;font-size:18px;line-height:1.4;display:block}
+.news li{display:flex;gap:10px;align-items:flex-start;padding:4px 0}
+.news li::before{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:700;font-size:17px}
+.news li.y::before{content:"✓";background:var(--on);color:#141519}
+.news li.n::before{content:"✕";background:var(--line);color:var(--ink)}
+.news .sm2{font-size:16px;color:var(--mute);margin:0}
+.qbig .num{font-size:clamp(48px,14vw,68px);font-weight:700;line-height:1;background:var(--off);color:var(--on);border-radius:16px;padding:6px 18px;flex:none;white-space:nowrap}
 .now{padding:20px 22px;display:flex;gap:16px;align-items:center}
 .now.off{background:var(--off);color:#f6f4ec}
 .now.on{background:var(--on);color:#141519}
@@ -158,13 +167,13 @@ button,input{font:inherit;color:inherit}
 .now .c{font-size:19px;opacity:.85}
 .hrs{padding:20px 22px}
 .hrs h3{font-size:23px;margin-bottom:10px}
-.hrs ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.hrs li{font-size:clamp(22px,7vw,28px);font-weight:600;font-variant-numeric:tabular-nums;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-radius:12px;background:var(--card)}
-.hrs li.cur{outline:3px solid var(--now)}
-.hrs li>span:first-child{white-space:nowrap}
-.hrs li .pod{font-size:18px;font-weight:500;color:var(--mute)}
-.hrs li em{font-style:normal;font-size:16px;font-weight:600;color:#fff;background:var(--now);border-radius:8px;padding:2px 10px}
-.hrs p{margin:12px 0 0;font-size:17px;color:var(--mute)}
+.hrs>ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hrs>ul>li{font-size:clamp(22px,7vw,28px);font-weight:600;font-variant-numeric:tabular-nums;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-radius:12px;background:var(--card)}
+.hrs>ul>li.cur{outline:3px solid var(--now)}
+.hrs>ul>li>span:first-child{white-space:nowrap}
+.hrs>ul>li .pod{font-size:18px;font-weight:500;color:var(--mute)}
+.hrs>ul>li em{font-style:normal;font-size:16px;font-weight:600;color:#fff;background:var(--now);border-radius:8px;padding:2px 10px}
+.hrs>p{margin:12px 0 0;font-size:17px;color:var(--mute)}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 22px 22px}
 @media(max-width:520px){.acts{grid-template-columns:1fr}}
 .btn{border:2px solid var(--ink);background:var(--bg);border-radius:12px;min-height:60px;padding:8px 16px;font-size:20px;font-weight:600;cursor:pointer;width:100%;text-align:center;line-height:1.2}
@@ -176,6 +185,8 @@ button,input{font:inherit;color:inherit}
 .opts{display:grid;gap:10px;margin-top:12px}
 .opt{display:flex;gap:14px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);text-align:left;cursor:pointer;width:100%}
 .opt .num{font-size:30px;font-weight:700;background:var(--off);color:var(--on);border-radius:10px;padding:2px 12px;flex:none}
+.opt>span:last-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){.opt .num{font-size:24px;padding:2px 8px}}
 .opt span{font-size:19px;line-height:1.35}
 .opt b{font-size:20px}
 .opt small{display:block;color:var(--mute);font-size:16px}
@@ -274,7 +285,13 @@ button,input{font:inherit;color:inherit}
 .qc .mo2 svg{flex:none;transition:transform .2s}.qc[open] .mo2 svg{transform:rotate(180deg)}
 .qc[open] .mo2 .o1,.qc:not([open]) .mo2 .o2{display:none}
 .qc .qb{margin:0 10px 10px;background:var(--bg);color:var(--ink);border-radius:12px;padding:14px}
-.qc .qb .btn{width:100%;margin-bottom:12px}
+.qc .qb .btn{width:100%;margin:8px 0 4px}
+.qc .sbs{display:block;margin-top:8px;font-size:17px}.qc .sbs b{display:inline-block;padding:1px 8px;margin:2px 2px 0 0;border-radius:8px;background:#0000001a;font-variant-numeric:tabular-nums}
+.qc.off .sbs b{background:#ffffff26}
+.qc .sb{border-top:2px solid var(--line);padding-top:12px;margin-top:12px}
+.qc .sbh{display:flex;gap:12px;align-items:center;margin-bottom:4px}
+.qc .sbh b{display:block;font-size:20px}.qc .sbh small{display:block;font-size:16px;color:var(--mute)}
+.qc .sbn{flex:none;display:grid;place-items:center;min-width:56px;height:44px;padding:0 8px;border-radius:10px;background:var(--off);color:var(--on);font-size:22px;font-weight:700}
 .qc .qb p{font-size:17px;margin:0 0 8px}
 .qc .ds2{border-top:1px solid var(--line)}
 .qc .ds2>summary{cursor:pointer;padding:12px 4px;font-size:18px;font-weight:600;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -457,11 +474,14 @@ function bigAnswer(h){
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;return {a,b:b24(b),cur:(now>=x&&now<y)||(now+1440>=x&&now+1440<y)}});
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
   ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
-  <div class="qbig"><span class="lbl">Ваша черга</span><span class="num">${q.q}</span></div></div>
+  <div class="qbig"><span class="lbl">Ваша підчерга<small>це черга ${q.q}</small></span><span class="num">${h.sub||q.q}</span></div></div>
   <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div><div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}</div></div></div>
   <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
+  <div class="news"><h3>Як читати новини про світло</h3><p>У новинах пишуть номер черги або підчерги. <b>Ваш номер — ${h.sub||q.q}.</b></p>
+  <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
+  <p class="sm2">Якщо в новинах інший час, ніж тут, — вірте новинам: Херсонобленерго може змінити час у день відключення.</p></div>
   <p class="fresh">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><b>Буває й без графіка</b><p>Якщо сталася аварія, світло можуть вимкнути будь-коли. Тоді телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   ${tgCard()}<div class="acts">${saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
@@ -470,27 +490,27 @@ function bigAnswer(h){
 }
 function drawMine(){const box=document.getElementById('mine');
   const hq=document.getElementById('hq');
-  if(!mine.length&&savedQ){const q=qOf(savedQ),t=status(q,kyivNow());
+  if(!mine.length&&savedQ){const q=qOf(savedQn()),t=status(q,kyivNow());const isSub=savedQ.includes('.');
     hq.className='hq '+(t.off?'off':'on');hq.hidden=false;
-    hq.innerHTML=`<span class="n">${q.q}</span><span><b>Ваша черга ${q.q}: ${t.off?'світла немає':'світло є'}</b>${t.off?`увімкнуть ${when(t.until)}`:`вимкнуть ${when(t.from)}`}</span><span class="ar" aria-hidden="true">›</span>`;
+    hq.innerHTML=`<span class="n">${esc(savedQ)}</span><span><b>Ваша ${isSub?'підчерга':'черга'} ${esc(savedQ)}: ${t.off?'світла немає':'світло є'}</b>${t.off?`увімкнуть ${when(t.until)}`:`вимкнуть ${when(t.from)}`}</span><span class="ar" aria-hidden="true">›</span>`;
     hq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}}}
   else hq.hidden=true;
   if(mine.length<2){box.innerHTML='';return}
   const now=kyivNow();
   box.innerHTML=`<h2>Мої адреси</h2><div class="ml">${mine.map((h,i)=>{const q=qOf(h.q),s=status(q,now);
-    return `<div class="mi ${s.off?'off':'on'}"><button type="button" class="mo" data-i="${i}"><span class="num">${q.q}</span><span><b>${esc(nice(h))}</b><small>${s.off?`світла немає, увімкнуть ${when(s.until)}`:`світло є, вимкнуть ${when(s.from)}`}</small></span></button><button type="button" class="mx" data-i="${i}" aria-label="Прибрати адресу">✕</button></div>`}).join('')}</div>`;
+    return `<div class="mi ${s.off?'off':'on'}"><button type="button" class="mo" data-i="${i}"><span class="num">${h.sub||q.q}</span><span><b>${esc(nice(h))}</b><small>${s.off?`світла немає, увімкнуть ${when(s.until)}`:`світло є, вимкнуть ${when(s.from)}`}</small></span></button><button type="button" class="mx" data-i="${i}" aria-label="Прибрати адресу">✕</button></div>`}).join('')}</div>`;
   box.querySelectorAll('.mo').forEach(b=>b.onclick=()=>{bigAnswer(mine[+b.dataset.i]);ans.scrollIntoView({behavior:'smooth',block:'start'})});
   box.querySelectorAll('.mx').forEach(b=>b.onclick=()=>{mine.splice(+b.dataset.i,1);saveMine();drawMine();if(last)bigAnswer(last)});
 }
 const nice2=h=>h.hs!==undefined?h.street:nice(h);
 function groups(title,text,list,forceStreet){
   last=null;
-  const by=new Map();for(const h of list){const k=h.q+'|'+h.d+'|'+h.street;if(!by.has(k))by.set(k,{...h,hs:[]});if(h.houses)by.get(k).hs.push(h.houses)}
+  const by=new Map();for(const h of list){const k=h.sub+'|'+h.d+'|'+h.street;if(!by.has(k))by.set(k,{...h,hs:[]});if(h.houses)by.get(k).hs.push(h.houses)}
   const q0=norm(parse().street),fn=g=>{const m=(g.hs[0]||'').match(/\d+/);return m?+m[0]:1e9};
   for(const g of by.values()){const parts=g.hs.join(', ').split(/,\s*/).filter(Boolean);const k=x=>{const m=x.match(/\d+/);return m?+m[0]:1e9};g.hs=[[...new Set(parts)].sort((a,b)=>k(a)-k(b)).join(', ')].filter(Boolean)}
   const gs=[...by.values()].sort((a,b)=>((norm(b.street)===q0||norm(b.street).startsWith(q0)&&!b.street.includes('/'))-(norm(a.street)===q0||norm(a.street).startsWith(q0)&&!a.street.includes('/')))||(a.street.includes('/')-b.street.includes('/'))||a.street.localeCompare(b.street,'uk')||fn(a)-fn(b)).slice(0,24);const multi=forceStreet||new Set(gs.map(g=>g.street)).size>1;
   if(!multi&&gs.length&&/^Знайдіть|^Будинок №/.test(title))title=pretty(gs[0].street)+' — '+title.charAt(0).toLowerCase()+title.slice(1);
-  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p><div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.q}</span><span>${multi?`<b>${esc(pretty(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${(()=>{const t=status(qOf(g.q),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'зараз світла немає':'зараз світло є'}</i>`})()}</span></button>`).join('')}</div></div>`;
+  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p><div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.sub||g.q}</span><span>${multi?`<b>${esc(pretty(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${(()=>{const t=status(qOf(g.q),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'зараз світла немає':'зараз світло є'}</i>`})()}</span></button>`).join('')}</div></div>`;
   ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;if(!h.num)h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
 const telify=h=>h.replace(/\(0552\)[\s\u00a0]48[\u2011-]06[\u2011-](20|06)/g,(m,x)=>`<a class="tel" href="tel:+3805524806${x}">${m}</a>`);
@@ -553,30 +573,35 @@ document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();s
 function drawAll(){
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
-  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+'. ':''}Черга — це група будинків з однаковим розкладом. Свою чергу ви побачите, коли напишете адресу вгорі.`;
-  const myQ=last?last.q:savedQ;const box=document.getElementById('qs');
+  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+'. ':''}Черга — це група будинків з однаковим розкладом. Кожна черга ділиться на підчерги: 1.1, 1.2 і так далі. Свою підчергу ви побачите, коли напишете адресу вгорі.`;
+  const myQ=last?last.q:savedQn();const box=document.getElementById('qs');
   box.innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
     const hrs=q.times.map(([a,b])=>`<span class="pl">${a}–${b24(b)}</span>`).join('');
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="n"><span><b>${q.q}</b><small>черга</small></span></span><span class="t">
       <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span></span>
       <span class="hr" style="display:block">Світла немає щодня:</span><span class="pls">${hrs}</span>
-      <span class="mo2"><span class="o1">Показати вулиці</span><span class="o2">Сховати вулиці</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="qb"></div></details>`}).join('');
+      <span class="sbs">Підчерги: ${q.subs.map(x=>`<b>${x.id}</b>`).join(' ')}</span>
+      <span class="mo2"><span class="o1">Підчерги і вулиці</span><span class="o2">Сховати</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
     el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
 }
 const openQ=new Set(),openD=new Set();
-let savedQ=null;try{savedQ=+store.get('gpv-q')||null}catch(e){}
-if(savedQ&&!qOf(savedQ))savedQ=null;
-const byDistrict=n=>{const m=new Map();for(const sb of qOf(n).subs)for(const b of sb.blocks){const k=b.d||'Інші адреси';if(!m.has(k))m.set(k,new Set());for(const it of b.items)m.get(k).add(pretty(it).replace(/^(\d+)(?=[А-ЯІЇЄҐ])/,'$1 '))}
+/* saved queue without an address: "1.1" (підчерга) or "3" (whole queue) */
+let savedQ=null;try{savedQ=String(store.get('gpv-q')||'').trim()||null}catch(e){}
+const savedQn=()=>savedQ?parseInt(savedQ,10):null;
+if(savedQ&&(!qOf(savedQn())||(savedQ.includes('.')&&!qOf(savedQn()).subs.some(x=>x.id===savedQ))))savedQ=null;
+const subDistricts=sb=>{const m=new Map();for(const b of sb.blocks){const k=b.d||'Інші адреси';if(!m.has(k))m.set(k,new Set());for(const it of b.items)m.get(k).add(pretty(it).replace(/^(\d+)(?=[А-ЯІЇЄҐ])/,'$1 '))}
   return [...m].map(([d,set])=>[d,[...set].sort((a,b)=>a.localeCompare(b,'uk'))])};
-function fillQ(el,n){const qb=el.querySelector('.qb');const mineQ=savedQ===n;
-  const ds=byDistrict(n);
-  qb.innerHTML=`${mineQ?`<button class="btn" type="button" data-f>✓ Це ваша черга. Забути</button>`:`<button class="btn pri" type="button" data-s>Це моя черга — запам’ятати</button>`}
-    <p>Натисніть на свій район, щоб побачити вулиці:</p>${ds.map(([d,list])=>`<details class="ds2" data-d="${n}|${esc(d)}"${openD.has(n+'|'+d)?' open':''}><summary><span>${esc(d)}</span><small>${list.length} ${pl(list.length,['адреса','адреси','адрес'])}</small><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}`;
+const chev='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function fillQ(el,n){const qb=el.querySelector('.qb');const q=qOf(n);
+  qb.innerHTML=`<p>У черзі ${n} є підчерги. У новинах часто пишуть саме підчергу — наприклад, «${q.subs[0].id}». Знайдіть свою за районом і вулицею:</p>`+q.subs.map(sb=>{const ds=subDistricts(sb),mine=savedQ===sb.id;
+    return `<div class="sb"><div class="sbh"><span class="sbn">${sb.id}</span><span><b>Підчерга ${sb.id}</b><small>${esc([...new Set(ds.map(x=>x[0]))].join('; '))}</small></span></div>
+    ${ds.map(([d,list])=>{const k=sb.id+'|'+d;return `<details class="ds2" data-d="${esc(k)}"${openD.has(k)?' open':''}><summary><span>${esc(d)}</span><small>${list.length} ${pl(list.length,['адреса','адреси','адрес'])}</small>${chev}</summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`}).join('')}
+    ${mine?`<button class="btn" type="button" data-f>✓ Це ваша підчерга. Забути</button>`:`<button class="btn" type="button" data-s="${sb.id}">Це моя підчерга ${sb.id} — запам’ятати</button>`}</div>`}).join('');
   qb.querySelectorAll('.ds2').forEach(x=>x.addEventListener('toggle',()=>{const k=x.dataset.d.replace(/&amp;/g,'&');x.open?openD.add(k):openD.delete(k)}));
-  const sv=qb.querySelector('[data-s]');if(sv)sv.onclick=()=>{savedQ=n;store.set('gpv-q',String(n));drawAll();drawMine();
-    const c=document.querySelector(`details.qc[data-q="${n}"] [data-f]`);if(c)c.focus({preventScroll:true})};
-  const fg=qb.querySelector('[data-f]');if(fg)fg.onclick=()=>{savedQ=null;store.set('gpv-q','');drawAll();drawMine()};
+  qb.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;savedQ=id;store.set('gpv-q',id);drawAll();drawMine();
+    const c=document.querySelector(`details.qc[data-q="${n}"] [data-f]`);if(c)c.focus({preventScroll:true})});
+  qb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{savedQ=null;store.set('gpv-q','');drawAll();drawMine()});
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
