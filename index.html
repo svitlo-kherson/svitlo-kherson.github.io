@@ -196,6 +196,9 @@ button,input{font:inherit;color:inherit}
 .mo .num{font-size:32px;font-weight:700;line-height:1;background:#0003;border-radius:10px;padding:6px 12px;flex:none}
 .mi.off .mo .num{background:#fff2;color:var(--on)}
 .mo b{display:block;font-size:21px;line-height:1.25}
+.mo>span:last-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){.mo{gap:10px;padding:10px}.mo .num{font-size:24px;padding:6px 8px}.mo b{font-size:19px}}
+.mo{min-width:0}
 .mo small{font-size:17px}
 .mx{background:transparent;border:0;border-left:1px solid #0002;color:inherit;width:58px;font-size:22px;cursor:pointer;flex:none}
 </style>
