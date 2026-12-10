@@ -32,7 +32,15 @@ KYIV = ZoneInfo("Europe/Kyiv")
 OUTAGE = re.compile(r"відключен\w*\s+(електро|світла)|знеструмлен|графік\w*\s+відключ", re.I)
 QUEUE = re.compile(r"(?:\b|під)черг\w*", re.I)
 SUBID = re.compile(r"\b([1-6])\.([1-9])\b")
-TIME = re.compile(r"(?:з|із|від)\s*(\d{1,2})[:.](\d{2})\s*(?:год\.?)?\s*(?:до|по|-|–)\s*(\d{1,2})[:.](\d{2})", re.I)
+# "з 09:40 до 11:00", "з 8 до 12 години", or a bare "11:30–15:00"
+TIME = re.compile(r"(?:з|із|від)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(?:год\w*\.?)?\s*(?:до|по|-|–|—)\s*(\d{1,2})(?:[:.](\d{2}))?"
+                  r"|(?<![\d.:])(\d{1,2})[:.](\d{2})\s*(?:-|–|—|до)\s*(\d{1,2})[:.](\d{2})(?!\d)", re.I)
+SUBRANGE = re.compile(r"\b([1-6])\.([1-9])\s*[–—-]\s*([1-6])\.([1-9])\b")
+LIST = r"[1-6](?![.\d])(?:\s*(?:,|та|і|й)\s*[1-6](?![.\d]))*"
+WHOLE_AFTER = re.compile(r"\bчерг\w*\s*№?\s*(" + LIST + ")", re.I)
+WHOLE_BEFORE = re.compile(r"(?<![\d.])(" + LIST + r")\s+черг", re.I)
+MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня",
+          "вересня", "жовтня", "листопада", "грудня"]
 CITY = [("water", re.compile(r"водопостачан|водопровід|без води|подач\w* води|водоканал", re.I)),
         ("heat", re.compile(r"теплопостачан|опаленн|теплоенерго|гаряч\w* вод", re.I)),
         ("gas", re.compile(r"газопостачан|херсонгаз|подач\w* газу", re.I)),
@@ -82,24 +90,45 @@ def subs_in(chunk):
 
 
 def subs_one(chunk):
-    found = [f"{a}.{b}" for a, b in SUBID.findall(chunk)]
+    """Sub-queues named in a piece of text: "1.3", "1.1–1.3", "черги 2 та 3", "1 та 2 черги"."""
+    found = []
+    for a, b, c, d in SUBRANGE.findall(chunk):
+        if a == c and b <= d:
+            found += [f"{a}.{x}" for x in range(int(b), int(d) + 1)]
+    rest = SUBRANGE.sub(" ", chunk)
+    found += [f"{a}.{b}" for a, b in SUBID.findall(rest)]
     if found:
-        return found
-    return [q for q in WHOLE.findall(chunk)]
+        return list(dict.fromkeys(found))
+    whole = []
+    for rx in (WHOLE_AFTER, WHOLE_BEFORE):
+        for grp in rx.findall(chunk):
+            whole += re.findall(r"[1-6]", grp)
+    return list(dict.fromkeys(whole))
 
 
 def parse(text):
     """[{"subs": [...], "from": "HH:MM", "to": "HH:MM"}] in the order they appear."""
     items, last = [], 0
-    for m in TIME.finditer(text):
-        chunk = text[last:m.start()]
-        subs = subs_in(chunk)
+    ms = list(TIME.finditer(text))
+    for k, m in enumerate(ms):
+        g = m.groups()
+        h1, m1, h2, m2 = g[0:4] if g[0] is not None else g[4:8]
+        # "з 1 по 5 грудня" is a date range, not hours: bare numbers count only with "год"
+        bare = m1 is None and m2 is None and not re.match(r"\s*год", text[m.end():], re.I)
+        if bare or int(h1) > 24 or int(h2) > 24 or int(m1 or 0) > 59 or int(m2 or 0) > 59:
+            last = m.end()
+            continue
+        subs = subs_in(text[last:m.start()])
         if not subs and items:          # "…з 08:00 до 11:00 та з 14:00 до 17:00" — same subs
             subs = items[-1]["subs"]
+        if not subs:                    # "з 09:00 до 12:00 … підчерг 5.1 та 5.2" — named after the time
+            end = ms[k + 1].start() if k + 1 < len(ms) else len(text)
+            after = re.split(r"(?<=[.!?;])\s|\n", text[m.end():end])[0]
+            subs = subs_one(after)
         if subs:
             items.append({"subs": list(dict.fromkeys(subs)),
-                          "from": f"{int(m.group(1)):02d}:{m.group(2)}",
-                          "to": f"{int(m.group(3)):02d}:{m.group(4)}"})
+                          "from": f"{int(h1):02d}:{m1 or '00'}",
+                          "to": f"{int(h2):02d}:{m2 or '00'}"})
         last = m.end()
     return items
 
@@ -115,6 +144,15 @@ def for_day(text, posted):
         for y in (base.year, base.year + 1, base.year - 1):
             try:
                 d = datetime.date(y, int(m.group(2)), int(m.group(1)))
+            except ValueError:
+                break
+            if abs((d - base).days) <= 7:
+                return d
+    m = re.search(r"\b(\d{1,2})\s+(" + "|".join(MONTHS) + r")\b", text, re.I)
+    if m:
+        for y in (base.year, base.year + 1, base.year - 1):
+            try:
+                d = datetime.date(y, MONTHS.index(m.group(2).lower()) + 1, int(m.group(1)))
             except ValueError:
                 break
             if abs((d - base).days) <= 7:

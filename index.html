@@ -45,7 +45,7 @@ button,input{font:inherit;color:inherit}
 .colL,.colR{display:contents}
 main{display:flex;flex-direction:column}
 .colL>.wrap,.colR>.wrap{width:100%}
-#mine{order:1}#fw{order:2}#ans{order:3}#wxw{order:4}#fxw{order:5}#day{order:6}#cityd{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}#shw2{order:11}.thx{order:12}
+#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#wxw{order:4}#fxw{order:5}#day{order:6}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}#shw2{order:11}.thx{order:12}
 @media(min-width:1000px){
  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;max-width:1160px;margin:0 auto;padding:0 28px;align-items:start}
  .colL,.colR{display:block;min-width:0}
@@ -185,7 +185,7 @@ main{display:flex;flex-direction:column}
 </section>
 
 <style>
-#ans:empty{display:none}
+#ans:empty{display:none}#newsw:not(:has(.newsc,.gevn)){display:none}#newsw{padding-top:4px}
 #ans{padding-bottom:12px}
 .big{border-radius:22px;overflow:hidden;border:3px solid var(--ink)}
 .hd{padding:18px 22px;background:var(--card);border-bottom:2px solid var(--line)}
@@ -233,6 +233,7 @@ main{display:flex;flex-direction:column}
 .msg{border-radius:18px;padding:20px 22px;background:var(--card);border:2px solid var(--line)}
 .msg h2{font-size:26px;margin-bottom:8px}
 .msg p{margin:0 0 10px}
+.msg.nf ol{margin:0;padding-left:24px;display:grid;gap:10px;font-size:18px;line-height:1.45}.msg.nf li::marker{font-weight:700}
 .opts{display:grid;gap:10px;margin-top:12px}
 .opt{display:flex;gap:14px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);text-align:left;cursor:pointer;width:100%}
 .opt .num{font-size:30px;font-weight:700;background:var(--off);color:var(--on);border-radius:10px;padding:2px 12px;flex:none}
@@ -260,13 +261,12 @@ main{display:flex;flex-direction:column}
 .mx{background:transparent;border:0;border-left:1px solid #0002;color:inherit;width:58px;font-size:22px;cursor:pointer;flex:none}
 </style>
 <section class="wrap" id="ans" aria-live="polite"></section>
+<section class="wrap" id="newsw"><div id="gevw"></div><div id="newsd"></div></section>
 <section class="wrap day" id="day">
   <h2>Розклад усіх черг на сьогодні</h2>
   <p class="sub" id="ddate"></p>
   <p class="fresh"></p>
   <div id="tgd"></div>
-  <div id="gevw"></div>
-  <div id="newsd"></div>
   <div class="qs" id="qs"></div>
 </section>
 </div><div class="colR">
@@ -360,7 +360,7 @@ main{display:flex;flex-direction:column}
 .dbar .lgd .y::before{background:var(--on)}.dbar .lgd .d::before{background:var(--off)}
 .dbar{padding-top:16px}
 .cityc{margin:0;border-radius:16px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
-.cityc h3{font-size:20px;margin:0}.cityc .hint{margin:2px 0 8px;font-size:16px;color:var(--mute)}
+.cityc h2{font-size:20px;margin:0}.cityc .hint{margin:2px 0 8px;font-size:16px;color:var(--mute)}
 .cityc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .cityc li{display:block;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:17px;line-height:1.4}
 .cityc li.me{box-shadow:inset 0 0 0 3px var(--on)}
@@ -409,7 +409,7 @@ main{display:flex;flex-direction:column}
 .svc .nm svg{width:16px;height:16px}
 @media(max-width:360px){.svc a{padding-inline:10px;gap:2px 6px}.svc .nm{font-size:15px;gap:3px}}
 .newsc{margin:12px 0 14px;border-radius:16px;padding:14px 16px;background:light-dark(#e8f1ff,#14233a);box-shadow:inset 0 0 0 2px light-dark(#a9c8f5,#2c4f80);display:grid;gap:8px}
-.newsc h3{font-size:20px;margin:0}
+.newsc h2{font-size:20px;margin:0}
 .newsc .hint{margin:0;font-size:16px;color:var(--mute)}
 .newsc small{font-size:15px;color:var(--mute)}.newsc a{color:inherit}
 .nr{background:var(--bg);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
@@ -523,7 +523,7 @@ main{display:flex;flex-direction:column}
     <li class="r"><span class="vi" aria-hidden="true">↓</span><div><b>Нижче 190 В <i>низька</i></b>Вимкніть холодильник, пральну машину й усе, що з мотором, — мотор може згоріти.</div></li>
     <li class="r"><span class="vi" aria-hidden="true">↑</span><div><b>Вище 253 В <i>висока</i></b>Витягніть із розеток телевізор, комп’ютер і зарядки — може згоріти електроніка.</div></li>
   </ul>
-  <h4 class="vh">Чим захистити техніку</h4>
+  <h3 class="vh">Чим захистити техніку</h3>
   <div class="vcards">
     <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="4" width="24" height="40" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="16" y="10" width="16" height="9" rx="1.5" fill="currentColor"/><text x="24" y="17.3" text-anchor="middle" font-size="7" font-weight="700" fill="var(--card)" font-family="sans-serif">230</text><circle cx="20" cy="27" r="2.2" fill="currentColor"/><circle cx="28" cy="27" r="2.2" fill="currentColor"/><path d="M16 36h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><b>Реле напруги</b>Само вимикає світло, коли напруга вийшла за межі, і вмикає, коли все гаразд. Пороги — близько 190 і 250 В.</div>
     <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 31a11 11 0 0 1 22 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M24 31l6-7" stroke="#2e9e5b" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="31" r="2.5" fill="currentColor"/></svg><b>Стабілізатор</b>Вирівнює напругу, коли вона довго занижена чи завищена. Для холодильника, котла, насоса.</div>
@@ -607,8 +607,8 @@ function newsCard(nx){const n=nx?window.NEXT:window.NEWS;if(!n||!n.posts||!n.pos
         ${ds.length?`<span class="l3">${esc([...new Set(ds)].join('; '))}</span>`:''}
         <span class="mo3"><span class="o1">Які вулиці?</span><span class="o2">Сховати вулиці</span>${chev}</span></summary><div class="nb2"></div></details>`}).join(''):`<div class="nr tx"><span>${esc(p.text.slice(0,220))}${p.text.length>220?'…':''}</span> <a href="${esc(p.url)}" target="_blank" rel="noopener">читати</a></div>`).join('');
   if(!rows)return'';const last=n.posts[n.posts.length-1];
-  return nx?`<div class="newsc nxt"><h3>📅 На завтра (${esc(nxDay(n.date))}) оголосили</h3><p class="hint">Натисніть на рядок — побачите вулиці. Завтра цей час з’явиться і у відповіді для вашої адреси.</p>${rows}<small>Джерело: ХМВА, повідомлення ${esc(last.posted||'')} о ${esc(last.at)} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний, може змінитися.</small></div>`
-  :`<div class="newsc"><h3>📢 Сьогодні оголосили відключення</h3><p class="hint">Натисніть на рядок — побачите вулиці. Свою підчергу дізнаєтеся, коли напишете адресу вгорі.</p>${rows}<small>Джерело: ХМВА, останнє повідомлення о ${esc(atOf(last))} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний.</small></div>`}
+  return nx?`<div class="newsc nxt"><h2>📅 На завтра (${esc(nxDay(n.date))}) оголосили</h2><p class="hint">Натисніть на рядок — побачите вулиці. Завтра цей час з’явиться і у відповіді для вашої адреси.</p>${rows}<small>Джерело: ХМВА, повідомлення ${esc(last.posted||'')} о ${esc(last.at)} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний, може змінитися.</small></div>`
+  :`<div class="newsc"><h2>📢 Сьогодні оголосили відключення</h2><p class="hint">Натисніть на рядок — побачите вулиці. Свою підчергу дізнаєтеся, коли напишете адресу вгорі.</p>${rows}<small>Джерело: ХМВА, останнє повідомлення о ${esc(atOf(last))} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний.</small></div>`}
 const nxDay=d=>{const[y,m,dd]=String(d).split('-');return `${dd}.${m}`};
 const nextFor=(sub,q)=>{const n=window.NEXT;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(it.subs.some(x=>x===sub||x===String(q)))out.push({...it,at:p.at,posted:p.posted});return out};
 const CITYK={water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
@@ -622,7 +622,7 @@ function cityCard(){const n=window.NEWS;if(!n||!Array.isArray(n.city)||!n.city.l
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
       <a href="${esc(p.url)}" target="_blank" rel="noopener">в Telegram</a></div></li>`}}).sort((a,b)=>(b.me-a.me)||(b.id-a.id));
   if(!items.length)return'';
-  return `<div class="cityc"><h3>Сьогодні в місті</h3><p class="hint">Вода, тепло, газ і транспорт — з каналу ХМВА.</p><ul>${items.map(x=>x.html).join('')}</ul></div>`}
+  return `<div class="cityc"><h2>Сьогодні в місті</h2><p class="hint">Вода, тепло, газ і транспорт — з каналу ХМВА.</p><ul>${items.map(x=>x.html).join('')}</ul></div>`}
 function drawNews(){const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
   el.querySelectorAll('.newsc').forEach(box=>{const rk=x=>(x.classList.contains('me')?0:10)+(x.classList.contains('on')?0:x.classList.contains('wait')?1:x.classList.contains('tx')?2:3);
     const it=[...box.querySelectorAll(':scope>.nr')];const end=box.querySelector(':scope>small');it.sort((a,b)=>rk(a)-rk(b)).forEach(x=>box.insertBefore(x,end))});
@@ -844,7 +844,10 @@ function find(){
   if(!hits.length){const w=norm(street).split(' ').filter(x=>x.length>2);const dh=w.length?ALL.filter(x=>w.every(y=>norm(x.d).includes(y))):[];
     if(dh.length&&new Set(dh.map(h=>h.q)).size===1){bigAnswer({...dh[0],street:dh[0].d,num:'',range:''});return}
     if(dh.length){groups('Оберіть свою вулицю','Натисніть на свою вулицю:',dh);return}}
-  if(!hits.length){note('Такої вулиці немає в графіку','Перевірте, як написано. Можна написати лише початок назви, наприклад «Кулик». Якщо все правильно — уточніть за телефоном (0552)\u00a048\u201106\u201120.');return}
+  if(!hits.length){last=null;ans.innerHTML=`<div class="msg nf"><h2>Не знайшли «${esc(street.trim())}»</h2><ol>
+    <li><b>Перевірте, як написано.</b> Можна лише початок назви — «Кулик», або стару назву вулиці.</li>
+    <li><b>Напишіть сусідню вулицю.</b> Якщо вашої немає у файлі Херсонобленерго, у сусідніх будинках зазвичай та сама черга.</li>
+    <li><b>Або зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')}.</li></ol></div>`;return}
   const num=parseInt(hv,10);
   if(approx){let list=hits;if(hv){const ok=hits.filter(h=>hasHouse(h.houses,num)).map(h=>({...h,num:hv}));if(ok.length)list=ok}
     groups('Можливо, ви мали на увазі:','Натисніть на свою вулицю:',list,true);return}
