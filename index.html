@@ -141,7 +141,6 @@ body{zoom:var(--uz,1)}
 .wxm[open]>summary .cv,.fxd[open]>summary .cv{transform:rotate(180deg)}
 .wxm>.chips,.wxm>.strip,.wxm>.src{margin-left:10px;margin-right:10px}.wxm>.src{display:block;padding-bottom:10px}
 .fxd>summary h2{margin:0}
-.fx{padding-block:6px}
 </style>
 </head>
 <body>
@@ -180,7 +179,7 @@ body{zoom:var(--uz,1)}
 .wx .hl b{display:block;font-size:20px;color:#fff;white-space:nowrap}
 .wx .tip{margin:0;font-size:18px;font-weight:600;color:#141519;background:var(--on);border-radius:12px;padding:8px 12px}
 .wx .chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.wx .chips span{background:#ffffff14;border-radius:12px;padding:6px 8px;font-size:clamp(14px,3.9vw,16px);color:#e9e7df;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx .chips span{background:#ffffff14;border-radius:12px;padding:6px 8px;font-size:clamp(14px,3.9vw,16px);color:#e9e7df;line-height:1.3}
 .wx .chips b{color:#fff;white-space:nowrap}.wx .chips i{font-style:normal}
 .wx .strip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .wx .strip li{display:flex;flex-direction:column;align-items:center;gap:1px;background:#ffffff0f;border-radius:12px;padding:8px 0;text-align:center;min-width:0}
@@ -190,8 +189,8 @@ body{zoom:var(--uz,1)}
 .wx .strip b{font-size:17px;color:#fff;font-variant-numeric:tabular-nums}
 .wx .strip small{font-size:14px;color:#c9c7bf;font-variant-numeric:tabular-nums}
 .wx .strip i{font-style:normal;font-size:14px;color:#9fd3ff;font-weight:600}
-@media(max-width:380px){.wx .strip{grid-template-columns:repeat(5,minmax(0,1fr))}.wx .strip li:nth-child(n+6){display:none}}
-@media(max-width:340px){.wx .strip{grid-template-columns:repeat(4,minmax(0,1fr))}.wx .strip li:nth-child(n+5){display:none}}
+.wx{container-type:inline-size}
+@container (max-width:310px){.wx .strip{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px}.wx .chips{grid-template-columns:1fr}}
 @media(max-width:360px){.wx .w1{gap:8px}.wx .w1>svg{width:44px;height:44px}.wx .tp{font-size:38px}.wx .ds{font-size:16px;overflow-wrap:anywhere}}
 @media(max-width:360px){.wx .chips .lb{display:none}.wx .chips .sn{grid-column:1/-1}}
 .wx .src{font-size:14px;color:#9c9b94}
@@ -1135,10 +1134,9 @@ function show(d,old){const c=d.current;
   const sr=dy.sunrise?String(dy.sunrise[0]).slice(11,16):'',ss=dy.sunset?String(dy.sunset[0]).slice(11,16):'';
   W.innerHTML=`<div class="w1"><svg viewBox="0 0 40 40" aria-hidden="true">${ic(code)}</svg><div class="mid"><span class="tp">${t(c.temperature_2m)}</span><span class="ds">${desc(code).replace(/^./,x=>x.toUpperCase())}, відчувається ${t(fl)}</span></div>${days[0]?`<div class="hl">сьогодні<b>${t(d0.hi)}</b>${t(d0.lo)}</div>`:''}</div>
   <p class="tip">${String(tip).replace(/ — /g,"\u00a0— ")}</p>
-  <details class="wxm"${innerWidth>=1000?' open':''}><summary><span>Прогноз на тиждень</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="chips"><span>💨 <i class="lb">Вітер </i><b>${Math.round(wind)} м/с</b></span><span>💧 <i class="lb">Вологість </i><b>${Math.round(c.relative_humidity_2m)}%</b></span>${sr?`<span class="sn">🌅 Світає <b>${sr}</b></span><span class="sn">🌇 Темніє <b>${ss}</b></span>`:''}</div>
   ${days.length>1?`<ul class="strip" aria-label="Погода на тиждень">${days.slice(1).map((x,i)=>`<li><span class="dn">${dshort(x.tm,i+1)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><b>${t(x.hi)}</b><small>${t(x.lo)}</small>${x.p>=40?`<i title="ймовірність опадів">${Math.round(x.p)}%</i>`:''}</li>`).join('')}</ul>`:''}
-  <span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span></details>`;
+  <span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
   W.hidden=false}
 const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=7';
 async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.current)throw 0;store.set('gpv-wx',JSON.stringify(d));show(d,false)}
@@ -1186,7 +1184,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
     body=`<table><thead><tr><td></td><th scope="col">Купити</th><th scope="col">Продати</th></tr></thead><tbody>${row('$','Долар',[B.usd[1],B.usd[0]])}${ok(B.eur)?row('€','Євро',[B.eur[1],B.eur[0]]):''}</tbody></table><small class="src">${src[1]}</small>`}
   else if(x.usd){body=`<table><tbody>${row('$','Долар',[x.usd])}${row('€','Євро',[x.eur])}</tbody></table><small class="src">Офіційний курс НБУ</small>`}
   else return;
-  el.innerHTML=`<details class="fxd"><summary><h2>💵 Курс валют</h2><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>${body}</details>`;el.hidden=false}catch(e){}})();
+  el.innerHTML=`<h2>Курс валют</h2>${body}`;el.hidden=false}catch(e){}})();
 /* "Аа+" in the header: bigger text for people who see poorly; remembered on this phone */
 (function(){const b=document.getElementById('fsz');if(!b)return;const set=on=>{document.body.style.setProperty('--uz',on?'1.22':'1');b.setAttribute('aria-pressed',on?'true':'false');b.querySelector('b').textContent=on?'−':'+';b.title=on?'Звичайний шрифт':'Більший шрифт';b.querySelector('.sr').textContent=b.title};
  set(store.get('gpv-big')==='1');b.addEventListener('click',()=>{const on=store.get('gpv-big')!=='1';store.set('gpv-big',on?'1':null);set(on);try{window.dispatchEvent(new Event('resize'))}catch(e){}})})();
