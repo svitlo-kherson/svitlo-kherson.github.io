@@ -318,7 +318,9 @@ main{display:flex;flex-direction:column}
 .msg a.tel{color:inherit;font-weight:700;white-space:nowrap}
 .foot .ph{font-size:26px;font-weight:700;white-space:nowrap}
 .foot .sm{font-size:14px;line-height:1.45;color:var(--mute);margin:12px 0 0}
-@media(max-width:560px){.foot{padding-bottom:64px}}
+.foot .sm span.l{display:block}
+.up2{display:block;margin:12px auto 0;min-height:48px;padding:8px 20px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+@media(min-width:1000px){.fz>.up2{grid-column:1/-1}}
 .foot{text-align:center}
 .foot a{color:inherit}
 </style>
@@ -374,7 +376,8 @@ main{display:flex;flex-direction:column}
 .tips>summary .cv{flex:none;transition:transform .2s}.tips[open]>summary .cv{transform:rotate(180deg)}
 .tips ul{list-style:none;margin:0;padding:0 16px 14px;display:grid;gap:8px;font-size:18px;line-height:1.4}
 .tips li{display:flex;gap:10px}.tips li span{flex:none;width:28px;font-size:22px}
-#tips{padding-top:16px}#volt{padding-top:10px}
+#tips{padding-top:16px}#volt,#pwr{padding-top:10px}
+.tips>summary .ti{flex:none;font-style:normal;font-size:22px;width:28px;text-align:center}.tips>summary>span{flex:1;min-width:0}
 .vbody{padding:0 16px 14px}
 .vscale{display:flex;height:26px;border-radius:9px;overflow:hidden;margin-top:6px}
 .vscale i{display:flex;align-items:center;justify-content:center;height:100%;font-style:normal;font-size:13px;font-weight:700;color:#fff;letter-spacing:.02em;white-space:nowrap;overflow:hidden}
@@ -498,7 +501,7 @@ main{display:flex;flex-direction:column}
 .thx1 a svg{color:#d7361f}
 </style>
 <section class="wrap" id="cityd"></section>
-<section class="wrap" id="tips"><details class="tips"><summary><span>💡 Коли немає світла: прості поради</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<section class="wrap" id="tips"><details class="tips"><summary><i class="ti" aria-hidden="true">💡</i><span>Коли немає світла: поради</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <ul>
     <li><span>🔋</span>Заряджайте телефон і павербанк, поки світло є.</li>
     <li><span>💧</span>Наберіть води про запас — без світла може не бути й води.</li>
@@ -508,7 +511,7 @@ main{display:flex;flex-direction:column}
     <li><span>🔌</span>Витягніть з розетки телевізор і комп’ютер — коли світло дадуть, буває стрибок напруги.</li>
     <li><span>🛗</span>Не сідайте в ліфт незадовго до відключення.</li>
   </ul></details></section>
-<section class="wrap" id="volt"><details class="tips vt"><summary><span>⚡ Напруга в мережі: що нормально і як захистити техніку</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<section class="wrap" id="volt"><details class="tips vt"><summary><i class="ti" aria-hidden="true">⚡</i><span>Напруга і захист техніки</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="vbody">
   <div class="vscale" role="img" aria-label="Норма напруги від 207 до 253 вольт"><i class="r" style="width:30.8%">низька</i><i class="y" style="width:13.1%"></i><i class="g" style="width:35.4%">норма</i><i class="r" style="flex:1">висока</i></div>
   <div class="vtk"><span style="left:0">150</span><span style="left:30.8%">190</span><span style="left:43.8%">207</span><span style="left:61.5%">230</span><span style="left:79.2%">253</span><span style="right:0">280&nbsp;В</span></div>
@@ -527,7 +530,7 @@ main{display:flex;flex-direction:column}
   </div>
   <p class="vnote">Коли світло дали — зачекайте кілька хвилин, перш ніж вмикати холодильник і бойлер. Якщо лампи тьмяніють або блимають — напруга низька.</p>
   </div></details></section>
-<section class="wrap" id="pwr"><details class="tips pwt"><summary><span>🔌 Скільки споживає техніка: порахуйте своє навантаження</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<section class="wrap" id="pwr"><details class="tips pwt"><summary><i class="ti" aria-hidden="true">🔌</i><span>Скільки споживає техніка</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="pwb">
   <p class="pwh">Позначте, що хочете вмикати <b>одночасно</b> — внизу побачите, скільки це разом і якої потужності потрібні інвертор, зарядна станція чи генератор. 1&nbsp;кВт&nbsp;=&nbsp;1000&nbsp;Вт.</p>
   <div class="pwl" id="pwl"></div>
@@ -562,7 +565,7 @@ main{display:flex;flex-direction:column}
 <footer class="foot"><div class="wrap" id="foot"></div></footer>
 <style>
 .totop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;border:0;background:var(--on);color:#141519;font-size:13px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 14px #0005,0 0 0 2px #141519;opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .2s,transform .2s}
-.totop.show{opacity:1;transform:none;pointer-events:auto}
+.totop.show{opacity:1;transform:none;pointer-events:auto}.totop.show.away{opacity:0;transform:translateY(20px);pointer-events:none}
 .totop svg{width:26px;height:26px;margin-bottom:1px}
 @media(max-width:420px){.totop{width:52px;height:52px;font-size:0;right:10px;bottom:max(12px,env(safe-area-inset-bottom));box-shadow:0 2px 8px #0005,0 0 0 2px #141519}.totop svg{width:24px;height:24px;margin:0}}
 </style>
@@ -957,6 +960,9 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
  new ResizeObserver(set).observe(r);addEventListener('resize',set);set()})();
 /* the city skyline in the header is drawn after the page is ready, so the address field shows up first */
 (function(){const put=()=>{const el=document.getElementById('sky');if(el&&!el.firstChild)el.innerHTML='<svg viewBox="0 0 1600 80" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ffd23f" stop-opacity=".9"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs><rect x="0" y="70" width="1600" height="10" fill="#1a2533"/><path d="M0 72 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0 q10 -3 20 0 t20 0" fill="none" stroke="#3c5a7a" stroke-width="1.5" opacity=".8"/><path d="M0 70V47h46V70zM49 70V41h30V70zM80 70V48h28V70zM109 70V44h32V70zM144 70V37h49V70zM193 70V35h46V70zM239 70V34h55V70zM295 70V42h35V70zM331 70V53h58V70zM392 70V26h32V70zM426 70V33h48V70zM474 70V33h42V70zM516 70V26h43V70zM562 70V26h38V70zM604 70V34h56V70zM960 70V47h34V70zM995 70V26h35V70zM1030 70V36h54V70zM1084 70V37h39V70zM1124 70V29h36V70zM1160 70V42h33V70zM1195 70V47h51V70zM1246 70V51h42V70zM1292 70V54h34V70zM1327 70V53h42V70zM1370 70V28h44V70zM1416 70V48h38V70zM1456 70V46h53V70zM1509 70V33h42V70zM1554 70V31h28V70zM1586 70V36h50V70z" fill="#323845"/><path d="M14 52h4v4h-4zM32 52h4v4h-4zM23 60h4v4h-4zM32 60h4v4h-4zM54 46h4v4h-4zM54 54h4v4h-4zM94 53h4v4h-4zM85 61h4v4h-4zM132 49h4v4h-4zM114 57h4v4h-4zM123 57h4v4h-4zM158 42h4v4h-4zM176 42h4v4h-4zM185 50h4v4h-4zM158 58h4v4h-4zM198 56h4v4h-4zM244 39h4v4h-4zM253 39h4v4h-4zM262 39h4v4h-4zM280 39h4v4h-4zM271 47h4v4h-4zM280 63h4v4h-4zM309 47h4v4h-4zM300 55h4v4h-4zM318 55h4v4h-4zM406 31h4v4h-4zM415 31h4v4h-4zM397 39h4v4h-4zM406 39h4v4h-4zM397 47h4v4h-4zM406 47h4v4h-4zM415 47h4v4h-4zM397 55h4v4h-4zM415 55h4v4h-4zM415 63h4v4h-4zM440 38h4v4h-4zM440 46h4v4h-4zM449 54h4v4h-4zM488 54h4v4h-4zM488 62h4v4h-4zM539 47h4v4h-4zM548 47h4v4h-4zM539 63h4v4h-4zM567 39h4v4h-4zM585 47h4v4h-4zM567 55h4v4h-4zM585 55h4v4h-4zM609 39h4v4h-4zM627 39h4v4h-4zM609 47h4v4h-4zM627 47h4v4h-4zM645 47h4v4h-4zM618 55h4v4h-4zM627 55h4v4h-4zM636 63h4v4h-4zM974 52h4v4h-4zM965 60h4v4h-4zM974 60h4v4h-4zM1009 31h4v4h-4zM1018 31h4v4h-4zM1018 47h4v4h-4zM1000 55h4v4h-4zM1009 55h4v4h-4zM1018 55h4v4h-4zM1009 63h4v4h-4zM1035 65h4v4h-4zM1044 65h4v4h-4zM1062 65h4v4h-4zM1107 42h4v4h-4zM1098 50h4v4h-4zM1089 58h4v4h-4zM1138 42h4v4h-4zM1174 47h4v4h-4zM1165 55h4v4h-4zM1165 63h4v4h-4zM1209 60h4v4h-4zM1236 60h4v4h-4zM1278 56h4v4h-4zM1251 64h4v4h-4zM1315 59h4v4h-4zM1332 58h4v4h-4zM1384 33h4v4h-4zM1402 33h4v4h-4zM1384 41h4v4h-4zM1375 49h4v4h-4zM1402 49h4v4h-4zM1439 53h4v4h-4zM1421 61h4v4h-4zM1430 61h4v4h-4zM1461 51h4v4h-4zM1479 59h4v4h-4zM1488 59h4v4h-4zM1541 46h4v4h-4zM1541 54h4v4h-4zM1523 62h4v4h-4zM1541 62h4v4h-4zM1559 36h4v4h-4zM1627 41h4v4h-4zM1591 65h4v4h-4z" fill="#ffd23f" opacity=".85"/><g fill="#3a4150"><path d="M720 70V44h70v26z"/><path d="M738 44v-8h34v8z"/><path d="M742 36a13 13 0 0 1 26 0z"/><path d="M754 23h2v-8h-2z"/><path d="M751 17h8v2h-8z"/><path d="M792 70V30h18v40z"/><path d="M794 30l7-22 7 22z"/><path d="M800 8h2V1h-2z"/><path d="M798 3h6v1.6h-6z"/></g><path d="M727 52h6v8h-6zM745 52h6v8h-6zM763 52h6v8h-6zM798 40h6v8h-6z" fill="#ffd23f" opacity=".8"/><path d="M868.0 70L883.7 14M868.0 70L889.9 14M872.0 70L885.2 14M872.0 70L891.4 14M876.0 70L886.8 14M876.0 70L893.0 14M880.0 70L888.3 14M880.0 70L879.0 14M884.0 70L889.9 14M884.0 70L880.6 14M888.0 70L891.4 14M888.0 70L882.1 14M892.0 70L893.0 14M892.0 70L883.7 14M896.0 70L879.0 14M896.0 70L885.2 14M900.0 70L880.6 14M900.0 70L886.8 14M904.0 70L882.1 14M904.0 70L888.3 14" stroke="#55607a" stroke-width="1.1" fill="none"/><path d="M868 70L879 14M904 70L893 14" stroke="#55607a" stroke-width="1.6"/><path d="M876 14h20v-3h-20z" fill="#4a5263"/><path d="M880 11h12V4h-12z" fill="#4a5263"/><circle cx="886" cy="8" r="16" fill="url(#gl)"/><circle cx="886" cy="7.5" r="3.2" fill="#ffe680"/></svg>'};if(document.readyState==='complete')setTimeout(put,0);else addEventListener('load',()=>setTimeout(put,0))})();
+/* the "up" button steps aside while the bottom of the footer is on screen */
+(function(){const tt=document.getElementById('totop'),f=document.querySelector('.foot');if(!tt||!f||!window.IntersectionObserver)return;
+ new IntersectionObserver(es=>{for(const e of es)tt.classList.toggle('away',e.isIntersecting)},{rootMargin:'0px 0px -40px 0px'}).observe(f.querySelector('.sm')||f)})();
 document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
   <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span><small>(0552)</small> ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div></div><div class="fc">
@@ -964,7 +970,7 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div></div><div class="fc">
   <h3>Міські служби</h3>
   <div class="svc">${[['Водоканал','аварійна','+380660400132','066 040 01 32'],['Тепло','Херсонтеплоенерго','+380671748842','067 174 88 42'],['Гаряча лінія','безкоштовно','0800101102','0 800 101 102']].map(([n,d,t,v])=>`<a href="tel:${t}"><span><b>${n}</b><small>${d}</small></span><span class="nm">${phoneIcon}${v}</span></a>`).join('')}</div></div>
-  <p class="sm">Неофіційний сайт, місцезнаходження не зберігається. <span id="chk"></span>${D.updated?`Зміни від Херсонобленерго: ${esc(D.updated).replace(' ',' о ')}. `:''}Офіційні файли: <a href="https://ksoe.com.ua/statics/web/files/gpv.xls">графік (XLS)</a>, <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></p></div>`;
+  <p class="sm"><span class="l">Неофіційний сайт. Ваше місцезнаходження не зберігається.</span><span class="l" id="chk"></span>${D.updated?`<span class="l">Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}.</span>`:''}Офіційні файли: <a href="https://ksoe.com.ua/statics/web/files/gpv.xls">графік (XLS)</a>, <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
@@ -1029,7 +1035,7 @@ async function fresh(){loadNews();loadGev();
     else if(m[4]&&v===kd(1))stale=true;
     const at=m[4]?` о ${m[4]}:${m[5]}`:'';
     window.FRESH={txt:stale?`Графік давно не перевіряли (${w}${at}). Він міг змінитися — уточніть за телефоном (0552) 48‑06‑20.`:`Графік перевірено ${w}${at}.`,stale};
-    const el=document.getElementById('chk');if(el)el.textContent=`Перевіряємо кожні 15 хв, востаннє — ${w}${at}. `;
+    const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряємо кожні 15 хв, востаннє — ${w}${at}.`;
     document.querySelectorAll('.fresh').forEach(e=>{e.textContent=window.FRESH.txt;e.classList.toggle('stale',stale)})}catch(e){}}
 fresh();setInterval(fresh,10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
