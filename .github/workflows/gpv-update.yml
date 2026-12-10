@@ -45,7 +45,7 @@ jobs:
         with:
           python-version: "3.12"
       - if: steps.busy.outputs.skip != '1'
-        run: pip install xlrd==2.0.2
+        run: pip install xlrd==2.0.2 pypdf==5.1.0
       - name: Перевіряти кожні 15 хвилин
         if: steps.busy.outputs.skip != '1'
         run: |
@@ -62,6 +62,7 @@ jobs:
               echo "сайт Херсонобленерго не відповів, старий графік лишається"
             fi
             python scripts/news.py || true
+            python scripts/gev_fetch.py || true
             python scripts/notify.py remind
             bash scripts/save.sh || echo "не вдалося зберегти, спробуємо наступного разу"
             [ "$(date +%s)" -ge "$END" ] && break
