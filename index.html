@@ -970,8 +970,15 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
 /* the "up" button steps aside while the bottom of the footer is on screen */
 (function(){const tt=document.getElementById('totop'),f=document.querySelector('.foot');if(!tt||!f||!window.IntersectionObserver)return;
  new IntersectionObserver(es=>{for(const e of es)tt.classList.toggle('away',e.isIntersecting)},{rootMargin:'0px 0px -40px 0px'}).observe(f.querySelector('.sm')||f)})();
-/* visit counter (hits.sh: no cookies, no registration). One request after the page has loaded; stats: https://hits.sh/svitlo-kherson.github.io/ */
-addEventListener('load',()=>{if(location.hostname.endsWith('github.io'))setTimeout(()=>{try{new Image().src='https://hits.sh/svitlo-kherson.github.io.svg'}catch(e){}},1500)});
+/* visit counter: GoatCounter (no cookies, no personal data). Loads after the page, only on the real site.
+   Stats: https://svitlo-kherson.goatcounter.com — visits plus clicks on the main buttons (events, no addresses) */
+(function(){if(!location.hostname.endsWith('github.io'))return;
+ addEventListener('load',()=>setTimeout(()=>{const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter='https://svitlo-kherson.goatcounter.com/count';document.body.appendChild(sc)},800));
+ const EV=[['.go','Натиснули «Показати»'],['#gps','Знайти мою адресу (GPS)'],['.shr .sv','Поділились у Viber'],['.shr .st','Поділились у Telegram'],['.shr [data-copy]','Скопіювали посилання'],
+  ['#add,#addq','Запам’ятали адресу'],['.thxc a,.thx1 a','Подякувати'],['#pwr>details>summary','Відкрили калькулятор'],['.up2','Нагору з підвалу']];
+ document.addEventListener('click',e=>{const gc=window.goatcounter;if(!gc||!gc.count)return;for(const[sel,title]of EV){if(e.target.closest(sel)){
+  try{gc.count({path:'click-'+title.toLowerCase().replace(/[^a-zа-яіїєґ0-9]+/gi,'-').replace(/^-|-$/g,''),title,event:true})}catch(_){}break}}},true);
+})();
 document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
   <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span><small>(0552)</small> ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div></div><div class="fc">
@@ -979,7 +986,7 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <div class="sos"><a href="tel:101"><b>101</b>пожежна</a><a href="tel:102"><b>102</b>поліція</a><a href="tel:103"><b>103</b>швидка</a><a href="tel:104"><b>104</b>газ</a></div></div><div class="fc">
   <h3>Міські служби</h3>
   <div class="svc">${[['Водоканал','аварійна','+380660400132','066 040 01 32'],['Тепло','Херсонтеплоенерго','+380671748842','067 174 88 42'],['Гаряча лінія','безкоштовно','0800101102','0 800 101 102']].map(([n,d,t,v])=>`<a href="tel:${t}"><span><b>${n}</b><small>${d}</small></span><span class="nm">${phoneIcon}${v}</span></a>`).join('')}</div></div>
-  <p class="sm"><span class="l">Неофіційний сайт. Ваше місцезнаходження не зберігається.</span><span class="l" id="chk"></span>${D.updated?`<span class="l">Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}.</span>`:''}Офіційні файли: <a href="https://ksoe.com.ua/statics/web/files/gpv.xls">графік (XLS)</a>, <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div>`;
+  <p class="sm"><span class="l">Неофіційний сайт. Місцезнаходження не зберігається, рахуємо лише кількість відвідувань — без cookies.</span><span class="l" id="chk"></span>${D.updated?`<span class="l">Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}.</span>`:''}Офіційні файли: <a href="https://ksoe.com.ua/statics/web/files/gpv.xls">графік (XLS)</a>, <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
