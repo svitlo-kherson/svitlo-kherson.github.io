@@ -152,13 +152,15 @@ main{display:flex;flex-direction:column}
 .step{display:grid;gap:8px}
 .step label{font-size:clamp(19px,4.6vw,22px);font-weight:600}
 .step input{width:100%;font-size:24px;padding:14px 16px;min-height:64px;border:2px solid var(--ink);border-radius:12px;background:var(--bg)}
+.step input:focus,.step input:focus-visible{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--on),0 0 0 5px var(--ink)}
 .step small{font-size:16px;color:var(--mute)}
-.sug{list-style:none;margin:0;padding:6px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);display:grid;gap:4px}
+.sug{list-style:none;margin:8px 0 0;padding:4px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);display:grid;gap:4px}
 .sug[hidden]{display:none}
-.sug button{width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:10px 12px;min-height:56px;font-size:21px;font-weight:600;cursor:pointer;line-height:1.25}
-.sug button small{display:block;font-size:16px;font-weight:400;color:var(--mute)}
+.sug button{width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 12px;min-height:50px;font-size:19px;font-weight:700;cursor:pointer;line-height:1.25}
+.sug button .old{font-weight:400;font-size:16px;color:var(--mute)}.sug li+li{border-top:1px solid var(--line)}
+.sug button small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-top:1px}
 .sug button:hover,.sug button.act{background:var(--on);color:#141519}
-.sug button:hover small,.sug button.act small{color:#141519}
+.sug button:hover small,.sug button.act small,.sug button:hover .old,.sug button.act .old{color:#141519}
 .go{border:2px solid light-dark(#141519,#f6f4ec);border-radius:14px;background:var(--on);color:#141519;font-size:24px;font-weight:700;min-height:64px;cursor:pointer;box-shadow:0 3px 0 #141519}
 .gps{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:19px;font-weight:600;cursor:pointer;padding:8px 14px}
 .gps:disabled{opacity:.7;cursor:progress}
@@ -738,13 +740,15 @@ const CITY=/^(м\.?\s*)?херсон[,\s]+/i;
 /* street suggestions */
 const st=document.getElementById('st'),sug=document.getElementById('sug');
 let sugList=[],act=-1;
-function showSug(){if(queueOf(st.value)){hideSug();return}const raw=parse().street;if(norm(raw).length<2){hideSug();return}
-  const nq=norm(raw),m=new Map();APPROX=false;let base=core(raw);if(!base.length)base=matchStreet(raw);for(const x of base){if(!m.has(x.street))m.set(x.street,new Set());m.get(x.street).add(x.d)}
-  sugList=[...m.entries()].sort((a,b)=>(norm(b[0]).startsWith(nq)-norm(a[0]).startsWith(nq))||a[0].localeCompare(b[0],'uk')).slice(0,6);act=-1;
+function showSug(){if(queueOf(st.value)){hideSug();return}const pr=parse(),raw=pr.street,hn=parseInt(pr.num,10)||0;if(norm(raw).length<2){hideSug();return}
+  const nq=norm(raw),m=new Map();APPROX=false;let base=core(raw);if(!base.length)base=matchStreet(raw);const byName=new Map(),has=new Set();for(const x of base){const k=byName.get(disp(x.street))||x.street;byName.set(disp(x.street),k);if(!m.has(k))m.set(k,new Set());m.get(k).add(x.d);if(hn&&x.houses&&hasHouse(x.houses,hn))has.add(k)}
+  sugList=[...m.entries()].sort((a,b)=>(has.has(b[0])-has.has(a[0]))||(norm(b[0]).startsWith(nq)-norm(a[0]).startsWith(nq))||a[0].localeCompare(b[0],'uk')).slice(0,6);act=-1;
   if(!sugList.length){hideSug();return}
-  sug.innerHTML=sugList.map(([s,ds],i)=>`<li><button type="button" role="option" data-i="${i}" tabindex="-1">${esc(disp(s))}<small>${esc([...ds].slice(0,2).join(' · '))}</small></button></li>`).join('');
+  sug.innerHTML=sugList.map(([s,ds],i)=>{const nm=disp(s),mm=nm.match(/^(.*?)\s*(\([^()]*\))$/);return `<li><button type="button" role="option" data-i="${i}" tabindex="-1">${mm?`${esc(mm[1])} <span class="old">${esc(mm[2])}</span>`:esc(nm)}<small>${esc([...ds].slice(0,2).join(' · '))}</small></button></li>`}).join('');
   sug.hidden=false;st.setAttribute('aria-expanded','true');
   sug.querySelectorAll('button').forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(+b.dataset.i)})}
+/* phone: when typing, lift the field to the top of the screen so the suggestions are not under the keyboard */
+st.addEventListener('focus',()=>{if(innerWidth>700)return;const t0=Date.now();setTimeout(()=>{if(document.activeElement!==st||(window.LASTSUBMIT||0)>=t0)return;const r=st.getBoundingClientRect();if(r.top>innerHeight*0.25||r.top<0)scrollBy({top:r.top-12-(document.querySelector('#fw label')?.offsetHeight||0),behavior:'smooth'})},350)});
 function hideSug(){sug.hidden=true;st.setAttribute('aria-expanded','false');act=-1}
 function pick(i){const {num}=parse();st.value=sugList[i][0]+(num?' '+num:'');hideSug();st.blur();find();ans.scrollIntoView({behavior:'smooth',block:'start'})}
 st.addEventListener('input',showSug);st.addEventListener('blur',()=>setTimeout(hideSug,150));
@@ -903,7 +907,7 @@ function find(){
      if(num){find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})}else st.focus()},
    e=>{done();msg(e.code===1?'Ви не дозволили визначити місцезнаходження. Можна дозволити в налаштуваннях телефону або просто написати адресу.':'Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або напишіть адресу.',1)},
    {enableHighAccuracy:true,timeout:20000,maximumAge:60000})}}
-document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();window.LASTSUBMIT=Date.now();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
 function drawAll(){
   const now=kyivNow();
