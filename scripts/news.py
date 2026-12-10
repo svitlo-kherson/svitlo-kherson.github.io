@@ -45,6 +45,15 @@ CITY = [("water", re.compile(r"водопостачан|водопровід|б�
         ("heat", re.compile(r"теплопостачан|опаленн|теплоенерго|гаряч\w* вод", re.I)),
         ("gas", re.compile(r"газопостачан|херсонгаз|подач\w* газу", re.I)),
         ("transport", re.compile(r"електротранспорт|тролейбус|трамва|автобус|маршрут\w* №|громадськ\w* транспорт|рух транспорту", re.I))]
+# a city post is shown only when it is about a disruption or a change people must know about,
+# not e.g. a meeting about water tariffs
+CHANGE = {"transport": re.compile(r"змін|не курсу|курсуватим|тимчасово|припин|відновл|запуска|об.?їзд|перекрит|продовж", re.I)}
+DISRUPT = re.compile(r"відсутн|відключ|без (?:води|тепла|газу|опалення)|перебо|аварі|ремонт|припин|обмеж|тиск|не буде|відновл|подач\w* (?:води|тепла|газу)|графік подачі", re.I)
+def city_kind(text):
+    kind = next((k for k, rx in CITY if rx.search(text)), None)
+    if kind and (CHANGE.get(kind) or DISRUPT).search(text) and not re.search(r"тариф|засідан|нарад", text, re.I):
+        return kind
+    return None
 # posts about attacks are left out on purpose: this page is not an alert service
 DANGER = re.compile(r"шахед|дрон|бпла|тривог|обстріл|ракет|загроз|вибух|укритт|артилер|каб\b|fpv", re.I)
 WHOLE = re.compile(r"\bчерг[аиі]?\s*№?\s*([1-6])(?![.\d])", re.I)
@@ -173,7 +182,7 @@ def main():
     keep, city, nxt = [], [], []
     for pid, when, text in posts(page):
         if when.date() == today and not DANGER.search(text) and not (OUTAGE.search(text) and QUEUE.search(text)):
-            kind = next((k for k, rx in CITY if rx.search(text)), None)
+            kind = city_kind(text)
             if kind:
                 city.append({"id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}",
                              "kind": kind, "text": text[:500]})
@@ -196,7 +205,7 @@ def main():
         seen = {p["id"] for p in keep}
         keep += [p for p in old.get("posts", []) if p.get("id") not in seen]
         seen = {p["id"] for p in city}
-        city += [p for p in old.get("city", []) if p.get("id") not in seen]
+        city += [p for p in old.get("city", []) if p.get("id") not in seen and city_kind(p.get("text", ""))]
     old_next = (old or {}).get("next") or {}
     if old_next.get("date") == today.isoformat():      # yesterday's "завтра" is today now
         seen = {p["id"] for p in keep}

@@ -88,6 +88,11 @@ main{display:flex;flex-direction:column}
 
 .top .snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .top>.wrap,.top>.sky{position:relative;z-index:1}
+
+.ret #ans{order:2}.ret #fw{order:3}
+.ret #fw .step small,.ret #fw .gps{display:none}
+.ret #fw .form{padding-block:14px}
+.newsc .al{font-weight:400;font-size:.85em;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -305,7 +310,7 @@ main{display:flex;flex-direction:column}
 .foot p{margin:0 0 10px}
 .warn{margin-top:14px;border-radius:14px;padding:14px 16px;background:light-dark(#fff4d6,#2b2410);border-left:6px solid #e8a400;color:var(--ink)}
 .warn>b{display:block;font-size:19px;margin-bottom:4px}
-.warn p{margin:0 0 12px;font-size:18px;color:var(--ink)}
+.warn p{margin:0 0 10px;font-size:17px;line-height:1.4;color:var(--ink)}.warn p b{font-size:18px}.warn{padding:12px 14px}
 .call.sm{font-size:clamp(16px,5vw,19px);min-height:56px;width:100%;padding:8px 8px;gap:6px}
 .call.sm svg{width:20px;height:20px}
 .call span{white-space:nowrap}
@@ -592,6 +597,10 @@ const todayDM=()=>{try{return new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/
 const atOf=p=>p.posted&&p.posted!==todayDM()?`${p.at} (${p.posted})`:p.at;
 const newsItems=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(itemLive(it))out.push({...it,at:atOf(p),url:p.url});return out};
 const newsFor=(sub,q)=>newsItems().filter(it=>it.subs.some(x=>x===sub||x===String(q)));
+const subLabel=a=>{const g={};a.forEach(x=>{const k=String(x).split('.')[0];(g[k]=g[k]||[]).push(x)});const ks=Object.keys(g);
+ if(a.every(x=>String(x).includes('.'))&&ks.every(k=>{const q=window.qOfG&&window.qOfG(+k);return q&&q.subs&&q.subs.length===g[k].length})){
+  return ks.length===1?`Уся черга ${esc(ks[0])} <small class="al">(${a.map(esc).join(', ')})</small>`:`Усі черги ${ks.map(esc).join(', ')}`}
+ return subWord(a)+a.map(esc).join(', ')};
 const subWord=a=>a.every(x=>x.includes('.'))?(a.length>1?'Підчерги ':'Підчерга '):(a.length>1?'Черги ':'Черга ');
 window.NEWSOPEN=new Set();
 const kyivMin=()=>{try{const pp=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>+pp.find(x=>x.type===t).value;return g('hour')*60+g('minute')}catch(e){const d=new Date();return d.getHours()*60+d.getMinutes()}};
@@ -605,13 +614,13 @@ function newsCard(nx){const n=nx?window.NEXT:window.NEWS;if(!n||!n.posts||!n.pos
       const me=mine&&it.subs.some(x=>x===mine||x===mine.split('.')[0]);
       const ds=window.subInfo?it.subs.flatMap(x=>window.subInfo(x)):[];
       return `<details class="nr ${st[0]}${me?' me':''}" data-k="${key}" data-subs="${esc(it.subs.join(','))}"${window.NEWSOPEN.has(key)?' open':''}><summary>
-        <span class="l1"><b>${subWord(it.subs)}${it.subs.map(esc).join(', ')}</b>${me?'<i class="yo">ваша</i>':''}<span class="tm">з ${esc(it.from)} до ${esc(it.to)}</span></span>
+        <span class="l1"><b>${subLabel(it.subs)}</b>${me?'<i class="yo">ваша</i>':''}<span class="tm">з ${esc(it.from)} до ${esc(it.to)}</span></span>
         <span class="l2"><i class="stt">${st[1]}</i></span>
         ${ds.length?`<span class="l3">${esc([...new Set(ds)].join('; '))}</span>`:''}
         <span class="mo3"><span class="o1">Які вулиці?</span><span class="o2">Сховати вулиці</span>${chev}</span></summary><div class="nb2"></div></details>`}).join(''):`<div class="nr tx"><span>${esc(p.text.slice(0,220))}${p.text.length>220?'…':''}</span> <a href="${esc(p.url)}" target="_blank" rel="noopener">читати</a></div>`).join('');
   if(!rows)return'';const last=n.posts[n.posts.length-1];
   return nx?`<div class="newsc nxt"><h2>📅 На завтра (${esc(nxDay(n.date))}) оголосили</h2><p class="hint">Натисніть на рядок — побачите вулиці. Завтра цей час з’явиться і у відповіді для вашої адреси.</p>${rows}<small>Джерело: ХМВА, повідомлення ${esc(last.posted||'')} о ${esc(last.at)} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний, може змінитися.</small></div>`
-  :`<div class="newsc"><h2>📢 Сьогодні оголосили відключення</h2><p class="hint">Натисніть на рядок — побачите вулиці. Свою підчергу дізнаєтеся, коли напишете адресу вгорі.</p>${rows}<small>Джерело: ХМВА, останнє повідомлення о ${esc(atOf(last))} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний.</small></div>`}
+  :`<div class="newsc"><h2>📢 Сьогодні оголосили відключення</h2><p class="hint">Натисніть на рядок — побачите вулиці.${window.MYSUB?' Ваша підчерга позначена «ваша».':' Свою підчергу дізнаєтеся, коли напишете адресу вгорі.'}</p>${rows}<small>Джерело: ХМВА, останнє повідомлення о ${esc(atOf(last))} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний.</small></div>`}
 const nxDay=d=>{const[y,m,dd]=String(d).split('-');return `${dd}.${m}`};
 const nextFor=(sub,q)=>{const n=window.NEXT;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(it.subs.some(x=>x===sub||x===String(q)))out.push({...it,at:p.at,posted:p.posted});return out};
 const CITYK={water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
@@ -650,7 +659,7 @@ const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const b24=b=>b==='00:00'?'24:00':b;
 for(const q of D.queues){q.win=[];q.hours=0;for(const[a,b]of q.times){let s=toM(a),e=toM(b);if(e<=s)e+=1440;q.hours+=(e-s)/60;if(e>1440)q.win.push([s,1440],[0,e-1440]);else q.win.push([s,e])}q.win.sort((x,y)=>x[0]-y[0])}
-const qOf=n=>D.queues.find(q=>q.q===n);
+const qOf=n=>D.queues.find(q=>q.q===n);window.qOfG=qOf;
 function kyivNow(){const o={hour:'2-digit',minute:'2-digit',hourCycle:'h23'};let p;
   for(const tz of['Europe/Kyiv','Europe/Kiev']){try{p=new Intl.DateTimeFormat('uk-UA',{...o,timeZone:tz}).formatToParts(new Date());break}catch(e){}}
   if(!p){const d=new Date();return d.getHours()*60+d.getMinutes()}
@@ -770,7 +779,7 @@ const bulb=on=>`<svg class="bulb" viewBox="0 0 64 64" aria-hidden="true">${on?'<
 const phoneIcon='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex:none"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z"/></svg>';
 const pod=a=>{const h=+a.slice(0,2);return h<5?'вночі':h<11?'вранці':h<17?'вдень':h<23?'ввечері':'вночі'};
 function bigAnswer(h){
-  last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst;window.MYSTREET=myst;if(chg){window.MYSUB=h.sub||'';try{drawNews()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
+  last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst;window.MYSTREET=myst;if(chg){window.MYSUB=h.sub||'';try{drawNews();drawAll()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;return {a,b:b24(b),cur:(now>=x&&now<y)||(now+1440>=x&&now+1440<y)}});
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
   ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
@@ -786,7 +795,7 @@ function bigAnswer(h){
   <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
-  <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><b>Буває й без графіка</b><p>Якщо сталася аварія, світло можуть вимкнути будь-коли. Тоді телефонуйте в Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
+  <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn"><p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   ${tgCard()}<div class="acts">${h.isQ?(savedQ===(h.sub||String(q.q))?'<button class="btn" type="button" disabled>✓ Запам’ятали</button>':`<button class="btn pri" type="button" id="addq">Це моя ${h.sub?'підчерга':'черга'} — запам’ятати</button>`)+'<button class="btn" type="button" id="strq">Які тут вулиці?</button>':saved?'<button class="btn" type="button" disabled>✓ Адресу запам’ятали</button>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
 <details class="shw"><summary>📤 Надіслати рідним</summary>${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</details><div class="thx1"><span>Сайт допоміг?</span><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a></div></div>`;
   const sq=document.getElementById('strq');if(sq)sq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
@@ -794,7 +803,7 @@ function bigAnswer(h){
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();bigAnswer(h)};
   try{drawAll()}catch(e){}
   wireShare('shr-ans',`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`);
-  document.getElementById('again').onclick=()=>{ans.innerHTML='';last=null;st.value='';document.getElementById('fw').scrollIntoView({behavior:'smooth'});st.focus({preventScroll:true})};
+  document.getElementById('again').onclick=()=>{document.body.classList.remove('ret');ans.innerHTML='';last=null;st.value='';document.getElementById('fw').scrollIntoView({behavior:'smooth'});st.focus({preventScroll:true})};
 }
 function drawMine(){const box=document.getElementById('mine');
   const hq=document.getElementById('hq');
@@ -899,7 +908,7 @@ document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();s
 function drawAll(){
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
-  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+'. ':''}Свою чергу і підчергу ви побачите, коли напишете адресу вгорі.`;
+  document.getElementById('ddate').textContent=`${dd?dd.charAt(0).toUpperCase()+dd.slice(1)+'. ':''}${window.MYSUB?'Ваша черга позначена «ваша».':'Свою чергу і підчергу ви побачите, коли напишете адресу вгорі.'}`;
   const myQ=last?last.q:savedQn();const box=document.getElementById('qs');
   box.innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
     const hrs=q.times.map(([a,b])=>`<span class="pl">${a}–${b24(b)}</span>`).join('');
@@ -1009,7 +1018,7 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <p class="sm"><span class="l">Неофіційний сайт. Місцезнаходження не зберігається, рахуємо лише кількість відвідувань — без cookies.</span><span class="l" id="chk"></span>${D.updated?`<span class="l">Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}.</span>`:''}Офіційні файли: <a href="https://ksoe.com.ua/statics/web/files/gpv.xls">графік (XLS)</a>, <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
-if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw)}
+if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw);document.body.classList.add('ret')}
 setInterval(()=>{drawAll();drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last);window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';if(!document.getElementById('newsd').contains(document.activeElement))drawNews()},30000);
 addEventListener('news',()=>{window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';drawNews();drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last)});
 }
