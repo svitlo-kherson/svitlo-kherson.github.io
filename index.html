@@ -561,6 +561,11 @@ body{zoom:var(--uz,1)}
 .qc .hr{display:block;margin-top:10px;font-size:17px}.qc .pls{gap:6px 5px}
 .day h2 small{display:block;font-size:17px;font-weight:400;color:var(--mute);margin-top:2px}
 #day .fresh{margin:6px 0 12px}
+.qc .mo2{display:flex!important;width:100%!important;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #0000002e;text-decoration:none!important;font-size:18px;font-weight:700}
+.qc.off .mo2{border-top-color:#ffffff33}.qc[open] .mo2{justify-content:flex-end}
+.qc .mo2 i,.qclose i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0000001f}.qc.off .mo2 i{background:#ffffff26}
+.qclose{display:flex;justify-content:flex-end;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:14px;padding:6px 0 0;border:0;border-top:2px solid var(--line);background:none;color:inherit;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.qclose i{background:var(--on);color:#141519}
 .qc .me-l{display:inline-block;background:var(--now);color:#fff;font-size:14px;font-weight:700;border-radius:7px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 </style>
 <style>
@@ -994,7 +999,7 @@ function drawAll(){
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
       <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span></span></span>
       <span class="hr">Світла немає щодня:</span><span class="pls">${hrs}</span>
-      <span class="mo2"><span class="o1">Підчерги ${q.subs.map(x=>x.id).join(', ')} і вулиці</span><span class="o2">Сховати</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><div class="qb"></div></details>`}).join('');
+      <span class="mo2"><span class="o1">Підчерги ${q.subs.map(x=>x.id).join(', ')} і вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
     el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
 }
@@ -1013,11 +1018,12 @@ function fillQ(el,n){const qb=el.querySelector('.qb');const q=qOf(n);
   qb.innerHTML=`<p>У черзі ${n} є підчерги. У новинах часто пишуть саме підчергу — наприклад, «${q.subs[0].id}». Знайдіть свою за районом і вулицею:</p>`+q.subs.map(sb=>{const ds=subDistricts(sb),mine=savedQ===sb.id;
     return `<div class="sb"><div class="sbh"><span class="sbn">${sb.id}</span><span><b>Підчерга ${sb.id}</b><small>${esc([...new Set(ds.map(x=>x[0]))].join('; '))}</small></span></div>
     ${ds.map(([d,list])=>{const k=sb.id+'|'+d;return `<details class="ds2" data-d="${esc(k)}"${openD.has(k)?' open':''}><summary><span>${esc(d)}</span><small>${list.length} ${pl(list.length,['адреса','адреси','адрес'])}</small>${chev}</summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`}).join('')}
-    ${mine?`<div class="kept sb-k"><span>✓ Це ваша підчерга</span><button class="btn sm fgt" type="button" data-f>Забути</button></div>`:`<button class="btn pri" type="button" data-s="${sb.id}">Це моя підчерга ${sb.id} — запам’ятати</button>`}</div>`}).join('');
+    ${mine?`<div class="kept sb-k"><span>✓ Це ваша підчерга</span><button class="btn sm fgt" type="button" data-f>Забути</button></div>`:`<button class="btn pri" type="button" data-s="${sb.id}">Це моя підчерга ${sb.id} — запам’ятати</button>`}</div>`}).join('')+`<button type="button" class="qclose"><span>Сховати чергу ${n}</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>`;
   qb.querySelectorAll('.ds2').forEach(x=>x.addEventListener('toggle',()=>{const k=x.dataset.d.replace(/&amp;/g,'&');x.open?openD.add(k):openD.delete(k)}));
   qb.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;savedQ=id;store.set('gpv-q',id);drawAll();drawMine();
     const c=document.querySelector(`details.qc[data-q="${n}"] [data-f]`);if(c)c.focus({preventScroll:true})});
   qb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{savedQ=null;store.set('gpv-q','');drawAll();drawMine()});
+  qb.querySelector('.qclose').onclick=()=>{el.open=false;const sm=el.querySelector('summary');const y=el.getBoundingClientRect().top;if(y<0)el.scrollIntoView({block:'start'});sm.focus({preventScroll:true})};
 }
 const autoScroll=()=>{};
 const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
@@ -1222,7 +1228,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
    b.onclick=async()=>{if(ev){ev.prompt();try{const r=await ev.userChoice;if(r.outcome==='accepted')box.hidden=true}catch(e){}ev=null}else{ios.hidden=false;b.hidden=true}};
    document.getElementById('instx').onclick=()=>{store.set('gpv-inst-no','1');box.hidden=true};
    addEventListener('appinstalled',()=>{box.hidden=true})}}
-{const tt=document.getElementById('totop');const upd=()=>tt.classList.toggle('show',scrollY>500);addEventListener('scroll',upd,{passive:true});upd();
+{const tt=document.getElementById('totop');let ly=scrollY,dn=false;const touch=matchMedia('(pointer:coarse)').matches;const upd=()=>{const y=scrollY;if(Math.abs(y-ly)>24){dn=y>ly;ly=y}tt.classList.toggle('show',y>500&&!(touch&&dn))};addEventListener('scroll',upd,{passive:true});upd();
  tt.onclick=()=>{scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(matchMedia('(pointer:fine)').matches){const st=document.getElementById('st');setTimeout(()=>st&&st.focus({preventScroll:true}),450)}}}
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 }
