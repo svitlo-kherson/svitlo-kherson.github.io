@@ -1024,18 +1024,33 @@ function find0(){
    try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=uk`);if(r.ok){const a=(await r.json()).address||{};const road=a.road||a.pedestrian||a.residential||a.square||'';if(road)return{road,num:a.house_number||''}}}catch(e){}
    try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);if(r.ok){const p=((await r.json()).features||[])[0];const q=p&&p.properties||{};const road=q.street||(q.type==='street'?q.name:'');if(road)return{road,num:q.housenumber||''}}}catch(e){}
    return null}
+ /* OSM often knows the street but not the house: take the nearest building with a number (within ~70 m) */
+ async function nearHouse(lat,lon,road){
+   try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),9000);
+     const q=`[out:json][timeout:8];nwr(around:70,${lat},${lon})["addr:housenumber"]["addr:street"];out center 40;`;
+     const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{signal:ac.signal});clearTimeout(t);if(!r.ok)return null;
+     const els=(await r.json()).elements||[];const nr=norm(road.replace(/^вулиця\s+/i,''));
+     const d=e=>{const y=e.lat??(e.center&&e.center.lat),x=e.lon??(e.center&&e.center.lon);return y==null?1e9:((y-lat)*111e3)**2+((x-lon)*76e3)**2};
+     const cand=els.filter(e=>e.tags&&e.tags['addr:housenumber']).sort((a,b)=>d(a)-d(b));
+     const same=cand.find(e=>norm(e.tags['addr:street'].replace(/^вулиця\s+/i,''))===nr);const best=same||cand[0];
+     return best?{road:best.tags['addr:street'],num:best.tags['addr:housenumber']}:null}catch(e){return null}}
  gb.onclick=()=>{
    if(!('geolocation' in navigator)){msg('Цей браузер не вміє визначати місцезнаходження. Напишіть адресу вручну.',1);return}
    gb.disabled=true;lab.textContent='Шукаємо, зачекайте…';msg('');
    navigator.geolocation.getCurrentPosition(async pos=>{
      const {latitude:la,longitude:lo,accuracy:acc}=pos.coords;
      if(la<46.52||la>46.78||lo<32.40||lo>32.85){done();msg('Схоже, ви зараз не в Херсоні. Напишіть адресу вручну.',1);return}
-     const a=await rev(la.toFixed(6),lo.toFixed(6));done();
+     let a=await rev(la.toFixed(6),lo.toFixed(6));
+     if(!a||!a.num){lab.textContent='Шукаємо номер будинку…';const h=await nearHouse(la,lo,a?a.road:'');if(h)a=h}
+     done();
      if(!a){msg('Не вдалося дізнатися назву вулиці. Напишіть адресу вручну.',1);return}
      const num=String(a.num).split(/[;,]/)[0].trim();
      st.value=`${a.road}${num?' '+num:''}`;
-     const rn=a.road.replace(/^вулиця\s+/i,"");msg(num?`Ми знайшли: ${rn}, ${num}. Якщо номер будинку не той — виправте його і натисніть «Показати».`:`Ми знайшли вулицю: ${rn}. Допишіть номер будинку і натисніть «Показати».`,acc>60);
-     if(num){find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})}else st.focus()},
+     const rn=a.road.replace(/^вулиця\s+/i,"");
+     try{window.gcEvent&&window.gcEvent(num?'GPS: знайшли будинок':'GPS: лише вулиця')}catch(_){}
+     find();
+     msg(num?`Ми знайшли: ${rn}, ${num}. Якщо будинок не той — виправте номер у полі і натисніть «Показати».`:`Ми знайшли вулицю: ${rn}, але не номер будинку. Оберіть свій будинок нижче або допишіть номер у полі.`,acc>60);
+     if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'});else st.focus()},
    e=>{done();try{window.gcEvent&&window.gcEvent(e.code===1?'GPS: не дозволили':'GPS: не вдалося')}catch(_){}msg(e.code===1?'Ви не дозволили визначити місцезнаходження. Можна дозволити в налаштуваннях телефону або просто написати адресу.':'Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або напишіть адресу.',1)},
    {enableHighAccuracy:true,timeout:20000,maximumAge:60000})}}
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();window.LASTSUBMIT=Date.now();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
