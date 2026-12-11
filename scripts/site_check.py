@@ -113,6 +113,30 @@ def check(pw, url, label, **ctx):
     b.close()
 
 
+def sticky_check(pw, url):
+    """Computer: the right column follows the page while scrolling, but must never slide over the block below it."""
+    b = pw.chromium.launch()
+    worst_all = 0
+    for w, h in ((1366, 768), (1648, 985), (1920, 1080)):
+        c = b.new_context(viewport={"width": w, "height": h})
+        pg = c.new_page()
+        pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(1200)
+        H = pg.evaluate("document.documentElement.scrollHeight")
+        for y in range(0, H, 200):
+            pg.evaluate(f"scrollTo(0,{y})")
+            pg.wait_for_timeout(20)
+            o = pg.evaluate("(()=>{const r=document.querySelector('.colR'),t=document.querySelector('main>.thx')||document.querySelector('.foot');if(!r||!t)return 0;return r.getBoundingClientRect().bottom-t.getBoundingClientRect().top})()")
+            worst_all = max(worst_all, o)
+        c.close()
+    b.close()
+    if worst_all > 1:
+        bad(f"комп'ютер: права колонка при прокрутці наїжджає на блок нижче (на {round(worst_all)} px)")
+    else:
+        ok("комп'ютер: права колонка при прокрутці ні на що не наїжджає")
+
+
 def clock_check(pw, url):
     """The page at different times of day, the updater checked 10 minutes ago:
     no errors and no false «давно не перевіряли» (also right after midnight)."""
@@ -150,6 +174,7 @@ def main():
         check(pw, url, "телефон", **pw.devices["Pixel 5"])
         check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
         clock_check(pw, url)
+        sticky_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")

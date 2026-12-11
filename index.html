@@ -42,12 +42,13 @@ button,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* computer: two columns — address and schedule on the left, weather, city and tips on the right */
-.colL,.colR{display:contents}
+.cols,.colL,.colR{display:contents}
 main{display:flex;flex-direction:column}
 .colL>.wrap,.colR>.wrap{width:100%}
 #mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#wxw{order:4}#fxw{order:5}#day{order:6}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:12}
 @media(min-width:1000px){
- main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;max-width:1160px;margin:0 auto;padding:0 28px;align-items:start}
+ main{display:block;max-width:1160px;margin:0 auto;padding:0 28px}
+ .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;align-items:start}
  .colL,.colR{display:block;min-width:0}
  .colR{padding-top:6px;position:sticky;top:var(--rt,16px)}
  .colL>.wrap,.colR>.wrap{max-width:none;padding-inline:0;margin-inline:0}
@@ -58,13 +59,13 @@ main{display:flex;flex-direction:column}
  .foot .fz{align-items:start}.fz .fc{display:flex;flex-direction:column}
  .foot .calls{grid-template-columns:1fr}.foot .calls a.call{min-height:64px}
  .foot .sos{grid-template-columns:1fr 1fr}.foot .sos a{min-height:96px}.foot .sos a b{font-size:26px}
- main>.thx{grid-column:1/-1;width:100%;max-width:none;padding-inline:0;margin-inline:0}
+ main>.thx{width:100%;max-width:none;padding-inline:0;margin-inline:0}
  .thxc{grid-template-columns:1fr 1fr;align-items:center;column-gap:36px;text-align:center}
  .thx-a{display:grid;gap:14px;justify-items:center}
  .thxc .thx-sh{margin:0;padding:0 0 0 36px;border-top:0;border-left:2px dashed #14151933;height:100%;align-content:center}
  .fz .fc:first-child>p{display:none}
 }
-@media(min-width:1200px){main{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 36px}}
+@media(min-width:1200px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 36px}}
 /* header in the middle on every screen */
 .top .wrap{text-align:center}
 @media(min-width:1000px){.top h1{font-size:52px}.top p{font-size:21px}.top p.wish{font-size:20px}}
@@ -243,6 +244,7 @@ body{zoom:var(--uz,1)}
   <div class="sky" id="sky" aria-hidden="true"></div>
 </header>
 <main>
+<div class="cols">
 <div class="colL">
 <section class="wrap" id="mine"></section>
 <section class="wrap formw" id="fw">
@@ -667,6 +669,7 @@ body{zoom:var(--uz,1)}
 @media(max-width:400px){.inst>svg{display:none}}
 </style>
 
+</div>
 </div>
 <section class="wrap thx">
   <div class="thxc">
