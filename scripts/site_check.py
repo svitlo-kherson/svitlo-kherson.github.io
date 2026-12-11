@@ -94,12 +94,12 @@ def check(pw, url, label, **ctx):
         ok("актуальних оголошень зараз немає")
 
     for q, must in [("Ушакова 50", "підчерга"), ("Миру 22А", "підчерга"), ("2.3", "2.3"),
-                    ("Федора Вовка 5", "Не знайшли")]:
+                    ("Федора Вовка 5", "немає у списку")]:
         pg.fill("#st", q)
         pg.click(".go")
         pg.wait_for_timeout(500)
         t = pg.inner_text("#ans") if pg.locator("#ans").count() else ""
-        good = must.lower() in t.lower() and (must == "Не знайшли" or pg.locator("#ans .now").count() == 1)
+        good = must.lower() in t.lower() and (must == "немає у списку" or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
 
     pg.click("#pwr summary")

@@ -581,6 +581,7 @@ body{zoom:var(--uz,1)}
 #qrd{border:0;padding:0;border-radius:20px;max-width:min(94vw,440px);width:100%;background:#fff;color:#141519}#qrd::backdrop{background:#000000c0}
 .qrw{display:grid;gap:12px;justify-items:center;padding:20px;text-align:center}.qrw h2{margin:0;font-size:22px;line-height:1.25;color:#141519}
 .qrimg{width:min(78vw,340px);height:auto;display:block}.qrw p{margin:0;font-size:18px;color:#141519}.qrw .btn{width:100%;max-width:320px}
+.msg.nf .nfp{margin:0 0 10px;font-size:18px}
 .qc .me-l{display:inline-block;background:var(--now);color:#fff;font-size:14px;font-weight:700;border-radius:7px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 </style>
 <style>
@@ -978,9 +979,10 @@ function find0(){
   if(!hits.length){const w=norm(street).split(' ').filter(x=>x.length>2);const dh=w.length?ALL.filter(x=>w.every(y=>norm(x.d).includes(y))):[];
     if(dh.length&&new Set(dh.map(h=>h.q)).size===1){bigAnswer({...dh[0],street:dh[0].d,num:'',range:''});return}
     if(dh.length){groups('Оберіть свою вулицю','Натисніть на свою вулицю:',dh);return}}
-  if(!hits.length){last=null;ans.innerHTML=`<div class="msg nf"><h2>Не знайшли «${esc(street.trim())}»</h2><ol>
+  if(!hits.length){last=null;ans.innerHTML=`<div class="msg nf"><h2>«${esc(street.trim())}» немає у списку Херсонобленерго</h2>
+    <p class="nfp">Сайт бере адреси з офіційного файлу Херсонобленерго, а деяких вулиць там просто немає. Що можна зробити:</p><ol>
     <li><b>Перевірте, як написано.</b> Можна лише початок назви — «Кулик», або стару назву вулиці.</li>
-    <li><b>Напишіть сусідню вулицю.</b> Якщо вашої немає у файлі Херсонобленерго, у сусідніх будинках зазвичай та сама черга.</li>
+    <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама черга.</li>
     <li><b>Або зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')}.</li></ol></div>`;return}
   const num=parseInt(hv,10);
   if(approx){let list=hits;if(hv){const ok=hits.filter(h=>hasHouse(h.houses,num)).map(h=>({...h,num:hv}));if(ok.length)list=ok;
