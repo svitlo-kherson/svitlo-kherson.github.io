@@ -142,9 +142,11 @@ body{zoom:var(--uz,1)}
 .bks a{display:grid;gap:2px;justify-items:center;text-align:center;padding:10px 8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none}
 .bks a b{font-size:17px}.bks .nm{display:inline-flex;align-items:center;gap:6px;font-size:19px;font-weight:800;color:var(--ink)}.bks .nm svg{color:#2e7d32}.bks small{font-size:13px;color:var(--mute)}
 .bks .nm{white-space:nowrap}
+.fz details.more{container-type:inline-size}
+@container (max-width:19.5em){.pmb{grid-template-columns:1fr!important}.bks a{grid-template-columns:1fr!important}.bks .nm{grid-column:1!important;grid-row:2!important}.bks small{grid-row:3!important}}
 @media(max-width:999px){.bks{grid-template-columns:1fr}.bks a{grid-template-columns:minmax(0,1fr) auto;justify-items:start;text-align:left;column-gap:10px;padding:10px 14px}.bks a b{grid-column:1}.bks small{grid-column:1;grid-row:2}.bks .nm{grid-column:2;grid-row:1/3;align-self:center}}
 @media(min-width:1000px){.bks{grid-template-columns:repeat(5,1fr)}}
-.post-m{margin:12px 2px 2px;font-size:17px;line-height:1.5}.post-m a{display:inline-flex;align-items:center;gap:6px;min-height:48px;margin:8px 4px 0;padding:6px 16px;border:2px solid var(--ink);border-radius:12px;font-weight:700;color:inherit;text-decoration:none;background:var(--bg)}.post-m small{display:block;margin-top:6px;font-size:15px;color:var(--mute)}
+.post-m{margin:16px 2px 2px;font-size:17px;line-height:1.5;text-align:center}.pmh{margin:0 0 8px;font-weight:700}.pmb{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:0 auto}.post-m a{display:flex;justify-content:center;align-items:center;gap:6px;min-height:52px;margin:0;white-space:nowrap;padding:6px 16px;border:2px solid var(--ink);border-radius:12px;font-weight:700;color:inherit;text-decoration:none;background:var(--bg)}.post-m small{display:block;margin-top:6px;font-size:15px;color:var(--mute)}
 @media(max-width:420px){.svc a{gap:2px 8px;padding-left:8px}}@media(max-width:350px){.svc a .ic{display:none}.svc a{grid-template-columns:minmax(0,1fr) auto!important}}
 
 .top .wrap{position:relative}
@@ -1238,10 +1240,10 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
    ['monobank','0800205205','0 800 205 205','безкоштовно'],
    ['Райффайзен (Аваль)','0800500500','0 800 500 500','безкоштовно'],
    ['ПУМБ','+380442907290','044 290 72 90','за тарифом оператора']
-  ].map(([n,t,v,d])=>`<a href="tel:${t}"><b>${n}</b><span class="nm">${phoneIcon}${v}</span><small>${d}</small></a>`).join('')}</div><p class="post-m">📍 Відділення пошти в Херсоні на мапі:
+  ].map(([n,t,v,d])=>`<a href="tel:${t}"><b>${n}</b><span class="nm">${phoneIcon}${v}</span><small>${d}</small></a>`).join('')}</div><div class="post-m"><p class="pmh">📍 Відділення пошти в Херсоні на мапі</p><div class="pmb">
    <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%A3%D0%BA%D1%80%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">✉️ Укрпошта</a>
-   <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9D%D0%BE%D0%B2%D0%B0+%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">📦 Нова пошта</a>
-   <small>Під час тривоги відділення зачиняються. Перед виходом перевірте графік у застосунку пошти або за телефоном.</small></p></details>
+   <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9D%D0%BE%D0%B2%D0%B0+%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">📦 Нова пошта</a></div>
+   <small>Під час тривоги відділення зачиняються. Перед виходом перевірте графік у застосунку пошти або за телефоном.</small></div></details>
   <p class="sm"><span class="l">Неофіційний сайт. Місцезнаходження не зберігається, рахуємо лише кількість відвідувань — без cookies.</span><span class="l" id="chk"></span>${D.updated?`<span class="l">Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}.</span>`:''}Офіційні файли: <a href="https://ksoe.com.ua/statics/web/files/gpv.xls">графік (XLS)</a>, <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
