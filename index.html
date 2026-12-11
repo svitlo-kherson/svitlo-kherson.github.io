@@ -980,8 +980,19 @@ function queueAnswer({q,sub}){const subs=sub?q.subs.filter(x=>x.id===sub):q.subs
   const ds=[...new Set(subs.flatMap(x=>x.blocks.map(b=>b.d)).filter(Boolean))].join('; ');
   bigAnswer({q:q.q,sub,isQ:true,street:sub?`Підчерга ${sub}`:`Черга ${q.q}`,t:'',d:ds,num:'',range:''})}
 /* count the outcome of every search (no address is sent — only "found / not found") */
-function find(){find0();try{const t=ans.textContent||'';const k=ans.querySelector('.big')?(last&&last.isQ?'Пошук: черга':'Пошук: знайшли адресу')
+/* other keyboard layout, Latin letters, Russian names: try a converted query when the typed one finds nothing */
+const LAY={q:'й',w:'ц',e:'у',r:'к',t:'е',y:'н',u:'г',i:'ш',o:'щ',p:'з','[':'х',']':'ї',a:'ф',s:'і',d:'в',f:'а',g:'п',h:'р',j:'о',k:'л',l:'д',';':'ж',"'":'є',z:'я',x:'ч',c:'с',v:'м',b:'и',n:'т',m:'ь',',':'б','.':'ю','`':'ʼ'};
+const fromLayout=v=>v.split(/(\s+)/).map(w=>!/[a-z]/i.test(w)?w:/^\d/.test(w)?w.replace(/[a-z]+$/i,m=>m.toLowerCase().replace(/[a-z]/g,c=>LAY[c]||c)):w.replace(/[,.]+$/,'').toLowerCase().replace(/[a-z\[\];',.`]/g,c=>LAY[c]||c)).join('');
+const TR=[['shch','щ'],['sch','щ'],['zh','ж'],['kh','х'],['ts','ц'],['ch','ч'],['sh','ш'],['yu','ю'],['ju','ю'],['iu','ю'],['ya','я'],['ja','я'],['ia','я'],['ye','є'],['je','є'],['ie','є'],['yi','ї'],['yo','йо'],['a','а'],['b','б'],['v','в'],['w','в'],['h','г'],['g','г'],['d','д'],['e','е'],['z','з'],['y','и'],['i','і'],['j','й'],['k','к'],['c','к'],['q','к'],['l','л'],['m','м'],['n','н'],['o','о'],['p','п'],['r','р'],['s','с'],['t','т'],['u','у'],['f','ф'],['x','кс'],["'",'ь']];
+const fromLatin=v=>{let s=v.toLowerCase();for(const[a,b]of TR)s=s.split(a).join(b);return s};
+const RUW={улица:'',ул:'',переулок:'провулок',пер:'провулок',площадь:'площа',шоссе:'шосе',набережная:'набережна',независимости:'незалежності',героев:'героїв',мира:'миру',победы:'перемоги',строителей:'будівельників',рабочая:'робоча',школьная:'шкільна',полевая:'польова',лесная:'лісова',речная:'річкова',железнодорожная:'залізнична',дорожная:'дорожня',черноморская:'чорноморська',молодежная:'молодіжна',северная:'північна',южная:'південна',восточная:'східна',западная:'західна',светлая:'світла',зеленая:'зелена',новая:'нова',старая:'стара',украинской:'української',армии:'армії',днепровская:'дніпровська',днепровский:'дніпровський',университетская:'університетська',суворова:'суворова',лавренева:'лавреньова'};
+const fromRu=v=>v.toLowerCase().replace(/ё/g,'е').split(/(\s+)/).map(w=>{const k=w.replace(/[,.]+$/,'');if(k in RUW)return RUW[k];return w.replace(/ская$/,'ська').replace(/цкая$/,'цька').replace(/ской$/,'ської').replace(/([а-я])ая$/,'$1а').replace(/ы/g,'и').replace(/э/g,'е')}).join(' ').replace(/\s+/g,' ').trim();
+function altQuery(v){const out=[];if(/[a-z]/i.test(v)){out.push(fromLayout(v),fromLatin(v))}if(/[а-яё]/i.test(v)&&/ая\b|ой\b|ы|э|ё|улица|ул\.|независим|победы|мира\b|строител|переулок|площадь/i.test(v))out.push(fromRu(v));return out.filter(x=>x&&x!==v)}
+function find(){tryAlt();find0();try{const t=ans.textContent||'';const k=ans.querySelector('.big')?(last&&last.isQ?'Пошук: черга':'Пошук: знайшли адресу')
   :ans.querySelector('.msg.nf')?'Пошук: не знайшли вулицю':/не знайшли/i.test(t)?'Пошук: не знайшли будинок':t.trim()?'Пошук: треба вибрати зі списку':'';if(k&&window.gcEvent)window.gcEvent(k)}catch(e){}}
+function tryAlt(){const v=st.value;if(queueOf(v))return;const p0=parse();if(norm(p0.street).length<3)return;let h=matchStreet(p0.street);if(h.length&&!APPROX)return;
+  for(const a of altQuery(v)){st.value=a;const p=parse();if(norm(p.street).length>=3){const h2=matchStreet(p.street);if(h2.length&&!APPROX){try{window.gcEvent&&window.gcEvent('Пошук: виправили розкладку/мову')}catch(_){}return}}}
+  st.value=v}
 function find0(){
   hideSug();{const qa=queueOf(st.value);if(qa){queueAnswer(qa);return}
     if(/^\s*(?:(?:під)?черг[а-яії]*\s*)?№?\s*\d+(?:\s*[.,]\s*\d+)?\s*(?:(?:під)?черг[а-яії]*)?\s*$/i.test(st.value)){const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));
