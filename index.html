@@ -55,11 +55,13 @@ main{display:flex;flex-direction:column}
  .foot .fz{max-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;align-items:start}
  .fz .fc h3{margin-top:0}.foot .fz .fc+.fc{margin-top:0}
  .fz>.sm{grid-column:1/-1;max-width:62ch;justify-self:center}
- .foot .fz{align-items:stretch}.fz .fc{display:flex;flex-direction:column}
- .fz .fc>.calls,.fz .fc>.sos,.fz .fc>.svc{flex:1}
- .foot .calls{grid-template-columns:1fr;grid-auto-rows:1fr}
- .foot .sos{grid-template-columns:1fr 1fr;grid-auto-rows:1fr}.foot .sos a b{font-size:26px}
- .foot .svc{grid-auto-rows:1fr}
+ .foot .fz{align-items:start}.fz .fc{display:flex;flex-direction:column}
+ .foot .calls{grid-template-columns:1fr}.foot .calls a.call{min-height:64px}
+ .foot .sos{grid-template-columns:1fr 1fr}.foot .sos a{min-height:96px}.foot .sos a b{font-size:26px}
+ main>.thx{grid-column:1/-1;width:100%;max-width:none;padding-inline:0;margin-inline:0}
+ .thxc{grid-template-columns:1fr 1fr;align-items:center;column-gap:36px;text-align:center}
+ .thx-a{display:grid;gap:14px;justify-items:center}
+ .thxc .thx-sh{margin:0;padding:0 0 0 36px;border-top:0;border-left:2px dashed #14151933;height:100%;align-content:center}
  .fz .fc:first-child>p{display:none}
 }
 @media(min-width:1200px){main{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 36px}}
@@ -586,12 +588,13 @@ body{zoom:var(--uz,1)}
 </style>
 <style>
 .thx{padding-block:clamp(24px,4vw,36px)}
+@media(max-width:999px){.thx-a{display:contents}}
 .thxc{background:var(--on);color:#141519;border-radius:20px;padding:clamp(20px,4vw,28px);text-align:center;display:grid;gap:14px;justify-items:center}
 .thxc h2{font-size:clamp(23px,5vw,28px)}
 .thxc p{margin:0;font-size:18px;max-width:46ch}
-.thxc>a{display:inline-flex;gap:10px;align-items:center;justify-content:center;text-align:center;min-height:64px;width:min(100%,420px);padding:10px 22px;border-radius:14px;background:#141519;color:#fff;font-size:22px;font-weight:700;line-height:1.2;text-decoration:none;box-shadow:0 3px 0 #000}
-.thxc>a:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
-.thxc>a svg{color:#ff5a4e}
+.thx-a>a{display:inline-flex;gap:10px;align-items:center;justify-content:center;text-align:center;min-height:64px;width:min(100%,420px);padding:10px 22px;border-radius:14px;background:#141519;color:#fff;font-size:22px;font-weight:700;line-height:1.2;text-decoration:none;box-shadow:0 3px 0 #000}
+.thx-a>a:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.thx-a>a svg{color:#ff5a4e}
 .thxc small{font-size:15px;opacity:.8}
 .thx1{display:flex;gap:10px 14px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0 22px 22px;padding:12px 14px;border-radius:14px;background:var(--card);text-align:center}
 .thx1{display:block!important;margin:0 16px 18px!important;padding:14px!important;border-radius:16px;background:var(--card);text-align:center}
@@ -663,19 +666,22 @@ body{zoom:var(--uz,1)}
 #inst{padding-top:16px}
 @media(max-width:400px){.inst>svg{display:none}}
 </style>
+
+</div>
 <section class="wrap thx">
   <div class="thxc">
+    <div class="thx-a">
     <h2>Сайт вам допоміг?</h2>
     <p>Сайт безкоштовний і без реклами. Його зробила і щодня доглядає одна людина у вільний час. Якщо він вам знадобився — підтримайте баночкою: навіть 20&nbsp;гривень допомагають.</p>
     <a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a>
     <small>Через monobank, будь‑якою карткою, без реєстрації</small>
+    </div>
     <div class="thx-sh"><button type="button" class="hb sh2" data-sh="shr-site" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Поділитися з сусідами</span></button>
     <div class="hlp-s" id="shr-site-slot"></div>
     <button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>Показати QR-код сусідові</span></button>
     <small>Немає змоги задонатити — надішліть посилання рідним і сусідам, це теж допомога.</small></div>
   </div>
 </section>
-</div>
 </main>
 <footer class="foot"><div class="wrap" id="foot"></div></footer>
 <style>
