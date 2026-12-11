@@ -55,8 +55,20 @@ POWER = re.compile(r"перебо\w*\s+(?:зі?|із|в|у)\s+(?:світл|ел
                    r"|(?:світло|електропостачання|енергопостачання)\b[^.!?\n]{0,40}?(?:віднов|поверн|поверта)", re.I)
 
 
+# safety tips and how-to posts mention outages in general — they are not news about light gone right now
+ADVICE = re.compile(r"генератор|безпечн|користуйтес|порад|рекоменд|правил[аио]|інструкц|пам[ʼ'’]?ятк|як\s+(?:підготуватис|діяти|вберегт|пережит)", re.I)
+
+
+def cut(text, n):
+    if len(text) <= n:
+        return text
+    t = text[:n]
+    sp = t.rfind(" ")
+    return (t[:sp] if sp > n * 0.7 else t).rstrip(" ,.;:-—🔸🔹") + "…"
+
+
 def city_kind(text):
-    if POWER.search(text) and not QUEUE.search(text) and not re.search(r"тариф|засідан|нарад|графік\w* погодинн", text, re.I):
+    if POWER.search(text) and not QUEUE.search(text) and not ADVICE.search(text) and not re.search(r"тариф|засідан|нарад|графік\w* погодинн", text, re.I):
         return "power"
     kind = next((k for k, rx in CITY if rx.search(text)), None)
     if kind and (CHANGE.get(kind) or DISRUPT).search(text) and not re.search(r"тариф|засідан|нарад", text, re.I):
@@ -193,7 +205,7 @@ def main():
             kind = city_kind(text)
             if kind:
                 city.append({"id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}",
-                             "kind": kind, "text": text[:500]})
+                             "kind": kind, "text": cut(text, 500)})
         if not OUTAGE.search(text) or not QUEUE.search(text):
             continue
         day = for_day(text, when)
@@ -201,7 +213,7 @@ def main():
             continue
         (keep if day == today else nxt).append({
             "id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}",
-            "posted": f"{when:%d.%m}", "text": text[:600], "items": parse(text),
+            "posted": f"{when:%d.%m}", "text": cut(text, 600), "items": parse(text),
             "cancel": bool(re.search(r"скасован|не відбудет|не буде відключ", text, re.I))})
     try:
         old = json.loads(OUT.read_text(encoding="utf-8"))
