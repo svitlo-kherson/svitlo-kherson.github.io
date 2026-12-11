@@ -136,6 +136,14 @@ body{zoom:var(--uz,1)}
 @container (max-width:19.5em){.svc a{grid-template-columns:auto minmax(0,1fr)!important;padding-block:8px}.svc a .ic{grid-row:span 2}.svc a .nm{grid-column:2;font-size:18px}.sos{grid-template-columns:1fr 1fr!important}.sos a{min-height:52px}}
 
 .c-water{--c:#1e88e5}.c-heat{--c:#e65100}.c-gov{--c:#3949ab}.c-pens{--c:#8e24aa}.c-tax{--c:#2e7d32}.c-doc{--c:#00897b}.c-job{--c:#6d4c41}.c-post{--c:#f9a825}.c-np{--c:#d32f2f}.c-bank{--c:#2e7d32}.c-law{--c:#5e35b1}
+.c-psy{--c:#00838f}
+.bkh{margin:16px 4px 8px;font-size:17px;font-weight:700;text-align:left}
+.bks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.bks a{display:grid;gap:2px;justify-items:center;text-align:center;padding:10px 8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none}
+.bks a b{font-size:17px}.bks .nm{display:inline-flex;align-items:center;gap:6px;font-size:19px;font-weight:800;color:var(--ink)}.bks .nm svg{color:#2e7d32}.bks small{font-size:13px;color:var(--mute)}
+.bks .nm{white-space:nowrap}
+@media(max-width:999px){.bks{grid-template-columns:1fr}.bks a{grid-template-columns:minmax(0,1fr) auto;justify-items:start;text-align:left;column-gap:10px;padding:10px 14px}.bks a b{grid-column:1}.bks small{grid-column:1;grid-row:2}.bks .nm{grid-column:2;grid-row:1/3;align-self:center}}
+@media(min-width:1000px){.bks{grid-template-columns:repeat(5,1fr)}}
 .post-m{margin:12px 2px 2px;font-size:17px;line-height:1.5}.post-m a{display:inline-flex;align-items:center;gap:6px;min-height:48px;margin:8px 4px 0;padding:6px 16px;border:2px solid var(--ink);border-radius:12px;font-weight:700;color:inherit;text-decoration:none;background:var(--bg)}.post-m small{display:block;margin-top:6px;font-size:15px;color:var(--mute)}
 @media(max-width:420px){.svc a{gap:2px 8px;padding-left:8px}}@media(max-width:350px){.svc a .ic{display:none}.svc a{grid-template-columns:minmax(0,1fr) auto!important}}
 
@@ -1216,15 +1224,21 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <div class="svc">${[['Водоканал','аварія, немає води','+380660400132','066 040 01 32','💧','water'],['Тепло','аварія, немає опалення','+380671748842','067 174 88 42','🔥','heat'],['Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102','🏛️','gov']].map(svcRow).join('')}</div></div>
   <details class="more"><summary><span>📞 Інші корисні телефони</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="svc">${[
    ['Пенсійний фонд','пенсія, субсидія','0800503753','0 800 503 753','👵','pens'],
-   ['Ощадбанк','пенсійна картка, загубили картку','0800210800','0 800 210 800','🏦','bank'],
    ['Укрпошта','пенсія, посилки, перекази','0800300545','0 800 300 545','✉️','post'],
    ['Нова пошта','посилки, цілодобово','0800500609','0 800 500 609','📦','np'],
    ['ЦНАП Херсон','паспорт, прописка, довідки','+380632679526','063 267 95 26','📄','doc'],
    ['Податкова','ІПН, декларації, ФОП','0800501007','0 800 501 007','🧾','tax'],
    ['Центр зайнятості','пошук роботи, виплати','0800219730','0 800 219 730','💼','job'],
    ['Правова допомога','безплатний юрист','0800213103','0 800 213 103','⚖️','law'],
+   ['Психологічна підтримка','якщо важко, цілодобово','7333','7333','💬','psy'],
    ['Урядова гаряча лінія','скарги й питання до влади','1545','1545','☎️','gov']
-  ].map(svcRow).join('')}</div><p class="post-m">📍 Відділення пошти в Херсоні на мапі:
+  ].map(svcRow).join('')}</div><h4 class="bkh">🏦 Банки — загубили картку, не проходить оплата, пенсія на картку</h4><div class="bks">${[
+   ['Ощадбанк','0800210800','0 800 210 800','безкоштовно'],
+   ['ПриватБанк','3700','3700','з мобільного безкоштовно'],
+   ['monobank','0800205205','0 800 205 205','безкоштовно'],
+   ['Райффайзен (Аваль)','0800500500','0 800 500 500','безкоштовно'],
+   ['ПУМБ','+380442907290','044 290 72 90','за тарифом оператора']
+  ].map(([n,t,v,d])=>`<a href="tel:${t}"><b>${n}</b><span class="nm">${phoneIcon}${v}</span><small>${d}</small></a>`).join('')}</div><p class="post-m">📍 Відділення пошти в Херсоні на мапі:
    <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%A3%D0%BA%D1%80%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">✉️ Укрпошта</a>
    <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9D%D0%BE%D0%B2%D0%B0+%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">📦 Нова пошта</a>
    <small>Під час тривоги відділення зачиняються. Перед виходом перевірте графік у застосунку пошти або за телефоном.</small></p></details>
