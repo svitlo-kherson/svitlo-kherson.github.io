@@ -217,6 +217,9 @@ body{zoom:var(--uz,1)}
 .step{display:grid;gap:8px}
 .step label{font-size:clamp(19px,4.6vw,22px);font-weight:600}
 .step input{width:100%;font-size:24px;padding:14px 16px;min-height:64px;border:2px solid var(--ink);border-radius:12px;background:var(--bg)}
+.inw{position:relative}.step .inw input{padding-right:60px}
+#stx{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:light-dark(#0000001a,#ffffff26);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+#st:placeholder-shown+#stx{display:none}
 .step input:focus,.step input:focus-visible{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--on),0 0 0 5px var(--ink)}
 .step small{font-size:16px;color:var(--mute)}
 .sug{list-style:none;margin:8px 0 0;padding:4px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);display:grid;gap:4px}
@@ -251,7 +254,7 @@ body{zoom:var(--uz,1)}
   <form class="form" id="sf" autocomplete="off">
     <div class="step">
       <label for="st">Вулиця і номер будинку</label>
-      <input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="Ушакова 50" enterkeyhint="search">
+      <div class="inw"><input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="Ушакова 50" enterkeyhint="search"><button type="button" id="stx" aria-label="Стерти адресу"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div>
       <ul class="sug" id="sug" role="listbox" hidden></ul>
       <small>Можна і стару назву вулиці або номер черги, наприклад 2.3. Потім натисніть «Показати».</small>
     </div>
@@ -874,6 +877,7 @@ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(docume
 function hideSug(){sug.hidden=true;st.setAttribute('aria-expanded','false');act=-1}
 function pick(i){const {num}=parse();st.value=sugList[i][0]+(num?' '+num:'');hideSug();st.blur();find();ans.scrollIntoView({behavior:'smooth',block:'start'})}
 st.addEventListener('input',showSug);st.addEventListener('blur',()=>setTimeout(hideSug,150));
+document.getElementById('stx').addEventListener('click',()=>{st.value='';hideSug();const g=document.getElementById('gpsm');if(g){g.textContent='';g.classList.remove('err')}st.focus();try{window.gcEvent&&window.gcEvent('Стерли адресу')}catch(_){}});
 st.addEventListener('keydown',e=>{if(sug.hidden)return;const bs=sug.querySelectorAll('button');
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle('act',i===act))}
   else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}else if(e.key==='Escape')hideSug()});
@@ -1049,7 +1053,7 @@ function find0(){
      const rn=a.road.replace(/^вулиця\s+/i,"");
      try{window.gcEvent&&window.gcEvent(num?'GPS: знайшли будинок':'GPS: лише вулиця')}catch(_){}
      find();
-     msg(num?`Ми знайшли: ${rn}, ${num}. Якщо будинок не той — виправте номер у полі і натисніть «Показати».`:`Ми знайшли вулицю: ${rn}, але не номер будинку. Оберіть свій будинок нижче або допишіть номер у полі.`,acc>60);
+     msg(num?`Ми знайшли: ${rn}, ${num}. Не та адреса? Натисніть ✕ у полі й напишіть свою.`:`Ми знайшли вулицю: ${rn}, але не номер будинку. Оберіть свій будинок нижче або допишіть номер у полі. Не та вулиця? Натисніть ✕ у полі й напишіть адресу.`,acc>60);
      if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'});else st.focus()},
    e=>{done();try{window.gcEvent&&window.gcEvent(e.code===1?'GPS: не дозволили':'GPS: не вдалося')}catch(_){}msg(e.code===1?'Ви не дозволили визначити місцезнаходження. Можна дозволити в налаштуваннях телефону або просто написати адресу.':'Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або напишіть адресу.',1)},
    {enableHighAccuracy:true,timeout:20000,maximumAge:60000})}}
