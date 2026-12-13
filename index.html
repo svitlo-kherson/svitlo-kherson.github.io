@@ -128,6 +128,10 @@ body{zoom:var(--uz,1)}
 #ans .warn a.call svg{color:light-dark(#1d7044,#6fd99c)}
 
 /* colours: emergency numbers and services are easy to tell apart */
+.sos a.e0{grid-column:1/-1;flex-direction:row;gap:12px;min-height:56px!important;padding:8px 14px;text-align:left;box-shadow:inset 0 0 0 2.5px #6a1b9a;background:light-dark(#f5ecfa,#2a1736)}.sos a.e0 b{color:light-dark(#5a1585,#e2b3ff);font-size:30px!important}.sos a.e0 b{flex:none}.sos a.e0 span{font-weight:600;min-width:0}
+.nzl{display:flex;gap:12px;align-items:center;margin:10px 12px 12px;padding:12px 14px;border-radius:12px;background:light-dark(#fff6d1,#2e2a14);box-shadow:inset 0 0 0 2px #e0b400;color:inherit;text-decoration:none;text-align:left}.nzl>span:first-child{font-size:26px;flex:none}.nzl b{display:block;font-size:18px}.nzl small{display:block;font-size:14px;opacity:.85}
+.now .why{margin-top:6px;font-size:15px;line-height:1.35;opacity:.92}
+.sosn{margin:8px 2px 0;font-size:14px;opacity:.85;text-align:left}
 .sos a.e1{box-shadow:inset 0 0 0 2px #c62828;background:light-dark(#fdecea,#3a1513)}.sos a.e1 b{color:light-dark(#b71c1c,#ff8a80)}
 .sos a.e2{box-shadow:inset 0 0 0 2px #1565c0;background:light-dark(#e8f1fc,#10233d)}.sos a.e2 b{color:light-dark(#0d47a1,#90c2ff)}
 .sos a.e3{box-shadow:inset 0 0 0 2px #2e7d32;background:light-dark(#e9f6ea,#122a15)}.sos a.e3 b{color:light-dark(#1b5e20,#8fe0a0)}
@@ -668,7 +672,7 @@ body{zoom:var(--uz,1)}
     <li><span>⛽</span>Генератор — тільки надворі, не в квартирі й не на балконі: чадний газ смертельний.</li>
     <li><span>🔌</span>Витягніть з розетки телевізор і комп’ютер — коли світло дадуть, буває стрибок напруги.</li>
     <li><span>🛗</span>Не сідайте в ліфт незадовго до відключення.</li>
-  </ul></details></section>
+  </ul><a class="nzl" href="https://nezlamnist.gov.ua/" target="_blank" rel="noopener"><span aria-hidden="true">🏠</span><span><b>Пункти незламності</b><small>тепло, світло, зв’язок, зарядити телефон. Також у Дії → «Незламність»</small></span></a></details></section>
 <section class="wrap" id="volt"><details class="tips vt"><summary><i class="ti" aria-hidden="true">⚡</i><span>Напруга і захист техніки</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="vbody">
   <div class="vscale" role="img" aria-label="Норма напруги від 207 до 253 вольт"><i class="r" style="width:30.8%">низька</i><i class="y" style="width:13.1%"></i><i class="g" style="width:35.4%">норма</i><i class="r" style="flex:1">висока</i></div>
@@ -958,7 +962,7 @@ function bigAnswer(h){
   <div class="qbig"><span class="lbl">${h.isQ?(h.sub?'Підчерга':'Черга'):'Ваша підчерга'}${h.sub?`<small>це черга ${q.q}</small>`:''}</span><span class="num">${h.sub||q.q}</span></div></div>
   <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div><div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
-  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}</div></div>
+  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off?`<div class="why">Чому: ${byNews?'так оголосила ХМВА для вашої підчерги':'відключення за графіком — світло дають по черзі, щоб вистачило всім'}.</div>`:''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}</div></div>
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
     return newsItems().length?'':''})()}
   ${(()=>{const t=nextFor(h.sub,q.q);return t.length&&window.NEXT?`<div class="nb nxt"><b>📅 Завтра (${esc(nxDay(window.NEXT.date))}) оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${t.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА. Час орієнтовний, може змінитися.</small></div>`:''})()}
@@ -1196,7 +1200,7 @@ function skyPlay(el){const GG=()=>[...el.querySelectorAll('.hz')];let touched=0,
  el.addEventListener('click',e=>{const G=GG();const lamp=e.target.closest('.lamp'),h=e.target.closest('.hz');
   if(lamp){if(busy)return;busy=1;touched=Date.now();buzz();say(e.clientX,'Вимикаємо по черзі… 1, 2, 3, 4, 5, 6');
    G.forEach((g,k)=>{setTimeout(()=>{G.forEach(x=>x.classList.remove('off'));g.classList.add('off');buzz()},k*420)});
-   setTimeout(()=>{G.forEach(x=>x.classList.remove('off'));busy=0;say(e.clientX,'Світло всім! 💡')},G.length*420+200);return}
+   setTimeout(()=>{G.forEach(x=>x.classList.remove('off'));busy=0;say(e.clientX,'Світло всім! 💡 Сайт живе завдяки вам 💛')},G.length*420+200);return}
   if(h&&!busy){touched=Date.now();buzz();const n=h.dataset.g,on=h.classList.toggle('off');const i=qinfo(n);
    say(e.clientX,'Черга '+n+(on?' — клац, темно':' — клац, світло')+(i?' · '+i.t:''))}});
  real();setInterval(real,60e3)}
@@ -1271,7 +1275,7 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
   <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span><small>(0552)</small> ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div></div><div class="fc">
   <h3>Екстрені служби</h3>
-  <div class="sos"><a href="tel:101" class="e1"><b>101</b>пожежна</a><a href="tel:102" class="e2"><b>102</b>поліція</a><a href="tel:103" class="e3"><b>103</b>швидка</a><a href="tel:104" class="e4"><b>104</b>газ</a></div></div><div class="fc">
+  <div class="sos"><a href="tel:112" class="e0"><b>112</b><span>єдиний номер — якщо не знаєте, куди дзвонити</span></a><a href="tel:101" class="e1"><b>101</b>пожежна</a><a href="tel:102" class="e2"><b>102</b>поліція</a><a href="tel:103" class="e3"><b>103</b>швидка</a><a href="tel:104" class="e4"><b>104</b>запах газу</a></div><p class="sosn">112 працює з будь-якого телефону, навіть без грошей на рахунку. Без мобільного зв’язку — через застосунок «112 Ukraine» і Wi‑Fi.</p></div><div class="fc">
   <h3>Міські служби</h3>
   <div class="svc">${[['Водоканал','аварія, немає води','+380660400132','066 040 01 32','💧','water'],['Тепло','аварія, немає опалення','+380671748842','067 174 88 42','🔥','heat'],['Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102','🏛️','gov']].map(svcRow).join('')}</div></div>
   <details class="more"><summary><span>📞 Інші корисні телефони</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="svc">${[
