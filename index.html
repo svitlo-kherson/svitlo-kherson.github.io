@@ -452,7 +452,7 @@ body{zoom:var(--uz,1)}
 .day h2{font-size:clamp(24px,4vw,30px)}
 .day .sub{color:var(--mute);margin:4px 0 14px;font-size:18px;line-height:1.45}
 .qs{display:grid;gap:10px}
-.qc{border-radius:16px}
+.qc{border-radius:16px;container-type:inline-size}
 .fresh{font-size:16px;color:var(--mute);margin:8px 0 0;display:flex;gap:6px;align-items:baseline}
 .fresh:empty{display:none}
 .gevn{margin:10px 0 0;font-size:16px;font-weight:600;background:light-dark(#fff1d6,#3a2f12);border-radius:10px;padding:8px 10px}.gevn a{color:inherit}
@@ -616,6 +616,11 @@ body{zoom:var(--uz,1)}
 .qc .mo2 i,.qclose i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0000001f}.qc.off .mo2 i{background:#ffffff26}
 .qclose{display:flex;justify-content:flex-end;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:14px;padding:6px 0 0;border:0;border-top:2px solid var(--line);background:none;color:inherit;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
 .qclose i{background:var(--on);color:#141519}
+.qc .pls{display:grid!important;grid-template-columns:repeat(2,minmax(0,max-content));gap:6px!important}
+.qc .pl{font-size:18px!important;padding:4px 10px!important;text-align:center}.qc .pl .z{font-weight:500;font-size:15px;opacity:.75}
+.qc .mo2 .o1{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px}.qc .sbb{display:inline-block;min-width:42px;padding:2px 7px;border-radius:8px;background:#141519;color:#ffd23f;font-size:17px;text-align:center;font-variant-numeric:tabular-nums}
+.qc.off .sbb{background:#ffd23f;color:#141519}.qc .sbl{font-weight:600}
+@container (max-width:17em){.qc .pls{grid-template-columns:1fr}}
 /* compact queue cards: a 24-hour strip + short times in one line */
 .qc>summary{padding:12px 13px 10px!important}.qc .n{width:50px!important;height:50px!important;border-radius:12px}.qc .n b{font-size:26px!important}.qc .n small{font-size:12px}
 .qc .st{font-size:19px}.qc .qh{gap:12px}
@@ -1137,13 +1142,13 @@ function drawAll(){
   const myQ=last?last.q:savedQn();const box=document.getElementById('qs');
   box.innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
     const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
-    const hrs=tt.map(([a,b])=>`<span class="pl" aria-label="з ${a} до ${b24(b)}">${sh(a)}–${sh(b24(b))}</span>`).join('');
+    const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
     const bar=q.win.map(([a,b])=>`<i style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+`<b style="left:${(now/14.4).toFixed(2)}%"></b>`;
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
       <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span></span></span>
       <span class="mbar" aria-hidden="true"><span class="mb">${bar}</span><span class="mt"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></span></span>
       <span class="hr2"><span class="hr">Без світла щодня:</span><span class="pls">${hrs}</span></span>
-      <span class="mo2"><span class="o1">Підчерги ${q.subs.map(x=>x.id).join(', ')} і вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></summary><div class="qb"></div></details>`}).join('');
+      <span class="mo2"><span class="o1"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<b class="sbb">${x.id}</b>`).join('')} <span class="sbl">і вулиці</span></span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
     el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
 }
@@ -1299,7 +1304,11 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
    ['Пенсійний фонд','пенсія, субсидія','0800503753','0 800 503 753','👵','pens'],
    ['Укрпошта','пенсія, посилки, перекази','0800300545','0 800 300 545','✉️','post'],
    ['Нова пошта','посилки, цілодобово','0800500609','0 800 500 609','📦','np'],
-   ['ЦНАП Херсон','паспорт, прописка, довідки','+380632679526','063 267 95 26','📄','doc'],
+   ['ЦНАП Херсон','паспорт, ID-картка, прописка, довідки','+380632679526','063 267 95 26','📄','doc'],
+   ['Евакуація (ОВА)','виїхати з Херсона безплатно','0800330951','0 800 330 951','🚌','gov'],
+   ['Укрзалізниця','поїзди, евакуаційні рейси','0800503111','0 800 503 111','🚆','post'],
+   ['МОЗ','ліки, лікар, лікарні','0800505201','0 800 505 201','🩺','psy'],
+   ['Омбудсман','порушили ваші права','0800501720','0 800 501 720','🛡️','law'],
    ['Податкова','ІПН, декларації, ФОП','0800501007','0 800 501 007','🧾','tax'],
    ['Центр зайнятості','пошук роботи, виплати','0800219730','0 800 219 730','💼','job'],
    ['Правова допомога','безплатний юрист','0800213103','0 800 213 103','⚖️','law'],
