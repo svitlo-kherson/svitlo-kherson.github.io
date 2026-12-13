@@ -1,0 +1,66 @@
+name: "🔴 Термінове повідомлення на сайті"
+
+# Як користуватися (з телефона або комп'ютера):
+# GitHub → репозиторій → Actions → «🔴 Термінове повідомлення на сайті» → Run workflow.
+# Обрати «Показати», написати текст, обрати на скільки годин → зелена кнопка Run workflow.
+# Через 1–2 хвилини на сайті вгорі з'явиться червона смуга. Прибрати раніше: те саме, але «Прибрати».
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Що зробити"
+        type: choice
+        options: ["Показати", "Прибрати"]
+        default: "Показати"
+      text:
+        description: "Текст (коротко, як для бабусі)"
+        type: string
+        default: "У всьому Херсоні немає світла. Енергетики вже працюють. Графік зараз не діє."
+      hours:
+        description: "Скільки годин показувати"
+        type: choice
+        options: ["1", "2", "3", "6", "12", "24"]
+        default: "3"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alert
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Записати повідомлення
+        env:
+          ACTION: ${{ inputs.action }}
+          TEXT: ${{ inputs.text }}
+          HOURS: ${{ inputs.hours }}
+        run: |
+          python3 - <<'EOF'
+          import datetime, json, os
+          from zoneinfo import ZoneInfo
+          now = datetime.datetime.now(ZoneInfo("Europe/Kyiv"))
+          if os.environ["ACTION"] == "Прибрати":
+              data = {"text": "", "until": now.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}
+          else:
+              text = " ".join(os.environ["TEXT"].split())[:300]
+              until = now + datetime.timedelta(hours=int(os.environ["HOURS"]))
+              data = {"text": text, "until": until.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}
+          open("alert.json", "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False) + "\n")
+          print(data)
+          EOF
+      - name: Зберегти на сайті
+        run: |
+          git config user.name "Світло Херсон"
+          git config user.email "svitlo-kherson@users.noreply.github.com"
+          git add alert.json
+          git commit -q -m "Термінове повідомлення: ${{ inputs.action }}" || { echo "без змін"; exit 0; }
+          for i in 1 2 3 4 5 6; do
+            git push -q && { echo "готово — за 1–2 хв буде на сайті"; exit 0; }
+            sleep $((i * 4)); git pull -q --rebase
+          done
+          exit 1

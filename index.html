@@ -129,6 +129,9 @@ body{zoom:var(--uz,1)}
 
 /* colours: emergency numbers and services are easy to tell apart */
 .sos a.e0{grid-column:1/-1;flex-direction:row;gap:12px;min-height:56px!important;padding:8px 14px;text-align:left;box-shadow:inset 0 0 0 2.5px #6a1b9a;background:light-dark(#f5ecfa,#2a1736)}.sos a.e0 b{color:light-dark(#5a1585,#e2b3ff);font-size:30px!important}.sos a.e0 b{flex:none}.sos a.e0 span{font-weight:600;min-width:0}
+.alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
+.alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
+.pwn.alr{background:#c62828!important;color:#fff!important}
 .nzl{display:flex;gap:12px;align-items:center;margin:10px 12px 12px;padding:12px 14px;border-radius:12px;background:light-dark(#fff6d1,#2e2a14);box-shadow:inset 0 0 0 2px #e0b400;color:inherit;text-decoration:none;text-align:left}.nzl>span:first-child{font-size:26px;flex:none}.nzl b{display:block;font-size:18px}.nzl small{display:block;font-size:14px;opacity:.85}
 .now .why{margin-top:6px;font-size:15px;line-height:1.35;opacity:.92}
 .sosn{margin:8px 2px 0;font-size:14px;opacity:.85;text-align:left}
@@ -272,6 +275,7 @@ body{zoom:var(--uz,1)}
   <div class="sky" id="sky" aria-hidden="true"></div>
 </header>
 <main>
+<div class="wrap alertw" id="alertb" role="alert" hidden></div>
 <div class="cols">
 <div class="colL">
 <section class="wrap" id="mine"></section>
@@ -990,7 +994,7 @@ function bigAnswer(h){
   <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
-  <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn">${(()=>{const pw=window.powerNow&&window.powerNow();return pw?`<p class="pwn">⚡ <b>${window.pAt(pw)<0?'Вчора о':'О'} ${esc(pw.at)} у місті повідомили:</b> ${esc(String(pw.text).replace(/^[^\p{L}]+/u,"").slice(0,140))}${pw.text.length>140?"…":""} <a href="${esc(pw.url)}" target="_blank" rel="noopener">в Telegram</a></p>`:""})()}<p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
+  <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn">${window.ALERT?`<p class="pwn alr">⚠️ <b>${esc(window.ALERT.text)}</b></p>`:''}${(()=>{const pw=window.powerNow&&window.powerNow();return pw?`<p class="pwn">⚡ <b>${window.pAt(pw)<0?'Вчора о':'О'} ${esc(pw.at)} у місті повідомили:</b> ${esc(String(pw.text).replace(/^[^\p{L}]+/u,"").slice(0,140))}${pw.text.length>140?"…":""} <a href="${esc(pw.url)}" target="_blank" rel="noopener">в Telegram</a></p>`:""})()}<p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   ${tgCard()}<div class="acts">${h.isQ?(savedQ===(h.sub||String(q.q))?'<div class="kept"><span>✓ Запам’ятали</span><button class="btn sm" type="button" id="forgetq">Забути</button></div>':`<button class="btn pri" type="button" id="addq">Це моя ${h.sub?'підчерга':'черга'} — запам’ятати</button>`)+'<button class="btn" type="button" id="strq">Які тут вулиці?</button>':saved?'<div class="kept"><span>✓ Адресу запам’ятали</span><button class="btn sm" type="button" id="forget">Забути</button></div>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
 <div class="thx1"><p class="hlp-t">Знайшли свою чергу? Підтримайте сайт — навіть 10&nbsp;грн допомагають 💛</p><div class="hlp-b"><button type="button" class="hb sh" data-sh="shr-ans" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Поділитися</span></button><a class="hb dn" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a></div><div class="hlp-s">${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</div><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>Показати QR-код</span></button><small>Немає змоги задонатити — надішліть сусідам, це теж допомога.</small></div></div>`;
   const sq=document.getElementById('strq');if(sq)sq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
@@ -1216,7 +1220,7 @@ function skyPlay(el){const GG=()=>[...el.querySelectorAll('.hz')];let touched=0,
  const tip=document.createElement('div');tip.className='skytip';tip.hidden=true;el.appendChild(tip);let tt=0;
  const qinfo=n=>{try{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=status(q,kyivNow());const f=m=>{m%=1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
    return st.off?{off:1,t:'за графіком світла немає до '+f(st.until)}:{off:0,t:'за графіком світло є до '+f(st.from)}}catch(e){return null}};
- const real=()=>{if(Date.now()-touched<90e3||busy)return;for(const g of GG()){const i=qinfo(g.dataset.g);g.classList.toggle('off',!!(i&&i.off))}};
+ const real=f=>{if(!f&&(Date.now()-touched<90e3||busy))return;for(const g of GG()){const i=qinfo(g.dataset.g);g.classList.toggle('off',!!window.ALERT||!!(i&&i.off))}};window.skyReal=real;
  const say=(x,txt)=>{const r=el.getBoundingClientRect();tip.textContent=txt;tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(r.width-w-6,x-r.left-w/2))+'px';clearTimeout(tt);tt=setTimeout(()=>tip.hidden=true,3200)};
  const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
  el.addEventListener('click',e=>{const G=GG();const lamp=e.target.closest('.lamp'),h=e.target.closest('.hz');
@@ -1385,7 +1389,15 @@ async function loadNews(){if(!newsShown){newsShown=true;try{const c=localStorage
   try{const r=await fetch('news.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const n=JSON.parse(t);try{localStorage.setItem('gpv-news',t)}catch(e){}applyNews(n)}catch(e){}}
 async function loadGev(){try{const r=await fetch('gev.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const g=await r.json();const el=document.getElementById('gevw');if(!el)return;
   el.innerHTML=g&&g.match===false?`<p class="gevn">Херсонобленерго оновило файл «Графік екстрених відключень» (${esc(g.updated||'')}), і він відрізняється від цього графіка. Перевірте свою адресу у <a href="${esc(encodeURI(g.url))}" target="_blank" rel="noopener">файлі PDF</a> або за телефоном (0552) 48‑06‑20.</p>`:''}catch(e){}}
-async function fresh(){loadNews();loadGev();
+/* urgent message from the site owner (alert.json, set from GitHub → Actions → «Термінове повідомлення») */
+window.ALERT=null;
+function showAlert(a){const el=document.getElementById('alertb');if(!el)return;const live=a&&a.text&&Date.now()<Date.parse(a.until);const was=!!window.ALERT;window.ALERT=live?a:null;
+ if(!live){el.hidden=true;el.innerHTML=''}else{const t=String(a.set||'').slice(11,16);
+  el.innerHTML=`<div class="alertb"><span class="ai" aria-hidden="true">⚠️</span><div><b>${esc(a.text)}</b>${t?`<small>Повідомлення сайту о ${esc(t)}</small>`:''}</div></div>`;el.hidden=false}
+ if(was!==!!window.ALERT){try{last&&bigAnswer(last)}catch(e){}try{window.skyReal&&window.skyReal(1)}catch(e){}}}
+async function loadAlert(){try{const r=await fetch('alert.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return showAlert(null);const a=await r.json();try{localStorage.setItem('gpv-alert',JSON.stringify(a))}catch(e){}showAlert(a)}catch(e){}}
+try{showAlert(JSON.parse(localStorage.getItem('gpv-alert')||'null'))}catch(e){}
+async function fresh(){loadNews();loadGev();loadAlert();
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();
     if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;let ok=true;try{if(sessionStorage.getItem(k))ok=false;else sessionStorage.setItem(k,'1')}catch(e){ok=false}
       if(ok&&!(document.activeElement&&document.activeElement.id==='st')){location.reload();return}}}}catch(e){}

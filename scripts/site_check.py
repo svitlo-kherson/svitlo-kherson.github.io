@@ -222,6 +222,28 @@ def overflow_check(pw, url):
         ok("телефон: у картках черг, банків і кнопках нічого не вилазить за край")
 
 
+def alert_check(pw, url):
+    """The owner's urgent message (alert.json) shows as a red bar and in the answer; an expired one is hidden."""
+    import json as _j, datetime as _d
+    b = pw.chromium.launch()
+    now = _d.datetime.now(_d.timezone.utc)
+    for live in (True, False):
+        a = {"text": "Перевірка: у всьому місті немає світла", "set": now.isoformat(),
+             "until": (now + _d.timedelta(hours=2 if live else -1)).isoformat()}
+        c = b.new_context(viewport={"width": 393, "height": 800})
+        c.route("**/api.open-meteo.com/**", lambda r: r.abort())
+        c.route("**/alert.json*", (lambda bd: (lambda r: r.fulfill(status=200, body=bd, content_type="application/json")))(_j.dumps(a, ensure_ascii=False)))
+        pg = c.new_page()
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(1200)
+        shown = pg.evaluate("!document.getElementById('alertb').hidden")
+        if shown != live:
+            bad("термінове повідомлення: " + ("не показується" if live else "не ховається, коли час минув"))
+        c.close()
+    b.close()
+    ok("термінове повідомлення: червона смуга з'являється і ховається вчасно")
+
+
 def main():
     url = serve()
     with sync_playwright() as pw:
@@ -231,6 +253,7 @@ def main():
         sticky_check(pw, url)
         sky_check(pw, url)
         overflow_check(pw, url)
+        alert_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")
