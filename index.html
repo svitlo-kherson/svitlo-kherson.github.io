@@ -114,6 +114,10 @@ body{zoom:var(--uz,1)}
 
 #thxr{order:3}.ret #thxr{order:2}
 .thxr{margin:12px 0 4px;border-radius:16px;padding:14px 16px;background:light-dark(#fff6cf,#2e2810);box-shadow:inset 0 0 0 2px var(--on);display:grid;gap:12px}
+.dgoal{margin:10px auto 2px;max-width:420px;width:100%;text-align:left}
+.dg-t{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin-bottom:6px}.dg-t:only-child{justify-content:center;margin-bottom:0}.dg-t span{color:var(--mute)}
+.dg-bar{height:14px;border-radius:999px;background:#00000026;overflow:hidden;box-shadow:inset 0 0 0 1px #0000001a}.dg-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#e53935,#ff7043)}
+.thxc .dgoal .dg-t span{color:#141519b3}.thxc .dg-bar{background:#14151926}
 .thxr p{margin:0;font-size:17px;line-height:1.45}
 .thxr-b{display:flex;gap:10px;flex-wrap:wrap}
 .thxr-b a,.thxr-b button{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;text-decoration:none}
@@ -708,8 +712,9 @@ body{zoom:var(--uz,1)}
 <section class="wrap thx">
   <div class="thxc">
     <div class="thx-a">
-    <h2>Сайт вам допоміг?</h2>
+    <h2 id="thxh">Сайт вам допоміг?</h2>
     <p>Сайт безкоштовний і без реклами. Його зробила і щодня доглядає одна людина у вільний час. Якщо він вам знадобився — підтримайте баночкою: навіть 20&nbsp;гривень допомагають.</p>
+    <div class="dgoal-slot"></div>
     <a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a>
     <small>Через monobank, будь‑якою карткою, без реєстрації</small>
     </div>
@@ -960,7 +965,7 @@ function bigAnswer(h){
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
   <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn">${(()=>{const pw=window.powerNow&&window.powerNow();return pw?`<p class="pwn">⚡ <b>${window.pAt(pw)<0?'Вчора о':'О'} ${esc(pw.at)} у місті повідомили:</b> ${esc(String(pw.text).replace(/^[^\p{L}]+/u,"").slice(0,140))}${pw.text.length>140?"…":""} <a href="${esc(pw.url)}" target="_blank" rel="noopener">в Telegram</a></p>`:""})()}<p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   ${tgCard()}<div class="acts">${h.isQ?(savedQ===(h.sub||String(q.q))?'<div class="kept"><span>✓ Запам’ятали</span><button class="btn sm" type="button" id="forgetq">Забути</button></div>':`<button class="btn pri" type="button" id="addq">Це моя ${h.sub?'підчерга':'черга'} — запам’ятати</button>`)+'<button class="btn" type="button" id="strq">Які тут вулиці?</button>':saved?'<div class="kept"><span>✓ Адресу запам’ятали</span><button class="btn sm" type="button" id="forget">Забути</button></div>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
-<div class="thx1"><p class="hlp-t">Знайшли свою чергу? Допоможіть сайту 💛</p><div class="hlp-b"><button type="button" class="hb sh" data-sh="shr-ans" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Поділитися</span></button><a class="hb dn" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a></div><div class="hlp-s">${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</div><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>Показати QR-код</span></button><small>Немає змоги задонатити — надішліть сусідам, це теж допомога.</small></div></div>`;
+<div class="thx1"><p class="hlp-t">Знайшли свою чергу? Підтримайте сайт — навіть 10&nbsp;грн допомагають 💛</p><div class="dgoal-slot"></div><div class="hlp-b"><button type="button" class="hb sh" data-sh="shr-ans" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Поділитися</span></button><a class="hb dn" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a></div><div class="hlp-s">${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</div><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>Показати QR-код</span></button><small>Немає змоги задонатити — надішліть сусідам, це теж допомога.</small></div></div>`;
   const sq=document.getElementById('strq');if(sq)sq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
   const aq=document.getElementById('addq');if(aq)aq.onclick=()=>{savedQ=h.sub||String(q.q);store.set('gpv-q',savedQ);drawAll();drawMine();bigAnswer(h)};
   const fg=document.getElementById('forget');if(fg)fg.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));saveMine();drawMine();document.body.classList.remove('ret');bigAnswer(h)};
@@ -1207,18 +1212,18 @@ function snowCaps(el){const svg=el.querySelector('svg');if(!svg)return;const p=s
  new ResizeObserver(size).observe(top);size();
  new IntersectionObserver(es=>{vis=es[0].isIntersecting;go()}).observe(top);
  document.addEventListener('visibilitychange',()=>{run=!document.hidden;go()});go()})();
-/* a gentle, rare reminder for people who come back: after 3 different days, at most once in 2 weeks; never blocks anything */
+/* a gentle reminder for people who come back: after 3 different days, at most once a week; never blocks anything */
 (function(){const K='gpv-days',today=new Date().toISOString().slice(0,10);let d=[];try{d=JSON.parse(store.get(K)||'[]')}catch(e){}
  if(!d.includes(today)){d.push(today);d=d.slice(-60);store.set(K,JSON.stringify(d))}
  const n=d.length,later=+store.get('gpv-thx-later')||0,done=+store.get('gpv-thx-done')||0,now=Date.now();
  if(n<3||now<later||now<done)return;
  const days=n%10===1&&n%100!==11?'день':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'дні':'днів';
  const box=document.createElement('section');box.className='wrap';box.id='thxr';
- box.innerHTML=`<div class="thxr"><p><b>💛 Ви з нами вже ${n} ${days}.</b> Сайт безкоштовний і без реклами — його у вільний час робить одна людина. Якщо він вам корисний, підтримайте баночкою: навіть 20&nbsp;гривень допомагають.</p>
+ box.innerHTML=`<div class="thxr"><p><b>${window.XMAS?'🎄 ':'💛 '}Ви з нами вже ${n} ${days}.</b> ${window.XMAS?'Подаруйте сайту ще рік роботи! ':''}Сайт безкоштовний і без реклами — його у вільний час робить і щодня перевіряє одна людина. Якщо він вам корисний, підтримайте баночкою: навіть 20&nbsp;гривень допомагають.</p><div class="dgoal-slot"></div>
   <div class="thxr-b"><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener">Підтримати</a><button type="button" class="later">Не зараз</button></div></div>`;
  const ans=document.getElementById('ans');ans.after(box);
  box.querySelector('a').addEventListener('click',()=>{store.set('gpv-thx-done',String(now+60*864e5));setTimeout(()=>box.remove(),400)});
- box.querySelector('.later').addEventListener('click',()=>{store.set('gpv-thx-later',String(now+14*864e5));box.remove()})})();
+ box.querySelector('.later').addEventListener('click',()=>{store.set('gpv-thx-later',String(now+7*864e5));box.remove()})})();
 const svcRow=([n,d,t,v,ic,c])=>`<a href="tel:${t}" class="c-${c}"><span class="ic" aria-hidden="true">${ic}</span><span><b>${n}</b><small>${d}</small></span><span class="nm">${phoneIcon}${v}</span></a>`;
 document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
@@ -1382,6 +1387,21 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
   bx.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)go(b.dataset.c,bx.dataset.n||clean())});
   inp.addEventListener('input',()=>{bx.hidden=true;m.classList.remove('err')});
   document.getElementById('trkx').addEventListener('click',()=>{inp.value='';try{localStorage.removeItem('gpv-ttn')}catch(e){}bx.hidden=true;m.classList.remove('err');m.textContent='Нова пошта — 14 цифр, Укрпошта — 13 знаків. Відкриється офіційна сторінка пошти з вашим номером.';inp.focus()});
+})();
+</script>
+<script>
+/* donation goal (donate.json, edited by hand) and a festive heading in the holidays */
+(()=>{const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  const draw=g=>{if(!g||!(g.goal>0))return;const r=Math.max(0,+g.raised||0),pc=Math.min(100,Math.round(r/g.goal*100));
+    const html=r>0?`<div class="dgoal"><div class="dg-t"><b>Зібрано ${fmt(r)} з ${fmt(g.goal)} грн</b><span>${esc2(g.month||'')}</span></div><div class="dg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" aria-label="Зібрано ${pc}%"><i style="width:${Math.max(pc,3)}%"></i></div></div>`
+      :`<div class="dgoal"><div class="dg-t"><b>Мета на ${esc2(g.month||'місяць')}: ${fmt(g.goal)} грн</b></div></div>`;
+    document.querySelectorAll('.dgoal-slot').forEach(e=>e.innerHTML=html)};
+  const esc2=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  window.drawGoal=()=>{try{draw(JSON.parse(localStorage.getItem('gpv-goal')||'null'))}catch(e){}};
+  window.drawGoal();
+  fetch('donate.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{if(!t)return;try{localStorage.setItem('gpv-goal',t)}catch(e){}draw(JSON.parse(t))}).catch(()=>{});
+  new MutationObserver(()=>{const g=localStorage.getItem('gpv-goal');document.querySelectorAll('.dgoal-slot:empty').forEach(()=>window.drawGoal())}).observe(document.body,{childList:true,subtree:true});
+  if(window.XMAS){const h=document.getElementById('thxh');if(h)h.textContent='🎄 Подаруйте сайту ще рік роботи'}
 })();
 </script>
 </body>
