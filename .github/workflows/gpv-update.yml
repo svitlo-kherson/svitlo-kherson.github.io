@@ -82,7 +82,9 @@ jobs:
             i=$((i + 1))
             [ "$(date +%s)" -ge "$END" ] && break
             W=$(python scripts/notify.py next 120 | tail -1); case "$W" in ''|*[!0-9]*) W=120;; esac
-            sleep "$W"
+            # поки чекаємо — бот відповідає людям (без TELEGRAM_TOKEN просто чекає), потім зберігаємо повідомлення
+            python scripts/bot.py wait "$W" || sleep "$W"
+            bash scripts/save.sh light || true
           done
       - name: Запустити наступний
         if: steps.busy.outputs.mode == 'loop'

@@ -10,9 +10,10 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 # "light": only today's announcements were checked — commit only if they changed,
 # so the site isn't rebuilt every 5 minutes for nothing
 if [ "${1:-}" = "light" ]; then
-  [ -n "$(git status --porcelain -- news.json tg.json)" ] || exit 0
-  git add news.json; [ -f tg.json ] && git add tg.json
-  git commit -q -m "Оголошення ХМВА $NOW" || exit 0
+  [ -n "$(git status --porcelain -- news.json tg.json reports.json bot.json)" ] || exit 0
+  git add news.json; for f in tg.json reports.json bot.json; do [ -f "$f" ] && git add "$f"; done
+  if git diff --cached --quiet -- news.json; then LM="Повідомлення людей $NOW"; else LM="Оголошення ХМВА $NOW"; fi
+  git commit -q -m "$LM" || exit 0
   for i in 1 2 3 4 5; do
     if git push -q; then echo "news saved"; exit 0; fi
     sleep $((i * 5)); git pull -q --rebase || { git rebase --abort; git reset -q --hard origin/main; exit 1; }
