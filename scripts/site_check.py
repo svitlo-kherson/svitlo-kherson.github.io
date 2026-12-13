@@ -169,6 +169,32 @@ def clock_check(pw, url):
     ok("час доби (північ, ранок, день, ніч): позначка «Графік перевірено» правильна")
 
 
+def sky_check(pw, url):
+    """Header picture: houses of 6 черги on any screen; a tap on a house switches its lights and says which черга."""
+    b = pw.chromium.launch()
+    for w in (320, 393, 1366, 1920):
+        c = b.new_context(viewport={"width": w, "height": 800})
+        pg = c.new_page()
+        pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(900)
+        n = pg.evaluate("[...document.querySelectorAll('.sky .hz')].filter(g=>g.querySelector('.bd').getAttribute('d')).length")
+        if n != 6:
+            bad(f"картинка з будинками ({w}px): груп будинків {n} замість 6"); c.close(); continue
+        r = pg.evaluate("""(()=>{const s=document.querySelector('.sky').getBoundingClientRect();
+          for(let x=s.left+5;x<s.right;x+=7){const e=document.elementFromPoint(x,s.bottom-14);const h=e&&e.closest&&e.closest('.hz');if(h)return[x,s.bottom-14,h.dataset.g,h.classList.contains('off')]}return null})()""")
+        if not r:
+            bad(f"картинка з будинками ({w}px): немає будинку, на який можна натиснути"); c.close(); continue
+        pg.mouse.click(r[0], r[1]); pg.wait_for_timeout(200)
+        now = pg.evaluate(f"document.querySelector('.sky .hz[data-g=\"{r[2]}\"]').classList.contains('off')")
+        tip = pg.text_content(".skytip") or ""
+        if now == r[3] or f"Черга {r[2]}" not in tip:
+            bad(f"картинка з будинками ({w}px): натискання на будинок не перемикає світло")
+        c.close()
+    b.close()
+    ok("картинка з будинками: на кожному екрані 6 черг, будинки клацаються")
+
+
 def main():
     url = serve()
     with sync_playwright() as pw:
@@ -176,6 +202,7 @@ def main():
         check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
         clock_check(pw, url)
         sticky_check(pw, url)
+        sky_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")
