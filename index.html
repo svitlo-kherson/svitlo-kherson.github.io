@@ -151,9 +151,10 @@ body{zoom:var(--uz,1)}
 .bki{grid-area:ic;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-style:normal;font-weight:800;font-size:20px;line-height:1;box-shadow:0 0 0 2px var(--line)}
 .bks a b{grid-area:nm;font-size:17px;align-self:end}.bks small{grid-area:sm;font-size:13px;color:var(--mute);align-self:start}
 .bks .nm{grid-area:num;justify-self:start;margin:2px 0;display:inline-flex;align-items:center;gap:6px;font-size:19px;font-weight:800;white-space:nowrap}.bks .nm svg{color:#2e7d32}
-@media(min-width:1000px){.bks{grid-template-columns:repeat(3,1fr)}.bks a{grid-template-columns:1fr;grid-template-areas:"ic" "nm" "num" "sm";justify-items:center;text-align:center;row-gap:4px;border-left-width:2px;}.bks .nm{justify-self:center}.bks a{border-top:5px solid var(--bk,var(--line));padding:12px 8px}.bks a b,.bks small{align-self:auto}}
+@container (min-width:18.5em){.bks{grid-template-columns:1fr 1fr}.bks a{grid-template-columns:1fr;grid-template-areas:"ic" "nm" "num" "sm";justify-items:center;text-align:center;row-gap:3px;border-left-width:2px;border-top:5px solid var(--bk,var(--line));padding:12px 6px}.bks .nm{justify-self:center;font-size:17px;gap:0}.bks .nm svg{display:none}.bks a b,.bks small{align-self:auto}.bks a b{font-size:16px;line-height:1.2}.bks a:last-child:nth-child(odd){grid-column:1/-1}}
+@media(min-width:1000px){.bks{grid-template-columns:repeat(3,1fr)}.bks a:last-child:nth-child(odd){grid-column:auto}.bks .nm{font-size:19px}.bks .nm svg{display:inline}.bks a{grid-template-columns:1fr;grid-template-areas:"ic" "nm" "num" "sm";justify-items:center;text-align:center;row-gap:4px;border-left-width:2px;}.bks .nm{justify-self:center}.bks a{border-top:5px solid var(--bk,var(--line));padding:12px 8px}.bks a b,.bks small{align-self:auto}}
 .fz details.more{container-type:inline-size}
-@container (max-width:19.5em){.pmb{grid-template-columns:1fr!important}.bks a{grid-template-columns:auto minmax(0,1fr)!important;grid-template-areas:"ic nm" "ic num" "ic sm"!important;text-align:left!important;justify-items:start!important}}
+@container (max-width:19.5em){.pmb{grid-template-columns:1fr!important}}@container (max-width:18.45em){.bks .nm svg{display:none}.bks .nm{font-size:17px!important}.bks a{column-gap:10px!important;padding-inline:10px!important}.bks .bki{width:36px;height:36px;font-size:17px}.bks a{grid-template-columns:auto minmax(0,1fr)!important;grid-template-areas:"ic nm" "ic num" "ic sm"!important;text-align:left!important;justify-items:start!important}}
 .post-m{margin:18px 8px 4px;font-size:17px;line-height:1.5;text-align:center}.pmh{margin:0 0 8px;font-weight:700}.pmb{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:0 auto}.post-m a{display:flex;justify-content:center;align-items:center;gap:6px;min-height:52px;margin:0;white-space:nowrap;padding:6px 16px;border:2px solid var(--ink);border-radius:12px;font-weight:700;color:inherit;text-decoration:none;background:var(--bg)}.post-m small{display:block;margin-top:6px;font-size:15px;color:var(--mute)}
 @media(max-width:420px){.svc a{gap:2px 8px;padding-left:8px}}@media(max-width:350px){.svc a .ic{display:none}.svc a{grid-template-columns:minmax(0,1fr) auto!important}}
 
@@ -615,6 +616,19 @@ body{zoom:var(--uz,1)}
 .qc .mo2 i,.qclose i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0000001f}.qc.off .mo2 i{background:#ffffff26}
 .qclose{display:flex;justify-content:flex-end;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:14px;padding:6px 0 0;border:0;border-top:2px solid var(--line);background:none;color:inherit;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
 .qclose i{background:var(--on);color:#141519}
+/* compact queue cards: a 24-hour strip + short times in one line */
+.qc>summary{padding:12px 13px 10px!important}.qc .n{width:50px!important;height:50px!important;border-radius:12px}.qc .n b{font-size:26px!important}.qc .n small{font-size:12px}
+.qc .st{font-size:19px}.qc .qh{gap:12px}
+.qc .mbar{display:block;margin-top:10px}.qc .mb{position:relative;display:block;height:16px;border-radius:8px;overflow:hidden;background:#fff8;box-shadow:inset 0 0 0 1.5px #0003}
+.qc.off .mb{background:#ffd23f;box-shadow:none}
+.qc .mb i{position:absolute;top:0;bottom:0;background:#141519}.qc.off .mb i{background:#0b0d10;box-shadow:inset 0 0 0 1.5px #ffffff40}
+.qc .mb b{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;background:#d32f2f;border-radius:2px}
+.qc .mt{display:flex;justify-content:space-between;font-size:12px;line-height:1.2;margin-top:2px;opacity:.75;font-variant-numeric:tabular-nums}
+.qc .hr2{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:8px}
+.qc .hr2 .hr{display:block;flex-basis:100%;margin:0!important;font-size:16px!important;opacity:.9}.qc .hr2 .pls{margin:0!important;gap:5px!important}
+.qc .pl{font-size:17px!important;padding:2px 8px!important}
+.qc .mo2{margin-top:10px!important;padding-top:8px!important;font-size:16px!important}.qc .mo2 i{width:36px!important;height:36px!important}
+
 .qc .ds2>summary,.nr .ds2>summary{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:0}
 .qc .ds2>summary>span,.nr .ds2>summary>span{grid-column:1;overflow-wrap:break-word;min-width:0}
 .qc .ds2>summary>small,.nr .ds2>summary>small{grid-column:1;grid-row:2;white-space:normal}
@@ -1122,10 +1136,13 @@ function drawAll(){
   document.getElementById('ddate').textContent=dd?dd.charAt(0).toUpperCase()+dd.slice(1):'';
   const myQ=last?last.q:savedQn();const box=document.getElementById('qs');
   box.innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
-    const hrs=q.times.map(([a,b])=>`<span class="pl">${a}–${b24(b)}</span>`).join('');
+    const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
+    const hrs=tt.map(([a,b])=>`<span class="pl" aria-label="з ${a} до ${b24(b)}">${sh(a)}–${sh(b24(b))}</span>`).join('');
+    const bar=q.win.map(([a,b])=>`<i style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+`<b style="left:${(now/14.4).toFixed(2)}%"></b>`;
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
       <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span></span></span>
-      <span class="hr">Світла немає щодня:</span><span class="pls">${hrs}</span>
+      <span class="mbar" aria-hidden="true"><span class="mb">${bar}</span><span class="mt"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></span></span>
+      <span class="hr2"><span class="hr">Без світла щодня:</span><span class="pls">${hrs}</span></span>
       <span class="mo2"><span class="o1">Підчерги ${q.subs.map(x=>x.id).join(', ')} і вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
     el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
@@ -1290,11 +1307,11 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
    ['Урядова гаряча лінія','скарги й питання до влади','1545','1545','☎️','gov']
   ].map(svcRow).join('')}</div><h4 class="bkh">🏦 Банки — загубили картку, не проходить оплата, пенсія на картку</h4><div class="bks">${[
    ['Ощадбанк','0800210800','0 800 210 800','безкоштовно','О','#0b7a3e','#fff'],
-   ['ПриватБанк','3700','3700','з мобільного безкоштовно','П','#3fae49','#fff'],
-   ['monobank','0800205205','0 800 205 205','безкоштовно','m','#141519','#fff'],
+   ['Монобанк','0800205205','0 800 205 205','безкоштовно','М','#141519','#fff'],
    ['Райффайзен (Аваль)','0800500500','0 800 500 500','безкоштовно','Р','#ffe100','#141519'],
+   ['ПриватБанк','3700','3700','з мобільного безкоштовно','П','#3fae49','#fff'],
    ['ПУМБ','+380442907290','044 290 72 90','за тарифом оператора','П','#d71920','#fff'],
-   ['Sense Bank','0800502050','0 800 50 20 50','безкоштовно','S','#5b2d90','#fff']
+   ['Сенс Банк','0800502050','0 800 50 20 50','безкоштовно','С','#5b2d90','#fff']
   ].map(TILE).join('')}</div>
   <h4 class="bkh">📱 Мобільний зв’язок — немає зв’язку, баланс, тариф</h4><div class="bks ops">${[
    ['Київстар','0800300466','0 800 300 466','або 466 з Київстару · безкоштовно','К','#0091d5','#fff'],

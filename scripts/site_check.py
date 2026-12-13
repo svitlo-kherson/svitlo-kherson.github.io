@@ -195,6 +195,33 @@ def sky_check(pw, url):
     ok("картинка з будинками: на кожному екрані 6 черг, будинки клацаються")
 
 
+def overflow_check(pw, url):
+    """Phones, normal and big font: nothing sticks out of the queue cards, phone tiles and buttons."""
+    b = pw.chromium.launch()
+    probs = []
+    for w in (320, 360, 393):
+        for big in (0, 1):
+            c = b.new_context(viewport={"width": w, "height": 800})
+            pg = c.new_page()
+            pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+            if big:
+                pg.add_init_script("localStorage.setItem('gpv-big','1')")
+            pg.goto(url, wait_until="load")
+            pg.wait_for_timeout(700)
+            pg.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
+            pg.wait_for_timeout(200)
+            found = pg.evaluate("""[...document.querySelectorAll('.bks a,.qc>summary,.sos a,.nzl,.svc a,.calls a')].filter(a=>{const r=a.getBoundingClientRect();if(!r.width)return false;
+              return [...a.querySelectorAll('*')].some(e=>{const q=e.getBoundingClientRect();return q.width&&(q.right>r.right+1||q.left<r.left-1)})}).map(a=>a.textContent.trim().slice(0,24))""")
+            for t in found:
+                probs.append(f"{w}px{' (більший шрифт)' if big else ''}: «{t}»")
+            c.close()
+    b.close()
+    if probs:
+        bad("текст вилазить за межі картки: " + "; ".join(probs[:6]))
+    else:
+        ok("телефон: у картках черг, банків і кнопках нічого не вилазить за край")
+
+
 def main():
     url = serve()
     with sync_playwright() as pw:
@@ -203,6 +230,7 @@ def main():
         clock_check(pw, url)
         sticky_check(pw, url)
         sky_check(pw, url)
+        overflow_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")
