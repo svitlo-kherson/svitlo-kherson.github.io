@@ -197,14 +197,16 @@ def main():
     except Exception as e:  # noqa: BLE001
         print(f"news: skipped ({e})")
         return 0
-    today = datetime.datetime.now(KYIV).date()
+    now = datetime.datetime.now(KYIV)
+    today = now.date()
     tomorrow = today + datetime.timedelta(days=1)
+    recent = now - datetime.timedelta(hours=12)   # city news stay on the page across midnight
     keep, city, nxt = [], [], []
     for pid, when, text in posts(page):
-        if when.date() == today and (not DANGER.search(text) or city_kind(text) == "power") and not (OUTAGE.search(text) and QUEUE.search(text)):
+        if when >= recent and (not DANGER.search(text) or city_kind(text) == "power") and not (OUTAGE.search(text) and QUEUE.search(text)):
             kind = city_kind(text)
             if kind:
-                city.append({"id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}",
+                city.append({"id": pid, "url": f"https://t.me/{CHANNEL}/{pid}", "at": f"{when:%H:%M}", "d": f"{when:%Y-%m-%d}",
                              "kind": kind, "text": cut(text, 500)})
         if not OUTAGE.search(text) or not QUEUE.search(text):
             continue
@@ -224,8 +226,16 @@ def main():
     if old and old.get("date") == today.isoformat():
         seen = {p["id"] for p in keep}
         keep += [p for p in old.get("posts", []) if p.get("id") not in seen]
+    if old:
+        def fresh_city(p):
+            try:
+                t = datetime.datetime.fromisoformat(f'{p.get("d") or old.get("date")}T{p["at"]}').replace(tzinfo=KYIV)
+            except Exception:  # noqa: BLE001
+                return False
+            return t >= recent
         seen = {p["id"] for p in city}
-        city += [p for p in old.get("city", []) if p.get("id") not in seen and city_kind(p.get("text", ""))]
+        city += [dict(p, d=p.get("d") or old.get("date")) for p in old.get("city", [])
+                 if p.get("id") not in seen and city_kind(p.get("text", "")) and fresh_city(p)]
     old_next = (old or {}).get("next") or {}
     if old_next.get("date") == today.isoformat():      # yesterday's "завтра" is today now
         seen = {p["id"] for p in keep}

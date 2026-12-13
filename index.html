@@ -231,6 +231,7 @@ body{zoom:var(--uz,1)}
 .inw{position:relative}.step .inw input{padding-right:60px}
 #stx{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:light-dark(#0000001a,#ffffff26);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 #st:placeholder-shown+#stx{display:none}
+.clrx{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:light-dark(#0000001a,#ffffff26);color:var(--ink);display:grid;place-items:center;cursor:pointer}#trkn:placeholder-shown+.clrx{display:none}.trkr .inw input{width:100%;padding-right:56px}
 .step input:focus,.step input:focus-visible{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--on),0 0 0 5px var(--ink)}
 .step small{font-size:16px;color:var(--mute)}
 .sug{list-style:none;margin:8px 0 0;padding:4px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);display:grid;gap:4px}
@@ -386,7 +387,7 @@ body{zoom:var(--uz,1)}
 <section class="wrap" id="trk"><div class="fx trk">
   <h2>📦 Де моя посилка?</h2>
   <form id="trkf" autocomplete="off"><label for="trkn" class="sr">Номер посилки</label>
-    <div class="trkr"><input id="trkn" placeholder="Номер посилки (ТТН)" enterkeyhint="go" spellcheck="false"><button class="btn pri" type="submit">Знайти</button></div></form>
+    <div class="trkr"><div class="inw"><input id="trkn" placeholder="Номер посилки (ТТН)" enterkeyhint="go" spellcheck="false"><button type="button" class="clrx" id="trkx" aria-label="Стерти номер"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div><button class="btn pri" type="submit">Знайти</button></div></form>
   <p class="trkm" id="trkm">Нова пошта — 14 цифр, Укрпошта — 13 знаків. Відкриється офіційна сторінка пошти з вашим номером.</p>
   <div class="trkb" id="trkb" hidden><button type="button" class="btn" data-c="np">📦 Це Нова пошта</button><button type="button" class="btn" data-c="up">✉️ Це Укрпошта</button></div>
 </div></section>
@@ -769,16 +770,18 @@ function newsCard(nx){const n=nx?window.NEXT:window.NEWS;if(!n||!n.posts||!n.pos
   :`<div class="newsc"><h2>📢 Сьогодні оголосили відключення</h2><p class="hint">Натисніть на рядок — побачите вулиці.${window.MYSUB?' Ваша підчерга позначена «ваша».':' Свою підчергу дізнаєтеся, коли напишете адресу вгорі.'}</p>${rows}<small>Джерело: ХМВА, останнє повідомлення о ${esc(atOf(last))} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний.</small></div>`}
 const nxDay=d=>{const[y,m,dd]=String(d).split('-');return `${dd}.${m}`};
 const nextFor=(sub,q)=>{const n=window.NEXT;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(it.subs.some(x=>x===sub||x===String(q)))out.push({...it,at:p.at,posted:p.posted});return out};
-window.powerNow=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.city))return null;const now=kyivMin();const ps=n.city.filter(p=>p.kind==='power'&&now>=hm(p.at)&&now<hm(p.at)+240).sort((a,b)=>b.id-a.id);return ps[0]||null};
+window.kyivDay=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}};
+window.pAt=p=>hm(p.at)-(p.d&&p.d<window.kyivDay()?1440:0);const pAt=window.pAt;
+window.powerNow=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.city))return null;const now=kyivMin();const ps=n.city.filter(p=>p.kind==='power'&&now>=pAt(p)&&now<pAt(p)+240).sort((a,b)=>b.id-a.id);return ps[0]||null};
 const CITYK={power:['⚡','Світло не за графіком'],water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
 function cityCard(){const n=window.NEWS;if(!n||!Array.isArray(n.city)||!n.city.length)return'';
   const myst=(window.MYSTREET||'').split(' ').filter(w=>w.length>=4);
   const dst=(window.normG||(x=>x.toLowerCase()))(window.MYDIST||'').split(/[^\p{L}]+/u).filter(w=>w.length>=5&&!/^район/.test(w)).map(w=>w.length>7?w.slice(0,-2):w);
   const clean=t=>String(t).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^До уваги (херсонців|мешканців)[^!.]*[!.]\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'');
-  const now=kyivMin();const until=p=>{const m=String(p.text).match(/до\s+(\d{1,2})[:.](\d{2})/);const t0=hm(p.at);if(m){const e=+m[1]*60+ +m[2];if(e>t0)return e}return t0+360};
+  const now=kyivMin();const until=p=>{const m=String(p.text).match(/до\s+(\d{1,2})[:.](\d{2})/);const t0=pAt(p);if(m&&t0>=0){const e=+m[1]*60+ +m[2];if(e>t0)return e}return t0+360};
   const items=n.city.filter(p=>now<until(p)).map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
     const short=p.text.length>230?p.text.slice(0,200).replace(/\s+\S*$/,'')+'…':p.text;
-    return {me:me||md,pw:p.kind==='power',id:p.id,html:`<li class="${me||md?'me':''}${p.kind==='power'?' pw':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':md?' <i class="yo">ваш район</i>':''}</b> <small>${esc(p.at)}</small>
+    return {me:me||md,pw:p.kind==='power',id:p.id,html:`<li class="${me||md?'me':''}${p.kind==='power'?' pw':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':md?' <i class="yo">ваш район</i>':''}</b> <small>${pAt(p)<0?'вчора ':''}${esc(p.at)}</small>
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
       <a href="${esc(p.url)}" target="_blank" rel="noopener">в Telegram</a></div></li>`}}).sort((a,b)=>(b.pw-a.pw)||(b.me-a.me)||(b.id-a.id));
   if(!items.length)return'';
@@ -955,7 +958,7 @@ function bigAnswer(h){
   <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
-  <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn">${(()=>{const pw=window.powerNow&&window.powerNow();return pw?`<p class="pwn">⚡ <b>О ${esc(pw.at)} у місті повідомили:</b> ${esc(String(pw.text).replace(/^[^\p{L}]+/u,"").slice(0,140))}${pw.text.length>140?"…":""} <a href="${esc(pw.url)}" target="_blank" rel="noopener">в Telegram</a></p>`:""})()}<p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
+  <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn">${(()=>{const pw=window.powerNow&&window.powerNow();return pw?`<p class="pwn">⚡ <b>${window.pAt(pw)<0?'Вчора о':'О'} ${esc(pw.at)} у місті повідомили:</b> ${esc(String(pw.text).replace(/^[^\p{L}]+/u,"").slice(0,140))}${pw.text.length>140?"…":""} <a href="${esc(pw.url)}" target="_blank" rel="noopener">в Telegram</a></p>`:""})()}<p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) 48-06-20</span></a></div></div>
   ${tgCard()}<div class="acts">${h.isQ?(savedQ===(h.sub||String(q.q))?'<div class="kept"><span>✓ Запам’ятали</span><button class="btn sm" type="button" id="forgetq">Забути</button></div>':`<button class="btn pri" type="button" id="addq">Це моя ${h.sub?'підчерга':'черга'} — запам’ятати</button>`)+'<button class="btn" type="button" id="strq">Які тут вулиці?</button>':saved?'<div class="kept"><span>✓ Адресу запам’ятали</span><button class="btn sm" type="button" id="forget">Забути</button></div>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>
 <div class="thx1"><p class="hlp-t">Знайшли свою чергу? Допоможіть сайту 💛</p><div class="hlp-b"><button type="button" class="hb sh" data-sh="shr-ans" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Поділитися</span></button><a class="hb dn" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a></div><div class="hlp-s">${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу можна дізнатися тут: ${SITE}`,'shr-ans')}</div><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>Показати QR-код</span></button><small>Немає змоги задонатити — надішліть сусідам, це теж допомога.</small></div></div>`;
   const sq=document.getElementById('strq');if(sq)sq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
@@ -1286,13 +1289,17 @@ load();setInterval(load,15*60*1000);
 }
 start(EMB);
 /* freshness: when the schedule was last checked; pick up a new schedule while the page stays open */
-async function loadNews(){try{const r=await fetch('news.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const n=await r.json();
+function applyNews(n){try{
   let today='';try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){}
   const nx=n&&n.next&&Array.isArray(n.next.posts)?n.next:null;
   if(n&&n.date===today){window.NEWS=n;window.NEXT=nx&&nx.date>today&&nx.posts.length?nx:null}
-  else if(nx&&nx.date===today){window.NEWS={date:today,posts:nx.posts,city:[]};window.NEXT=null}  /* after midnight, before the bot's next check */
-  else{window.NEWS=null;window.NEXT=null}
+  else if(nx&&nx.date===today){window.NEWS={date:today,posts:nx.posts,city:(n.city||[]).map(p=>p.d?p:{...p,d:n.date})};window.NEXT=null}  /* after midnight, before the bot's next check */
+  else{window.NEWS=n&&n.city?{date:today,posts:[],city:n.city.map(p=>p.d?p:{...p,d:n.date})}:null;window.NEXT=null}
   drawNews();window.dispatchEvent(new Event('news'))}catch(e){}}
+/* show the last known news at once (saved on this phone), then refresh from the network */
+let newsShown=false;
+async function loadNews(){if(!newsShown){newsShown=true;try{const c=localStorage.getItem('gpv-news');if(c)applyNews(JSON.parse(c))}catch(e){}}
+  try{const r=await fetch('news.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const n=JSON.parse(t);try{localStorage.setItem('gpv-news',t)}catch(e){}applyNews(n)}catch(e){}}
 async function loadGev(){try{const r=await fetch('gev.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const g=await r.json();const el=document.getElementById('gevw');if(!el)return;
   el.innerHTML=g&&g.match===false?`<p class="gevn">Херсонобленерго оновило файл «Графік екстрених відключень» (${esc(g.updated||'')}), і він відрізняється від цього графіка. Перевірте свою адресу у <a href="${esc(encodeURI(g.url))}" target="_blank" rel="noopener">файлі PDF</a> або за телефоном (0552) 48‑06‑20.</p>`:''}catch(e){}}
 async function fresh(){loadNews();loadGev();
@@ -1374,6 +1381,7 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
     else{m.classList.add('err');m.textContent='Це не схоже на номер посилки. Нова пошта — 14 цифр, Укрпошта — 13 знаків.';bx.hidden=true}});
   bx.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)go(b.dataset.c,bx.dataset.n||clean())});
   inp.addEventListener('input',()=>{bx.hidden=true;m.classList.remove('err')});
+  document.getElementById('trkx').addEventListener('click',()=>{inp.value='';try{localStorage.removeItem('gpv-ttn')}catch(e){}bx.hidden=true;m.classList.remove('err');m.textContent='Нова пошта — 14 цифр, Укрпошта — 13 знаків. Відкриється офіційна сторінка пошти з вашим номером.';inp.focus()});
 })();
 </script>
 </body>
