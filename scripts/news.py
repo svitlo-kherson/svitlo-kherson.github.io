@@ -41,18 +41,20 @@ WHOLE_AFTER = re.compile(r"\bчерг\w*\s*№?\s*(" + LIST + ")", re.I)
 WHOLE_BEFORE = re.compile(r"(?<![\d.])(" + LIST + r")\s+черг", re.I)
 MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня",
           "вересня", "жовтня", "листопада", "грудня"]
-CITY = [("water", re.compile(r"водопостачан|водопровід|без води|подач\w* води|водоканал", re.I)),
+CITY = [("water", re.compile(r"водопостачан|водопровід|водогін|водогон|без води|подач\w* води|водоканал|немає води|нема води", re.I)),
         ("heat", re.compile(r"теплопостачан|опаленн|теплоенерго|гаряч\w* вод", re.I)),
-        ("gas", re.compile(r"газопостачан|херсонгаз|подач\w* газу", re.I)),
+        ("gas", re.compile(r"газопостачан|газопровод|газмереж|херсонгаз|подач\w* газу|без газу|немає газу|газ\w* відключ|відключ\w* газ", re.I)),
         ("transport", re.compile(r"електротранспорт|тролейбус|трамва|автобус|маршрут\w* №|громадськ\w* транспорт|рух транспорту", re.I))]
 # a city post is shown only when it is about a disruption or a change people must know about,
 # not e.g. a meeting about water tariffs
 CHANGE = {"transport": re.compile(r"змін|не курсу|курсуватим|тимчасово|припин|відновл|запуска|об.?їзд|перекрит|продовж", re.I)}
-DISRUPT = re.compile(r"відсутн|відключ|без (?:води|тепла|газу|опалення)|перебо|аварі|ремонт|припин|обмеж|тиск|не буде|відновл|подач\w* (?:води|тепла|газу)|графік подачі", re.I)
+DISRUPT = re.compile(r"відсутн|немає|нема\b|пошкодж|відключ|без (?:води|тепла|газу|опалення)|перебо|аварі|ремонт|припин|обмеж|тиск|не буде|відновл|подач\w* (?:води|тепла|газу)|графік подачі", re.I)
 # light gone not by the schedule (accident, attack on the grid) or brought back — no черги in the text
 POWER = re.compile(r"перебо\w*\s+(?:зі?|із|в|у)\s+(?:світл|електропостач|електроенерг|енергопостач)|без світла|знеструмл"
                    r"|аварійн\w*\s+відключ|відключ\w*\s+(?:світла|електро)|(?:відновл|відновил|повертаю|повернул)\w*\s+(?:електропостач|світл|подач\w*\s+електро|енергопостач)"
-                   r"|(?:світло|електропостачання|енергопостачання)\b[^.!?\n]{0,40}?(?:віднов|поверн|поверта)", re.I)
+                   r"|(?:світло|електропостачання|енергопостачання)\b[^.!?\n]{0,40}?(?:віднов|поверн|поверта)"
+                   r"|(?:немає|нема|відсутн\w*|зникл\w*|пропал\w*|вимкнул\w*)\s+(?:світл|електр|напруг)"
+                   r"|(?:світло|електроенергі\w|напруг\w)\s+(?:зникл|пропал|вимкнул|відсутн|немає)", re.I)
 
 
 # safety tips and how-to posts mention outages in general — they are not news about light gone right now
@@ -79,8 +81,12 @@ DANGER = re.compile(r"шахед|дрон|бпла|тривог|обстріл|�
 WHOLE = re.compile(r"\bчерг[аиі]?\s*№?\s*([1-6])(?![.\d])", re.I)
 
 
-def fetch():
-    req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (svitlo-kherson)",
+# other official channels: only their city news (light, water, gas, heat) are taken
+EXTRA = {"yaroslavshanko": 10_000_000}
+
+
+def fetch(url=URL):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (svitlo-kherson)",
                                                "Accept-Language": "uk,en;q=0.8"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
@@ -202,6 +208,15 @@ def main():
     tomorrow = today + datetime.timedelta(days=1)
     recent = now - datetime.timedelta(hours=12)   # city news stay on the page across midnight
     keep, city, nxt = [], [], []
+    for ch, off in EXTRA.items():
+        try:
+            for pid, when, text in posts(fetch(f"https://t.me/s/{ch}")):
+                kind = city_kind(text)
+                if kind and when >= recent and (not DANGER.search(text) or kind == "power"):
+                    city.append({"id": off + pid, "url": f"https://t.me/{ch}/{pid}", "at": f"{when:%H:%M}", "d": f"{when:%Y-%m-%d}",
+                                 "kind": kind, "text": cut(text, 500)})
+        except Exception as e:  # noqa: BLE001
+            print(f"news: {ch} skipped ({e})")
     for pid, when, text in posts(page):
         if when >= recent and (not DANGER.search(text) or city_kind(text) == "power") and not (OUTAGE.search(text) and QUEUE.search(text)):
             kind = city_kind(text)
@@ -245,7 +260,15 @@ def main():
         nxt += [p for p in old_next.get("posts", []) if p.get("id") not in seen]
     nxt.sort(key=lambda p: p["id"])
     keep.sort(key=lambda p: p["id"])
-    city.sort(key=lambda p: p["id"])
+    city.sort(key=lambda p: (p.get("d") or today.isoformat(), p["at"], p["id"]))
+    # the same news is often posted in both channels: keep the first one
+    seen_t, uniq = set(), []
+    for p in city:
+        k = re.sub(r"\W+", "", p["text"].lower())[:90]
+        if k not in seen_t:
+            seen_t.add(k)
+            uniq.append(p)
+    city = uniq
     data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
             "next": {"date": tomorrow.isoformat(), "posts": nxt}}
     if old == data:
