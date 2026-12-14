@@ -146,6 +146,7 @@ main>#day{width:100%;box-sizing:border-box}
 .cityc .cinf ul{gap:4px}.cityc .cinf li{display:flex;gap:8px;background:none;padding:6px 2px;font-size:16px;border-top:1px solid var(--line);border-radius:0}.cityc .cinf li:first-child{border-top:0}
 .cityc .cinf .ik{flex:none;font-size:18px}.cityc .cinf b{font-size:16px}.cityc .cinf a{white-space:nowrap}
 .kthx{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:light-dark(#fff6d1,#2e2a14);font-size:16px;line-height:1.4}.kthx a{font-weight:700;color:inherit}
+.cityc li.own{box-shadow:inset 4px 0 0 #1565c0}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
 .alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .pwn.alr{background:#c62828!important;color:#fff!important}
@@ -842,9 +843,10 @@ function cityCard(){const n=window.NEWS;if(!n)return'';const city=Array.isArray(
   const calm=x=>{const L=x.replace(/[^\p{L}]/gu,'');return L.length>12&&L===L.toUpperCase()?x.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/україн/g,'Україн').replace(/херсон/g,'Херсон'):x};
   const inf=(Array.isArray(n.info)?n.info:[]).slice(0,4).map(p0=>{const t=calm(clean(String(p0.text).replace(/#[\p{L}\d_]+/gu,' ')).replace(/\s+/g,' ').trim());const k=INFK[p0.kind]||['📌','Місто'];const sh=t.length>120?t.slice(0,110).replace(/\s+\S*$/,'')+'…':t;
     return `<li><span class="ik" aria-hidden="true">${k[0]}</span><span><b>${k[1]}.</b> ${esc(sh)} <a href="${esc(p0.url)}" target="_blank" rel="noopener">детальніше</a> <small>${p0.d!==kyivDay()?'вчора ':''}${esc(p0.at)}</small></span></li>`}).join('');
-  if(!items.length&&!inf)return'';
-  const infH=inf?`<div class="cinf"><h3>${items.length?'Також у місті':'Корисне в місті'}</h3><ul>${inf}</ul></div>`:'';
-  return `<div class="cityc">${items.length?`<h2>Сьогодні в місті</h2><ul>${items.map(x=>x.html).join('')}</ul>`:''}${infH}</div>`}
+  const own=((window.OWN&&window.OWN.items)||[]).filter(i=>Date.parse(i.until)>Date.now()).reverse().map(i=>`<li class="own"><div><b><span aria-hidden="true">📢</span> Від сайту «Світло Херсон»</b> <small>${i.d!==kyivDay()?'вчора ':''}${esc(i.at)}</small><p>${esc(i.text)}</p></div></li>`).join('');
+  if(!items.length&&!inf&&!own)return'';
+  const infH=inf?`<div class="cinf"><h3>${items.length||own?'Також у місті':'Корисне в місті'}</h3><ul>${inf}</ul></div>`:'';
+  return `<div class="cityc">${items.length||own?`<h2>Сьогодні в місті</h2><ul>${own}${items.map(x=>x.html).join('')}</ul>`:''}${infH}</div>`}
 /* today's public transport (daily «на маршрутах курсують…» post of ХМВА) */
 function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t=window.NEWS&&window.NEWS.transport;
  if(!t||t.d!==kyivDay()||!(t.bus||[]).length&&!(t.trol||[]).length){el.hidden=true;el.innerHTML='';return}
@@ -1430,15 +1432,23 @@ function showAlert(a){const el=document.getElementById('alertb');if(!el)return;c
 async function loadAlert(){try{const r=await fetch('alert.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return showAlert(null);const a=await r.json();try{localStorage.setItem('gpv-alert',JSON.stringify(a))}catch(e){}showAlert(a)}catch(e){}}
 try{showAlert(JSON.parse(localStorage.getItem('gpv-alert')||'null'))}catch(e){}
 /* reports from people via the Telegram bot (reports.json: counts per підчерга for the last 30 minutes, no personal data) */
-var REPMIN=3;
+var REPMIN=10;
 function repOf(sub){const r=window.REP;return r&&r.subs&&sub?r.subs[sub]:null}
 function repLine(sub,offNow){const x=repOf(sub);if(!x||offNow||x.off<REPMIN||x.off<=x.on)return'';
- return `<p class="pwn rep">🕯 <b>Схоже, у підчерзі ${esc(sub)} немає світла не за графіком.</b> За останні ${window.REP.window||30} хв про це повідомили ${x.off} ${x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'людини':'людей'} (востаннє о ${esc(x.last)}).</p>`}
+ return `<p class="pwn rep">🕯 <b>Схоже, у підчерзі ${esc(sub)} немає світла не за графіком.</b> За останню ${(window.REP.window||60)>=60?'годину':(window.REP.window+' хв')} про це повідомили ${x.off} ${x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'людини':'людей'} (востаннє о ${esc(x.last)}).</p>`}
 function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';
- return `<a class="repb" href="https://t.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🕯 У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли кілька людей з підчерги ${esc(sub)} повідомлять, тут побачать усі.</small>`}
+ return `<a class="repb tgl" href="https://t.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🕯 У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли багато людей з підчерги ${esc(sub)} повідомлять, тут побачать усі.</small>`}
 async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;
  if(was!==JSON.stringify(j)){try{last&&!ans.contains(document.activeElement)&&bigAnswer(last)}catch(e){}try{drawAll()}catch(e){}}}catch(e){}}
-async function fresh(){loadNews();loadGev();loadAlert();loadReports();
+/* Telegram links: open the app directly (tg://) — works even where the t.me website is blocked; fall back to t.me */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.tgl[data-tg]');if(!a)return;e.preventDefault();
+ const web=a.href;let gone=false;const vis=()=>{if(document.hidden)gone=true};const bl=()=>{gone=true};document.addEventListener('visibilitychange',vis);window.addEventListener('blur',bl);
+ try{location.href=a.dataset.tg}catch(err){}
+ setTimeout(()=>{document.removeEventListener('visibilitychange',vis);window.removeEventListener('blur',bl);if(!gone&&!document.hidden)location.href=web},1600)});
+/* the owner's own news, written to the bot (/news) — owner.json */
+window.OWN=null;
+async function loadOwner(){try{const r=await fetch('owner.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.OWN);window.OWN=j;if(was!==JSON.stringify(j)){try{drawNews()}catch(e){}}}catch(e){}}
+async function fresh(){loadNews();loadGev();loadAlert();loadReports();loadOwner();
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();
     if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;let ok=true;try{if(sessionStorage.getItem(k))ok=false;else sessionStorage.setItem(k,'1')}catch(e){ok=false}
       if(ok&&!(document.activeElement&&document.activeElement.id==='st')){location.reload();return}}}}catch(e){}

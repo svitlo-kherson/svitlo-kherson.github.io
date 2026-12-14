@@ -22,10 +22,11 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE, OUT, DATA = ROOT / "bot.json", ROOT / "reports.json", ROOT / "data.json"
+ALERT, OWNER, ADMINS_F = ROOT / "alert.json", ROOT / "owner.json", ROOT / "scripts" / "admins.txt"
 KYIV = ZoneInfo("Europe/Kyiv")
 SITE = "https://svitlo-kherson.github.io/"
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
-WINDOW = 30 * 60          # a report counts for 30 minutes
+WINDOW = 60 * 60          # a report counts for 60 minutes
 KEEP = 3 * 3600           # reports are forgotten after 3 hours
 PER_HOUR = 6              # max reports from one person per hour
 SPAM = re.compile(r"https?://|www\.|t\.me/|@\w{4,}|крипт|crypto|bitcoin|usdt|заробіт\w* від|заработ\w* от|інвест|инвест|казино|casino|ставк|18\+|інтим|интим|знайомств|знакомств", re.I)
@@ -80,7 +81,7 @@ def sub_keyboard(prefix):
 def after_report(sub, off):
     head = (f"Дякуємо! Записали: у підчерзі {sub} немає світла."
             if off else f"Дякуємо! Записали: у підчерзі {sub} світло є.")
-    tail = ("\n\nКоли кілька людей з однієї підчерги повідомляють одне й те саме, сайт показує це всім сусідам."
+    tail = ("\n\nКоли багато людей з однієї підчерги повідомляють одне й те саме, сайт показує це всім сусідам."
             f"\n{SITE}")
     btn = ([{"text": "💡 Світло вже є", "callback_data": f"on_{sub}"}] if off
            else [{"text": "🕯 Знову немає", "callback_data": f"off_{sub}"}])
@@ -95,6 +96,80 @@ def add_report(st, uid, sub, off):
         return False
     st["reports"] = [r for r in st["reports"] if not (r["u"] == h and r["s"] == sub and now - r["t"] < WINDOW)]
     st["reports"].append({"u": h, "s": sub, "off": bool(off), "t": int(now)})
+    return True
+
+
+def admins():
+    """Telegram ids of the site owner(s), one per line in scripts/admins.txt (an id is not a secret)."""
+    try:
+        return {int(x.split("#")[0]) for x in ADMINS_F.read_text(encoding="utf-8").split() if x.split("#")[0].strip().isdigit()}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+ADMIN_HELP = ("Команди власника сайту:\n"
+              "/alert ТЕКСТ — червона смуга вгорі сайту на 3 год (екстрене)\n"
+              "/alert 6 ТЕКСТ — те саме на 6 год\n"
+              "/alert off — прибрати смугу\n"
+              "/news ТЕКСТ — новина зверху «Сьогодні в місті» на 12 год\n"
+              "/news off — прибрати свої новини\n"
+              "Звичайні повідомлення людей бот пересилає вам сюди.")
+
+
+def handle_admin(chat, text):
+    now = datetime.datetime.now(KYIV)
+    m = re.match(r"/(alert|news)(?:@\w+)?\s*(.*)$", text, re.S)
+    if not m:
+        api("sendMessage", chat_id=chat, text=ADMIN_HELP)
+        return
+    cmd, rest = m.group(1), m.group(2).strip()
+    if cmd == "alert":
+        if rest.lower() in ("off", "стоп", "прибрати", "0"):
+            ALERT.write_text(json.dumps({"text": "", "until": now.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}, ensure_ascii=False) + "\n", encoding="utf-8")
+            api("sendMessage", chat_id=chat, text="Червону смугу прибрано. На сайті зникне за 1–3 хв.")
+            return
+        hm = re.match(r"(\d{1,2})\s+(.+)$", rest, re.S)
+        hours, body = (int(hm.group(1)), hm.group(2)) if hm and 1 <= int(hm.group(1)) <= 48 else (3, rest)
+        body = " ".join(body.split())[:300]
+        if not body:
+            api("sendMessage", chat_id=chat, text=ADMIN_HELP)
+            return
+        until = now + datetime.timedelta(hours=hours)
+        ALERT.write_text(json.dumps({"text": body, "until": until.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}, ensure_ascii=False) + "\n", encoding="utf-8")
+        api("sendMessage", chat_id=chat, text=f"Готово. Червона смуга на сайті до {until:%H:%M} (з’явиться за 1–3 хв):\n\n{body}")
+        return
+    try:
+        items = json.loads(OWNER.read_text(encoding="utf-8")).get("items", [])
+    except Exception:  # noqa: BLE001
+        items = []
+    if rest.lower() in ("off", "стоп", "прибрати", "0"):
+        items = []
+        msg = "Ваші новини прибрано з сайту."
+    else:
+        body = rest.strip()[:600]
+        if not body:
+            api("sendMessage", chat_id=chat, text=ADMIN_HELP)
+            return
+        until = now + datetime.timedelta(hours=12)
+        items = [i for i in items if i.get("until", "") > now.isoformat()][-4:]
+        items.append({"text": body, "at": f"{now:%H:%M}", "d": f"{now:%Y-%m-%d}", "until": until.isoformat(timespec="minutes")})
+        msg = f"Готово. Новина на сайті до {until:%H:%M} (з’явиться за 1–3 хв)."
+    OWNER.write_text(json.dumps({"items": items}, ensure_ascii=False) + "\n", encoding="utf-8")
+    api("sendMessage", chat_id=chat, text=msg)
+
+
+def forward_to_admins(msg):
+    """A person wrote something to the bot: pass it on to the owner, without the phone number."""
+    text = (msg.get("text") or msg.get("caption") or "").strip()
+    if not text or not admins():
+        return False
+    u = msg.get("from") or {}
+    who_ = (u.get("first_name") or "") + (f" @{u['username']}" if u.get("username") else "")
+    for a in admins():
+        try:
+            api("sendMessage", chat_id=a, text=f"✉️ Повідомлення в бот від {who_.strip() or 'людини'}:\n\n{text[:1500]}")
+        except Exception:  # noqa: BLE001
+            pass
     return True
 
 
@@ -113,12 +188,23 @@ def handle_private(st, msg):
         t, kb = after_report(sub, m.group(1) == "off")
         api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
         return
+    uid = (msg.get("from") or {}).get("id")
+    if text.startswith("/id"):
+        api("sendMessage", chat_id=chat, text=f"Ваш Telegram ID: {uid}")
+        return
+    if uid in admins() and (text.startswith("/alert") or text.startswith("/news") or text.startswith("/admin") or text.startswith("/help")):
+        handle_admin(chat, text)
+        return
+    if text and not text.startswith("/") and uid not in admins():
+        if forward_to_admins(msg):
+            api("sendMessage", chat_id=chat, text="Дякуємо! Передали ваше повідомлення адміністратору сайту 🙏\n\nЯкщо немає світла — оберіть свою підчергу:", reply_markup=sub_keyboard("off"))
+            return
     if text.startswith("/site"):
         api("sendMessage", chat_id=chat, text="Сайт «Світло Херсон» — графік за вашою адресою: " + SITE)
         return
     api("sendMessage", chat_id=chat,
         text="Вітаємо! Це бот сайту «Світло Херсон».\n\nЯкщо у вас немає світла не за графіком — оберіть свою підчергу. "
-             "Коли кілька сусідів повідомлять одне й те саме, сайт покаже це всім.\n\nСвою підчергу можна дізнатися на сайті: " + SITE,
+             "Коли багато сусідів повідомлять одне й те саме, сайт покаже це всім.\n\nМожна також просто написати нам повідомлення — ми його прочитаємо.\n\nСвою підчергу можна дізнатися на сайті: " + SITE,
         reply_markup=sub_keyboard("off"))
 
 
