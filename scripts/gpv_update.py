@@ -118,6 +118,36 @@ def parse(data: bytes):
     return {"queues": queues, "note": notes}
 
 
+def use_pdf(parsed, out):
+    """Khersonoblenergo also publishes an emergency table as a PDF with other черги/підчерги. Switch to it only when
+    it is clearly in use: the site already runs on it, the owner said so (mode.json), or ХМВА announces підчерги
+    that exist only in that table (e.g. 4.4 or 6.1)."""
+    root = Path(__file__).resolve().parent.parent
+    try:
+        if json.loads((root / "mode.json").read_text(encoding="utf-8")).get("mode") == "pdf":
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        cur = json.loads(out.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return True
+    if str(cur.get("source", "")).lower().endswith(".pdf"):
+        return True
+    have = {x["id"] for q in cur.get("queues", []) for x in q.get("subs", [])}
+    new = {x["id"] for q in parsed["queues"] for x in q["subs"]}
+    try:
+        nj = json.loads((root / "news.json").read_text(encoding="utf-8"))
+        said = {s_ for p in nj.get("posts", []) + (nj.get("next") or {}).get("posts", [])
+                for it in p.get("items") or [] for s_ in it.get("subs") or []}
+    except Exception:  # noqa: BLE001
+        said = set()
+    hint = (said - have) & new
+    if hint:
+        print("gpv: ХМВА announces", sorted(hint), "— switching to the PDF table")
+    return bool(hint)
+
+
 def candidates():
     """The usual address first; if Khersonoblenergo renamed or moved the file, find it on their pages."""
     yield URL
@@ -169,6 +199,9 @@ def main():
 
     parsed = parse(data)
     out = Path(a.out)
+    if data[:4] == b"%PDF" and not a.file and not use_pdf(parsed, out):
+        print("no change: the PDF table is not used yet (ХМВА still announces by the current numbers)")
+        return
     core = json.dumps(parsed, ensure_ascii=False, sort_keys=True)
     sha = hashlib.sha256(core.encode()).hexdigest()[:16]
 

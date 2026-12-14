@@ -423,6 +423,7 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/poll Питання? | Варіант 1 | Варіант 2 — опитування\n"
               "📷 Фото з підписом «/post текст» або «/news текст» — пост з фото\n"
               "/undo — видалити останній пост бота в каналі\n"
+              "/rezhym — який графік бере сайт (Excel / новий PDF)\n"
               "/auto — щоденний пост «Світло сьогодні» (оновлюється сам), новини міста, питання дня в чаті (/auto off — вимкнути)\n\n"
               "<b>Інше</b>\n"
               "/stats — підписники, учасники чату, сповіщення, «немає світла»\n"
@@ -533,6 +534,20 @@ def handle_admin(chat, text, st=None, photo=None):
         api("sendMessage", chat_id=chat, text=("✅ Автопости <b>увімкнені</b>: щодня о 6 — один тихий пост «Світло сьогодні», "
                                                "який сам оновлюється з кожним оголошенням ХМВА; окремі тихі пости — лише про аварії води, газу, тепла, транспорту.\nВимкнути: /auto off") if on else
             "⏸ Автопости <b>вимкнені</b>. Увімкнути: /auto on")
+        return
+    if cmd0 == "rezhym":
+        arg = re.sub(r"^/rezhym(?:@\w+)?\s*", "", text).strip().lower()
+        mp = ROOT / "mode.json"
+        if arg in ("pdf", "auto"):
+            mp.write_text(json.dumps({"mode": arg}) + "\n", encoding="utf-8")
+        try:
+            cur = json.loads(mp.read_text(encoding="utf-8")).get("mode", "auto")
+        except Exception:  # noqa: BLE001
+            cur = "auto"
+        api("sendMessage", chat_id=chat, text=(f"📄 Режим графіка: <b>{cur}</b>\n\n"
+                                               "<b>auto</b> — сайт бере Excel Херсонобленерго; новий PDF-графік вмикається сам, "
+                                               "коли ХМВА почне оголошувати підчерги, яких немає в поточному (напр. 4.4, 6.1).\n"
+                                               "<b>pdf</b> — одразу перейти на PDF-графік з ksoe.com.ua.\n\n/rezhym pdf · /rezhym auto"))
         return
     if cmd0 == "stats":
         l = links()
@@ -684,7 +699,7 @@ def handle_private(st, msg):
     if uid in admins() and msg.get("photo"):
         photo = msg["photo"][-1]["file_id"]
         text = (msg.get("caption") or "").strip() or "/post"
-    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto)\b", text):
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym)\b", text):
         st.setdefault("posts", [])
         handle_admin(chat, text, st, photo)
         st["posts"] = (st["posts"] + POSTS)[-20:]
@@ -1333,6 +1348,15 @@ def gpv_changed(st, now=None):
     st["gpv_sha"], st["gpv_times"] = sha, times
     if not old_sha or st.get("auto_off") or not channel_name():
         return                                   # first run: only remember
+    if d.get("notice"):                          # a correction written by hand: tell subscribers quietly, no channel post
+        for h, e in list((st.get("sb") or {}).items()):
+            uid = _dec(e.get("c", ""))
+            if uid:
+                try:
+                    api("sendMessage", chat_id=uid, disable_notification=True, text=d["notice"])
+                except Exception:  # noqa: BLE001
+                    pass
+        return
     rows = [f"<b>{k} черга</b>: " + (", ".join(f"{a}–{'24:00' if b == '00:00' else b}" for a, b in v) or "без відключень")
             for k, v in sorted(times.items())]
     if times != old_times:
