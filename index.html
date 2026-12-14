@@ -569,7 +569,7 @@ body.has-fab .foot{padding-bottom:90px}
 .qc{border-radius:16px;container-type:inline-size}
 .fresh{font-size:16px;color:var(--mute);margin:8px 0 0;display:flex;gap:6px;align-items:baseline}
 .fresh:empty{display:none}
-.nxl .nw{white-space:nowrap}.nxl{margin:0;padding:10px 16px;font-size:16px;line-height:1.4;background:light-dark(#eef4ff,#14233a);border-top:1px solid var(--line)}
+.nxl .nw{white-space:nowrap}.nxl .nxa{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:light-dark(#fff1d6,#3a2f12);box-shadow:inset 0 0 0 2px var(--on)}.nxl .nxa a{color:inherit;font-weight:700}.nxl{margin:0;padding:10px 16px;font-size:16px;line-height:1.4;background:light-dark(#eef4ff,#14233a);border-top:1px solid var(--line)}
 .wrap#migb .chgn{margin:0 0 14px}.chgn.mig ul{margin:6px 0 10px;padding-left:20px}.chgn.mig li{margin:4px 0}.chgn .lk{display:block;margin-top:6px;font:inherit;font-weight:700;color:inherit;background:light-dark(#fff,#0000);border:2px solid currentColor;border-radius:10px;padding:6px 12px;min-height:44px;cursor:pointer}.chgn{margin:10px 0 0;font-size:17px;line-height:1.4;background:light-dark(#fff1d6,#3a2f12);border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 2px var(--on)}
 .gevn{margin:10px 0 0;font-size:16px;font-weight:600;background:light-dark(#fff1d6,#3a2f12);border-radius:10px;padding:8px 10px}.gevn a{color:inherit}
 .shr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1036,7 +1036,10 @@ function nextLine(h){if(!NEXT||h.isQ||!h.num)return'';const n=parseInt(h.num,10)
   const subs=[...new Set(NEXT.A.filter(x=>ns.has(x.ns)&&houseScore(x.houses,n,'')>0).map(x=>x.sub))];if(!subs.length)return'';
   const dt=String(NEXT.j.updated||'').slice(0,5);const same=subs.length===1&&subs[0]===h.sub;
   const hh=t=>t.replace(/:00$/,'');const hrs=subs.map(sb=>{const q=(NEXT.j.queues||[]).find(x=>x.q===parseInt(sb,10));return q&&q.times?`${subs.length>1?esc(sb)+' — ':''}<b class="nw">${q.times.map(([a,b])=>hh(a)+'–'+hh(b)).join(', ')}</b>`:''}).filter(Boolean).join('; ');
-  return `<p class="nxl">📄 У новому файлі Херсонобленерго${dt?' ('+dt+')':''} ${same?`ваша підчерга та сама — <b>${esc(h.sub)}</b>`:`ваша адреса — <b>${subs.map(esc).join(' або ')}</b>`}. ${hrs?` За ним вимикали б: ${hrs}.`:''} Він ще не діє: ХМВА оголошує відключення за чинним графіком. Коли почне за новим — сайт перейде сам.</p>`}
+  /* an announcement for the number this address has in the new file: maybe ХМВА already counts by it */
+  const al=subs.filter(sb=>sb!==h.sub).flatMap(sb=>newsItems().filter(it=>it.subs.includes(sb)).map(it=>({sb,...it})));
+  const alt=al.length?`<span class="nxa">⚠️ Зараз оголошено відключення для <b>${esc(al[0].sb)}</b> (<b class="nw">${esc(al[0].from)}–${esc(al[0].to)}</b>) — це ваш номер у новому файлі. Якщо саме в цей час світло у вас зникне, значить уже діє новий графік. Будь ласка, напишіть про це в <a href="https://telegram.me/svitlo_kherson_chat" target="_blank" rel="noopener">чат сусідів</a>.</span>`:'';
+  return `<p class="nxl">📄 У новому файлі Херсонобленерго${dt?' ('+dt+')':''} ${same?`ваша підчерга та сама — <b>${esc(h.sub)}</b>`:`ваша адреса — <b>${subs.map(esc).join(' або ')}</b>`}. ${hrs?` За ним вимикали б: ${hrs}.`:''} Він ще не діє: ХМВА оголошує відключення за чинним графіком. Коли почне за новим — сайт перейде сам.${alt}</p>`}
 ALL.forEach(x=>x.tk=x.ns.split(' '));
 const STREETS=[...new Set(ALL.map(x=>x.ns))].map(ns=>({ns,tk:ns.split(' ')}));
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
