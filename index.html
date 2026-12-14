@@ -183,7 +183,7 @@ main>#day{width:100%;box-sizing:border-box}
 .svc b,.svc small{overflow-wrap:break-word}
 @container (max-width:19.5em){.svc a{grid-template-columns:auto minmax(0,1fr)!important;padding-block:8px}.svc a .ic{grid-row:span 2}.svc a .nm{grid-column:2;font-size:18px}.sos{grid-template-columns:1fr 1fr!important}.sos a{min-height:52px}}
 
-.c-water{--c:#1e88e5}.c-heat{--c:#e65100}.c-gov{--c:#3949ab}.c-pens{--c:#8e24aa}.c-tax{--c:#2e7d32}.c-doc{--c:#00897b}.c-job{--c:#6d4c41}.c-post{--c:#f9a825}.c-np{--c:#d32f2f}.c-bank{--c:#2e7d32}.c-law{--c:#5e35b1}
+.c-water{--c:#1e88e5}.c-gas{--c:#0277bd}.c-gas .ic svg{display:block}.c-heat{--c:#e65100}.c-gov{--c:#3949ab}.c-pens{--c:#8e24aa}.c-tax{--c:#2e7d32}.c-doc{--c:#00897b}.c-job{--c:#6d4c41}.c-post{--c:#f9a825}.c-np{--c:#d32f2f}.c-bank{--c:#2e7d32}.c-law{--c:#5e35b1}
 .c-psy{--c:#00838f}
 .bkh{margin:18px 12px 8px;font-size:17px;font-weight:700;text-align:left}
 .bks{display:grid;grid-template-columns:1fr;gap:8px;padding:0 8px}
@@ -1365,9 +1365,10 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Екстрені служби</h3>
   <div class="sos"><a href="tel:112" class="e0"><b>112</b><span>єдиний номер — якщо не знаєте, куди дзвонити</span></a><a href="tel:101" class="e1"><b>101</b>пожежна</a><a href="tel:102" class="e2"><b>102</b>поліція</a><a href="tel:103" class="e3"><b>103</b>швидка</a><a href="tel:104" class="e4"><b>104</b>запах газу</a></div></div><div class="fc">
   <h3>Міські служби</h3>
-  <div class="svc">${[['Водоканал','аварія, немає води','+380660400132','066 040 01 32','💧','water'],['Тепло','аварія, немає опалення','+380671748842','067 174 88 42','🔥','heat'],['Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102','🏛️','gov']].map(svcRow).join('')}</div></div>
+  <div class="svc">${[['Водоканал','аварія, немає води','+380660400132','066 040 01 32','💧','water'],['Тепло','аварія, немає опалення','+380671748842','067 174 88 42','🔥','heat'],['Херсонгаз','аварія газу, цілодобово','+380503967510','050 396 75 10','<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2c1 3.2 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.6.2 1.6.9 2.7 1.9 3.3C11 7.9 10.6 5 12 2z" fill="#1e88e5"/><path d="M12 12.5c.6 1.4 2.3 2.4 2.3 4.2a2.3 2.3 0 0 1-4.6 0c0-1.5 1.3-2.6 2.3-4.2z" fill="#90caf9"/></svg>','gas'],['Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102','🏛️','gov']].map(svcRow).join('')}</div></div>
   <details class="more"><summary><span>📞 Інші корисні телефони</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="svc">${[
    ['Пенсійний фонд','пенсія, субсидія','0800503753','0 800 503 753','👵','pens'],
+   ['Херсонгаз','показники лічильника, рахунки (пн–пт 8–15)','+380552316555','(0552) 31-65-55','<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2c1 3.2 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.6.2 1.6.9 2.7 1.9 3.3C11 7.9 10.6 5 12 2z" fill="#1e88e5"/><path d="M12 12.5c.6 1.4 2.3 2.4 2.3 4.2a2.3 2.3 0 0 1-4.6 0c0-1.5 1.3-2.6 2.3-4.2z" fill="#90caf9"/></svg>','gas'],
    ['Укрпошта','пенсія, посилки, перекази','0800300545','0 800 300 545','✉️','post'],
    ['Нова пошта','посилки, цілодобово','0800500609','0 800 500 609','📦','np'],
    ['ЦНАП Херсон','паспорт, ID-картка, прописка, довідки','+380632679526','063 267 95 26','📄','doc'],
