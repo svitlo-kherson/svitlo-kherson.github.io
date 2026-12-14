@@ -4,5 +4,11 @@
  "market": 10,
  "help": 12,
  "pets": 14,
- "talk": 16
+ "talk": 16,
+ "news": 18,
+ "masters": 20,
+ "rent": 22,
+ "ride": 24,
+ "jobs": 26,
+ "news_closed": true
 }
