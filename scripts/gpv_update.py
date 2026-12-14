@@ -145,6 +145,15 @@ def use_pdf(parsed, out):
     hint = (said - have) & new
     if hint:
         print("gpv: ХМВА announces", sorted(hint), "— switching to the PDF table")
+        try:                                     # the owner hears about it first, in Telegram
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import watchdog
+            watchdog.say("🔄 ХМВА оголосила підчерги " + ", ".join(sorted(hint)) + ", яких немає в старому графіку. "
+                         "Сайт і бот переходять на новий файл Херсонобленерго ("
+                         + str(len(parsed["queues"])) + " черг). Збережені адреси на сайті перерахуються самі, "
+                         "підписникам бот напише тихо.")
+        except Exception as e:  # noqa: BLE001
+            print("gpv: could not tell the owner", e)
     return bool(hint)
 
 
