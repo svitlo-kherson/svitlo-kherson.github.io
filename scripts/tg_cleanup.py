@@ -57,7 +57,7 @@ def main():
     print(f"Канал {ch}: останній номер {top}, закріплений пост {pin} — залишаємо")
     print("  прибрано:", wipe(ch, range(1, top), {pin}))
 
-    tids = [v for v in topics.values() if isinstance(v, int)]
+    tids = [v for v in topics.values() if type(v) is int]
     first, end = min(tids), max(tids) + 1                 # rules of «Загальне» … rule of the last topic
     keep = set(range(first, end + 1))
     top = last_id(chat)
