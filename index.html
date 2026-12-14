@@ -796,6 +796,21 @@ body.has-fab .foot{padding-bottom:90px}
 
 .thx1 a.hb{display:inline-flex;gap:8px;align-items:center;min-height:48px;padding:6px 16px;border-radius:12px;background:var(--on);color:#141519;font-weight:700;font-size:18px;text-decoration:none}
 .thx1 a.hb svg{color:#d7361f}
+/* donate has its own colour (rose) so it never blends into the yellow site; a slow ring and a beating heart draw the eye.
+   No flashing: one soft ring every 2.8 s; everything stops for people who turn off motion */
+.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a{background:linear-gradient(135deg,#e11d48,#be123c)!important;color:#fff!important;border-color:transparent!important;outline:3px solid #fb718500;animation:dnring 2.8s ease-out infinite}
+.hchips a.hc2{box-shadow:0 3px 0 #881337,0 0 22px #fb718599!important}
+.fab .fc2{box-shadow:0 2px 12px #e11d4866!important}
+.thx1 a.hb.dn{order:-1;border:0!important;min-height:58px!important;font-size:19px!important;box-shadow:0 3px 0 #881337}
+.thx-a>a{box-shadow:0 4px 0 #881337!important}
+.thx-a>a:active,.thx1 a.hb.dn:active{box-shadow:0 1px 0 #881337!important}
+.thx-a>a svg,.thx1 a.hb.dn svg{color:#fff!important}
+.thxr-b a{box-shadow:0 3px 0 #881337}
+.fab .fc2 .beat,.hchips a.hc2 .beat{filter:drop-shadow(0 0 3px #fff8)}
+.fab .fc2{animation-delay:.6s}.thx-a>a{animation-delay:1.2s}
+@keyframes dnring{0%{outline-color:#fb7185e6;outline-offset:0}70%,100%{outline-color:#fb718500;outline-offset:12px}}
+.fab .fc2{outline-width:2px}@keyframes dnring2{0%{outline-color:#fb7185e6;outline-offset:0}70%,100%{outline-color:#fb718500;outline-offset:6px}}.fab .fc2{animation-name:dnring2}
+@media(prefers-reduced-motion:reduce){.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a{animation:none}}
 </style>
 <section class="wrap" id="tips"><details class="tips"><summary><i class="ti" aria-hidden="true">💡</i><span>Коли немає світла</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <ul>
