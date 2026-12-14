@@ -113,6 +113,9 @@ def handle_private(st, msg):
         t, kb = after_report(sub, m.group(1) == "off")
         api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
         return
+    if text.startswith("/site"):
+        api("sendMessage", chat_id=chat, text="Сайт «Світло Херсон» — графік за вашою адресою: " + SITE)
+        return
     api("sendMessage", chat_id=chat,
         text="Вітаємо! Це бот сайту «Світло Херсон».\n\nЯкщо у вас немає світла не за графіком — оберіть свою підчергу. "
              "Коли кілька сусідів повідомлять одне й те саме, сайт покаже це всім.\n\nСвою підчергу можна дізнатися на сайті: " + SITE,

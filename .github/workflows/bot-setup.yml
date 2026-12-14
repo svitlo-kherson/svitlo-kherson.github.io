@@ -1,0 +1,43 @@
+name: "🤖 Налаштувати бота (опис, команди)"
+
+# Запускати вручну: Actions → «Налаштувати бота» → Run workflow.
+# Ставить боту опис, короткий опис і меню команд. Токен береться з секрету TELEGRAM_TOKEN.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Опис і команди
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, urllib.parse, urllib.request
+          tok = os.environ.get("TELEGRAM_TOKEN", "").strip()
+          if not tok:
+              raise SystemExit("Немає секрету TELEGRAM_TOKEN")
+          def call(m, **p):
+              data = urllib.parse.urlencode({k: json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v for k, v in p.items()}).encode()
+              with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{tok}/{m}", data=data), timeout=30) as r:
+                  res = json.loads(r.read().decode())
+              print(m, "OK" if res.get("ok") else res)
+              return res
+          me = call("getMe")["result"]
+          print("Бот:", "@" + me["username"])
+          call("deleteWebhook")
+          call("setMyDescription", description=(
+              "Бот сайту «Світло Херсон» (svitlo-kherson.github.io).\n\n"
+              "Немає світла не за графіком? Натисніть «Почати» і оберіть свою підчергу. "
+              "Коли кілька сусідів з однієї підчерги повідомлять, сайт покаже це всім.\n\n"
+              "Свою підчергу можна дізнатися на сайті за адресою."))
+          call("setMyShortDescription", short_description="Повідомте, що немає світла не за графіком — сайт «Світло Херсон» покаже це сусідам.")
+          call("setMyCommands", commands=[
+              {"command": "start", "description": "Повідомити, що немає світла"},
+              {"command": "site", "description": "Відкрити сайт «Світло Херсон»"}])
+          call("setChatMenuButton", menu_button={"type": "commands"})
+          EOF
