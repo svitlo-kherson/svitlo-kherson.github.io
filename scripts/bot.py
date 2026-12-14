@@ -767,6 +767,32 @@ def daily_prompt(st, now=None):
         print("bot: prompt failed", e)
 
 
+def gpv_changed(st, now=None):
+    """Khersonoblenergo published a new schedule file (the site picks it up by itself) → tell the channel once."""
+    now = now or datetime.datetime.now(KYIV)
+    try:
+        d = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return
+    sha = d.get("sha") or ""
+    times = {str(q.get("q")): [list(t) for t in q.get("times") or []] for q in d.get("queues", [])}
+    old_sha, old_times = st.get("gpv_sha"), st.get("gpv_times")
+    if not sha or sha == old_sha:
+        return
+    st["gpv_sha"], st["gpv_times"] = sha, times
+    if not old_sha or st.get("auto_off") or not channel_name():
+        return                                   # first run: only remember
+    rows = [f"<b>{k} черга</b>: " + (", ".join(f"{a}–{'24:00' if b == '00:00' else b}" for a, b in v) or "без відключень")
+            for k, v in sorted(times.items())]
+    if times != old_times:
+        text = ("🔄 <b>Херсонобленерго оновило графік відключень</b>\n\nНові години, коли світла немає:\n" + "\n".join(rows) +
+                "\n\nСайт уже оновився сам — перевірте свою підчергу за адресою кнопкою нижче.")
+    else:
+        text = ("🔄 <b>Херсонобленерго оновило списки адрес по підчергах</b>\n\nГодини ті самі, але деякі будинки могли перейти в іншу підчергу. "
+                "Сайт уже оновився — перевірте свою адресу кнопкою нижче.")
+    print("bot: gpv changed", to_channel(text, silent=not 7 <= now.hour < 22).strip())
+
+
 def wait(seconds):
     end = time.time() + seconds
     if not TOKEN:
@@ -781,7 +807,7 @@ def wait(seconds):
         time.sleep(max(0, end - time.time()))
         return
     remind_donate(st)
-    for f in (morning, autopost, daily_prompt, greet_new):
+    for f in (morning, autopost, gpv_changed, daily_prompt, greet_new):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
