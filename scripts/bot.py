@@ -176,6 +176,9 @@ def forward_to_admins(msg):
 def handle_private(st, msg):
     chat = msg["chat"]["id"]
     text = (msg.get("text") or "").strip()
+    plain = re.fullmatch(r"\s*(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)\s*", text, re.I)
+    if plain:                       # a person just wrote «5.2» — that is a report
+        text = f"/start off_{plain.group(1)}_{plain.group(2)}"
     m = re.match(r"/start\s+(off|on)_(\d)(?:_(\d))?$", text)
     if m:
         sub = m.group(2) + (f".{m.group(3)}" if m.group(3) else "")
