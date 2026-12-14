@@ -134,8 +134,8 @@ body{zoom:var(--uz,1)}
 .repn{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
 .rept{display:block;margin-top:6px;font-size:15px;font-weight:700;padding:3px 8px;border-radius:8px;background:#e65100;color:#fff;width:fit-content}
 main>#day{width:100%;box-sizing:border-box}
-@media(min-width:1000px){main>#day{margin-top:8px;max-width:none!important;width:100%;padding-inline:0!important}main>#day .qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}main>#day .qs>.qc{margin:0!important}}
-@media(min-width:1200px){main>#day .qs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){main>#day{margin-top:8px;max-width:none!important;width:100%;padding-inline:0!important}main>#day .qs{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;align-items:flex-start}main>#day .qs>.qc{margin:0!important;flex:0 1 calc((100% - 14px)/2)}}
+@media(min-width:1200px){main>#day .qs>.qc{flex-basis:calc((100% - 28px)/3)}}
 .bks a[style*="#141519"]{border-top-color:light-dark(#141519,#c9ccd2)!important;border-left-color:light-dark(#141519,#c9ccd2)!important}.bks a[style*="#141519"] .bki{box-shadow:0 0 0 2px light-dark(#d9d6cc,#c9ccd2)}
 #trnw{padding-top:12px}.trn h2{display:flex;align-items:center;gap:8px}.trn .trs{margin:0 0 8px;font-size:17px}
 .trn .trr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.trn .trk{flex-basis:100%;font-weight:600;font-size:16px;color:var(--mute)}
@@ -391,6 +391,7 @@ main>#day{width:100%;box-sizing:border-box}
 </style>
 <section class="wrap" id="ans" aria-live="polite"></section>
 <section class="wrap" id="newsw"><div id="gevw"></div><div id="newsd"></div></section>
+<section class="wrap" id="cityd"></section>
 </div><div class="colR">
 <section class="wrap" id="wxw"><div class="wx" id="wx" hidden></div></section>
 <section class="wrap" id="trnw"><div class="fx trn" id="trn" hidden></div></section>
@@ -697,7 +698,6 @@ main>#day{width:100%;box-sizing:border-box}
 .thx1 a.hb{display:inline-flex;gap:8px;align-items:center;min-height:48px;padding:6px 16px;border-radius:12px;background:var(--on);color:#141519;font-weight:700;font-size:18px;text-decoration:none}
 .thx1 a.hb svg{color:#d7361f}
 </style>
-<section class="wrap" id="cityd"></section>
 <section class="wrap" id="tips"><details class="tips"><summary><i class="ti" aria-hidden="true">💡</i><span>Коли немає світла</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <ul>
     <li><span>🔋</span>Заряджайте телефон і павербанк, поки світло є.</li>
@@ -839,7 +839,8 @@ function cityCard(){const n=window.NEWS;if(!n)return'';const city=Array.isArray(
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
       <a href="${esc(p.url)}" target="_blank" rel="noopener">${/yaroslavshanko/.test(p.url)?'канал Ярослава Шанька':'канал ХМВА'} в Telegram</a></div></li>`}}).sort((a,b)=>(b.pw-a.pw)||(b.me-a.me)||(b.t-a.t));
   const INFK={aid:['🍞','Гуманітарка'],pay:['💳','Виплати']};
-  const inf=(Array.isArray(n.info)?n.info:[]).slice(0,4).map(p0=>{const t=clean(p0.text).replace(/\s+/g,' ');const k=INFK[p0.kind]||['📌','Місто'];const sh=t.length>120?t.slice(0,110).replace(/\s+\S*$/,'')+'…':t;
+  const calm=x=>{const L=x.replace(/[^\p{L}]/gu,'');return L.length>12&&L===L.toUpperCase()?x.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/україн/g,'Україн').replace(/херсон/g,'Херсон'):x};
+  const inf=(Array.isArray(n.info)?n.info:[]).slice(0,4).map(p0=>{const t=calm(clean(String(p0.text).replace(/#[\p{L}\d_]+/gu,' ')).replace(/\s+/g,' ').trim());const k=INFK[p0.kind]||['📌','Місто'];const sh=t.length>120?t.slice(0,110).replace(/\s+\S*$/,'')+'…':t;
     return `<li><span class="ik" aria-hidden="true">${k[0]}</span><span><b>${k[1]}.</b> ${esc(sh)} <a href="${esc(p0.url)}" target="_blank" rel="noopener">детальніше</a> <small>${p0.d!==kyivDay()?'вчора ':''}${esc(p0.at)}</small></span></li>`}).join('');
   if(!items.length&&!inf)return'';
   const infH=inf?`<div class="cinf"><h3>${items.length?'Також у місті':'Корисне в місті'}</h3><ul>${inf}</ul></div>`:'';
