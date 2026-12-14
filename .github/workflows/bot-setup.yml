@@ -12,6 +12,7 @@ jobs:
   setup:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Опис і команди
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -42,4 +43,17 @@ jobs:
               {"command": "site", "description": "📅 Сайт «Світло Херсон»"},
               {"command": "donate", "description": "💛 Підтримати сайт"}])
           call("setChatMenuButton", menu_button={"type": "web_app", "text": "📅 Графік", "web_app": {"url": "https://svitlo-kherson.github.io/"}})
+          # перевірка каналу і чату: чи бот там адмін і з якими правами
+          links = json.load(open("scripts/links.json"))
+          for kind, url in links.items():
+              name = url.rstrip("/").split("/")[-1]
+              if not name:
+                  continue
+              try:
+                  ch = call("getChat", chat_id="@" + name)["result"]
+                  print(f"{kind}: @{name} «{ch.get('title')}» type={ch.get('type')} linked_chat={ch.get('linked_chat_id')}")
+                  mem = call("getChatMember", chat_id="@" + name, user_id=me["id"])["result"]
+                  print(f"{kind}: бот status={mem.get('status')} post={mem.get('can_post_messages')} delete={mem.get('can_delete_messages')}")
+              except Exception as e:
+                  print(f"{kind}: @{name} ПОМИЛКА {e}")
           EOF
