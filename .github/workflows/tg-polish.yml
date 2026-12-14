@@ -1,0 +1,18 @@
+name: "✨ Назва й опис чату сусідів"
+
+# Разово: зрозуміла назва й опис чату. Потрібне право бота «Змінювати інформацію».
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  polish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Назва й опис
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+        run: python3 scripts/tg_polish.py
