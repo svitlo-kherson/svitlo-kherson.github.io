@@ -10,6 +10,8 @@ SITE = "https://svitlo-kherson.github.io/"
 
 # (key, name, icon colour from the allowed Telegram set, pinned rule)
 PLAN = [
+    ("news", "📢 Новини «Світло Херсон»", 16749490,
+     "📢 <b>Новини «Світло Херсон»</b>\n\nТут — термінові новини про світло, воду, газ і зміни графіка. Писати сюди може тільки адміністрація; обговорюйте в «💡 Світло»."),
     ("light", "💡 Світло: де є, де немає", 16766590,
      "💡 <b>Світло: де є, де немає</b>\n\nПишіть коротко: <b>вулиця + підчерга + що сталося</b>.\n"
      "Наприклад: «Перекопська 20, 2.3 — немає світла з 14:10».\n\n"
@@ -26,12 +28,25 @@ PLAN = [
      "☎️ Екстрено — 112. Аварія світла — Херсонобленерго (0552) 48-06-20."),
     ("pets", "🐾 Загубилися / знайшлися тварини", 16749490,
      "🐾 <b>Загубилися / знайшлися тварини</b>\n\nФото, район, коли бачили, як зв’язатися. Поділіться з сусідами — так знаходять найшвидше 💛"),
+    ("masters", "🔧 Майстри й послуги", 16478047,
+     "🔧 <b>Майстри й послуги</b>\n\nЕлектрик, сантехнік, ремонт техніки, генераторів, перевезення.\n\n"
+     "<b>Шукаю:</b> що потрібно + район\n<b>Пропоную:</b> що вмію + район + ціна + контакт\n\n"
+     "Одне оголошення на день. Без посилань — бот видаляє."),
+    ("rent", "🏠 Оренда житла", 9367192,
+     "🏠 <b>Оренда житла</b>\n\n<b>Здам / Шукаю</b> · кімнат · район · ціна · чи є генератор/укриття поруч · контакт. Бажано з фото.\n\n"
+     "Одне оголошення на день. Без посилань і агентств-спамерів."),
+    ("ride", "🚗 Попутки й підвезти", 7322096,
+     "🚗 <b>Попутки й підвезти</b>\n\n<b>Звідки → куди · коли · скільки місць · контакт</b>.\nНаприклад: «Херсон → Миколаїв, завтра 8:00, 2 місця»."),
+    ("jobs", "💼 Робота", 16766590,
+     "💼 <b>Робота</b>\n\nВакансії й пошук роботи в Херсоні: що за робота · район · оплата · контакт.\n"
+     "Офіційні вакансії міста — на сайті svitlo-kherson.github.io (блок «Вакансії»).\n\n"
+     "🚫 «Робота на дому», «легкі гроші», криптосхеми — видаляються."),
     ("talk", "💬 Балачки", 13338331,
      "💬 <b>Балачки</b>\n\nПросто поговорити з сусідами. Будьмо чемними: без сварок, політики й образ. Реклама й посилання — видаляються."),
 ]
 GENERAL = ("👋 <b>Вітаємо в чаті сусідів «Світло Херсон»!</b>\n\n"
            "Тут пишемо по темах:\n"
-           "💡 Світло — де є і де немає\n🛒 Продам · Куплю · Обміняю · Віддам\n🤝 Допомога сусідам\n🐾 Тварини\n💬 Балачки\n\n"
+           "📢 Новини · 💡 Світло · 🛒 Продам/Куплю/Обміняю · 🔧 Майстри · 🏠 Оренда · 🚗 Попутки · 💼 Робота · 🤝 Допомога · 🐾 Тварини · 💬 Балачки\n\n"
            f"📅 Графік відключень за адресою: {SITE}\n"
            "📣 Термінові новини — у каналі @svitlokherson\n\n"
            "🙏 Запросіть сусідів і рідних — що більше нас, то точніше видно, де немає світла.\n"
@@ -94,6 +109,15 @@ def main():
         if r.get("ok"):
             call("pinChatMessage", chat_id=chat, message_id=r["result"]["message_id"], disable_notification=True)
             done["general"] = r["result"]["message_id"]
+    if done.get("news") and not done.get("news_closed"):
+        if call("closeForumTopic", chat_id=chat, message_thread_id=done["news"]).get("ok"):
+            done["news_closed"] = True
+    # members: may write, send photos/voice, invite; may NOT create topics, pin, change the chat, send polls or link previews
+    call("setChatPermissions", chat_id=chat, use_independent_chat_permissions=True, permissions={
+        "can_send_messages": True, "can_send_audios": True, "can_send_documents": True, "can_send_photos": True,
+        "can_send_videos": True, "can_send_video_notes": True, "can_send_voice_notes": True, "can_send_polls": False,
+        "can_send_other_messages": True, "can_add_web_page_previews": False, "can_change_info": False,
+        "can_invite_users": True, "can_pin_messages": False, "can_manage_topics": False})
     TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("\nГотово:", done)
 

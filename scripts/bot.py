@@ -30,7 +30,11 @@ TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
 WINDOW = 60 * 60          # a report counts for 60 minutes
 KEEP = 3 * 3600           # reports are forgotten after 3 hours
 PER_HOUR = 6              # max reports from one person per hour
-SPAM = re.compile(r"https?://|www\.|t\.me/|@\w{4,}|крипт|crypto|bitcoin|usdt|заробіт\w* від|заработ\w* от|інвест|инвест|казино|casino|ставк|18\+|інтим|интим|знайомств|знакомств", re.I)
+SPAM = re.compile(r"https?://|www\.|t\.me/|telegram\.me/|@\w{4,}|\b[\w-]+\.(?:com|ru|net|org|ua|info|xyz|site|online|shop|top|io|me|link|click)\b"
+                  r"|крипт|crypto|bitcoin|btc\b|usdt|binance|заробіт\w*|заработ\w*|дохід від|доход от|пасивн\w* дох|пассивн\w* дох|інвест|инвест"
+                  r"|казино|casino|слот|ставк|букмекер|18\+|інтим|интим|знайомств|знакомств|ескорт|эскорт|закладк|наркот|вейп опт"
+                  r"|робота на дому|работа на дому|віддалена робота|удаленн\w* работ|пиши\w* в (?:лс|особист|личк)|пишіть в лс|в лс|в личку|в директ"
+                  r"|легкі гроші|легкие деньги|без вкладень|без вложений|розіграш iphone|розыгрыш iphone|кредит\w* без|займ\w* без", re.I)
 OK_LINKS = re.compile(r"svitlo-kherson\.github\.io", re.I)
 
 
@@ -206,7 +210,16 @@ def to_channel(html_text, photo=None, poll=None):
         else:
             r = api("sendMessage", chat_id="@" + name, text=html_text, reply_markup=kb)
         POSTS.append(r["message_id"])
-        return f"\n📣 У каналі: https://t.me/{name}/{r['message_id']}"
+        extra = ""
+        tp = topics()
+        cn = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", links()["chat"])
+        if tp.get("news") and cn and not poll:      # the same news in the chat's «📢 Новини» topic
+            try:
+                api("forwardMessage", chat_id="@" + cn.group(1), message_thread_id=tp["news"], from_chat_id="@" + name, message_id=r["message_id"])
+                extra = "\n💬 І в чаті, тема «Новини»."
+            except Exception:  # noqa: BLE001
+                pass
+        return f"\n📣 У каналі: https://t.me/{name}/{r['message_id']}{extra}"
     except Exception as e:  # noqa: BLE001
         return f"\n⚠️ У канал не вдалося: {html.escape(str(e))[:200]}"
 
@@ -403,27 +416,82 @@ def is_admin(chat, uid):
     return uid in got[1]
 
 
-def handle_group(msg):
+def topics():
+    try:
+        return json.loads((ROOT / "scripts" / "topics.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+RISKY_FILE = re.compile(r"\.(apk|exe|bat|cmd|scr|js|vbs|msi|jar|ps1)$", re.I)
+
+
+def handle_group(msg, st=None):
+    """Keep the neighbours' chat clean, like good city chats: no ads, links, forwards, floods, repeats."""
+    st = st if st is not None else {}
+    g = st.setdefault("grp", {})
     chat = msg["chat"]["id"]
+    now = time.time()
     if msg.get("new_chat_members") or msg.get("left_chat_member"):
+        for u in msg.get("new_chat_members") or []:
+            g.setdefault(who(u["id"]), {})["j"] = int(now)
         try_delete(chat, msg["message_id"])
         return
     uid = (msg.get("from") or {}).get("id")
     if not uid or is_admin(chat, uid) or (msg.get("sender_chat") or {}).get("id") == chat:
         return
+    tp = topics()
+    thread = msg.get("message_thread_id")
+    in_market = bool(tp.get("market")) and thread in {tp.get(k) for k in ("market", "rent", "ride", "jobs", "masters") if tp.get(k)}
     text = (msg.get("text") or msg.get("caption") or "")
     ents = msg.get("entities") or msg.get("caption_entities") or []
-    try:
-        market = json.loads((ROOT / "scripts" / "topics.json").read_text(encoding="utf-8")).get("market")
-    except Exception:  # noqa: BLE001
-        market = None
-    kinds = ("url", "text_link") if market and msg.get("message_thread_id") == market else ("url", "text_link", "mention")
+    kinds = ("url", "text_link") if in_market else ("url", "text_link", "mention", "text_mention")
     has_link = any(e.get("type") in kinds for e in ents)
-    forwarded = bool(msg.get("forward_from_chat") or (msg.get("forward_origin") or {}).get("type") == "channel")
-    spam = SPAM.search(re.sub(r"@\w+", "", text) if kinds == ("url", "text_link") else text)
-    if forwarded or ((has_link or spam) and not OK_LINKS.search(text)):
-        try_delete(chat, msg["message_id"])
+    forwarded = bool(msg.get("forward_origin") or msg.get("forward_from_chat") or msg.get("forward_from"))
+    spam = SPAM.search(re.sub(r"@\w+", "", text) if in_market else text)
+    letters = re.sub(r"[^A-Za-zА-Яа-яІіЇїЄєҐґ]", "", text)
+    shouting = len(letters) > 25 and sum(c.isupper() for c in letters) / len(letters) > 0.7
+    doc = (msg.get("document") or {}).get("file_name") or ""
+    junk = (forwarded or msg.get("via_bot") or (msg.get("reply_markup") or {}).get("inline_keyboard") or msg.get("contact")
+            or msg.get("story") or RISKY_FILE.search(doc) or len(text) > 1500 or shouting)
+    u = g.setdefault(who(uid), {})
+    u["m"] = [t for t in u.get("m", []) if now - t < 30] + [int(now)]
+    key = hashlib.sha256(re.sub(r"\W+", "", text.lower()).encode()).hexdigest()[:12] if len(text) > 15 else ""
+    u["d"] = [x for x in u.get("d", []) if now - x[1] < 7200]
+    repeat = bool(key) and any(k == key for k, _ in u["d"])
+    if key:
+        u["d"].append([key, int(now)])
+    flood = len(u["m"]) > 6
+    too_many_ads = False
+    if in_market:
+        u["k"] = [t for t in u.get("k", []) if now - t < 86400]
+        too_many_ads = len(u["k"]) >= 3
+        if not too_many_ads:
+            u["k"].append(int(now))
+    if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
+        return
+    try_delete(chat, msg["message_id"])
+    u["s"] = [t for t in u.get("s", []) if now - t < 86400] + [int(now)]
+    if (flood or len(u["s"]) >= 3) and u.get("r", 0) < now:   # third strike in a day (or a flood): read-only for a while
+        until = int(now + (3600 if flood and len(u["s"]) < 3 else 86400))
+        u["r"] = until
+        try:
+            api("restrictChatMember", chat_id=chat, user_id=uid, until_date=until,
+                permissions={"can_send_messages": False, "can_send_audios": False, "can_send_documents": False,
+                             "can_send_photos": False, "can_send_videos": False, "can_send_video_notes": False,
+                             "can_send_voice_notes": False, "can_send_polls": False, "can_send_other_messages": False,
+                             "can_add_web_page_previews": False})
+        except Exception:  # noqa: BLE001
+            pass
 
+
+def prune_group(st):
+    now = time.time()
+    g = st.get("grp") or {}
+    for k in list(g):
+        u = g[k]
+        if now - max([u.get("j", 0), u.get("r", 0)] + u.get("m", []) + u.get("s", []) + u.get("k", []) + [x[1] for x in u.get("d", [])]) > 86400 * 2:
+            del g[k]
 
 def try_delete(chat, mid):
     try:
@@ -434,6 +502,7 @@ def try_delete(chat, mid):
 
 def write_out(st, me):
     now = time.time()
+    prune_group(st)
     st["reports"] = [r for r in st["reports"] if now - r["t"] < KEEP]
     by = {}
     for r in st["reports"]:
@@ -490,7 +559,7 @@ def wait(seconds):
                     if msg["chat"]["type"] == "private":
                         handle_private(st, msg)
                     elif msg["chat"]["type"] in ("group", "supergroup"):
-                        handle_group(msg)
+                        handle_group(msg, st)
             except Exception as e:  # noqa: BLE001
                 print("bot: update failed", e)
         if ups:
