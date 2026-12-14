@@ -1,0 +1,33 @@
+name: "💬 Налаштувати чат (теми, правила)"
+
+# Запускати вручну: Actions → «Налаштувати чат» → Run workflow.
+# Потрібно: у чаті ввімкнені «Теми» (Topics), бот — адмін з правами «Керувати темами» і «Закріплювати повідомлення».
+# Створює теми (світло, продам/обміняю, допомога, тварини, балачки), пише в кожній правила й закріплює.
+# Повторний запуск не дублює теми: їхні номери зберігаються в scripts/topics.json.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chat-setup
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Теми і правила
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+        run: python3 scripts/chat_setup.py
+      - name: Зберегти номери тем
+        run: |
+          git config user.name "Світло Херсон"
+          git config user.email "svitlo-kherson@users.noreply.github.com"
+          git add scripts/topics.json 2>/dev/null || exit 0
+          git commit -q -m "Чат: теми" || exit 0
+          for i in 1 2 3 4 5; do git push -q && exit 0; sleep $((i*3)); git pull -q --rebase; done
+          exit 1

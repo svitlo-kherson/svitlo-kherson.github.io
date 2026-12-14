@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Create the topics of the neighbours' chat and pin a short, friendly rule in each (run from GitHub Actions)."""
+import json, os, re, sys, urllib.parse, urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOPICS = ROOT / "scripts" / "topics.json"
+TOK = os.environ.get("TELEGRAM_TOKEN", "").strip()
+SITE = "https://svitlo-kherson.github.io/"
+
+# (key, name, icon colour from the allowed Telegram set, pinned rule)
+PLAN = [
+    ("light", "💡 Світло: де є, де немає", 16766590,
+     "💡 <b>Світло: де є, де немає</b>\n\nПишіть коротко: <b>вулиця + підчерга + що сталося</b>.\n"
+     "Наприклад: «Перекопська 20, 2.3 — немає світла з 14:10».\n\n"
+     f"📅 Графік за вашою адресою: {SITE}\n"
+     "🕯 Немає світла не за графіком? Натисніть у боті @svitlokherson_bot свою підчергу — коли повідомить багато сусідів, сайт покаже це всім."),
+    ("market", "🛒 Продам · Куплю · Обміняю · Віддам", 7322096,
+     "🛒 <b>Продам · Куплю · Обміняю · Віддам</b>\n\nОдне оголошення — одне повідомлення, бажано з фото:\n\n"
+     "<b>Що:</b> павербанк 20 000 мА·год\n<b>Ціна:</b> 800 грн / обмін / віддам\n<b>Район:</b> Шуменський\n<b>Контакт:</b> пишіть в особисті\n\n"
+     "✅ Генератори, павербанки, ліхтарі, обігрівачі, речі, продукти, послуги.\n"
+     "🚫 Без посилань на сайти й канали, без перепродажу «оптом», без повторів частіше ніж раз на день. Бот видаляє спам."),
+    ("help", "🤝 Допомога сусідам", 9367192,
+     "🤝 <b>Допомога сусідам</b>\n\nПотрібна допомога або можете допомогти: зарядити телефон, принести воду, підвезти, посидіти з літньою людиною.\n\n"
+     "Пишіть: <b>що потрібно + район + як зв’язатися</b>.\n\n"
+     "☎️ Екстрено — 112. Аварія світла — Херсонобленерго (0552) 48-06-20."),
+    ("pets", "🐾 Загубилися / знайшлися тварини", 16749490,
+     "🐾 <b>Загубилися / знайшлися тварини</b>\n\nФото, район, коли бачили, як зв’язатися. Поділіться з сусідами — так знаходять найшвидше 💛"),
+    ("talk", "💬 Балачки", 13338331,
+     "💬 <b>Балачки</b>\n\nПросто поговорити з сусідами. Будьмо чемними: без сварок, політики й образ. Реклама й посилання — видаляються."),
+]
+GENERAL = ("👋 <b>Вітаємо в чаті сусідів «Світло Херсон»!</b>\n\n"
+           "Тут пишемо по темах:\n"
+           "💡 Світло — де є і де немає\n🛒 Продам · Куплю · Обміняю · Віддам\n🤝 Допомога сусідам\n🐾 Тварини\n💬 Балачки\n\n"
+           f"📅 Графік відключень за адресою: {SITE}\n"
+           "📣 Термінові новини — у каналі @svitlokherson\n\n"
+           "🙏 Запросіть сусідів і рідних — що більше нас, то точніше видно, де немає світла.\n"
+           "Без реклами, спаму й сварок — бот видаляє такі повідомлення.")
+
+
+def call(m, **p):
+    if "text" in p:
+        p.setdefault("parse_mode", "HTML")
+        p.setdefault("link_preview_options", {"is_disabled": True})
+    data = urllib.parse.urlencode({k: json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v
+                                   for k, v in p.items()}).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{TOK}/{m}", data=data), timeout=30) as r:
+            res = json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        res = json.loads(e.read().decode() or "{}")
+    print(m, "OK" if res.get("ok") else res.get("description"))
+    return res
+
+
+def main():
+    if not TOK:
+        sys.exit("Немає секрету TELEGRAM_TOKEN")
+    links = json.loads((ROOT / "scripts" / "links.json").read_text(encoding="utf-8"))
+    name = links.get("chat", "").rstrip("/").split("/")[-1]
+    chat = "@" + name
+    info = call("getChat", chat_id=chat).get("result", {})
+    me = call("getMe")["result"]
+    mem = call("getChatMember", chat_id=chat, user_id=me["id"]).get("result", {})
+    print("чат:", info.get("title"), "| теми ввімкнені:", info.get("is_forum"),
+          "| бот може керувати темами:", mem.get("can_manage_topics"), "| закріплювати:", mem.get("can_pin_messages"))
+    try:
+        done = json.loads(TOPICS.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        done = {}
+    if not info.get("is_forum"):
+        print("\n⚠️ У чаті не ввімкнені «Теми». Чат → ✏️ → «Теми» (Topics) → увімкнути. Потім запустіть ще раз.")
+        if not done.get("general"):
+            r = call("sendMessage", chat_id=chat, text=GENERAL)
+            if r.get("ok"):
+                call("pinChatMessage", chat_id=chat, message_id=r["result"]["message_id"], disable_notification=True)
+                done["general"] = r["result"]["message_id"]
+        TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        return
+    for key, title, color, rule in PLAN:
+        if done.get(key):
+            print("вже є:", title)
+            continue
+        r = call("createForumTopic", chat_id=chat, name=title, icon_color=color)
+        if not r.get("ok"):
+            continue
+        tid = r["result"]["message_thread_id"]
+        done[key] = tid
+        m = call("sendMessage", chat_id=chat, message_thread_id=tid, text=rule)
+        if m.get("ok"):
+            call("pinChatMessage", chat_id=chat, message_id=m["result"]["message_id"], disable_notification=True)
+    if not done.get("general"):
+        r = call("sendMessage", chat_id=chat, text=GENERAL)
+        if r.get("ok"):
+            call("pinChatMessage", chat_id=chat, message_id=r["result"]["message_id"], disable_notification=True)
+            done["general"] = r["result"]["message_id"]
+    TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print("\nГотово:", done)
+
+
+if __name__ == "__main__":
+    main()

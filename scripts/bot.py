@@ -108,6 +108,18 @@ DONATE = ("💛 <b>Дякуємо, що хочете підтримати!</b>\n
           "Донати йдуть на роботу сайту й бота.\n\n"
           "Натисніть кнопку нижче — відкриється банка monobank. Можна будь-якою карткою, без реєстрації. Навіть 10 гривень допомагають 🙏")
 
+INVITE = ("💛 <b>Запросіть сусідів і рідних</b>\n\n"
+          "Перешліть їм це повідомлення або натисніть «Поділитися»:\n\n"
+          "— — —\n"
+          "💡 <b>Світло Херсон</b> — графік відключень за вашою адресою: " + "https://svitlo-kherson.github.io/" + "\n"
+          "📣 Новини: t.me/svitlokherson\n"
+          "💬 Чат сусідів (світло, продам/обміняю, допомога): t.me/svitlo_kherson_chat\n"
+          "🤖 Повідомити, що немає світла: t.me/svitlokherson_bot")
+INVITE_KB = {"inline_keyboard": [[{"text": "📤 Поділитися", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
+    {"url": "https://svitlo-kherson.github.io/", "text": "💡 Графік світла в Херсоні за адресою + чат сусідів t.me/svitlo_kherson_chat"})}],
+    [{"text": "💬 Чат сусідів", "url": "https://t.me/svitlo_kherson_chat"}, {"text": "📣 Канал", "url": "https://t.me/svitlokherson"}]]}
+
+
 WELCOME = ("👋 <b>Вітаємо! Це бот сайту «Світло Херсон»</b> 💡\n\n"
            "🕯 <b>Немає світла не за графіком?</b>\nОберіть свою підчергу нижче. Коли багато сусідів повідомлять одне й те саме, "
            "сайт покаже це всім.\n\n"
@@ -348,6 +360,9 @@ def handle_private(st, msg):
         if forward_to_admins(msg):
             api("sendMessage", chat_id=chat, text="✉️ <b>Дякуємо!</b> Передали ваше повідомлення адміністратору сайту 🙏\n\n🕯 Якщо немає світла — оберіть свою підчергу:", reply_markup=sub_keyboard("off"))
             return
+    if text.startswith("/invite"):
+        api("sendMessage", chat_id=chat, text=INVITE, reply_markup=INVITE_KB)
+        return
     if text.startswith("/site"):
         api("sendMessage", chat_id=chat, text="📅 <b>Сайт «Світло Херсон»</b> — графік відключень за вашою адресою:\n" + SITE, reply_markup={"inline_keyboard": [[{"text": "📅 Відкрити графік", "web_app": {"url": SITE}}]]})
         return
@@ -395,9 +410,15 @@ def handle_group(msg):
         return
     text = (msg.get("text") or msg.get("caption") or "")
     ents = msg.get("entities") or msg.get("caption_entities") or []
-    has_link = any(e.get("type") in ("url", "text_link", "mention") for e in ents)
+    try:
+        market = json.loads((ROOT / "scripts" / "topics.json").read_text(encoding="utf-8")).get("market")
+    except Exception:  # noqa: BLE001
+        market = None
+    kinds = ("url", "text_link") if market and msg.get("message_thread_id") == market else ("url", "text_link", "mention")
+    has_link = any(e.get("type") in kinds for e in ents)
     forwarded = bool(msg.get("forward_from_chat") or (msg.get("forward_origin") or {}).get("type") == "channel")
-    if forwarded or ((has_link or SPAM.search(text)) and not OK_LINKS.search(text)):
+    spam = SPAM.search(re.sub(r"@\w+", "", text) if kinds == ("url", "text_link") else text)
+    if forwarded or ((has_link or spam) and not OK_LINKS.search(text)):
         try_delete(chat, msg["message_id"])
 
 

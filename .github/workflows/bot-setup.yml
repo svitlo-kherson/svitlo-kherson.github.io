@@ -41,6 +41,7 @@ jobs:
           call("setMyCommands", commands=[
               {"command": "start", "description": "🕯 Повідомити, що немає світла"},
               {"command": "site", "description": "📅 Сайт «Світло Херсон»"},
+              {"command": "invite", "description": "📤 Запросити сусідів"},
               {"command": "donate", "description": "💛 Підтримати сайт"}])
           call("setChatMenuButton", menu_button={"type": "web_app", "text": "📅 Графік", "web_app": {"url": "https://svitlo-kherson.github.io/"}})
           # меню команд власника — бачить тільки він
