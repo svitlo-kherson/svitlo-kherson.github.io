@@ -236,7 +236,7 @@ body.has-fab .foot{padding-bottom:90px}
 .sos a.e3{box-shadow:inset 0 0 0 2px #2e7d32;background:light-dark(#e9f6ea,#122a15)}.sos a.e3 b{color:light-dark(#1b5e20,#8fe0a0)}
 .sos a.e4{box-shadow:inset 0 0 0 2px #e65100;background:light-dark(#fff1e6,#3a200c)}.sos a.e4 b{color:light-dark(#bf360c,#ffb27a)}
 .svc a{grid-template-columns:auto minmax(0,1fr) auto!important;border-left:6px solid var(--c,var(--line))}
-.svc a .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;background:color-mix(in srgb,var(--c) 18%,var(--bg))}
+.svc a .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;background:var(--card);background:color-mix(in srgb,var(--c) 18%,var(--bg))}
 .svc a .nm svg{color:var(--c)}
 .fz .fc,.fz details.more{container-type:inline-size}
 .svc b,.svc small{overflow-wrap:break-word}
@@ -248,7 +248,7 @@ body.has-fab .foot{padding-bottom:90px}
 .phj{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}.phj a{display:inline-flex;align-items:center;min-height:40px;padding:4px 12px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}.phj a:hover{box-shadow:inset 0 0 0 2px var(--ink)}
 .pgs{display:grid;gap:14px}
 .pg{container-type:inline-size;scroll-margin-top:14px;border-radius:18px;background:light-dark(#fff,#171c24);box-shadow:inset 0 0 0 1.5px var(--line);border-top:6px solid var(--g);padding:0 0 12px;overflow:hidden}
-.pg>h4{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:12px 14px;font-size:19px;line-height:1.2;background:color-mix(in srgb,var(--g) 12%,transparent)}
+.pg>h4{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:12px 14px;font-size:19px;line-height:1.2;background:var(--card);background:color-mix(in srgb,var(--g) 12%,transparent)}
 .pg>h4 i{font-style:normal;font-size:24px;width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:14px;background:light-dark(#fff,#0f1319);box-shadow:0 1px 4px #0002}
 .pg>h4 small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-top:2px}
 .pg>.svc{padding:0 10px}
@@ -1748,6 +1748,21 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
 <script>
 /* festive heading for the donate card in the holidays */
 if(window.XMAS){const h=document.getElementById('thxh');if(h)h.textContent='🎄 Подаруйте сайту ще рік роботи'}
+</script>
+<script>
+/* old phones (iPhone on iOS 15–17.4, Chrome before 123 — e.g. Android 7–8) do not know light-dark(): every colour written with it
+   would be lost. Rewrite the page's own styles for them with the light or dark value; new browsers skip this */
+(function(){var FN='light-dark(';try{if(window.CSS&&CSS.supports&&CSS.supports('color',FN+'#000,#fff)'))return}catch(e){}
+ var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');
+ var els=[].slice.call(document.querySelectorAll('style')),orig=els.map(function(e){return e.textContent});
+ function pick(t,dark){var out='',i=0,k;while((k=t.indexOf(FN,i))>=0){out+=t.slice(i,k);var j=k+FN.length,d=0,c=-1;
+   for(;j<t.length;j++){var ch=t.charAt(j);if(ch==='(')d++;else if(ch===')'){if(!d)break;d--}else if(ch===','&&!d&&c<0)c=j}
+   if(c<0||j>=t.length){out+=t.slice(k,j+1);i=j+1;continue}
+   out+=pick(dark?t.slice(c+1,j):t.slice(k+FN.length,c),dark);i=j+1}
+  return out+t.slice(i)}
+ function run(){var dark=!!(mq&&mq.matches);for(var n=0;n<els.length;n++)if(orig[n].indexOf(FN)>=0)els[n].textContent=pick(orig[n],dark)}
+ run();if(mq){if(mq.addEventListener)mq.addEventListener('change',run);else if(mq.addListener)mq.addListener(run)}
+})();
 </script>
 </body>
 </html>
