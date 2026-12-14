@@ -199,9 +199,23 @@ def main():
 
     parsed = parse(data)
     out = Path(a.out)
+    nxt = out.parent / "next.json"
     if data[:4] == b"%PDF" and not a.file and not use_pdf(parsed, out):
+        # keep the new table aside: the page shows «in the new file your підчерга is …» next to the one in use
+        core_n = hashlib.sha256(json.dumps(parsed, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
+        try:
+            old_n = json.loads(nxt.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            old_n = {}
+        if old_n.get("sha") != core_n:
+            kyiv = datetime.timezone(datetime.timedelta(hours=2))
+            nxt.write_text(json.dumps(dict(parsed, sha=core_n, source=src, updated=old_n.get("updated") if old_n.get("sha") == core_n else
+                                           datetime.datetime.now(kyiv).strftime("%d.%m.%Y %H:%M")), ensure_ascii=False), encoding="utf-8")
+            print("next.json: the new table saved aside")
         print("no change: the PDF table is not used yet (ХМВА still announces by the current numbers)")
         return
+    if data[:4] == b"%PDF" and nxt.exists():
+        nxt.unlink()                            # the new table is the main one now
     core = json.dumps(parsed, ensure_ascii=False, sort_keys=True)
     sha = hashlib.sha256(core.encode()).hexdigest()[:16]
 
