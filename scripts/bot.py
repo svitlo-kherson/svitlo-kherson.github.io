@@ -452,6 +452,13 @@ def handle_group(msg, st=None):
     if msg.get("new_chat_members") or msg.get("left_chat_member"):
         for u in msg.get("new_chat_members") or []:
             g.setdefault(who(u["id"]), {})["j"] = int(now)
+            if not u.get("is_bot"):
+                nm = re.sub(r"[<>&@]", "", (u.get("first_name") or "").strip())[:20] or "сусід"
+                if re.search(r"https?|www|\.(com|net|org|ru|ua|me|io|xyz|top)\b|t\.me|\d{5,}", nm, re.I) or SPAM.search(nm):
+                    nm = "сусід"            # spammers put links and ads into their names
+                st.setdefault("greet", [])
+                if nm not in st["greet"]:
+                    st["greet"] = (st["greet"] + [nm])[-10:]
         try_delete(chat, msg["message_id"])
         return
     uid = (msg.get("from") or {}).get("id")
@@ -699,6 +706,67 @@ def morning(st, now=None):
     print("bot: morning", to_channel(text, silent=True).strip())
 
 
+PROMPTS = {   # weekday → (topic, question); Sunday is for the «thank you» reminder
+    0: ("light", "💡 <b>Як у вас сьогодні зі світлом?</b>\n\nНапишіть район або вулицю і підчергу — так сусіди бачать, де світло дали, а де ще ні 🙏"),
+    1: ("market", "🛒 <b>Що шукаєте або хочете продати чи віддати?</b>\n\nПавербанки, ліхтарі, обігрівачі, речі, продукти — пишіть сюди одним повідомленням з фото 👇"),
+    2: ("help", "🤝 <b>Кому потрібна допомога — або хто може допомогти?</b>\n\nЗарядити телефон, принести воду, підвезти, провідати літню людину. Напишіть, що потрібно і район."),
+    3: ("talk", "🔦 <b>Поділіться лайфхаком:</b> як ви переживаєте відключення?\n\nЩо найкраще допомагає — павербанк, газова плитка, термос, ліхтарик-налобник? Ваш досвід комусь стане в пригоді 💛"),
+    4: ("masters", "🔧 <b>Порадьте перевіреного майстра</b>\n\nЕлектрик, сантехнік, ремонт генераторів чи техніки — хто вам добре допоміг? Напишіть район і як зв’язатися."),
+    5: ("pets", "🐾 <b>Покажіть своїх хвостиків!</b>\n\nАбо напишіть, якщо когось загубили чи знайшли — сусіди допоможуть 💛"),
+}
+
+
+def _chat():
+    m = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", links()["chat"])
+    return "@" + m.group(1) if m else ""
+
+
+def greet_new(st, now=None):
+    """New people in the chat: one friendly hello for everyone who joined (at most every 15 min), the previous hello is removed."""
+    names = st.get("greet") or []
+    t = time.time() if now is None else now
+    chat = _chat()
+    if not names or not chat or t - st.get("greet_t", 0) < 15 * 60:
+        return
+    st["greet"], st["greet_t"] = [], int(t)
+    if st.get("greet_mid"):
+        try_delete(chat, st["greet_mid"])
+    who_ = ", ".join(html.escape(n) for n in names)
+    text = (f"👋 <b>Вітаємо нових сусідів: {who_}!</b>\n\n"
+            "Розкажіть, з якого ви району 🙂\n\n"
+            "💡 Немає світла? Напишіть у темі «Світло» вулицю й підчергу\n"
+            "🛒 Щось продаєте чи шукаєте — тема «Продам · Куплю»\n"
+            "🤝 Потрібна допомога — тема «Допомога сусідам»")
+    try:
+        r = api("sendMessage", chat_id=chat, text=text, disable_notification=True,
+                reply_markup={"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE},
+                                                   {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
+                                                       {"url": SITE, "text": "💡 Чат сусідів Херсона: світло, продам/обміняю, допомога " + links()["chat"]})}]]})
+        st["greet_mid"] = r["message_id"]
+    except Exception as e:  # noqa: BLE001
+        print("bot: greet failed", e)
+
+
+def daily_prompt(st, now=None):
+    """Once a day at 17–19 a light question in one topic, so the chat has something to talk about; yesterday's is removed."""
+    now = now or datetime.datetime.now(KYIV)
+    q = PROMPTS.get(now.weekday())
+    chat = _chat()
+    if st.get("auto_off") or not q or not 17 <= now.hour < 19 or st.get("prompt_d") == now.date().isoformat() or not chat:
+        return
+    tid = topics().get(q[0])
+    if not tid:
+        return
+    st["prompt_d"] = now.date().isoformat()
+    if st.get("prompt_mid"):
+        try_delete(chat, st["prompt_mid"])
+    try:
+        r = api("sendMessage", chat_id=chat, message_thread_id=tid, text=q[1], disable_notification=True)
+        st["prompt_mid"] = r["message_id"]
+    except Exception as e:  # noqa: BLE001
+        print("bot: prompt failed", e)
+
+
 def wait(seconds):
     end = time.time() + seconds
     if not TOKEN:
@@ -713,7 +781,7 @@ def wait(seconds):
         time.sleep(max(0, end - time.time()))
         return
     remind_donate(st)
-    for f in (morning, autopost):
+    for f in (morning, autopost, daily_prompt, greet_new):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
@@ -745,6 +813,8 @@ def wait(seconds):
                         handle_group(msg, st)
             except Exception as e:  # noqa: BLE001
                 print("bot: update failed", e)
+        if st.get("greet"):
+            greet_new(st)
         if ups:
             write_out(st, me)
     write_out(st, me)
