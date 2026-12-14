@@ -194,7 +194,10 @@ def to_channel(html_text, photo=None, poll=None):
     name = channel_name()
     if not name:
         return ""
-    kb = {"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE}]]}
+    row = [{"text": "📅 Графік за адресою", "url": SITE}]
+    if links()["chat"]:
+        row.append({"text": "💬 Чат сусідів", "url": links()["chat"]})
+    kb = {"inline_keyboard": [row]}
     try:
         if poll:
             r = api("sendPoll", chat_id="@" + name, question=poll[0][:300], options=[{"text": o[:100]} for o in poll[1][:10]], is_anonymous=True)
