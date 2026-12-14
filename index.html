@@ -1046,18 +1046,19 @@ const dur=m=>{const h=Math.floor(m/60),mm=m%60;return [h?`${h} ${pl(h,['годи
 const norm=s=>s.toLowerCase().replace(/[’'`ʼ.ьъ]/g,'').replace(/[ёэє]/g,'е').replace(/[іїыйi]/g,'и').replace(/ґ/g,'г').replace(/[^a-zа-я0-9 ]/g,' ').replace(/([a-zа-я])\1+/g,'$1').replace(/(\d)([a-zа-я])/g,'$1 $2').replace(/([a-zа-я])(\d)/g,'$1 $2').replace(/\s+/g,' ').trim();
 window.normG=norm;
 const stem=w=>w.length>=6?w.slice(0,-2):w.length>=5?w.slice(0,-1):w;
+const nsOf=s=>norm(String(s).replace(/([а-яіїєґ’'])([А-ЯІЇЄҐ])/g,'$1 $2'));   /* «ГетьманаСагайдачного» → two words */
 const ALL=[];
 const addAll=(DD,OUT)=>DD.queues.forEach(q=>q.subs.forEach(s=>s.blocks.forEach(b=>{let d=b.d;b.items.forEach(it=>{const pm=it.match(/^([^:\d]{3,40}):\s*(.*)$/);if(pm){d=pm[1].replace(/\(/,' (').replace(/,/g,', ');it=pm[2]}const m=it.match(/^(.*?)\s+(\d.*)$/);const street=m?m[1]:it,houses=m?m[2]:'';
   /* one row can hold two streets: "Кольцова 47, 200-річчя Херсона 8-12" */
   const parts=houses.split(/,\s*(?=(?:\d+-?)?(?![А-ЯІЇЄҐ]{2,}-)(?!(?:корп|буд|секц|під|кв|літ|гараж)[а-яіїєґ.]*)[А-ЯІЇЄҐа-яіїєґ’'][А-ЯІЇЄҐа-яіїєґ’'.\- ]{2,}?\s*\d)/);
-  OUT.push({q:q.q,sub:s.id,d,t:it,street,houses:parts[0],ns:norm(street)});
-  for(const p of parts.slice(1)){const k=p.match(/^(.*?\D)\s+(\d.*)$/);if(k)OUT.push({q:q.q,sub:s.id,d,t:p,street:k[1],houses:k[2],ns:norm(k[1])})}})})));
+  OUT.push({q:q.q,sub:s.id,d,t:it,street,houses:parts[0],ns:nsOf(street)});
+  for(const p of parts.slice(1)){const k=p.match(/^(.*?\D)\s+(\d.*)$/);if(k)OUT.push({q:q.q,sub:s.id,d,t:p,street:k[1],houses:k[2],ns:nsOf(k[1])})}})})));
 addAll(D,ALL);
 /* the next schedule Khersonoblenergo has published but ХМВА does not use yet (next.json): show where this address is there */
 let NEXT=null;const loadNext=()=>fetch('next.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.queues){const A=[];addAll(j,A);NEXT={j,A};if(last&&!last.isQ&&!ans.contains(document.activeElement))bigAnswer(last)}}).catch(()=>{});
 setTimeout(loadNext,400);
 function nextLine(h){if(!NEXT||h.isQ||!h.num)return'';const n=parseInt(h.num,10);if(!n)return'';
-  const ns=new Set([h.ns||norm(h.street||'')]);for(const a of aliasFor(h.street||''))ns.add(norm(a));
+  const ns=new Set([h.ns||nsOf(h.street||'')]);for(const a of aliasFor(h.street||''))ns.add(nsOf(a));
   const subs=[...new Set(NEXT.A.filter(x=>ns.has(x.ns)&&houseScore(x.houses,n,'')>0).map(x=>x.sub))];if(!subs.length)return'';
   const dt=String(NEXT.j.updated||'').slice(0,5);const same=subs.length===1&&subs[0]===h.sub;
   const hh=t=>t.replace(/:00$/,'');const hrs=subs.map(sb=>{const q=(NEXT.j.queues||[]).find(x=>x.q===parseInt(sb,10));return q&&q.times?`${subs.length>1?esc(sb)+' — ':''}<b class="nw">${q.times.map(([a,b])=>hh(a)+'–'+hh(b)).join(', ')}</b>`:''}).filter(Boolean).join('; ');
@@ -1069,7 +1070,7 @@ ALL.forEach(x=>x.tk=x.ns.split(' '));
 const STREETS=[...new Set(ALL.map(x=>x.ns))].map(ns=>({ns,tk:ns.split(' ')}));
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
 let APPROX=false;
-function core(raw,loose){const words=norm(raw).split(' ').filter(w=>w.length>1||/^\d+$/.test(w));if(!words.length)return[];
+function core(raw,loose){const words=nsOf(raw).split(' ').filter(w=>w.length>1||/^\d+$/.test(w));if(!words.length)return[];
   const sw=w=>tk=>tk.some(t=>t.startsWith(w)),by=f=>ALL.filter(x=>f(x.tk));
   const close=(h,ws,extra)=>h.filter(x=>ws.every(w=>x.tk.some(t=>t.startsWith(w)&&t.length<=w.length+extra)));
   let h=[],cand=[];
@@ -1094,7 +1095,12 @@ function aliasFor(raw){const words=norm(raw).split(' ').filter(w=>w.length>1);if
   const v=w=>{const r=w.replace(/[аеиоуяюь]+$/,'');return r.length>=3?r:w};
   for(const[a,b]of ALIAS)for(const[x,y]of[[a,b],[b,a]]){const tk=x.split(' ');if(words.every(w=>tk.some(t=>t.startsWith(w)||(w.length>=4&&t.startsWith(v(w))&&t.length<=v(w).length+2))))out.add(y)}
   return [...out]}
-function matchStreet(raw,loose){APPROX=false;let h=core(raw,loose);const ap=APPROX;
+function matchStreet(raw,loose){const h0=matchStreet0(raw,loose);if(h0.length&&!APPROX||!/\(/.test(raw))return h0;
+  /* «Валентини Крицак (Армії 28)»: the new and the old name together — look for each part */
+  const parts=[raw.replace(/\([^)]*\)/g,' ').trim(),...[...raw.matchAll(/\(([^)]*)\)/g)].map(m=>m[1])].filter(v=>norm(v).length>=3);
+  for(const v of parts){const h=matchStreet0(v,loose);if(h.length&&!APPROX)return h}
+  return matchStreet0(raw,loose)}
+function matchStreet0(raw,loose){APPROX=false;let h=core(raw,loose);const ap=APPROX;
   const al=[];for(const alt of aliasFor(raw))for(const x of strictHits(alt))al.push(x);
   if(ap&&al.length){h=al;APPROX=false}else{const seen=new Set(h);for(const x of al)if(!seen.has(x)){seen.add(x);h.push(x)}APPROX=ap}
   return h}
@@ -1103,7 +1109,9 @@ const LAT={a:'а',b:'б',v:'в',g:'г',d:'д',e:'е',c:'с'};
 const sfx=x=>String(x||'').toLowerCase().replace(/[a-z]/g,c=>LAT[c]||c).replace(/[^а-яіїєґ]/g,'');
 function houseScore(h,n,want){const re=/(?:^|[\s,])(\d+)([^\s,;\-]*)(?:-(\d+)|-([а-яіїєґa-z])(?![а-яіїєґa-z]))?/gi;let m,best=0;want=sfx(want);
   while(m=re.exec(h)){const lo=+m[1],tail=m[4]||m[2]||'';if(!/^[a-zа-яіїєґ]{0,2}([\/:].*)?$/i.test(tail))continue;
-    if(m[3]&&+m[3]!==lo){const hi=+m[3];if(n>=lo&&n<=(hi>=lo?hi:lo))best=Math.max(best,1);continue}
+    if(m[3]&&+m[3]!==lo){const hi=+m[3];
+      if(n===lo&&sfx(m[2])===want||n===hi&&!want&&!/^[а-яіїєґa-z]/i.test(h.slice(re.lastIndex)))best=Math.max(best,3);   /* «14-28» names 14 and 28 explicitly */
+      else if(n>=lo&&n<=(hi>=lo?hi:lo))best=Math.max(best,1);continue}
     if(lo!==n)continue;const got=sfx(tail.replace(/[\/:].*$/,''));
     best=Math.max(best,got===want?3:want?1.5:0.5)}
   return best}
@@ -1158,7 +1166,7 @@ const ans=document.getElementById('ans');let last=null;
 /* when Khersonoblenergo reshuffles addresses between підчерги, the saved number means other houses:
    re-check every saved address against the new file and tell the person what changed */
 const SIG=(()=>{const t=JSON.stringify(D.queues.map(q=>q.subs.map(s=>[s.id,s.blocks.map(b=>[b.d,b.items])])));let h=5381;for(let i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0;return (h>>>0).toString(36)})();
-const resolveAddr=m=>{const n=parseInt(m.num,10);const ns=new Set([m.ns||norm(m.street||'')]);for(const a of aliasFor(m.street||''))ns.add(norm(a));
+const resolveAddr=m=>{const n=parseInt(m.num,10);const ns=new Set([nsOf(m.street||''),m.ns||'']);for(const a of aliasFor(m.street||''))ns.add(nsOf(a));
   let c=ALL.filter(x=>ns.has(x.ns));if(!c.length)return[];if(!n){return c}
   const want=String(m.num).replace(/^\d+/,'');let sc=c.map(x=>[x,houseScore(x.houses,n,want)]).filter(x=>x[1]>0);if(!sc.length)return[];
   const proper=sc.filter(x=>x[1]===3||x[1]===1);if(proper.length)sc=proper;
@@ -1279,6 +1287,12 @@ function find(){tryAlt();find0();try{const t=ans.textContent||'';const k=ans.que
 function tryAlt(){const v=st.value;if(queueOf(v))return;const p0=parse();if(norm(p0.street).length<3)return;let h=matchStreet(p0.street);if(h.length&&!APPROX)return;
   for(const a of altQuery(v)){st.value=a;const p=parse();if(norm(p.street).length>=3){const h2=matchStreet(p.street);if(h2.length&&!APPROX){try{window.gcEvent&&window.gcEvent('Пошук: виправили розкладку/мову')}catch(_){}return}}}
   st.value=v}
+/* the file labels districts loosely: «Центр» and «Центр, Дніпровський район» are the same place; a bare «м.Херсон» says nothing.
+   A district whose name lies wholly inside another's is the same district here */
+const dParts=d=>String(d||'').split(/\s*,\s*/).map(x=>x.trim().toLowerCase()).filter(x=>x&&!/^(м\.?\s*)?херсон$/.test(x));
+function dGroups(list){const ds=[...new Set(list.map(h=>h.d))],P=ds.map(dParts),g=ds.map((_,i)=>i),f=i=>g[i]===i?i:(g[i]=f(g[i]));
+  for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++)if(!P[i].length||!P[j].length||P[i].every(x=>P[j].includes(x))||P[j].every(x=>P[i].includes(x)))g[f(i)]=f(j);
+  const m=new Map();ds.forEach((d,i)=>m.set(d,f(i)));return m}
 function find0(){
   hideSug();{const qa=queueOf(st.value);if(qa){queueAnswer(qa);return}
     if(/^\s*(?:(?:під)?черг[а-яії]*\s*)?№?\s*\d+(?:\s*[.,]\s*\d+)?\s*(?:(?:під)?черг[а-яії]*)?\s*$/i.test(st.value)){const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));
@@ -1304,17 +1318,18 @@ function find0(){
   const want=String(hv).replace(/^\d+/,'');
   const best=list=>{let sc=list.map(h=>[h,houseScore(h.houses,num,want)]).filter(x=>x[1]>0);if(!sc.length)return[];
     const proper=sc.filter(x=>x[1]===3||x[1]===1);if(proper.length)sc=proper;   /* 22 and 22А are different houses */
-    const top=new Map();for(const[h,v]of sc)top.set(h.d,Math.max(top.get(h.d)||0,v));
-    return sc.filter(([h,v])=>v===top.get(h.d)).map(x=>x[0])};   /* inside one district an exact number beats a range */
+    const G=dGroups(sc.map(x=>x[0])),top=new Map();for(const[h,v]of sc){const k=G.get(h.d);top.set(k,Math.max(top.get(k)||0,v))}
+    return sc.filter(([h,v])=>v===top.get(G.get(h.d))).map(x=>x[0])};   /* inside one district an exact number beats a range */
+  const isProper=h=>{const v=houseScore(h.houses,num,want);return v===3||v===1};
   let ok=best(hits);
-  if(!ok.length)ok=best(sameStreet(hits));
+  /* only «47А» found for 47 — the plain 47 may be written under the street's other name */
+  if(!ok.length||!ok.some(isProper)){const o2=best(sameStreet(hits));if(o2.length&&(!ok.length||o2.some(isProper)))ok=o2}
   if(!ok.length)ok=best(matchStreet(street,true));
   const nq=norm(street);ok=ok.map(h=>({...h,num:hv})).sort((a,b)=>(norm(b.street)===nq)-(norm(a.street)===nq)||(a.street.includes('/')-b.street.includes('/')));
-  const uq=[],sq=new Set();for(const h of ok)if(!sq.has(h.q)){sq.add(h.q);uq.push(h)}
+  const uq=[],sq=new Set();for(const h of ok){const k=h.sub||String(h.q);if(!sq.has(k)){sq.add(k);uq.push(h)}}
   if(uq.length===1){bigAnswer(uq[0]);return}
-  if(uq.length>1){const gen=d=>/^(м\.?\s*)?херсон$/i.test(String(d||'').trim());   /* a bare «м.Херсон» says nothing about the district */
-    const sameD=new Set(uq.map(h=>h.d).filter(d=>!gen(d))).size<=1;
-    if(sameD)groups('Будинок записаний у '+uq.length+' чергах','Так у файлі Херсонобленерго: будинок № '+hv+' стоїть і в '+uq.map(h=>h.sub||h.q).join(', і в ')+'. Як дізнатися свою: згадайте, о котрій у вас вимикали світло, і натисніть ту, де такі години. Потім — «Це моя підчерга — запам\u2019ятати». Або уточніть за телефоном\u00a0(0552)\u00a048\u201106\u201120.',ok);
+  if(uq.length>1){const G=dGroups(uq);const sameD=new Set(uq.map(h=>G.get(h.d))).size<=1;
+    if(sameD)groups('Будинок записаний у '+uq.length+' '+(new Set(uq.map(h=>h.q)).size>1?'чергах':'підчергах'),'Так у файлі Херсонобленерго: будинок № '+hv+' стоїть і в '+uq.map(h=>h.sub||h.q).join(', і в ')+'. Як дізнатися свою: згадайте, о котрій у вас вимикали світло, і натисніть ту, де такі години. Потім — «Це моя підчерга — запам\u2019ятати». Або уточніть за телефоном\u00a0(0552)\u00a048\u201106\u201120.',ok);
     else groups('Оберіть свій район','Будинок № '+hv+' є в кількох районах. Натисніть на свій:',ok);return}
   groups(`Будинок № ${hv} не знайшли`,'Натисніть на рядок, де є ваш будинок:',hits);
 }
