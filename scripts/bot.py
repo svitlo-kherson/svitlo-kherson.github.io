@@ -101,10 +101,29 @@ def after_report(sub, off, st=None):
         head = f"💡 <b>Чудово!</b> Записали: у підчерзі <b>{sub}</b> світло є."
         mid = "\n\nДякуємо, що тримаєте сусідів у курсі 💛"
         btn = [{"text": "🕯 Знову немає", "callback_data": f"off_{sub}"}]
-    kb = {"inline_keyboard": [btn, [{"text": "🔁 Інша підчерга", "callback_data": "pick"},
-                                    {"text": "📅 Графік", "web_app": {"url": SITE}}],
-                              [{"text": "💛 Підтримати сайт", "url": JAR}]]}
-    return head + mid, kb
+    sched = sub_times(sub)
+    if sched:
+        mid += f"\n\n📅 За графіком у {sub} світла немає: {sched}"
+    rows = [btn, [{"text": "🔁 Інша підчерга", "callback_data": "pick"},
+                  {"text": f"📅 Графік {sub}", "web_app": {"url": f"{SITE}?q={sub}"}}]]
+    if off:                         # more neighbours report → the site sees it sooner
+        rows.append([{"text": "📤 Попросити сусідів теж повідомити", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
+            {"url": "https://t.me/svitlokherson_bot", "text": f"🕯 У підчерзі {sub} немає світла? Напишіть цьому боту «{sub}» — "
+                                                                "коли нас буде багато, сайт «Світло Херсон» покаже це всім:"})}])
+    rows.append([{"text": "💛 Підтримати сайт", "url": JAR}])
+    return head + mid, {"inline_keyboard": rows}
+
+
+def sub_times(sub):
+    """Today's outage hours of the черга this підчерга belongs to, from data.json."""
+    try:
+        q = sub.split(".")[0]
+        for x in json.loads((ROOT / "data.json").read_text(encoding="utf-8")).get("queues", []):
+            if str(x.get("q")) == q:
+                return ", ".join(f"{a}–{'24:00' if b == '00:00' else b}" for a, b in x.get("times") or [])
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
 
 
 JAR = "https://send.monobank.ua/jar/57vSCo5spS"
