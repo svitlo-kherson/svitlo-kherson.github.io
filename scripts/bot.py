@@ -232,7 +232,7 @@ HELP = ("ℹ️ <b>Що вміє бот «Світло Херсон»</b>\n\n"
         "🕯 /zaraz — які підчерги зараз без світла\n"
         "📆 /zavtra — оголошення на завтра\n"
         "📢 /novyny — усі оголошення ХМВА за сьогодні\n"
-        "🔔 /pidpys 2.3 — присилати мені оголошення для моєї підчерги · /vidpys — вимкнути\n"
+        "🔔 /pidpys 2.3 — оголошення для моєї підчерги і нагадування за 30 хв до відключення · /vidpys — вимкнути\n"
         "🕯 Напишіть просто <b>2.3</b> — повідомите, що у вас немає світла\n"
         "☎️ /telefony — аварійні служби\n"
         "🌐 /site — сайт · 📤 /invite — запросити сусідів · 💛 /donate — підтримати\n\n"
@@ -650,7 +650,7 @@ def handle_private(st, msg):
         if sub:
             mine = subscribe(st, uid, sub)
             api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
-                                                  "я одразу напишу вам сюди.\n\nВимкнути: /vidpys", reply_markup=status_kb(sub))
+                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\nВимкнути: /vidpys", reply_markup=status_kb(sub))
         else:
             api("sendMessage", chat_id=chat, text="🔔 <b>Для якої підчерги присилати оголошення?</b>", reply_markup=sub_keyboard("sub"))
         return
@@ -705,7 +705,7 @@ def handle_callback(st, cb):
         else:
             mine = subscribe(st, cb["from"]["id"], g.group(2))
             api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
-                                                  "я одразу напишу вам сюди.\n\nВимкнути: /vidpys")
+                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\nВимкнути: /vidpys")
         return
     m = re.match(r"(off|on)_([\d.]+)$", data)
     if not m or m.group(2) not in subs():
@@ -1027,7 +1027,7 @@ def daily_board(st, now=None):
     core = hashlib.sha256(re.sub(r"<i>Оновлюється само · \d\d:\d\d", "", text).encode()).hexdigest()[:12]
     today = now.date().isoformat()
     if b.get("d") != today:
-        if now.hour < 6:
+        if now.hour < 7:
             return
         b = {"d": today}
         try:
@@ -1058,6 +1058,62 @@ def daily_board(st, now=None):
                         b.pop(key, None)       # deleted by hand: a new one comes tomorrow
     b["h"] = core
     st["board"] = b
+
+
+def remind_soon(st, now=None):
+    """Subscribers: «in 30 minutes the light goes off» for their підчерга — by ХМВА announcements only
+    (the regular schedule often differs from what really happens). Skipped when the announcement itself came less
+    than 35 minutes before — then they have just got it."""
+    now = now or datetime.datetime.now(KYIV)
+    d = st.get("sb") or {}
+    if not d or st.get("auto_off"):
+        return 0
+    nj = _news()
+    if nj.get("date") != now.date().isoformat():
+        return 0
+    done = set(st.get("rem", []))
+    today = now.date().isoformat()
+    nm = now.hour * 60 + now.minute
+    soon = {}                                    # підчерга → (from, to)
+    for p in nj.get("posts", []):
+        if p.get("cancel"):
+            continue
+        try:
+            posted = _mins(p.get("at", "00:00"))
+        except Exception:  # noqa: BLE001
+            continue
+        for it in p.get("items") or []:
+            if not (it.get("from") and it.get("to")):
+                continue
+            start = _mins(it["from"])
+            if 0 < start - nm <= 30 and start - posted >= 35:
+                for s_ in it.get("subs") or []:
+                    soon.setdefault(s_, (it["from"], it["to"]))
+    sent_n = 0
+    for h, e in list(d.items()):
+        for sub in e.get("s", []):
+            hit = soon.get(sub) or soon.get(sub.split(".")[0])
+            if not hit:
+                continue
+            key = f"{today}|{h}|{sub}|{hit[0]}"
+            if key in done:
+                continue
+            done.add(key)
+            uid = _dec(e.get("c", ""))
+            if not uid:
+                continue
+            try:
+                api("sendMessage", chat_id=uid, disable_notification=not 7 <= now.hour < 22,
+                    text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{sub}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n"
+                          "🔋 Встигніть зарядити телефон і павербанк, набрати воду."),
+                    reply_markup={"inline_keyboard": [[{"text": "📅 Мій графік", "callback_data": f"g_{sub}"}]]})
+                sent_n += 1
+            except Exception as ex:  # noqa: BLE001
+                if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
+                    d.pop(h, None)
+                    break
+    st["rem"] = sorted(k for k in done if k.startswith(today))[-500:]
+    return sent_n
 
 
 def morning(st, now=None):
@@ -1183,7 +1239,7 @@ def wait(seconds):
         time.sleep(max(0, end - time.time()))
         return
     remind_donate(st)
-    for f in (autopost, daily_board, gpv_changed, daily_prompt, greet_new):
+    for f in (autopost, daily_board, remind_soon, gpv_changed, daily_prompt, greet_new):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
@@ -1217,6 +1273,10 @@ def wait(seconds):
                 print("bot: update failed", e)
         if st.get("greet"):
             greet_new(st)
+        try:
+            remind_soon(st)
+        except Exception as e:  # noqa: BLE001
+            print("bot: remind failed", e)
         if ups:
             write_out(st, me)
     write_out(st, me)
