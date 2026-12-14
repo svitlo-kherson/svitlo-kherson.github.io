@@ -45,7 +45,7 @@ button,input{font:inherit;color:inherit}
 .cols,.colL,.colR{display:contents}
 main{display:flex;flex-direction:column}
 .colL>.wrap,.colR>.wrap{width:100%}
-#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#wxw{order:4}#trnw{order:4}#fxw{order:5}#trk{order:5}#day{order:6}#jobsw{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:12}
+#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#day{order:4}#wxw{order:5}#trnw{order:5}#fxw{order:6}#trk{order:6}#jobsw{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:12}
 @media(min-width:1000px){
  main{display:block;max-width:1160px;margin:0 auto;padding:0 28px}
  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;align-items:start}
@@ -177,6 +177,13 @@ main>#day{width:100%;box-sizing:border-box}
 .tgcom a.tgl.tgt{background:linear-gradient(135deg,#243045,#141b27)!important;box-shadow:0 4px 14px #14151955!important;outline:2px solid #ffd23f;outline-offset:-2px}
 @media(hover:hover){.tgcom a.tgl:hover{transform:translateY(-2px)}}
 @media(min-width:1000px){.bks a:last-child:nth-child(3n+1){grid-column:2}}
+.bks.isp a:first-child{grid-template-areas:"tag tag" "ic nm" "ic num" "ic sm";grid-column:1/-1;border-width:2px;border-color:#2e7d32;background:light-dark(#eef8ef,#13261a);position:relative}
+.bks.isp a:first-child::before{content:'⭐ Херсонський провайдер';grid-area:tag;justify-self:center;margin-bottom:4px;white-space:nowrap;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#2e7d32;color:#fff}
+.bks.isp a:first-child b{font-size:18px}.bks.isp a:first-child .nm{font-size:21px!important}
+@container (max-width:18.45em){.bks.isp a:first-child{grid-template-areas:"tag tag" "ic nm" "ic num" "ic sm"!important}}
+@container (min-width:18.5em){.bks.isp a:first-child{grid-template-areas:"tag" "ic" "nm" "num" "sm"!important}}
+@media(min-width:1000px){.bks.isp a:first-child{grid-template-areas:"tag" "ic" "nm" "num" "sm"!important}.bks.isp a:last-child:nth-child(3n+1){grid-column:auto}}
+.bks.isp a:not(:first-child):last-child{grid-column:auto!important}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
 .alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .pwn.alr{background:#c62828!important;color:#fff!important}
@@ -1408,9 +1415,9 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
    ['lifecell','0800205433','0 800 20 54 33','або 5433 з lifecell · безкоштовно','l','#ffd200','#141519']
   ].map(TILE).join('')}</div>
   <h4 class="bkh">🌐 Інтернет — немає зв’язку, ремонт, тариф</h4><div class="bks isp">${[
+   ['Норма-4','+380500154914','050 015 49 14','пн–пт 9–17, сб 9–16 · заявки в Telegram t.me/norma4_support','Н','#2e7d32','#fff'],
    ['Вінер Телеком','0800201030','0 800 20 10 30','техпідтримка, безкоштовно','В','#e53935','#fff'],
    ['Укрком','+380552420069','(0552) 42-00-69','пн–пт 9–21, сб–нд 9–15','У','#1565c0','#fff'],
-   ['Норма-4','+380500154914','050 015 49 14','пн–пт 9–17, сб 9–16','Н','#2e7d32','#fff'],
    ['Плутон-СВ','+380552366900','(0552) 36-69-00','абонвідділ','П','#455a64','#fff'],
    ['Digicom','+380503961325','050 396 13 25','підтримка щодня 8–22','D','#ef6c00','#fff'],
    ['Київстар домашній','0800300460','0 800 300 460','або 460 з мобільного · безкоштовно','К','#0091d5','#fff'],
