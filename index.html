@@ -59,6 +59,13 @@ main{display:flex;flex-direction:column}
  .foot .fz{align-items:start}.fz .fc{display:flex;flex-direction:column}
  .foot .calls{grid-template-columns:1fr}.foot .calls a.call{min-height:54px}
  .foot .sos{grid-template-columns:1fr 1fr}.foot .sos a{min-height:70px}.foot .sos a b{font-size:24px}
+ /* left: Херсонобленерго + екстрені служби one under the other; right: міські служби stretched to the same height */
+ .foot .fz{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:stretch}
+ .foot .fz>.fc:nth-child(1){grid-column:1;grid-row:1}.foot .fz>.fc:nth-child(2){grid-column:1;grid-row:2;margin-top:22px}
+ .foot .fz>.fc:nth-child(3){grid-column:2;grid-row:1/span 2}
+ .foot .fz>.fc:nth-child(3)>.svc{flex:1;grid-auto-rows:1fr}
+ .foot .calls{grid-template-columns:1fr 1fr!important}
+ .foot .sos{grid-template-columns:repeat(4,1fr)!important}.foot .sos a.e0{grid-column:1/-1}
  main>.thx{width:100%;max-width:none;padding-inline:0;margin-inline:0}
  .thxc{grid-template-columns:1fr 1fr;align-items:center;column-gap:36px;text-align:center}
  .thx-a{display:grid;gap:14px;justify-items:center}
@@ -1432,7 +1439,7 @@ const svcRow=([n,d,t,v,ic,c])=>`<a href="tel:${t}" class="c-${c}"><span class="i
 document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
   <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span><small>(0552)</small> ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div>
-  <div class="fx2"><a class="tgl fbot" href="https://telegram.me/svitlokherson_bot?start" data-tg="tg://resolve?domain=svitlokherson_bot" target="_blank" rel="noopener"><span aria-hidden="true">🔔</span><span><b>Повідомити сусідам</b><small>через бота в Telegram</small></span></a><a class="fks" href="https://ksoe.com.ua/" target="_blank" rel="noopener"><span aria-hidden="true">⚡</span><span><b>Сайт Херсонобленерго</b><small>ksoe.com.ua · кабінет, новини</small></span></a></div></div><div class="fc">
+  </div><div class="fc">
   <h3>Екстрені служби</h3>
   <div class="sos"><a href="tel:112" class="e0"><b>112</b><span>єдиний номер — якщо не знаєте, куди дзвонити</span></a><a href="tel:101" class="e1"><b>101</b>пожежна</a><a href="tel:102" class="e2"><b>102</b>поліція</a><a href="tel:103" class="e3"><b>103</b>швидка</a><a href="tel:104" class="e4"><b>104</b>запах газу</a></div></div><div class="fc">
   <h3>Міські служби</h3>
