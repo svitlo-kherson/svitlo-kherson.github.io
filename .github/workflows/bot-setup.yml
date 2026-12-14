@@ -43,6 +43,20 @@ jobs:
               {"command": "site", "description": "📅 Сайт «Світло Херсон»"},
               {"command": "donate", "description": "💛 Підтримати сайт"}])
           call("setChatMenuButton", menu_button={"type": "web_app", "text": "📅 Графік", "web_app": {"url": "https://svitlo-kherson.github.io/"}})
+          # меню команд власника — бачить тільки він
+          for line in open("scripts/admins.txt", encoding="utf-8"):
+              a = line.split("#")[0].strip()
+              if a.isdigit():
+                  call("setMyCommands", scope={"type": "chat", "chat_id": int(a)}, commands=[
+                      {"command": "news", "description": "📢 Новина на сайт і в канал"},
+                      {"command": "alert", "description": "🔴 Термінове: смуга на сайті + канал"},
+                      {"command": "post", "description": "✍️ Пост тільки в канал"},
+                      {"command": "poll", "description": "📊 Опитування в каналі"},
+                      {"command": "undo", "description": "🗑 Видалити останній пост"},
+                      {"command": "stats", "description": "📈 Підписники і повідомлення"},
+                      {"command": "links", "description": "🔗 Усі посилання"},
+                      {"command": "help", "description": "🛠 Усі команди"},
+                      {"command": "start", "description": "🕯 Повідомити, що немає світла"}])
           # перевірка каналу і чату: чи бот там адмін і з якими правами
           links = json.load(open("scripts/links.json"))
           for kind, url in links.items():

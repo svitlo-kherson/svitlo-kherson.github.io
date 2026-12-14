@@ -134,13 +134,30 @@ def admins():
         return set()
 
 
-ADMIN_HELP = ("🛠 <b>Команди власника сайту</b>\n\n"
-              "/alert ТЕКСТ — червона смуга вгорі сайту на 3 год (екстрене)\n"
-              "/alert 6 ТЕКСТ — те саме на 6 год\n"
-              "/alert off — прибрати смугу\n"
-              "/news ТЕКСТ — новина зверху «Сьогодні в місті» на 12 год\n"
-              "/news off — прибрати свої новини\n"
-              "Звичайні повідомлення людей бот пересилає вам сюди.")
+ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
+              "<b>На сайт і в канал</b>\n"
+              "/alert ТЕКСТ — 🔴 червона смуга на сайті (3 год) + «ТЕРМІНОВО» в каналі\n"
+              "/alert 6 ТЕКСТ — те саме на 6 год · /alert off — прибрати\n"
+              "/news ТЕКСТ — 📢 новина на сайті (12 год) + у каналі · /news off — прибрати з сайту\n\n"
+              "<b>Тільки в канал</b>\n"
+              "/post ТЕКСТ — звичайний пост\n"
+              "/poll Питання? | Варіант 1 | Варіант 2 — опитування\n"
+              "📷 Фото з підписом «/post текст» або «/news текст» — пост з фото\n"
+              "/undo — видалити останній пост бота в каналі\n\n"
+              "<b>Інше</b>\n"
+              "/stats — підписники, учасники чату, повідомлення «немає світла»\n"
+              "/links — усі посилання\n\n"
+              "Повідомлення людей бот пересилає вам сюди.")
+
+
+def links_text():
+    l = links()
+    return ("🔗 <b>Посилання</b>\n"
+            f"🌐 Сайт: {SITE}\n"
+            + (f"📣 Канал: {l['channel']}\n" if l["channel"] else "")
+            + (f"💬 Чат: {l['chat']}\n" if l["chat"] else "")
+            + "🤖 Бот: https://t.me/svitlokherson_bot\n"
+            "⚙️ Перевірка сайту: https://github.com/svitlo-kherson/svitlo-kherson.github.io/actions")
 
 
 def links():
@@ -152,21 +169,85 @@ def links():
         return {"channel": "", "chat": ""}
 
 
-def to_channel(html_text):
-    """Post the owner's alert / news to the public channel too (the bot must be its admin)."""
+def channel_name():
     m = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", links()["channel"])
-    if not m:
+    return m.group(1) if m else ""
+
+
+POSTS = []        # this run's posts in the channel, for /undo (also kept in bot.json)
+
+
+def to_channel(html_text, photo=None, poll=None):
+    """Post to the public channel (the bot must be its admin). Returns a line for the owner with the post link."""
+    name = channel_name()
+    if not name:
         return ""
+    kb = {"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE}]]}
     try:
-        api("sendMessage", chat_id="@" + m.group(1), text=html_text,
-            reply_markup={"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE}]]})
-        return "\n📣 Також опубліковано в каналі."
+        if poll:
+            r = api("sendPoll", chat_id="@" + name, question=poll[0][:300], options=[{"text": o[:100]} for o in poll[1][:10]], is_anonymous=True)
+        elif photo:
+            r = api("sendPhoto", chat_id="@" + name, photo=photo, caption=html_text[:1024], parse_mode="HTML", reply_markup=kb)
+        else:
+            r = api("sendMessage", chat_id="@" + name, text=html_text, reply_markup=kb)
+        POSTS.append(r["message_id"])
+        return f"\n📣 У каналі: https://t.me/{name}/{r['message_id']}"
     except Exception as e:  # noqa: BLE001
         return f"\n⚠️ У канал не вдалося: {html.escape(str(e))[:200]}"
 
 
-def handle_admin(chat, text):
+def handle_admin(chat, text, st=None, photo=None):
     now = datetime.datetime.now(KYIV)
+    cmd0 = (re.match(r"/(\w+)", text) or [None, ""])[1].lower()
+    if cmd0 == "links":
+        api("sendMessage", chat_id=chat, text=links_text())
+        return
+    if cmd0 == "post":
+        body = re.sub(r"^/post(?:@\w+)?\s*", "", text, flags=re.S).strip()
+        if not body and not photo:
+            api("sendMessage", chat_id=chat, text="Напишіть так: /post ТЕКСТ (або фото з підписом /post ТЕКСТ)")
+            return
+        api("sendMessage", chat_id=chat, text="✅ Опубліковано." + to_channel(html.escape(body), photo=photo))
+        return
+    if cmd0 == "poll":
+        parts = [x.strip() for x in re.sub(r"^/poll(?:@\w+)?\s*", "", text, flags=re.S).split("|") if x.strip()]
+        if len(parts) < 3:
+            api("sendMessage", chat_id=chat, text="Напишіть так:\n/poll Чи є у вас світло? | Так | Ні | Частково")
+            return
+        api("sendMessage", chat_id=chat, text="✅ Опитування опубліковано." + to_channel("", poll=(parts[0], parts[1:])))
+        return
+    if cmd0 == "undo":
+        name = channel_name()
+        ids = (st or {}).get("posts") or []
+        if not name or not ids:
+            api("sendMessage", chat_id=chat, text="Немає що видаляти: бот ще нічого не публікував у канал.")
+            return
+        mid = ids.pop()
+        try:
+            api("deleteMessage", chat_id="@" + name, message_id=mid)
+            api("sendMessage", chat_id=chat, text=f"🗑 Видалено пост https://t.me/{name}/{mid}")
+        except Exception as e:  # noqa: BLE001
+            api("sendMessage", chat_id=chat, text=f"⚠️ Не вдалося видалити: {html.escape(str(e))[:200]}")
+        return
+    if cmd0 == "stats":
+        l = links()
+        lines = ["📊 <b>Статистика</b>"]
+        for k, lab in (("channel", "📣 Підписників каналу"), ("chat", "💬 Учасників чату")):
+            n = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", l[k])
+            if n:
+                try:
+                    lines.append(f"{lab}: <b>{api('getChatMemberCount', chat_id='@' + n.group(1))}</b>")
+                except Exception:  # noqa: BLE001
+                    pass
+        tnow = time.time()
+        rep = [r for r in (st or {}).get("reports", []) if r["off"] and tnow - r["t"] < WINDOW]
+        by = {}
+        for r in rep:
+            by.setdefault(r["s"], set()).add(r["u"])
+        lines.append("🕯 «Немає світла» за годину: " + (", ".join(f"{k} — {len(v)}" for k, v in sorted(by.items())) or "немає"))
+        lines.append(f"\n🌐 {SITE}")
+        api("sendMessage", chat_id=chat, text="\n".join(lines))
+        return
     m = re.match(r"/(alert|news)(?:@\w+)?\s*(.*)$", text, re.S)
     if not m:
         api("sendMessage", chat_id=chat, text=ADMIN_HELP)
@@ -175,7 +256,7 @@ def handle_admin(chat, text):
     if cmd == "alert":
         if rest.lower() in ("off", "стоп", "прибрати", "0"):
             ALERT.write_text(json.dumps({"text": "", "until": now.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}, ensure_ascii=False) + "\n", encoding="utf-8")
-            api("sendMessage", chat_id=chat, text="Червону смугу прибрано. На сайті зникне за 1–3 хв.")
+            api("sendMessage", chat_id=chat, text=f"✅ Червону смугу прибрано. На сайті зникне за 1–3 хв.\n🌐 {SITE}")
             return
         hm = re.match(r"(\d{1,2})\s+(.+)$", rest, re.S)
         hours, body = (int(hm.group(1)), hm.group(2)) if hm and 1 <= int(hm.group(1)) <= 48 else (3, rest)
@@ -185,8 +266,8 @@ def handle_admin(chat, text):
             return
         until = now + datetime.timedelta(hours=hours)
         ALERT.write_text(json.dumps({"text": body, "until": until.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}, ensure_ascii=False) + "\n", encoding="utf-8")
-        ch = to_channel(f"🔴 <b>ТЕРМІНОВО</b>\n\n{html.escape(body)}")
-        api("sendMessage", chat_id=chat, text=f"✅ Готово. Червона смуга на сайті до {until:%H:%M} (з’явиться за 1–3 хв):\n\n{html.escape(body)}{ch}")
+        ch = to_channel(f"🔴 <b>ТЕРМІНОВО</b>\n\n{html.escape(body)}", photo=photo)
+        api("sendMessage", chat_id=chat, text=f"✅ Готово. Червона смуга на сайті до {until:%H:%M} (з’явиться за 1–3 хв):\n\n{html.escape(body)}\n\n🌐 На сайті: {SITE}{ch}")
         return
     try:
         items = json.loads(OWNER.read_text(encoding="utf-8")).get("items", [])
@@ -203,7 +284,7 @@ def handle_admin(chat, text):
         until = now + datetime.timedelta(hours=12)
         items = [i for i in items if i.get("until", "") > now.isoformat()][-4:]
         items.append({"text": body, "at": f"{now:%H:%M}", "d": f"{now:%Y-%m-%d}", "until": until.isoformat(timespec="minutes")})
-        msg = f"✅ Готово. Новина на сайті до {until:%H:%M} (з’явиться за 1–3 хв)." + to_channel(f"📢 {html.escape(body)}")
+        msg = f"✅ Готово. Новина на сайті до {until:%H:%M} (з’явиться за 1–3 хв).\n🌐 На сайті: {SITE}" + to_channel(f"📢 {html.escape(body)}", photo=photo)
     OWNER.write_text(json.dumps({"items": items}, ensure_ascii=False) + "\n", encoding="utf-8")
     api("sendMessage", chat_id=chat, text=msg)
 
@@ -245,8 +326,15 @@ def handle_private(st, msg):
     if text.startswith("/id"):
         api("sendMessage", chat_id=chat, text=f"🆔 Ваш Telegram ID: <code>{uid}</code>")
         return
-    if uid in admins() and (text.startswith("/alert") or text.startswith("/news") or text.startswith("/admin") or text.startswith("/help")):
-        handle_admin(chat, text)
+    photo = None
+    if uid in admins() and msg.get("photo"):
+        photo = msg["photo"][-1]["file_id"]
+        text = (msg.get("caption") or "").strip() or "/post"
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help)\b", text):
+        st.setdefault("posts", [])
+        handle_admin(chat, text, st, photo)
+        st["posts"] = (st["posts"] + POSTS)[-20:]
+        POSTS.clear()
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [[{"text": "💛 Підтримати сайт", "url": JAR}]]})
