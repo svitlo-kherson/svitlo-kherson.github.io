@@ -366,10 +366,16 @@ def sub_times(sub):
 
 
 JAR = "https://send.monobank.ua/jar/57vSCo5spS"
+
+
+def dn_amounts():
+    """Ready amounts: the jar link fills the sum in by itself (?a=)."""
+    return [{"text": "☕ 20 ₴", "url": JAR + "?a=20"}, {"text": "💡 50 ₴", "url": JAR + "?a=50"},
+            {"text": "🔋 100 ₴", "url": JAR + "?a=100"}]
 DONATE = ("💛 <b>Дякуємо, що хочете підтримати!</b>\n\n"
           "Сайт «Світло Херсон» безкоштовний і без реклами — його у вільний час робить і щодня перевіряє одна людина. "
           "Донати йдуть на роботу сайту й бота.\n\n"
-          "Натисніть кнопку нижче — відкриється банка monobank. Можна будь-якою карткою, без реєстрації. Навіть 10 гривень допомагають 🙏")
+          "Оберіть суму кнопкою нижче — відкриється банка monobank, сума вже буде вписана. Можна будь-якою карткою, без реєстрації. Навіть 10 гривень допомагають 🙏")
 
 INVITE = ("💛 <b>Запросіть сусідів і рідних</b>\n\n"
           "Перешліть їм це повідомлення або натисніть «Поділитися»:\n\n"
@@ -706,7 +712,7 @@ def handle_private(st, msg):
         POSTS.clear()
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
-        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [[{"text": "💛 Підтримати сайт", "url": JAR}]]})
+        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         if uid not in admins() and not text.startswith("/"):
             forward_to_admins(msg)
         return
@@ -894,7 +900,7 @@ def _remind(st, chat, key, text, share_text):
         try_delete(chat, st[key + "_mid"])
     try:
         r = api("sendMessage", chat_id=chat, disable_notification=True, text=text,
-                reply_markup={"inline_keyboard": [[{"text": "💛 Підтримати", "url": JAR},
+                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR},
                                                    {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
                                                        {"url": SITE, "text": share_text})}]]})
         st[key + "_mid"] = r["message_id"]
