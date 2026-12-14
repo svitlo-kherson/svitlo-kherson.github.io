@@ -161,6 +161,8 @@ main>#day{width:100%;box-sizing:border-box}
 .jobs li a{display:block;padding:10px 12px;border-radius:12px;background:var(--bg);color:inherit;text-decoration:none;line-height:1.35}
 .jobs li b{display:block;font-size:17px}.jobs .jo{display:block;font-size:15px;color:var(--mute);margin-top:2px}.jobs .jp{display:inline-block;margin-top:6px;font-size:15px;font-weight:700}
 .jobs .jn{margin:10px 16px 14px;font-size:14px;color:var(--mute);line-height:1.4}.jobs .jn a{color:inherit}
+.qc .qnews{display:block;margin-top:6px;padding:4px 8px;border-radius:8px;background:#141519;color:#ffd23f;font-size:15px;font-weight:700;line-height:1.3;width:fit-content}
+.qc.off .qnews{background:#ffd23f;color:#141519}.top h1 .bulb0{margin-right:4px}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
 .alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .pwn.alr{background:#c62828!important;color:#fff!important}
@@ -1195,7 +1197,7 @@ function find0(){
    {enableHighAccuracy:true,timeout:20000,maximumAge:60000})}}
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();window.LASTSUBMIT=Date.now();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
-function drawAll(){
+function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=status(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from}};try{window.skyReal&&window.skyReal()}catch(e){}
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
   document.getElementById('ddate').textContent=dd?dd.charAt(0).toUpperCase()+dd.slice(1):'';
@@ -1205,7 +1207,7 @@ function drawAll(){
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
     const bar=q.win.map(([a,b])=>`<i style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+`<b style="left:${(now/14.4).toFixed(2)}%"></b>`;
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
-      <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span>${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯 Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
+      <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span>${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯 Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}${(()=>{const ns=q.subs.map(x=>{try{const t=statusN(q,x.id,now);return t.news&&t.off&&(!s.off||t.until!==s.until)?`${x.id} до ${when(t.until).replace(/^об? /,'')}`:''}catch(e){return''}}).filter(Boolean);return ns.length?`<span class="qnews">📢 За оголошенням ХМВА зараз без світла: ${ns.join(', ')}</span>`:''})()}</span></span>
       <span class="mbar" aria-hidden="true"><span class="mb">${bar}</span><span class="mt"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></span></span>
       <span class="hr2"><span class="hr">Без світла щодня:</span><span class="pls">${hrs}</span></span>
       <span class="mo2"><span class="o1"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<b class="sbb">${x.id}</b>`).join('')} <span class="sbl">і вулиці</span></span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></summary><div class="qb"></div></details>`}).join('');
@@ -1274,7 +1276,7 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
    tap a house to switch its черга, tap the light on the Shukhov tower to run outages across the city */
 function skyPlay(el){const GG=()=>[...el.querySelectorAll('.hz')];let touched=0,busy=0;
  const tip=document.createElement('div');tip.className='skytip';tip.hidden=true;el.appendChild(tip);let tt=0;
- const qinfo=n=>{try{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=status(q,kyivNow());const f=m=>{m%=1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+ const qinfo=n=>{try{const st=window.SKYQ&&window.SKYQ(n);if(!st)return null;const f=m=>{m%=1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
    return st.off?{off:1,t:'за графіком світла немає до '+f(st.until)}:{off:0,t:'за графіком світло є до '+f(st.from)}}catch(e){return null}};
  const real=f=>{if(!f&&(Date.now()-touched<90e3||busy))return;for(const g of GG()){const i=qinfo(g.dataset.g);g.classList.toggle('off',!!window.ALERT||!!(i&&i.off))}};window.skyReal=real;
  const say=(x,txt)=>{const r=el.getBoundingClientRect();tip.textContent=txt;tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(r.width-w-6,x-r.left-w/2))+'px';clearTimeout(tt);tt=setTimeout(()=>tip.hidden=true,3200)};
@@ -1395,7 +1397,7 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw);document.body.classList.add('ret')}
 setInterval(()=>{drawAll();drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last);window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';if(!document.getElementById('newsd').contains(document.activeElement))drawNews()},30000);
-addEventListener('news',()=>{window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';drawNews();drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last)});
+addEventListener('news',()=>{window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';drawNews();drawMine();try{const qs=document.getElementById('qs');if(qs&&!qs.contains(document.activeElement)&&!qs.querySelector('details[open]'))drawAll()}catch(e){}if(last&&!ans.contains(document.activeElement))bigAnswer(last)});
 }
 
 /* weather (Open-Meteo, free) */
@@ -1436,8 +1438,8 @@ function applyNews(n){try{
   let today='';try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){}
   const nx=n&&n.next&&Array.isArray(n.next.posts)?n.next:null;
   if(n&&n.date===today){window.NEWS=n;window.NEXT=nx&&nx.date>today&&nx.posts.length?nx:null}
-  else if(nx&&nx.date===today){window.NEWS={date:today,posts:nx.posts,city:(n.city||[]).map(p=>p.d?p:{...p,d:n.date})};window.NEXT=null}  /* after midnight, before the bot's next check */
-  else{window.NEWS=n&&n.city?{date:today,posts:[],city:n.city.map(p=>p.d?p:{...p,d:n.date})}:null;window.NEXT=null}
+  else if(nx&&nx.date===today){window.NEWS={...n,date:today,posts:nx.posts,city:(n.city||[]).map(p=>p.d?p:{...p,d:n.date})};window.NEXT=null}  /* after midnight, before the bot's next check */
+  else{window.NEWS=n&&n.city?{...n,date:today,posts:[],city:n.city.map(p=>p.d?p:{...p,d:n.date})}:null;window.NEXT=null}
   drawNews();window.dispatchEvent(new Event('news'))}catch(e){}}
 /* show the last known news at once (saved on this phone), then refresh from the network */
 let newsShown=false;

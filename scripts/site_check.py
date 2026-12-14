@@ -181,6 +181,10 @@ def sky_check(pw, url):
         n = pg.evaluate("[...document.querySelectorAll('.sky .hz')].filter(g=>g.querySelector('.bd').getAttribute('d')).length")
         if n != 6:
             bad(f"картинка з будинками ({w}px): груп будинків {n} замість 6"); c.close(); continue
+        mism = pg.evaluate("""(()=>{const q=[...document.querySelectorAll('.qc')].map(c=>c.classList.contains('off'));
+          return [...document.querySelectorAll('.sky .hz')].filter((g,i)=>i<q.length&&g.classList.contains('off')!==q[i]).map(g=>g.dataset.g)})()""")
+        if mism and not pg.evaluate("!!window.ALERT"):
+            bad(f"картинка з будинками ({w}px): темні будинки не збігаються з чергами без світла ({', '.join(mism)})")
         r = pg.evaluate("""(()=>{const s=document.querySelector('.sky').getBoundingClientRect();
           for(let x=s.left+5;x<s.right;x+=7){const e=document.elementFromPoint(x,s.bottom-14);const h=e&&e.closest&&e.closest('.hz');if(h)return[x,s.bottom-14,h.dataset.g,h.classList.contains('off')]}return null})()""")
         if not r:
