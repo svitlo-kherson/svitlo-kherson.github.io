@@ -176,6 +176,7 @@ main>#day{width:100%;box-sizing:border-box}
 .tgcom a.tgl.tgc{background:linear-gradient(135deg,#2aabee,#1f8fcf)!important;box-shadow:0 4px 14px #229ed955!important}
 .tgcom a.tgl.tgt{background:linear-gradient(135deg,#243045,#141b27)!important;box-shadow:0 4px 14px #14151955!important;outline:2px solid #ffd23f;outline-offset:-2px}
 @media(hover:hover){.tgcom a.tgl:hover{transform:translateY(-2px)}}
+@media(min-width:1000px){.bks a:last-child:nth-child(3n+1){grid-column:2}}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
 .alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .pwn.alr{background:#c62828!important;color:#fff!important}
@@ -1405,6 +1406,15 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
    ['Київстар','0800300466','0 800 300 466','або 466 з Київстару · безкоштовно','К','#0091d5','#fff'],
    ['Vodafone','0800400111','0 800 400 111','або 111 з Vodafone · безкоштовно','V','#e60000','#fff'],
    ['lifecell','0800205433','0 800 20 54 33','або 5433 з lifecell · безкоштовно','l','#ffd200','#141519']
+  ].map(TILE).join('')}</div>
+  <h4 class="bkh">🌐 Інтернет — немає зв’язку, ремонт, тариф</h4><div class="bks isp">${[
+   ['Вінер Телеком','0800201030','0 800 20 10 30','техпідтримка, безкоштовно','В','#e53935','#fff'],
+   ['Укрком','+380552420069','(0552) 42-00-69','пн–пт 9–21, сб–нд 9–15','У','#1565c0','#fff'],
+   ['Норма-4','+380500154914','050 015 49 14','пн–пт 9–17, сб 9–16','Н','#2e7d32','#fff'],
+   ['Плутон-СВ','+380552366900','(0552) 36-69-00','абонвідділ','П','#455a64','#fff'],
+   ['Digicom','+380503961325','050 396 13 25','підтримка щодня 8–22','D','#ef6c00','#fff'],
+   ['Київстар домашній','0800300460','0 800 300 460','або 460 з мобільного · безкоштовно','К','#0091d5','#fff'],
+   ['Укртелеком','0800506800','0 800 506 800','безкоштовно','У','#6a1b9a','#fff']
   ].map(TILE).join('')}</div><div class="post-m"><p class="pmh">📍 Відділення пошти в Херсоні на мапі</p><div class="pmb">
    <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%A3%D0%BA%D1%80%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">✉️ Укрпошта</a>
    <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9D%D0%BE%D0%B2%D0%B0+%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">📦 Нова пошта</a></div>

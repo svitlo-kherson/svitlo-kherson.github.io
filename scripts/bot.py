@@ -525,6 +525,31 @@ def write_out(st, me):
     STATE.write_text(json.dumps(st, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def remind_donate(st):
+    """Once a week (Sunday evening) one calm line in the chat; last week's reminder is removed, so it never piles up."""
+    now = datetime.datetime.now(KYIV)
+    if now.weekday() != 6 or not 19 <= now.hour < 21 or time.time() - st.get("don_t", 0) < 5 * 86400:
+        return
+    m = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", links()["chat"])
+    if not m:
+        return
+    chat = "@" + m.group(1)
+    st["don_t"] = int(time.time())
+    if st.get("don_mid"):
+        try_delete(chat, st["don_mid"])
+    try:
+        r = api("sendMessage", chat_id=chat, disable_notification=True,
+                text=("💛 <b>Тиждень разом</b> — дякуємо, що ви тут і допомагаєте сусідам!\n\n"
+                      "Сайт і цей чат без реклами, їх у вільний час підтримує одна людина. "
+                      "Якщо вони вам корисні — можна підтримати навіть 10 гривнями. Не обов’язково 🙂"),
+                reply_markup={"inline_keyboard": [[{"text": "💛 Підтримати", "url": JAR},
+                                                   {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
+                                                       {"url": SITE, "text": "💡 Графік світла в Херсоні + чат сусідів t.me/" + m.group(1)})}]]})
+        st["don_mid"] = r["message_id"]
+    except Exception as e:  # noqa: BLE001
+        print("bot: reminder failed", e)
+
+
 def wait(seconds):
     end = time.time() + seconds
     if not TOKEN:
@@ -538,6 +563,7 @@ def wait(seconds):
         write_out(st, "")          # the site hides the «повідомити» button while the bot is down
         time.sleep(max(0, end - time.time()))
         return
+    remind_donate(st)
     while True:
         left = int(end - time.time())
         if left <= 1:
