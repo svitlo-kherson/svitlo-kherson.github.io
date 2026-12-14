@@ -53,6 +53,7 @@ jobs:
               {"command": "zaraz", "description": "🕯 Хто зараз без світла"},
               {"command": "zavtra", "description": "📆 Оголошення на завтра"},
               {"command": "pidpys", "description": "🔔 Сповіщення для моєї підчерги"},
+              {"command": "zvuk", "description": "🔕 Сповіщення зі звуком чи без"},
               {"command": "novyny", "description": "📢 Оголошення ХМВА за сьогодні"},
               {"command": "telefony", "description": "☎️ Аварійні служби"},
               {"command": "start", "description": "🕯 Повідомити, що немає світла"},
