@@ -39,6 +39,7 @@ jobs:
           call("setMyShortDescription", short_description="💡 Графік відключень світла в Херсоні за адресою. Повідомте, якщо немає світла не за графіком.")
           call("setMyCommands", commands=[
               {"command": "start", "description": "🕯 Повідомити, що немає світла"},
-              {"command": "site", "description": "📅 Сайт «Світло Херсон»"}])
+              {"command": "site", "description": "📅 Сайт «Світло Херсон»"},
+              {"command": "donate", "description": "💛 Підтримати сайт"}])
           call("setChatMenuButton", menu_button={"type": "web_app", "text": "📅 Графік", "web_app": {"url": "https://svitlo-kherson.github.io/"}})
           EOF

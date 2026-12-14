@@ -102,6 +102,12 @@ def after_report(sub, off, st=None):
     return head + mid, kb
 
 
+JAR = "https://send.monobank.ua/jar/57vSCo5spS"
+DONATE = ("💛 <b>Дякуємо, що хочете підтримати!</b>\n\n"
+          "Сайт «Світло Херсон» безкоштовний і без реклами — його у вільний час робить і щодня перевіряє одна людина. "
+          "Донати йдуть на роботу сайту й бота.\n\n"
+          "Натисніть кнопку нижче — відкриється банка monobank. Можна будь-якою карткою, без реєстрації. Навіть 10 гривень допомагають 🙏")
+
 WELCOME = ("👋 <b>Вітаємо! Це бот сайту «Світло Херсон»</b> 💡\n\n"
            "🕯 <b>Немає світла не за графіком?</b>\nОберіть свою підчергу нижче. Коли багато сусідів повідомлять одне й те саме, "
            "сайт покаже це всім.\n\n"
@@ -241,6 +247,14 @@ def handle_private(st, msg):
         return
     if uid in admins() and (text.startswith("/alert") or text.startswith("/news") or text.startswith("/admin") or text.startswith("/help")):
         handle_admin(chat, text)
+        return
+    if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
+        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [[{"text": "💛 Підтримати сайт", "url": JAR}]]})
+        if uid not in admins() and not text.startswith("/"):
+            forward_to_admins(msg)
+        return
+    if text and not text.startswith("/") and uid in admins():
+        api("sendMessage", chat_id=chat, text="👋 Це ви — власник сайту. Повідомлення людей приходитимуть сюди, а свої ви бачите самі.\n\n" + ADMIN_HELP)
         return
     if text and not text.startswith("/") and uid not in admins():
         if forward_to_admins(msg):
