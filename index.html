@@ -45,7 +45,7 @@ button,input{font:inherit;color:inherit}
 .cols,.colL,.colR{display:contents}
 main{display:flex;flex-direction:column}
 .colL>.wrap,.colR>.wrap{width:100%}
-#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#wxw{order:4}#fxw{order:5}#trk{order:5}#day{order:6}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:12}
+#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#wxw{order:4}#trnw{order:4}#fxw{order:5}#trk{order:5}#day{order:6}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:12}
 @media(min-width:1000px){
  main{display:block;max-width:1160px;margin:0 auto;padding:0 28px}
  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;align-items:start}
@@ -137,6 +137,11 @@ main>#day{width:100%;box-sizing:border-box}
 @media(min-width:1000px){main>#day{margin-top:8px;max-width:none!important;width:100%;padding-inline:0!important}main>#day .qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}main>#day .qs>.qc{margin:0!important}}
 @media(min-width:1200px){main>#day .qs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .bks a[style*="#141519"]{border-top-color:light-dark(#141519,#c9ccd2)!important;border-left-color:light-dark(#141519,#c9ccd2)!important}.bks a[style*="#141519"] .bki{box-shadow:0 0 0 2px light-dark(#d9d6cc,#c9ccd2)}
+#trnw{padding-top:12px}.trn h2{display:flex;align-items:center;gap:8px}.trn .trs{margin:0 0 8px;font-size:17px}
+.trn .trr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.trn .trk{flex-basis:100%;font-weight:600;font-size:16px;color:var(--mute)}
+.trn .rt{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:36px;padding:0 8px;border-radius:9px;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.trn .rt.b{background:#ffd23f;color:#141519}.trn .rt.t{background:#1565c0;color:#fff}
+.trn small{display:block;margin-top:8px;font-size:14px;color:var(--mute)}.trn small a{color:inherit}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
 .alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .pwn.alr{background:#c62828!important;color:#fff!important}
@@ -384,6 +389,7 @@ main>#day{width:100%;box-sizing:border-box}
 <section class="wrap" id="newsw"><div id="gevw"></div><div id="newsd"></div></section>
 </div><div class="colR">
 <section class="wrap" id="wxw"><div class="wx" id="wx" hidden></div></section>
+<section class="wrap" id="trnw"><div class="fx trn" id="trn" hidden></div></section>
 <style>
 #fxw{padding-top:12px}
 .fx{border-radius:18px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
@@ -830,7 +836,16 @@ function cityCard(){const n=window.NEWS;if(!n||!Array.isArray(n.city)||!n.city.l
       <a href="${esc(p.url)}" target="_blank" rel="noopener">${/yaroslavshanko/.test(p.url)?'канал Ярослава Шанька':'канал ХМВА'} в Telegram</a></div></li>`}}).sort((a,b)=>(b.pw-a.pw)||(b.me-a.me)||(b.t-a.t));
   if(!items.length)return'';
   return `<div class="cityc"><h2>Сьогодні в місті</h2><ul>${items.map(x=>x.html).join('')}</ul></div>`}
-function drawNews(){const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
+/* today's public transport (daily «на маршрутах курсують…» post of ХМВА) */
+function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t=window.NEWS&&window.NEWS.transport;
+ if(!t||t.d!==kyivDay()||!(t.bus||[]).length&&!(t.trol||[]).length){el.hidden=true;el.innerHTML='';return}
+ const chips=(a,c)=>a.map(x=>`<span class="rt ${c}">${esc(x)}</span>`).join('');
+ const cnt=[t.nb?`${t.nb} ${t.nb%10===1&&t.nb%100!==11?'автобус':t.nb%10>=2&&t.nb%10<=4&&(t.nb%100<10||t.nb%100>20)?'автобуси':'автобусів'}`:'',t.nt?`${t.nt} ${t.nt%10===1&&t.nt%100!==11?'тролейбус':t.nt%10>=2&&t.nt%10<=4&&(t.nt%100<10||t.nt%100>20)?'тролейбуси':'тролейбусів'}`:''].filter(Boolean).join(' і ');
+ el.innerHTML=`<h2><span aria-hidden="true">🚌</span>Транспорт сьогодні</h2>${cnt?`<p class="trs">На маршрутах курсують ${cnt}.</p>`:''}`+
+  ((t.bus||[]).length?`<div class="trr"><span class="trk">Автобуси, маршрути:</span>${chips(t.bus,'b')}</div>`:'')+
+  ((t.trol||[]).length?`<div class="trr"><span class="trk">Тролейбуси, маршрути:</span>${chips(t.trol,'t')}</div>`:'')+
+  `<small>ХМВА о ${esc(t.at)} · <a href="${esc(t.url)}" target="_blank" rel="noopener">у Telegram</a></small>`;el.hidden=false}
+function drawNews(){try{drawTrn()}catch(e){}const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
   el.querySelectorAll('.newsc').forEach(box=>{const rk=x=>(x.classList.contains('me')?0:10)+(x.classList.contains('on')?0:x.classList.contains('wait')?1:x.classList.contains('tx')?2:3);
     const it=[...box.querySelectorAll(':scope>.nr')];const end=box.querySelector(':scope>small');it.sort((a,b)=>rk(a)-rk(b)).forEach(x=>box.insertBefore(x,end))});
   el.querySelectorAll('details.nr').forEach(d=>{const fill=()=>{const b=d.querySelector('.nb2');if(!b.innerHTML&&window.subStreets)b.innerHTML=window.subStreets(d.dataset.subs.split(','))};if(d.open)fill();

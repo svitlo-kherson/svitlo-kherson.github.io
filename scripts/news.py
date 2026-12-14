@@ -197,6 +197,31 @@ def for_day(text, posted):
     return base
 
 
+ROUTE_LINE = re.compile(r"[^\w]*((?:\d{1,3}[а-яґєіїa-z]?\s*[,;]\s*)*\d{1,3}[а-яґєіїa-z]?)[\s.]*", re.I)
+
+
+def routes(text):
+    """Daily «на маршрутах курсують…» post -> {"bus": [...], "trol": [...], "nb": 28, "nt": 6} or None."""
+    if not re.search(r"маршрут", text, re.I) or not re.search(r"курсу|рух\w* (?:автобус|тролейбус)|діють", text, re.I):
+        return None
+    mode, bus, trol = None, [], []
+    for line in text.splitlines():
+        low = line.lower()
+        last = max((low.rfind(w), k) for w, k in (("автобус", "bus"), ("тролейбус", "trol")))
+        if last[0] >= 0:
+            mode = last[1]
+            continue
+        m = ROUTE_LINE.fullmatch(line.strip())
+        if m and mode:
+            got = [x.strip() for x in re.split(r"[,;]", m.group(1)) if x.strip()]
+            (bus if mode == "bus" else trol).extend(got)
+    if not bus and not trol:
+        return None
+    nb = re.search(r"(\d+)\s+автобус", text, re.I)
+    nt = re.search(r"(\d+)\s+тролейбус", text, re.I)
+    return {"bus": bus, "trol": trol, "nb": int(nb.group(1)) if nb else None, "nt": int(nt.group(1)) if nt else None}
+
+
 def main():
     try:
         page = fetch()
@@ -208,9 +233,17 @@ def main():
     tomorrow = today + datetime.timedelta(days=1)
     recent = now - datetime.timedelta(hours=12)   # city news stay on the page across midnight
     keep, city, nxt = [], [], []
+    trn = None
+
+    def take_routes(ch, pid, when, text):
+        nonlocal trn
+        r = routes(text)
+        if r and when.date() == today and (not trn or (trn["d"], trn["at"]) <= (f"{when:%Y-%m-%d}", f"{when:%H:%M}")):
+            trn = dict(r, url=f"https://t.me/{ch}/{pid}", at=f"{when:%H:%M}", d=f"{when:%Y-%m-%d}")
     for ch, off in EXTRA.items():
         try:
             for pid, when, text in posts(fetch(f"https://t.me/s/{ch}")):
+                take_routes(ch, pid, when, text)
                 kind = city_kind(text)
                 if kind and when >= recent and (not DANGER.search(text) or kind == "power"):
                     city.append({"id": off + pid, "url": f"https://t.me/{ch}/{pid}", "at": f"{when:%H:%M}", "d": f"{when:%Y-%m-%d}",
@@ -218,6 +251,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"news: {ch} skipped ({e})")
     for pid, when, text in posts(page):
+        take_routes(CHANNEL, pid, when, text)
         if when >= recent and (not DANGER.search(text) or city_kind(text) == "power") and not (OUTAGE.search(text) and QUEUE.search(text)):
             kind = city_kind(text)
             if kind:
@@ -269,8 +303,11 @@ def main():
             seen_t.add(k)
             uniq.append(p)
     city = uniq
+    ot = (old or {}).get("transport")
+    if ot and ot.get("d") == today.isoformat() and (not trn or (ot["d"], ot["at"]) > (trn["d"], trn["at"])):
+        trn = ot
     data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
-            "next": {"date": tomorrow.isoformat(), "posts": nxt}}
+            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn}
     if old == data:
         print("news: no change")
         return 0
