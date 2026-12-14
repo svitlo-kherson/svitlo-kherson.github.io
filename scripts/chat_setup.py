@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Create the topics of the neighbours' chat and pin a short, friendly rule in each (run from GitHub Actions)."""
-import json, os, re, sys, urllib.parse, urllib.request
+import json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,7 +63,7 @@ def main():
     me = call("getMe")["result"]
     mem = call("getChatMember", chat_id=chat, user_id=me["id"]).get("result", {})
     print("чат:", info.get("title"), "| теми ввімкнені:", info.get("is_forum"),
-          "| бот може керувати темами:", mem.get("can_manage_topics"), "| закріплювати:", mem.get("can_pin_messages"))
+          "| прив’язаний канал:", info.get("linked_chat_id"), "| бот може керувати темами:", mem.get("can_manage_topics"), "| закріплювати:", mem.get("can_pin_messages"))
     try:
         done = json.loads(TOPICS.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001

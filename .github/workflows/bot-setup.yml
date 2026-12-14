@@ -18,14 +18,17 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
         run: |
           python3 - <<'EOF'
-          import json, os, urllib.parse, urllib.request
+          import json, os, urllib.error, urllib.parse, urllib.request
           tok = os.environ.get("TELEGRAM_TOKEN", "").strip()
           if not tok:
               raise SystemExit("Немає секрету TELEGRAM_TOKEN")
           def call(m, **p):
               data = urllib.parse.urlencode({k: json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v for k, v in p.items()}).encode()
-              with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{tok}/{m}", data=data), timeout=30) as r:
-                  res = json.loads(r.read().decode())
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{tok}/{m}", data=data), timeout=30) as r:
+                      res = json.loads(r.read().decode())
+              except urllib.error.HTTPError as e:
+                  res = json.loads(e.read().decode() or "{}")
               print(m, "OK" if res.get("ok") else res)
               return res
           me = call("getMe")["result"]
