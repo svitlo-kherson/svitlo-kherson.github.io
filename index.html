@@ -570,7 +570,7 @@ body.has-fab .foot{padding-bottom:90px}
 .fresh{font-size:16px;color:var(--mute);margin:8px 0 0;display:flex;gap:6px;align-items:baseline}
 .fresh:empty{display:none}
 .nxl .nw{white-space:nowrap}.nxl{margin:0;padding:10px 16px;font-size:16px;line-height:1.4;background:light-dark(#eef4ff,#14233a);border-top:1px solid var(--line)}
-.chgn{margin:10px 0 0;font-size:17px;line-height:1.4;background:light-dark(#fff1d6,#3a2f12);border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 2px var(--on)}
+.wrap#migb .chgn{margin:0 0 14px}.chgn.mig ul{margin:6px 0 10px;padding-left:20px}.chgn.mig li{margin:4px 0}.chgn .lk{display:block;margin-top:6px;font:inherit;font-weight:700;color:inherit;background:light-dark(#fff,#0000);border:2px solid currentColor;border-radius:10px;padding:6px 12px;min-height:44px;cursor:pointer}.chgn{margin:10px 0 0;font-size:17px;line-height:1.4;background:light-dark(#fff1d6,#3a2f12);border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 2px var(--on)}
 .gevn{margin:10px 0 0;font-size:16px;font-weight:600;background:light-dark(#fff1d6,#3a2f12);border-radius:10px;padding:8px 10px}.gevn a{color:inherit}
 .shr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .shr>:last-child:nth-child(odd){grid-column:1/-1}
@@ -991,7 +991,7 @@ function wireShare(id,text){const b=document.getElementById(id);if(!b)return;b.d
 function start(D){
 /* for 5 days after Khersonoblenergo changes the schedule: say so, the number of one's підчерга may have changed */
 try{const m=String(D.updated||'').match(/^(\d\d)\.(\d\d)\.(\d{4})/);const el=document.getElementById('chgn');
- if(m&&el){const t=new Date(+m[3],+m[2]-1,+m[1]);if(Date.now()-t<5*864e5){const ns=D.queues.reduce((a,q)=>a+q.subs.length,0);
+ if(m&&el){const t=new Date(+m[3],+m[2]-1,+m[1]);if(Date.now()-t<5*864e5&&store.get('gpv-chgn-off')!==String(D.updated)){const ns=D.queues.reduce((a,q)=>a+q.subs.length,0);
   el.innerHTML=`<p class="chgn">🔄 <b>${m[1]}.${m[2]} Херсонобленерго оновило графік</b>: тепер ${D.queues.length} черг і ${ns} підчерг, змінилися години. Номер вашої підчерги міг змінитися — введіть адресу ще раз.</p>`}}}catch(e){}
 const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -1108,7 +1108,6 @@ st.addEventListener('keydown',e=>{if(sug.hidden)return;const bs=sug.querySelecto
 /* saved addresses */
 const keyOf=h=>`${h.sub}|${h.t}|${h.num||''}`;
 let mine=[];try{mine=JSON.parse(store.get('gpv-list')||'[]')}catch(e){mine=[]}
-mine=mine.filter(m=>ALL.some(x=>x.t===m.t&&x.sub===m.sub));
 const saveMine=()=>store.set('gpv-list',JSON.stringify(mine));
 const pretty=s=>String(s).replace(/\s*\(\s*/g,' (').replace(/\s*\)/g,')').replace(/([а-яіїєґ’'])([А-ЯІЇЄҐ][а-яіїєґ’'])/g,'$1 $2').replace(/([а-яіїєґ’'])([А-ЯІЇЄҐ]{1,2})(?=[\s()\/,]|$)/g,(m,a,b)=>a+' '+b.split('').join('. ')+'.').replace(/([а-яіїєґ’'])(\d)/g,'$1 $2').replace(/(\d)([А-ЯІЇЄҐа-яіїєґ][а-яіїєґ])/g,'$1 $2').replace(/\s+/g,' ').trim();
 /* one physical street can be written under several names (new name, old name in brackets, renames list) */
@@ -1128,6 +1127,42 @@ function sameStreet(hits){const R=new Set();for(const h of hits)for(const r of r
 const nice=h=>`${disp(h.street||h.t)}${h.num?', '+h.num:h.range?', будинки '+h.range:''}`;
 
 const ans=document.getElementById('ans');let last=null;
+/* when Khersonoblenergo reshuffles addresses between підчерги, the saved number means other houses:
+   re-check every saved address against the new file and tell the person what changed */
+const SIG=(()=>{const t=JSON.stringify(D.queues.map(q=>q.subs.map(s=>[s.id,s.blocks.map(b=>[b.d,b.items])])));let h=5381;for(let i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0;return (h>>>0).toString(36)})();
+const resolveAddr=m=>{const n=parseInt(m.num,10);const ns=new Set([m.ns||norm(m.street||'')]);for(const a of aliasFor(m.street||''))ns.add(norm(a));
+  let c=ALL.filter(x=>ns.has(x.ns));if(!c.length)return[];if(!n){return c}
+  const want=String(m.num).replace(/^\d+/,'');let sc=c.map(x=>[x,houseScore(x.houses,n,want)]).filter(x=>x[1]>0);if(!sc.length)return[];
+  const proper=sc.filter(x=>x[1]===3||x[1]===1);if(proper.length)sc=proper;
+  const top=new Map();for(const[x,v]of sc)top.set(x.d,Math.max(top.get(x.d)||0,v));c=sc.filter(([x,v])=>v===top.get(x.d)).map(x=>x[0]);
+  const gen=d=>/^(м\.?\s*)?херсон$/i.test(String(d||'').trim());const sameD=c.filter(x=>x.d===m.d||gen(x.d));if(sameD.length&&!gen(m.d))c=sameD;
+  return c};
+const MIG=[];
+try{/* saves made before this check existed belong to the GPV of 09.12.2026 (sha 3c44…) */
+ const hasSaves=!!(store.get('gpv-q')||JSON.parse(store.get('gpv-list')||'[]').length);
+ const prev=store.get('gpv-sig')||(hasSaves&&D.sha&&!String(D.sha).startsWith('3c4408792c9247b7')?'legacy':null);
+ if(prev&&prev!==SIG){
+  let old=[];try{old=JSON.parse(store.get('gpv-list')||'[]')}catch(e){}
+  const keep=[];
+  for(const m of old){const c=resolveAddr(m);const qs=[...new Set(c.map(x=>x.q))];const name=disp(m.street)+(m.num?', '+m.num:'');
+    if(qs.length===1){const x=c.find(y=>y.sub===m.sub)||c[0];const nm={...x,num:m.num||''};keep.push(nm);
+      MIG.push(nm.sub===m.sub?{name,txt:`підчерга та сама — <b>${esc(nm.sub)}</b>`}:{name,txt:`була ${esc(m.sub)}, тепер — <b>${esc(nm.sub)}</b>`})}
+    else if(qs.length>1)MIG.push({name,txt:`тепер записана в кількох чергах (${[...new Set(c.map(x=>x.sub))].map(esc).join(', ')}).`,q:name,btn:'Обрати свою'});
+    else MIG.push({name,txt:'у новому файлі не знайшли.',q:name,btn:'Шукати ще раз'})}
+  mine=keep;store.set('gpv-list',JSON.stringify(mine));
+  const oq=String(store.get('gpv-q')||'').trim();
+  if(oq){store.set('gpv-q',null);MIG.push({name:'Підчерга '+oq,txt:'номери в новому графіку інші — введіть свою адресу і запам’ятайте підчергу заново'})}
+  if(MIG.length)store.set('gpv-mig',JSON.stringify({at:Date.now(),items:MIG}))}
+ store.set('gpv-sig',SIG);
+}catch(e){}
+/* show what changed for 5 days, until closed */
+try{const mg=JSON.parse(store.get('gpv-mig')||'null');
+ if(mg&&Date.now()-mg.at<5*864e5&&mg.items&&mg.items.length){
+  const el=document.createElement('section');el.className='wrap';el.id='migb';ans.before(el);const g=document.getElementById('chgn');if(g)g.innerHTML='';
+  el.innerHTML=`<div class="chgn mig"><p>🔄 <b>Херсонобленерго змінило графік. Ваші збережені адреси ми перевірили за новим файлом:</b></p><ul>${mg.items.map(i=>`<li><b>${esc(i.name)}</b>: ${i.txt}${i.q?` <button type="button" class="lk" data-a="${esc(i.q)}">${esc(i.btn||'Перевірити')} ›</button>`:''}</li>`).join('')}</ul><button type="button" class="btn sm" data-x>Зрозуміло, сховати</button></div>`;
+  el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{st.value=b.dataset.a;find();ans.scrollIntoView({behavior:'smooth',block:'start'})});
+  el.querySelector('[data-x]').onclick=()=>{store.set('gpv-mig',null);store.set('gpv-chgn-off',String(D.updated));el.remove()}}}catch(e){}
+mine=mine.filter(m=>ALL.some(x=>x.t===m.t&&x.sub===m.sub));
 const bulb=on=>`<svg class="bulb" viewBox="0 0 64 64" aria-hidden="true">${on?'<g stroke="#141519" stroke-width="3.5" stroke-linecap="round"><line x1="32" y1="1" x2="32" y2="7"/><line x1="10" y1="10" x2="15" y2="15"/><line x1="54" y1="10" x2="49" y2="15"/><line x1="2" y1="30" x2="9" y2="30"/><line x1="62" y1="30" x2="55" y2="30"/></g>':''}<path d="M32 12a17 17 0 0 0-10 30.5c2 1.6 3 3.6 3 6V51h14v-2.5c0-2.4 1-4.4 3-6A17 17 0 0 0 32 12z" fill="${on?'#fff':'none'}" stroke="${on?'#141519':'#8b8f98'}" stroke-width="3.5" stroke-linejoin="round"/><rect x="25" y="54" width="14" height="4" rx="2" fill="${on?'#141519':'#8b8f98'}"/><rect x="28" y="60" width="8" height="3" rx="1.5" fill="${on?'#141519':'#8b8f98'}"/></svg>`;
 const phoneIcon='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex:none"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z"/></svg>';
 const pod=a=>{const h=+a.slice(0,2);return h<5?'вночі':h<11?'вранці':h<17?'вдень':h<23?'ввечері':'вночі'};

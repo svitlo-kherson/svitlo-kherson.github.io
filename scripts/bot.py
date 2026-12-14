@@ -1376,7 +1376,7 @@ def gpv_changed(st, now=None):
                     api("sendMessage", chat_id=uid, disable_notification=True,
                         text="🔄 <b>Херсонобленерго оновило графік</b> — змінилися черги й підчерги.\n\n"
                              f"Ви отримуєте сповіщення для <b>{', '.join(e.get('s', []))}</b>. Перевірте свою адресу на сайті — "
-                             "номер підчерги міг змінитися, і увімкніть сповіщення для нового: /pidpys",
+                             f"номер підчерги міг змінитися. Поки не зміните, сповіщення йдуть для <b>{', '.join(e.get('s', []))}</b> за новим графіком. Новий номер — /pidpys, вимкнути старий — /vidpys",
                         reply_markup={"inline_keyboard": [[{"text": "📅 Перевірити адресу", "web_app": {"url": SITE}}]]})
                 except Exception:  # noqa: BLE001
                     pass
