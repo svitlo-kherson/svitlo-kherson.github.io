@@ -33,7 +33,8 @@ def main():
             "🐾 <b>Тварини</b> — загубилися / знайшлися\n"
             "💬 <b>Балачки</b> — просто поговорити\n\n"
             "Без реклами й спаму — бот прибирає. Запросіть сусідів і рідних 🙏")
-    r = call("sendMessage", chat_id=ch, text=text, parse_mode="HTML", link_preview_options={"is_disabled": True},
+    pinned = (call("getChat", chat_id=ch).get("result", {}).get("pinned_message") or {}).get("text", "")
+    r = {} if "чат сусідів" in pinned else call("sendMessage", chat_id=ch, text=text, parse_mode="HTML", link_preview_options={"is_disabled": True},
              reply_markup={"inline_keyboard": [[{"text": "💬 Зайти в чат сусідів", "url": chat}],
                                                [{"text": "📅 Графік за адресою", "url": SITE}]]})
     if r.get("ok"):
@@ -41,11 +42,12 @@ def main():
         print("пост:", f"https://t.me/{ch[1:]}/{mid}")
         call("pinChatMessage", chat_id=ch, message_id=mid, disable_notification=True)
     info = call("getChat", chat_id=ch).get("result", {})
-    desc = info.get("description") or ""
-    line = "💬 Чат сусідів: t.me/" + chat.rstrip("/").split("/")[-1]
-    if "svitlo_kherson_chat" not in desc:
-        new = (desc.rstrip() + "\n\n" + line).strip()[:255]
-        call("setChatDescription", chat_id=ch, description=new)
+    full = ("💡 Термінові новини про світло в Херсоні: аварії, зміни графіка, повернення світла.\n\n"
+            "📅 Графік за адресою: svitlo-kherson.github.io\n"
+            "💬 Чат сусідів: t.me/" + chat.rstrip("/").split("/")[-1] + "\n"
+            "🤖 Повідомити, що немає світла: @svitlokherson_bot")
+    if (info.get("description") or "") != full:
+        call("setChatDescription", chat_id=ch, description=full[:255])
     print("опис:", call("getChat", chat_id=ch).get("result", {}).get("description"))
 
 
