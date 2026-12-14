@@ -57,6 +57,7 @@ jobs:
                       {"command": "post", "description": "✍️ Пост тільки в канал"},
                       {"command": "poll", "description": "📊 Опитування в каналі"},
                       {"command": "undo", "description": "🗑 Видалити останній пост"},
+                      {"command": "auto", "description": "🤖 Автопости ХМВА в канал (on/off)"},
                       {"command": "stats", "description": "📈 Підписники і повідомлення"},
                       {"command": "links", "description": "🔗 Усі посилання"},
                       {"command": "help", "description": "🛠 Усі команди"},

@@ -162,7 +162,8 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/post ТЕКСТ — звичайний пост\n"
               "/poll Питання? | Варіант 1 | Варіант 2 — опитування\n"
               "📷 Фото з підписом «/post текст» або «/news текст» — пост з фото\n"
-              "/undo — видалити останній пост бота в каналі\n\n"
+              "/undo — видалити останній пост бота в каналі\n"
+              "/auto — автопости оголошень ХМВА в канал (/auto off — вимкнути)\n\n"
               "<b>Інше</b>\n"
               "/stats — підписники, учасники чату, повідомлення «немає світла»\n"
               "/links — усі посилання\n\n"
@@ -196,7 +197,7 @@ def channel_name():
 POSTS = []        # this run's posts in the channel, for /undo (also kept in bot.json)
 
 
-def to_channel(html_text, photo=None, poll=None):
+def to_channel(html_text, photo=None, poll=None, silent=False):
     """Post to the public channel (the bot must be its admin). Returns a line for the owner with the post link."""
     name = channel_name()
     if not name:
@@ -209,16 +210,18 @@ def to_channel(html_text, photo=None, poll=None):
         if poll:
             r = api("sendPoll", chat_id="@" + name, question=poll[0][:300], options=[{"text": o[:100]} for o in poll[1][:10]], is_anonymous=True)
         elif photo:
-            r = api("sendPhoto", chat_id="@" + name, photo=photo, caption=html_text[:1024], parse_mode="HTML", reply_markup=kb)
+            r = api("sendPhoto", chat_id="@" + name, photo=photo, caption=html_text[:1024], parse_mode="HTML", reply_markup=kb,
+                    disable_notification=silent)
         else:
-            r = api("sendMessage", chat_id="@" + name, text=html_text, reply_markup=kb)
+            r = api("sendMessage", chat_id="@" + name, text=html_text, reply_markup=kb, disable_notification=silent)
         POSTS.append(r["message_id"])
         extra = ""
         tp = topics()
         cn = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", links()["chat"])
         if tp.get("news") and cn and not poll:      # the same news in the chat's «📢 Новини» topic
             try:
-                api("forwardMessage", chat_id="@" + cn.group(1), message_thread_id=tp["news"], from_chat_id="@" + name, message_id=r["message_id"])
+                api("forwardMessage", chat_id="@" + cn.group(1), message_thread_id=tp["news"], from_chat_id="@" + name,
+                    message_id=r["message_id"], disable_notification=True)
                 extra = "\n💬 І в чаті, тема «Новини»."
             except Exception:  # noqa: BLE001
                 pass
@@ -259,6 +262,17 @@ def handle_admin(chat, text, st=None, photo=None):
             api("sendMessage", chat_id=chat, text=f"🗑 Видалено пост https://t.me/{name}/{mid}")
         except Exception as e:  # noqa: BLE001
             api("sendMessage", chat_id=chat, text=f"⚠️ Не вдалося видалити: {html.escape(str(e))[:200]}")
+        return
+    if cmd0 == "auto":
+        arg = re.sub(r"^/auto(?:@\w+)?\s*", "", text).strip().lower()
+        if arg in ("off", "стоп", "вимк", "0"):
+            st["auto_off"] = True
+        elif arg in ("on", "вкл", "увімк", "1"):
+            st.pop("auto_off", None)
+        on = not (st or {}).get("auto_off")
+        api("sendMessage", chat_id=chat, text=("✅ Автопости <b>увімкнені</b>: нові оголошення ХМВА про світло, воду, газ і тепло "
+                                               "одразу йдуть у канал, о 6 ранку — графік на день.\nВимкнути: /auto off") if on else
+            "⏸ Автопости <b>вимкнені</b>. Увімкнути: /auto on")
         return
     if cmd0 == "stats":
         l = links()
@@ -361,7 +375,7 @@ def handle_private(st, msg):
     if uid in admins() and msg.get("photo"):
         photo = msg["photo"][-1]["file_id"]
         text = (msg.get("caption") or "").strip() or "/post"
-    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help)\b", text):
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto)\b", text):
         st.setdefault("posts", [])
         handle_admin(chat, text, st, photo)
         st["posts"] = (st["posts"] + POSTS)[-20:]
@@ -568,6 +582,123 @@ def remind_donate(st):
                 "💡 Графік світла в Херсоні за адресою: " + SITE)
 
 
+MONTHS = "січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня".split()
+KIND = {"power": ("⚡", "Світло"), "water": ("💧", "Вода"), "gas": ("🔥", "Газ"), "heat": ("🌡", "Тепло")}
+AUTO_AGE = 90 * 60          # announcements older than this are not posted (e.g. after a pause)
+
+
+def _day(d):
+    return f"{d.day} {MONTHS[d.month - 1]}"
+
+
+def _clean(text, n=350):
+    t = re.sub(r"#\S+", "", text)
+    t = re.sub(r"[ \t]+", " ", t)
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    if len(t) > n:
+        t = t[:n].rsplit(" ", 1)[0].rstrip(" ,.;:-—") + "…"
+    return html.escape(t)
+
+
+def _items(p):
+    out = []
+    for it in p.get("items") or []:
+        subs = ", ".join(it.get("subs") or [])
+        if subs and it.get("from") and it.get("to"):
+            out.append(f"🔌 <b>{subs}</b> — з {it['from']} до {it['to']}")
+    return out
+
+
+def autopost(st, now=None):
+    """New ХМВА announcements (outages by підчерга, city news about light, water, gas, heat) → one post in the channel.
+    Each announcement is posted once; old ones (after a pause) are skipped. /auto off stops it."""
+    now = now or datetime.datetime.now(KYIV)
+    try:
+        nj = json.loads((ROOT / "news.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return
+    done = set(st.get("auto", []))
+    first = "auto" not in st                     # first run ever: just remember what is there
+    today = datetime.date.fromisoformat(nj.get("date") or now.date().isoformat())
+    cand = []                                     # (kind, day, post, published)
+
+    def pub_of(d, at):
+        try:
+            return datetime.datetime.fromisoformat(f"{d}T{at}").replace(tzinfo=KYIV)
+        except Exception:  # noqa: BLE001
+            return None
+    for key, day in (("posts", today), ("next", today + datetime.timedelta(days=1))):
+        lst = nj.get("posts", []) if key == "posts" else (nj.get("next") or {}).get("posts", [])
+        for p in lst:
+            dm = re.match(r"(\d\d)\.(\d\d)", p.get("posted", ""))
+            y = now.year - (1 if dm and int(dm.group(2)) == 12 and now.month == 1 else 0)
+            cand.append(("q", day, p, pub_of(f"{y}-{dm.group(2)}-{dm.group(1)}", p.get("at", "")) if dm else None))
+    for p in nj.get("city", []):
+        cand.append((p.get("kind"), None, p, pub_of(p.get("d", ""), p.get("at", ""))))
+    fresh = []
+    for kind, day, p, pub in cand:
+        pid = p.get("id")
+        if pid in done:
+            continue
+        done.add(pid)
+        if first or st.get("auto_off") or not pub or not 0 <= (now - pub).total_seconds() <= AUTO_AGE:
+            continue
+        fresh.append((kind, day, p, pub))
+    st["auto"] = sorted(done)[-400:]
+    if not fresh or not channel_name():
+        return
+    parts, src = [], []
+    for day in (today, today + datetime.timedelta(days=1)):
+        qs = [x for x in fresh if x[0] == "q" and x[1] == day]
+        if not qs:
+            continue
+        lines, cancel = [], []
+        for _, _, p, _ in qs:
+            if p.get("cancel"):
+                cancel.append("✅ <b>Скасовано:</b> " + _clean(p.get("text", ""), 250))
+            else:
+                lines += _items(p) or [_clean(p.get("text", ""), 300)]
+            src.append(p.get("url", ""))
+        word = "сьогодні" if day == today else "завтра"
+        head = f"⚡ <b>Відключення світла {word}, {_day(day)}</b>"
+        parts.append("\n".join([head, ""] + list(dict.fromkeys(lines)) + ([""] if lines and cancel else []) + cancel))
+    for kind, _, p, _ in fresh:
+        if kind == "q":
+            continue
+        ic, lab = KIND.get(kind, ("📢", "Місто"))
+        parts.append(f"{ic} <b>{lab}</b>\n\n{_clean(p.get('text', ''))}")
+        src.append(p.get("url", ""))
+    us = [u for u in dict.fromkeys(src) if u][:6]
+    links_ = (f'<a href="{html.escape(us[0])}">ХМВА</a>' if len(us) == 1 else
+              "ХМВА: " + " · ".join(f'<a href="{html.escape(u)}">{i}</a>' for i, u in enumerate(us, 1))) if us else "ХМВА"
+    note = "Час орієнтовний. " if any(x[0] == "q" for x in fresh) else ""
+    text = "\n\n".join(parts) + f"\n\n<i>{note}Джерело:</i> {links_}\n📅 Свою підчергу дізнайтеся за адресою — кнопка нижче"
+    silent = not 7 <= now.hour < 22
+    print("bot: autopost", len(fresh), to_channel(text[:4000], silent=silent).strip())
+
+
+def morning(st, now=None):
+    """Once a day at 6–7 in the morning: today's schedule for every черга, silently."""
+    now = now or datetime.datetime.now(KYIV)
+    if st.get("auto_off") or not 6 <= now.hour < 7 or st.get("morning") == now.date().isoformat() or not channel_name():
+        return
+    st["morning"] = now.date().isoformat()
+    try:
+        qs = json.loads((ROOT / "data.json").read_text(encoding="utf-8")).get("queues", [])
+    except Exception:  # noqa: BLE001
+        return
+    rows = []
+    for q in qs:
+        t = ", ".join(f"{a}–{'24:00' if b == '00:00' else b}" for a, b in q.get("times") or [])
+        rows.append(f"<b>{q.get('q')} черга</b>: {t or 'без відключень'}")
+    if not rows:
+        return
+    text = (f"☀️ <b>Доброго ранку! Графік на сьогодні, {_day(now.date())}</b>\n\nСвітла немає:\n" + "\n".join(rows) +
+            "\n\nЯкщо ХМВА оголосить зміни — одразу напишемо тут.\n📅 Свою підчергу дізнайтеся за адресою — кнопка нижче.\n"
+            "💛 Сайт безкоштовний і без реклами — підтримати можна кнопкою нижче.")
+    print("bot: morning", to_channel(text, silent=True).strip())
+
+
 def wait(seconds):
     end = time.time() + seconds
     if not TOKEN:
@@ -582,6 +713,14 @@ def wait(seconds):
         time.sleep(max(0, end - time.time()))
         return
     remind_donate(st)
+    for f in (morning, autopost):
+        try:
+            f(st)
+        except Exception as e:  # noqa: BLE001
+            print("bot:", f.__name__, "failed", e)
+    st["posts"] = (st.get("posts", []) + POSTS)[-20:]
+    POSTS.clear()
+    write_out(st, me)
     while True:
         left = int(end - time.time())
         if left <= 1:
