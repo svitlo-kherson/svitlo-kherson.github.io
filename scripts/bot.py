@@ -411,7 +411,7 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/poll Питання? | Варіант 1 | Варіант 2 — опитування\n"
               "📷 Фото з підписом «/post текст» або «/news текст» — пост з фото\n"
               "/undo — видалити останній пост бота в каналі\n"
-              "/auto — автопости оголошень ХМВА в канал (/auto off — вимкнути)\n\n"
+              "/auto — щоденний пост «Світло сьогодні» (оновлюється сам), новини міста, питання дня в чаті (/auto off — вимкнути)\n\n"
               "<b>Інше</b>\n"
               "/stats — підписники, учасники чату, сповіщення, «немає світла»\n"
               "/links — усі посилання\n\n"
@@ -518,8 +518,8 @@ def handle_admin(chat, text, st=None, photo=None):
         elif arg in ("on", "вкл", "увімк", "1"):
             st.pop("auto_off", None)
         on = not (st or {}).get("auto_off")
-        api("sendMessage", chat_id=chat, text=("✅ Автопости <b>увімкнені</b>: нові оголошення ХМВА про світло, воду, газ і тепло "
-                                               "одразу йдуть у канал, о 6 ранку — графік на день.\nВимкнути: /auto off") if on else
+        api("sendMessage", chat_id=chat, text=("✅ Автопости <b>увімкнені</b>: щодня о 6 — один тихий пост «Світло сьогодні», "
+                                               "який сам оновлюється з кожним оголошенням ХМВА; окремі тихі пости — лише про аварії води, газу, тепла, транспорту.\nВимкнути: /auto off") if on else
             "⏸ Автопости <b>вимкнені</b>. Увімкнути: /auto on")
         return
     if cmd0 == "stats":
@@ -620,6 +620,8 @@ def handle_private(st, msg):
     if text.startswith("/id"):
         api("sendMessage", chat_id=chat, text=f"🆔 Ваш Telegram ID: <code>{uid}</code>")
         return
+    if re.match(r"/start\s+pidpys$", text):
+        text = "/pidpys"
     dl = re.match(r"/start\s+(sub|g)_(\d)_(\d)$", text)     # links from the site: subscribe / my schedule
     if dl:
         text = ("/pidpys " if dl.group(1) == "sub" else "/grafik ") + f"{dl.group(2)}.{dl.group(3)}"
@@ -863,11 +865,11 @@ def remind_donate(st):
     """Wednesday and Sunday evening — one calm line in the chat; Sunday evening — one in the channel.
     The previous reminder is removed each time."""
     now = datetime.datetime.now(KYIV)
-    if now.weekday() not in (2, 6) or not 19 <= now.hour < 21:
+    if now.weekday() != 6 or not 19 <= now.hour < 21:
         return
     lk = links()
     m = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", lk["chat"])
-    if m and time.time() - st.get("don_t", 0) > 2 * 86400:
+    if m and time.time() - st.get("don_t", 0) > 5 * 86400:
         st["don_t"] = int(time.time())
         _remind(st, "@" + m.group(1), "don",
                 ("💛 <b>Дякуємо, що ви тут і допомагаєте сусідам!</b>\n\n"
@@ -886,7 +888,7 @@ def remind_donate(st):
 
 
 MONTHS = "січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня".split()
-KIND = {"power": ("⚡", "Світло"), "water": ("💧", "Вода"), "gas": ("🔥", "Газ"), "heat": ("🌡", "Тепло")}
+KIND = {"power": ("⚡", "Світло"), "water": ("💧", "Вода"), "gas": ("🔥", "Газ"), "heat": ("🌡", "Тепло"), "transport": ("🚌", "Транспорт")}
 AUTO_AGE = 90 * 60          # announcements older than this are not posted (e.g. after a pause)
 
 
@@ -956,40 +958,106 @@ def autopost(st, now=None):
         fresh.append((kind, day, p, pub))
     st["auto"] = sorted(done)[-400:]
     st["auto_sig"] = sorted(sigs)[-300:]
-    if not fresh or not channel_name():
+    if not fresh:
         return
-    parts, src = [], []
-    for day in (today, today + datetime.timedelta(days=1)):
-        qs = [x for x in fresh if x[0] == "q" and x[1] == day]
-        if not qs:
-            continue
-        lines, cancel = [], []
-        for _, _, p, _ in qs:
-            if p.get("cancel"):
-                cancel.append("✅ <b>Скасовано:</b> " + _clean(p.get("text", ""), 250))
-            else:
-                lines += _items(p) or [_clean(p.get("text", ""), 300)]
+    # outage announcements go to the one daily board post (edited quietly) and privately to subscribers;
+    # only real city news (no water, gas, heat, a transport change) gets its own post — silently
+    city = [x for x in fresh if x[0] != "q"]
+    if city and channel_name():
+        parts, src = [], []
+        for kind, _, p, _ in city:
+            ic, lab = KIND.get(kind, ("📢", "Місто"))
+            parts.append(f"{ic} <b>{lab}</b>\n\n{_clean(p.get('text', ''))}")
             src.append(p.get("url", ""))
-        word = "сьогодні" if day == today else "завтра"
-        head = f"⚡ <b>Відключення світла {word}, {_day(day)}</b>"
-        parts.append("\n".join([head, ""] + list(dict.fromkeys(lines)) + ([""] if lines and cancel else []) + cancel))
-    for kind, _, p, _ in fresh:
-        if kind == "q":
-            continue
-        ic, lab = KIND.get(kind, ("📢", "Місто"))
-        parts.append(f"{ic} <b>{lab}</b>\n\n{_clean(p.get('text', ''))}")
-        src.append(p.get("url", ""))
-    us = [u for u in dict.fromkeys(src) if u][:6]
-    links_ = (f'<a href="{html.escape(us[0])}">ХМВА</a>' if len(us) == 1 else
-              "ХМВА: " + " · ".join(f'<a href="{html.escape(u)}">{i}</a>' for i, u in enumerate(us, 1))) if us else "ХМВА"
-    note = "Час орієнтовний. " if any(x[0] == "q" for x in fresh) else ""
-    text = "\n\n".join(parts) + f"\n\n<i>{note}Джерело:</i> {links_}\n📅 Свою підчергу дізнайтеся за адресою — кнопка нижче"
-    silent = not 7 <= now.hour < 22
-    print("bot: autopost", len(fresh), to_channel(text[:4000], silent=silent).strip())
+        us = [u for u in dict.fromkeys(src) if u][:6]
+        links_ = (f'<a href="{html.escape(us[0])}">джерело</a>' if len(us) == 1 else
+                  " · ".join(f'<a href="{html.escape(u)}">джерело {i}</a>' for i, u in enumerate(us, 1)))
+        print("bot: city post", to_channel("\n\n".join(parts) + f"\n\n<i>{links_}</i>", silent=True).strip())
     try:
         print("bot: notified", notify_subs(st, fresh, now))
     except Exception as e:  # noqa: BLE001
         print("bot: notify failed", e)
+
+
+
+def board_text(now):
+    """Today in one post: schedule by черга, every ХМВА announcement so far, tomorrow's ones."""
+    today = now.date()
+    rows = []
+    for q in _queues():
+        t = ", ".join(f"{a}–{'24:00' if b == '00:00' else b}" for a, b in q.get("times") or [])
+        rows.append(f"<b>{q.get('q')}</b>: {t or 'без відключень'}")
+    nj = _news()
+
+    def ann(posts):
+        out = []
+        for p in posts:
+            for it in p.get("items") or []:
+                if it.get("subs") and it.get("from") and it.get("to"):
+                    out.append((it["from"], ("✅ скасовано: " if p.get("cancel") else "🔌 ") + f"<b>{', '.join(it['subs'])}</b> — з {it['from']} до {it['to']}"))
+        return [x for _, x in sorted(dict.fromkeys(out))]
+    same_day = nj.get("date") == today.isoformat()
+    t_ann = ann(nj.get("posts", [])) if same_day else []
+    n_ann = ann((nj.get("next") or {}).get("posts", [])) if same_day else []
+    lines = [f"📅 <b>Світло в Херсоні — {_day(today)}</b>", "",
+             "🗓 <b>Графік (коли світла немає), черги:</b>"] + rows + ["", "📢 <b>Оголошення ХМВА сьогодні:</b>"]
+    lines += t_ann or ["поки немає"]
+    if n_ann:
+        lines += ["", "📆 <b>На завтра:</b>"] + n_ann
+    lines += ["", f"<i>Оновлюється само · {now:%H:%M} · час орієнтовний</i>",
+              "🔔 Хочете повідомлення лише для своєї підчерги? Кнопка нижче — бот напише тільки вам."]
+    return "\n".join(lines)
+
+
+def board_kb():
+    return {"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE},
+                                 {"text": "🔔 Сповіщення для моєї підчерги", "url": "https://t.me/svitlokherson_bot?start=pidpys"}],
+                                [{"text": "💬 Чат сусідів", "url": links()["chat"] or SITE}, {"text": "💛 Підтримати", "url": JAR}]]}
+
+
+def daily_board(st, now=None):
+    """One post a day in the channel (and in the chat «Новини» topic), quietly edited when something changes —
+    instead of a new loud post for every announcement."""
+    now = now or datetime.datetime.now(KYIV)
+    name = channel_name()
+    if st.get("auto_off") or not name:
+        return
+    b = st.get("board") or {}
+    text = board_text(now)
+    core = hashlib.sha256(re.sub(r"<i>Оновлюється само · \d\d:\d\d", "", text).encode()).hexdigest()[:12]
+    today = now.date().isoformat()
+    if b.get("d") != today:
+        if now.hour < 6:
+            return
+        b = {"d": today}
+        try:
+            b["ch"] = api("sendMessage", chat_id="@" + name, text=text, reply_markup=board_kb(), disable_notification=True)["message_id"]
+        except Exception as e:  # noqa: BLE001
+            print("bot: board failed", e)
+            return
+        tp, chat = topics(), _chat()
+        if tp.get("news") and chat:
+            try:
+                b["chat"] = api("sendMessage", chat_id=chat, message_thread_id=tp["news"], text=text, reply_markup=board_kb(),
+                                disable_notification=True)["message_id"]
+            except Exception as e:  # noqa: BLE001
+                print("bot: board chat failed", e)
+        b["h"] = core
+        st["board"] = b
+        return
+    if b.get("h") == core:
+        return
+    for key, chat_id in (("ch", "@" + name), ("chat", _chat())):
+        if b.get(key) and chat_id:
+            try:
+                api("editMessageText", chat_id=chat_id, message_id=b[key], text=text, reply_markup=board_kb())
+            except Exception as e:  # noqa: BLE001
+                if "not modified" not in str(e):
+                    print("bot: board edit failed", key, e)
+                    if "not found" in str(e).lower() or "can't be edited" in str(e):
+                        b.pop(key, None)       # deleted by hand: a new one comes tomorrow
+    b["h"] = core
+    st["board"] = b
 
 
 def morning(st, now=None):
@@ -1098,7 +1166,7 @@ def gpv_changed(st, now=None):
     else:
         text = ("🔄 <b>Херсонобленерго оновило списки адрес по підчергах</b>\n\nГодини ті самі, але деякі будинки могли перейти в іншу підчергу. "
                 "Сайт уже оновився — перевірте свою адресу кнопкою нижче.")
-    print("bot: gpv changed", to_channel(text, silent=not 7 <= now.hour < 22).strip())
+    print("bot: gpv changed", to_channel(text, silent=True).strip())
 
 
 def wait(seconds):
@@ -1115,7 +1183,7 @@ def wait(seconds):
         time.sleep(max(0, end - time.time()))
         return
     remind_donate(st)
-    for f in (morning, autopost, gpv_changed, daily_prompt, greet_new):
+    for f in (autopost, daily_board, gpv_changed, daily_prompt, greet_new):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
