@@ -1,0 +1,15 @@
+name: "🔍 Які файли графіка зараз на сайті Херсонобленерго"
+
+# Тільки читає сайт ksoe.com.ua і показує в журналі посилання на файли графіків.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/ksoe_probe.py
