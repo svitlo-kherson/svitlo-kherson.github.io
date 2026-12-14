@@ -45,6 +45,17 @@ CITY = [("water", re.compile(r"водопостачан|водопровід|в�
         ("heat", re.compile(r"теплопостачан|опаленн|теплоенерго|гаряч\w* вод", re.I)),
         ("gas", re.compile(r"газопостачан|газопровод|газмереж|херсонгаз|подач\w* газу|без газу|немає газу|газ\w* відключ|відключ\w* газ", re.I)),
         ("transport", re.compile(r"електротранспорт|тролейбус|трамва|автобус|маршрут\w* №|громадськ\w* транспорт|рух транспорту", re.I))]
+# less urgent but useful: shown as one short line at the bottom of the city card
+INFO = [("aid", re.compile(r"гуманітарн\w*\s+(?:допомог|набор)|видач\w*\s+(?:гуманітар|продуктов|набор|допомог|хліб|ліків|дров|брикет)|продуктов\w*\s+набор|гігієнічн\w*\s+набор|безкоштовн\w*\s+(?:обід|харчуван|хліб)", re.I)),
+        ("pay", re.compile(r"виплат|пенсі[йїя]|субсиді|грошов\w*\s+допомог|компенсаці|соціальн\w*\s+допомог", re.I))]
+
+
+def info_kind(text):
+    if DANGER.search(text) or OUTAGE.search(text) and QUEUE.search(text) or city_kind(text):
+        return None
+    return next((k for k, rx in INFO if rx.search(text)), None)
+
+
 # a city post is shown only when it is about a disruption or a change people must know about,
 # not e.g. a meeting about water tariffs
 CHANGE = {"transport": re.compile(r"змін|не курсу|курсуватим|тимчасово|припин|відновл|запуска|об.?їзд|перекрит|продовж", re.I)}
@@ -234,6 +245,13 @@ def main():
     recent = now - datetime.timedelta(hours=12)   # city news stay on the page across midnight
     keep, city, nxt = [], [], []
     trn = None
+    info = []
+
+    def take_info(ch, off, pid, when, text):
+        k = info_kind(text)
+        if k and when >= now - datetime.timedelta(hours=24):
+            info.append({"id": off + pid, "url": f"https://t.me/{ch}/{pid}", "at": f"{when:%H:%M}", "d": f"{when:%Y-%m-%d}",
+                         "kind": k, "text": cut(text, 300)})
 
     def take_routes(ch, pid, when, text):
         nonlocal trn
@@ -244,6 +262,7 @@ def main():
         try:
             for pid, when, text in posts(fetch(f"https://t.me/s/{ch}")):
                 take_routes(ch, pid, when, text)
+                take_info(ch, off, pid, when, text)
                 kind = city_kind(text)
                 if kind and when >= recent and (not DANGER.search(text) or kind == "power"):
                     city.append({"id": off + pid, "url": f"https://t.me/{ch}/{pid}", "at": f"{when:%H:%M}", "d": f"{when:%Y-%m-%d}",
@@ -252,6 +271,7 @@ def main():
             print(f"news: {ch} skipped ({e})")
     for pid, when, text in posts(page):
         take_routes(CHANNEL, pid, when, text)
+        take_info(CHANNEL, 0, pid, when, text)
         if when >= recent and (not DANGER.search(text) or city_kind(text) == "power") and not (OUTAGE.search(text) and QUEUE.search(text)):
             kind = city_kind(text)
             if kind:
@@ -306,8 +326,24 @@ def main():
     ot = (old or {}).get("transport")
     if ot and ot.get("d") == today.isoformat() and (not trn or (ot["d"], ot["at"]) > (trn["d"], trn["at"])):
         trn = ot
+    seen = {p["id"] for p in info}
+    for p in (old or {}).get("info", []):
+        try:
+            t = datetime.datetime.fromisoformat(f'{p["d"]}T{p["at"]}').replace(tzinfo=KYIV)
+        except Exception:  # noqa: BLE001
+            continue
+        if p.get("id") not in seen and t >= now - datetime.timedelta(hours=24) and info_kind(p.get("text", "")):
+            info.append(p)
+    info.sort(key=lambda p: (p["d"], p["at"]), reverse=True)
+    seen_t, uniq = set(), []
+    for p in info:
+        k = re.sub(r"\W+", "", p["text"].lower())[:90]
+        if k not in seen_t:
+            seen_t.add(k)
+            uniq.append(p)
+    info = uniq[:4]
     data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
-            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn}
+            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": info}
     if old == data:
         print("news: no change")
         return 0

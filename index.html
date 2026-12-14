@@ -142,6 +142,9 @@ main>#day{width:100%;box-sizing:border-box}
 .trn .rt{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:36px;padding:0 8px;border-radius:9px;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
 .trn .rt.b{background:#ffd23f;color:#141519}.trn .rt.t{background:#1565c0;color:#fff}
 .trn small{display:block;margin-top:8px;font-size:14px;color:var(--mute)}.trn small a{color:inherit}
+.cityc .cinf{margin-top:12px}.cityc>.cinf:first-child{margin-top:0}.cityc .cinf h3{font-size:17px;margin:0 0 6px;color:var(--mute)}
+.cityc .cinf ul{gap:4px}.cityc .cinf li{display:flex;gap:8px;background:none;padding:6px 2px;font-size:16px;border-top:1px solid var(--line);border-radius:0}.cityc .cinf li:first-child{border-top:0}
+.cityc .cinf .ik{flex:none;font-size:18px}.cityc .cinf b{font-size:16px}.cityc .cinf a{white-space:nowrap}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
 .alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .pwn.alr{background:#c62828!important;color:#fff!important}
@@ -824,18 +827,22 @@ window.kyivDay=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
 window.pAt=p=>hm(p.at)-(p.d&&p.d<window.kyivDay()?1440:0);const pAt=window.pAt;
 window.powerNow=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.city))return null;const now=kyivMin();const ps=n.city.filter(p=>p.kind==='power'&&now>=pAt(p)&&now<pAt(p)+240).sort((a,b)=>pAt(b)-pAt(a));return ps[0]||null};
 const CITYK={power:['⚡','Світло не за графіком'],water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
-function cityCard(){const n=window.NEWS;if(!n||!Array.isArray(n.city)||!n.city.length)return'';
+function cityCard(){const n=window.NEWS;if(!n)return'';const city=Array.isArray(n.city)?n.city:[];
   const myst=(window.MYSTREET||'').split(' ').filter(w=>w.length>=4);
   const dst=(window.normG||(x=>x.toLowerCase()))(window.MYDIST||'').split(/[^\p{L}]+/u).filter(w=>w.length>=5&&!/^район/.test(w)).map(w=>w.length>7?w.slice(0,-2):w);
   const clean=t=>String(t).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^До уваги (херсонців|мешканців)[^!.]*[!.]\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'');
   const now=kyivMin();const until=p=>{const m=String(p.text).match(/до\s+(\d{1,2})[:.](\d{2})/);const t0=pAt(p);if(m&&t0>=0){const e=+m[1]*60+ +m[2];if(e>t0)return e}return t0+360};
-  const items=n.city.filter(p=>now<until(p)).map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
+  const items=city.filter(p=>now<until(p)).map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
     const short=p.text.length>230?p.text.slice(0,200).replace(/\s+\S*$/,'')+'…':p.text;
     return {me:me||md,pw:p.kind==='power',id:p.id,t:pAt(p),html:`<li class="${me||md?'me':''}${p.kind==='power'?' pw':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':md?' <i class="yo">ваш район</i>':''}</b> <small>${pAt(p)<0?'вчора ':''}${esc(p.at)}</small>
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
       <a href="${esc(p.url)}" target="_blank" rel="noopener">${/yaroslavshanko/.test(p.url)?'канал Ярослава Шанька':'канал ХМВА'} в Telegram</a></div></li>`}}).sort((a,b)=>(b.pw-a.pw)||(b.me-a.me)||(b.t-a.t));
-  if(!items.length)return'';
-  return `<div class="cityc"><h2>Сьогодні в місті</h2><ul>${items.map(x=>x.html).join('')}</ul></div>`}
+  const INFK={aid:['🍞','Гуманітарка'],pay:['💳','Виплати']};
+  const inf=(Array.isArray(n.info)?n.info:[]).slice(0,4).map(p0=>{const t=clean(p0.text).replace(/\s+/g,' ');const k=INFK[p0.kind]||['📌','Місто'];const sh=t.length>120?t.slice(0,110).replace(/\s+\S*$/,'')+'…':t;
+    return `<li><span class="ik" aria-hidden="true">${k[0]}</span><span><b>${k[1]}.</b> ${esc(sh)} <a href="${esc(p0.url)}" target="_blank" rel="noopener">детальніше</a> <small>${p0.d!==kyivDay()?'вчора ':''}${esc(p0.at)}</small></span></li>`}).join('');
+  if(!items.length&&!inf)return'';
+  const infH=inf?`<div class="cinf"><h3>${items.length?'Також у місті':'Корисне в місті'}</h3><ul>${inf}</ul></div>`:'';
+  return `<div class="cityc">${items.length?`<h2>Сьогодні в місті</h2><ul>${items.map(x=>x.html).join('')}</ul>`:''}${infH}</div>`}
 /* today's public transport (daily «на маршрутах курсують…» post of ХМВА) */
 function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t=window.NEWS&&window.NEWS.transport;
  if(!t||t.d!==kyivDay()||!(t.bus||[]).length&&!(t.trol||[]).length){el.hidden=true;el.innerHTML='';return}
