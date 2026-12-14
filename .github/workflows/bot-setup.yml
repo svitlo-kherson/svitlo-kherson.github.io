@@ -30,14 +30,15 @@ jobs:
           me = call("getMe")["result"]
           print("Бот:", "@" + me["username"])
           call("deleteWebhook")
+          call("setMyName", name="Світло Херсон 💡")
           call("setMyDescription", description=(
-              "Бот сайту «Світло Херсон» (svitlo-kherson.github.io).\n\n"
-              "Немає світла не за графіком? Натисніть «Почати» і оберіть свою підчергу. "
-              "Коли кілька сусідів з однієї підчерги повідомлять, сайт покаже це всім.\n\n"
-              "Свою підчергу можна дізнатися на сайті за адресою."))
-          call("setMyShortDescription", short_description="Повідомте, що немає світла не за графіком — сайт «Світло Херсон» покаже це сусідам.")
+              "💡 Бот сайту «Світло Херсон»\n\n"
+              "🕯 Немає світла не за графіком? Оберіть свою підчергу — коли багато сусідів повідомлять, сайт покаже це всім.\n\n"
+              "📅 Графік відключень за вашою адресою — кнопка «Графік» унизу.\n\n"
+              "✉️ Можна просто написати нам повідомлення."))
+          call("setMyShortDescription", short_description="💡 Графік відключень світла в Херсоні за адресою. Повідомте, якщо немає світла не за графіком.")
           call("setMyCommands", commands=[
-              {"command": "start", "description": "Повідомити, що немає світла"},
-              {"command": "site", "description": "Відкрити сайт «Світло Херсон»"}])
-          call("setChatMenuButton", menu_button={"type": "commands"})
+              {"command": "start", "description": "🕯 Повідомити, що немає світла"},
+              {"command": "site", "description": "📅 Сайт «Світло Херсон»"}])
+          call("setChatMenuButton", menu_button={"type": "web_app", "text": "📅 Графік", "web_app": {"url": "https://svitlo-kherson.github.io/"}})
           EOF

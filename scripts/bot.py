@@ -16,7 +16,7 @@ Chat moderation (when the bot is an admin of the group with «Delete messages»)
   * messages with links, @mentions of other channels, forwards from channels, or typical spam words
     from people who are not admins are deleted; «joined / left» service messages are deleted too.
 """
-import datetime, hashlib, json, os, re, sys, time, urllib.parse, urllib.request
+import datetime, hashlib, html, json, os, re, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -34,6 +34,9 @@ OK_LINKS = re.compile(r"svitlo-kherson\.github\.io", re.I)
 
 
 def api(method, **params):
+    if method in ("sendMessage", "editMessageText") and "parse_mode" not in params:
+        params["parse_mode"] = "HTML"
+        params.setdefault("link_preview_options", {"is_disabled": True})
     data = urllib.parse.urlencode({k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v)
                                    for k, v in params.items()}).encode()
     req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}", data=data)
@@ -67,25 +70,42 @@ def load():
 
 
 def sub_keyboard(prefix):
+    """Buttons grouped by черга: one row per черга, «1.1 1.2 1.3»; plus «open the schedule» inside Telegram."""
     ids = subs()
-    rows, row = [], []
-    for s in ids:
-        row.append({"text": s, "callback_data": f"{prefix}_{s}"})
-        if len(row) == 4:
-            rows.append(row); row = []
-    if row:
-        rows.append(row)
+    groups = {}
+    for s_ in ids:
+        groups.setdefault(s_.split(".")[0], []).append(s_)
+    rows = [[{"text": f"{'🕯' if prefix == 'off' else '💡'} {x}", "callback_data": f"{prefix}_{x}"} for x in g] for g in groups.values()]
+    rows.append([{"text": "📅 Дізнатися свою підчергу", "web_app": {"url": SITE}}])
     return {"inline_keyboard": rows}
 
 
-def after_report(sub, off):
-    head = (f"Дякуємо! Записали: у підчерзі {sub} немає світла."
-            if off else f"Дякуємо! Записали: у підчерзі {sub} світло є.")
-    tail = ("\n\nКоли багато людей з однієї підчерги повідомляють одне й те саме, сайт показує це всім сусідам."
-            f"\n{SITE}")
-    btn = ([{"text": "💡 Світло вже є", "callback_data": f"on_{sub}"}] if off
-           else [{"text": "🕯 Знову немає", "callback_data": f"off_{sub}"}])
-    return head + tail, {"inline_keyboard": [btn, [{"text": "Інша підчерга", "callback_data": "pick"}]]}
+def count_off(st, sub):
+    now = time.time()
+    return len({r["u"] for r in st["reports"] if r["s"] == sub and r["off"] and now - r["t"] < WINDOW})
+
+
+def after_report(sub, off, st=None):
+    n = count_off(st, sub) if st else 0
+    if off:
+        head = f"✅ <b>Дякуємо! Записали:</b> у підчерзі <b>{sub}</b> немає світла 🕯"
+        mid = (f"\n\n👥 За останню годину так повідомили: <b>{n}</b>." if n > 1 else "") + \
+              "\n\nКоли багато сусідів з однієї підчерги повідомлять одне й те саме, сайт покаже це всім 💛"
+        btn = [{"text": "💡 Світло вже є", "callback_data": f"on_{sub}"}]
+    else:
+        head = f"💡 <b>Чудово!</b> Записали: у підчерзі <b>{sub}</b> світло є."
+        mid = "\n\nДякуємо, що тримаєте сусідів у курсі 💛"
+        btn = [{"text": "🕯 Знову немає", "callback_data": f"off_{sub}"}]
+    kb = {"inline_keyboard": [btn, [{"text": "🔁 Інша підчерга", "callback_data": "pick"},
+                                    {"text": "📅 Графік", "web_app": {"url": SITE}}]]}
+    return head + mid, kb
+
+
+WELCOME = ("👋 <b>Вітаємо! Це бот сайту «Світло Херсон»</b> 💡\n\n"
+           "🕯 <b>Немає світла не за графіком?</b>\nОберіть свою підчергу нижче. Коли багато сусідів повідомлять одне й те саме, "
+           "сайт покаже це всім.\n\n"
+           "✉️ <b>Хочете щось сказати?</b> Просто напишіть повідомлення — ми його прочитаємо.\n\n"
+           "📅 Не знаєте свою підчергу? Натисніть «Дізнатися свою підчергу» і введіть адресу.")
 
 
 def add_report(st, uid, sub, off):
@@ -107,7 +127,7 @@ def admins():
         return set()
 
 
-ADMIN_HELP = ("Команди власника сайту:\n"
+ADMIN_HELP = ("🛠 <b>Команди власника сайту</b>\n\n"
               "/alert ТЕКСТ — червона смуга вгорі сайту на 3 год (екстрене)\n"
               "/alert 6 ТЕКСТ — те саме на 6 год\n"
               "/alert off — прибрати смугу\n"
@@ -136,7 +156,7 @@ def handle_admin(chat, text):
             return
         until = now + datetime.timedelta(hours=hours)
         ALERT.write_text(json.dumps({"text": body, "until": until.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}, ensure_ascii=False) + "\n", encoding="utf-8")
-        api("sendMessage", chat_id=chat, text=f"Готово. Червона смуга на сайті до {until:%H:%M} (з’явиться за 1–3 хв):\n\n{body}")
+        api("sendMessage", chat_id=chat, text=f"Готово. Червона смуга на сайті до {until:%H:%M} (з’явиться за 1–3 хв):\n\n{html.escape(body)}")
         return
     try:
         items = json.loads(OWNER.read_text(encoding="utf-8")).get("items", [])
@@ -167,7 +187,7 @@ def forward_to_admins(msg):
     who_ = (u.get("first_name") or "") + (f" @{u['username']}" if u.get("username") else "")
     for a in admins():
         try:
-            api("sendMessage", chat_id=a, text=f"✉️ Повідомлення в бот від {who_.strip() or 'людини'}:\n\n{text[:1500]}")
+            api("sendMessage", chat_id=a, text=f"✉️ <b>Повідомлення в бот</b> від {html.escape(who_.strip() or 'людини')}:\n\n{html.escape(text[:1500])}")
         except Exception:  # noqa: BLE001
             pass
     return True
@@ -188,27 +208,24 @@ def handle_private(st, msg):
         if not add_report(st, msg["from"]["id"], sub, m.group(1) == "off"):
             api("sendMessage", chat_id=chat, text="Ви вже повідомили кілька разів за останню годину — дякуємо, цього досить 🙏")
             return
-        t, kb = after_report(sub, m.group(1) == "off")
+        t, kb = after_report(sub, m.group(1) == "off", st)
         api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
         return
     uid = (msg.get("from") or {}).get("id")
     if text.startswith("/id"):
-        api("sendMessage", chat_id=chat, text=f"Ваш Telegram ID: {uid}")
+        api("sendMessage", chat_id=chat, text=f"🆔 Ваш Telegram ID: <code>{uid}</code>")
         return
     if uid in admins() and (text.startswith("/alert") or text.startswith("/news") or text.startswith("/admin") or text.startswith("/help")):
         handle_admin(chat, text)
         return
     if text and not text.startswith("/") and uid not in admins():
         if forward_to_admins(msg):
-            api("sendMessage", chat_id=chat, text="Дякуємо! Передали ваше повідомлення адміністратору сайту 🙏\n\nЯкщо немає світла — оберіть свою підчергу:", reply_markup=sub_keyboard("off"))
+            api("sendMessage", chat_id=chat, text="✉️ <b>Дякуємо!</b> Передали ваше повідомлення адміністратору сайту 🙏\n\n🕯 Якщо немає світла — оберіть свою підчергу:", reply_markup=sub_keyboard("off"))
             return
     if text.startswith("/site"):
-        api("sendMessage", chat_id=chat, text="Сайт «Світло Херсон» — графік за вашою адресою: " + SITE)
+        api("sendMessage", chat_id=chat, text="📅 <b>Сайт «Світло Херсон»</b> — графік відключень за вашою адресою:\n" + SITE, reply_markup={"inline_keyboard": [[{"text": "📅 Відкрити графік", "web_app": {"url": SITE}}]]})
         return
-    api("sendMessage", chat_id=chat,
-        text="Вітаємо! Це бот сайту «Світло Херсон».\n\nЯкщо у вас немає світла не за графіком — оберіть свою підчергу. "
-             "Коли багато сусідів повідомлять одне й те саме, сайт покаже це всім.\n\nМожна також просто написати нам повідомлення — ми його прочитаємо.\n\nСвою підчергу можна дізнатися на сайті: " + SITE,
-        reply_markup=sub_keyboard("off"))
+    api("sendMessage", chat_id=chat, text=WELCOME, reply_markup=sub_keyboard("off"))
 
 
 def handle_callback(st, cb):
@@ -216,7 +233,7 @@ def handle_callback(st, cb):
     chat = cb["message"]["chat"]["id"]
     api("answerCallbackQuery", callback_query_id=cb["id"])
     if data == "pick":
-        api("sendMessage", chat_id=chat, text="Оберіть підчергу, де немає світла:", reply_markup=sub_keyboard("off"))
+        api("sendMessage", chat_id=chat, text="🕯 <b>Оберіть підчергу, де немає світла:</b>", reply_markup=sub_keyboard("off"))
         return
     m = re.match(r"(off|on)_([\d.]+)$", data)
     if not m or m.group(2) not in subs():
@@ -224,7 +241,7 @@ def handle_callback(st, cb):
     if not add_report(st, cb["from"]["id"], m.group(2), m.group(1) == "off"):
         api("sendMessage", chat_id=chat, text="Ви вже повідомили кілька разів за останню годину — дякуємо, цього досить 🙏")
         return
-    t, kb = after_report(m.group(2), m.group(1) == "off")
+    t, kb = after_report(m.group(2), m.group(1) == "off", st)
     api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
 
 
