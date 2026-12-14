@@ -6,6 +6,11 @@ name: "💬 Налаштувати чат (теми, правила)"
 # Повторний запуск не дублює теми: їхні номери зберігаються в scripts/topics.json.
 on:
   workflow_dispatch:
+    inputs:
+      recover:
+        description: "Службове: ключі тем, які попередній запуск створив, але не зберіг (через кому)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -22,6 +27,7 @@ jobs:
       - name: Теми і правила
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          RECOVER: ${{ inputs.recover }}
         run: python3 scripts/chat_setup.py
       - name: Зберегти номери тем
         run: |

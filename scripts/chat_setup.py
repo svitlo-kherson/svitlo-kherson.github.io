@@ -59,11 +59,19 @@ def call(m, **p):
         p.setdefault("link_preview_options", {"is_disabled": True})
     data = urllib.parse.urlencode({k: json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v
                                    for k, v in p.items()}).encode()
-    try:
-        with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{TOK}/{m}", data=data), timeout=30) as r:
-            res = json.loads(r.read().decode())
-    except urllib.error.HTTPError as e:
-        res = json.loads(e.read().decode() or "{}")
+    import time
+    res = {}
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{TOK}/{m}", data=data), timeout=30) as r:
+                res = json.loads(r.read().decode())
+            break
+        except urllib.error.HTTPError as e:
+            res = json.loads(e.read().decode() or "{}")
+            break
+        except Exception as e:  # noqa: BLE001  (connection reset etc. — try again)
+            print(m, "мережа:", e, "— ще раз")
+            time.sleep(3 + attempt * 3)
     print(m, "OK" if res.get("ok") else res.get("description"))
     return res
 
@@ -92,6 +100,20 @@ def main():
                 done["general"] = r["result"]["message_id"]
         TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         return
+    save = lambda: TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    lost = [k for k in os.environ.get("RECOVER", "").split(",") if k and not done.get(k)]
+    if lost:            # topics a crashed run created but did not save: find them (reopen on an open topic changes nothing)
+        start = max([v for v in done.values() if isinstance(v, int)] + [1]) + 1
+        found = []
+        for tid in range(start, start + 40):
+            r = call("reopenForumTopic", chat_id=chat, message_thread_id=tid)
+            if r.get("ok") or "TOPIC_NOT_MODIFIED" in str(r.get("description")):
+                found.append(tid)
+        print("знайдено тем:", found)
+        for k, tid in zip(lost, found):
+            done[k] = tid
+            call("pinChatMessage", chat_id=chat, message_id=tid + 1, disable_notification=True)
+        save()
     for key, title, color, rule in PLAN:
         if done.get(key):
             print("вже є:", title)
@@ -101,6 +123,7 @@ def main():
             continue
         tid = r["result"]["message_thread_id"]
         done[key] = tid
+        save()
         m = call("sendMessage", chat_id=chat, message_thread_id=tid, text=rule)
         if m.get("ok"):
             call("pinChatMessage", chat_id=chat, message_id=m["result"]["message_id"], disable_notification=True)
