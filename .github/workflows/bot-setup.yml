@@ -18,17 +18,24 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
         run: |
           python3 - <<'EOF'
-          import json, os, urllib.error, urllib.parse, urllib.request
+          import json, os, time, urllib.error, urllib.parse, urllib.request
           tok = os.environ.get("TELEGRAM_TOKEN", "").strip()
           if not tok:
               raise SystemExit("Немає секрету TELEGRAM_TOKEN")
           def call(m, **p):
               data = urllib.parse.urlencode({k: json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v for k, v in p.items()}).encode()
-              try:
-                  with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{tok}/{m}", data=data), timeout=30) as r:
-                      res = json.loads(r.read().decode())
-              except urllib.error.HTTPError as e:
-                  res = json.loads(e.read().decode() or "{}")
+              res = {}
+              for i in range(4):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{tok}/{m}", data=data), timeout=30) as r:
+                          res = json.loads(r.read().decode())
+                      break
+                  except urllib.error.HTTPError as e:
+                      res = json.loads(e.read().decode() or "{}")
+                      break
+                  except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+                      res = {"ok": False, "description": str(e)}
+                      time.sleep(3 * (i + 1))
               print(m, "OK" if res.get("ok") else res)
               return res
           me = call("getMe")["result"]
