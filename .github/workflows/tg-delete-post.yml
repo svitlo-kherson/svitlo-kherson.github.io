@@ -1,0 +1,22 @@
+name: "🗑 Видалити пост у каналі (і його копію в чаті)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      posts:
+        description: "Номери постів у каналі через пробіл (з посилання t.me/svitlokherson/НОМЕР)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Видалити
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          POSTS: ${{ github.event.inputs.posts }}
+        run: python3 scripts/tg_delete_post.py

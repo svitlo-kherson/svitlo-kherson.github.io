@@ -80,12 +80,21 @@ def cut(text, n):
     return (t[:sp] if sp > n * 0.7 else t).rstrip(" ,.;:-—🔸🔹") + "…"
 
 
+# meetings, partners, reports, plans — not news a person must act on today
+NOT_NEWS = re.compile(r"зустріл|зустріч|делегаці|партнер|обговорил|меморандум|нарад|засідан|візит|подяк|вітаю|тариф|грант|"
+                      r"презентац|форум|конференц|робоч\w* поїздк|інвестиц|стратегі|програм\w* розвитк", re.I)
+
+
 def city_kind(text):
-    if POWER.search(text) and not QUEUE.search(text) and not ADVICE.search(text) and not re.search(r"тариф|засідан|нарад|графік\w* погодинн", text, re.I):
+    if NOT_NEWS.search(text[:500]):
+        return None
+    if POWER.search(text) and not QUEUE.search(text) and not ADVICE.search(text) and not re.search(r"графік\w* погодинн", text, re.I):
         return "power"
-    kind = next((k for k, rx in CITY if rx.search(text)), None)
-    if kind and (CHANGE.get(kind) or DISRUPT).search(text) and not re.search(r"тариф|засідан|нарад", text, re.I):
-        return kind
+    # the service and what happened to it must be in the same sentence
+    for sent in re.split(r"(?<=[.!?…])\s+|\n+", text):
+        for k, rx in CITY:
+            if rx.search(sent) and (CHANGE.get(k) or DISRUPT).search(sent):
+                return k
     return None
 # posts about attacks are left out on purpose: this page is not an alert service
 DANGER = re.compile(r"шахед|дрон|бпла|тривог|обстріл|ракет|загроз|вибух|укритт|артилер|каб\b|fpv", re.I)
