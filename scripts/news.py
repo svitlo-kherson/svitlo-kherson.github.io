@@ -418,7 +418,8 @@ def main():
     if jb is None:                                  # the channel did not answer: keep what we had
         jb = [j for j in (old or {}).get("jobs", []) if j.get("d", "") >= (today - datetime.timedelta(days=14)).isoformat()]
     data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
-            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": info, "jobs": jb}
+            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": [], "jobs": jb}
+    # «Корисне в місті» (payments, aid) is switched off: officials' posts there were mostly meetings, not help people can use
     if old == data:
         print("news: no change")
         return 0
