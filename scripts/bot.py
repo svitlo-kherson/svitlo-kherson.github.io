@@ -210,6 +210,7 @@ def wait(seconds):
         me = api("getMe").get("username", "")
     except Exception as e:  # noqa: BLE001
         print("bot: getMe failed", e)
+        write_out(st, "")          # the site hides the «повідомити» button while the bot is down
         time.sleep(max(0, end - time.time()))
         return
     while True:
