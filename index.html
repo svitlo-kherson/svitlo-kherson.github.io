@@ -1572,7 +1572,7 @@ async function fresh(){loadNews();loadAlert();loadReports();loadOwner();
     if(m[4]&&(v===kd(0)||v===kd(1))){let nowM=0;try{const pp=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>+pp.find(x=>x.type===t).value;nowM=g('hour')*60+g('minute')}catch(e){}
       stale=nowM+(v===kd(1)?1440:0)-(+m[4]*60+ +m[5])>180}
     const at=m[4]?` о ${m[4]}:${m[5]}`:'';
-    window.FRESH={txt:stale?`Графік давно не перевіряли (${w}${at}). Він міг змінитися — уточніть за телефоном (0552) 48‑06‑20.`:`Графік перевірено ${w}${at}.`,stale};
+    window.FRESH={txt:stale?(c.fail?`Херсонобленерго зараз не віддає файл графіка (востаннє отримали ${w}${at}). Показуємо останній відомий графік — уточнюйте за телефоном (0552) 48‑06‑20.`:`Графік давно не перевіряли (${w}${at}). Він міг змінитися — уточніть за телефоном (0552) 48‑06‑20.`):`Графік перевірено ${w}${at}.`,stale};
     const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряємо кожні 15 хв, востаннє — ${w}${at}.`;
     document.querySelectorAll('.fresh').forEach(e=>{e.textContent=window.FRESH.txt;e.classList.toggle('stale',stale)})}catch(e){}}
 fresh();setInterval(()=>{if(!document.hidden)fresh()},2*60*1000);

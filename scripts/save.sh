@@ -26,7 +26,21 @@ if ! git diff --quiet -- data.json index.html; then
 elif [ -n "$(git status --porcelain -- rates.json)" ]; then
   MSG="Курс НБУ, перевірено $NOW"
 fi
-echo "{\"checked\": \"$NOW\"}" > checked.json
+if [ "${GPVOK:-1}" = "1" ]; then
+  echo "{\"checked\": \"$NOW\"}" > checked.json
+else
+  # the schedule file could not be downloaded: keep the time of the last real check, note the failure
+  python3 - "$NOW" "${GPVERR:-}" <<'PY'
+import json, sys
+try:
+    c = json.load(open("checked.json"))
+except Exception:
+    c = {}
+c = {"checked": c.get("checked", sys.argv[1]), "fail": sys.argv[1], "err": sys.argv[2][:120]}
+open("checked.json", "w").write(json.dumps(c, ensure_ascii=False) + "\n")
+PY
+  [ "$MSG" = "Перевірено $NOW" ] && MSG="Файл графіка недоступний $NOW"
+fi
 git add data.json index.html checked.json
 [ -f rates.json ] && git add rates.json
 [ -f tg.json ] && git add tg.json

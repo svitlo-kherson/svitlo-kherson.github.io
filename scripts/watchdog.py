@@ -15,9 +15,14 @@ KYIV = ZoneInfo("Europe/Kyiv")
 def problems(now):
     out = []
     try:
-        chk = datetime.datetime.strptime(json.loads((ROOT / "checked.json").read_text())["checked"], "%Y-%m-%d %H:%M").replace(tzinfo=KYIV)
+        cj = json.loads((ROOT / "checked.json").read_text())
+        chk = datetime.datetime.strptime(cj["checked"], "%Y-%m-%d %H:%M").replace(tzinfo=KYIV)
         if now - chk > datetime.timedelta(minutes=100):
-            out.append(f"Графік Херсонобленерго не перевірявся з {chk:%d.%m %H:%M} — оновлення зупинилось")
+            if cj.get("fail"):
+                out.append(f"Херсонобленерго не віддає файл графіка з {chk:%d.%m %H:%M} ({cj.get('err') or 'помилка'}). "
+                           "Сайт показує останній відомий графік. Якщо файл перейменували — він знайдеться сам, коли з’явиться на ksoe.com.ua")
+            else:
+                out.append(f"Графік Херсонобленерго не перевірявся з {chk:%d.%m %H:%M} — оновлення зупинилось")
     except Exception as e:  # noqa: BLE001
         out.append(f"Не прочитався checked.json ({e})")
     try:

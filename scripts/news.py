@@ -93,7 +93,10 @@ WHOLE = re.compile(r"\bчерг[аиі]?\s*№?\s*([1-6])(?![.\d])", re.I)
 
 
 # other official channels: only their city news (light, water, gas, heat) are taken
-EXTRA = {"yaroslavshanko": 10_000_000}
+EXTRA = {"yaroslavshanko": 10_000_000, "khersonskaODA": 20_000_000}
+# the regional administration writes about the whole oblast: take only posts about the city itself
+CITY_ONLY = {"khersonskaODA"}
+IN_CITY = re.compile(r"\bХерсон(і|а|ом|у)?\b|\bм\.\s*Херсон", re.I)
 
 
 def fetch(url=URL):
@@ -294,8 +297,20 @@ def main():
     for ch, off in EXTRA.items():
         try:
             for pid, when, text in posts(fetch(f"https://t.me/s/{ch}")):
+                if ch in CITY_ONLY and not IN_CITY.search(text):
+                    continue
                 take_routes(ch, pid, when, text)
                 take_info(ch, off, pid, when, text)
+                if OUTAGE.search(text) and QUEUE.search(text):
+                    # the same outage announcement can come from another official channel first
+                    day = for_day(text, when)
+                    its = parse(text)
+                    if its and day in (today, tomorrow):
+                        (keep if day == today else nxt).append({
+                            "id": off + pid, "url": f"https://t.me/{ch}/{pid}", "at": f"{when:%H:%M}",
+                            "posted": f"{when:%d.%m}", "text": cut(text, 600), "items": its,
+                            "cancel": bool(re.search(r"скасован|не відбудет|не буде відключ", text, re.I))})
+                    continue
                 kind = city_kind(text)
                 if kind and when >= recent and (not DANGER.search(text) or kind == "power"):
                     city.append({"id": off + pid, "url": f"https://t.me/{ch}/{pid}", "at": f"{when:%H:%M}", "d": f"{when:%Y-%m-%d}",
@@ -345,8 +360,23 @@ def main():
     elif old_next.get("date") == tomorrow.isoformat():
         seen = {p["id"] for p in nxt}
         nxt += [p for p in old_next.get("posts", []) if p.get("id") not in seen]
-    nxt.sort(key=lambda p: p["id"])
-    keep.sort(key=lambda p: p["id"])
+    def dedupe(lst):
+        """One announcement per outage: the same підчерги and hours (from any official channel) count once — the earliest."""
+        lst.sort(key=lambda p: (p.get("posted", ""), p["at"], p["id"] % 10_000_000))
+        seen, out = set(), []
+        for p in lst:
+            sig = (p.get("cancel"), json.dumps(p.get("items"), sort_keys=True, ensure_ascii=False))
+            if sig in seen:
+                continue
+            seen.add(sig)
+            out.append(p)
+        return sorted(out, key=lambda p: (p.get("posted", ""), p["at"], p["id"]))
+    seen_ids = set()
+    keep = [p for p in keep if not (p["id"] in seen_ids or seen_ids.add(p["id"]))]
+    seen_ids = set()
+    nxt = [p for p in nxt if not (p["id"] in seen_ids or seen_ids.add(p["id"]))]
+    nxt = dedupe(nxt)
+    keep = dedupe(keep)
     city.sort(key=lambda p: (p.get("d") or today.isoformat(), p["at"], p["id"]))
     # the same news is often posted in both channels: keep the first one
     seen_t, uniq = set(), []

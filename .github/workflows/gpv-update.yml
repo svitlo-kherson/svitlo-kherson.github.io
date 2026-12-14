@@ -16,6 +16,11 @@ permissions:
   contents: write
   actions: write
 
+# не більше одного запуску одночасно (інакше два боти сваряться за повідомлення)
+concurrency:
+  group: gpv-update
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -45,7 +50,7 @@ jobs:
         with:
           python-version: "3.12"
       - if: steps.busy.outputs.skip != '1'
-        run: pip install xlrd==2.0.2 pypdf==5.1.0
+        run: pip install xlrd==2.0.2 pypdf==5.1.0 openpyxl==3.1.5
       - name: Перевіряти (графік — 15 хв, оголошення — 2 хв)
         if: steps.busy.outputs.skip != '1'
         run: |
@@ -58,12 +63,15 @@ jobs:
             if [ $((i % 7)) -eq 0 ]; then
               # приблизно кожні 15 хвилин: графік, курс, файл екстрених відключень
               cp data.json /tmp/old.json
-              if python scripts/gpv_update.py; then
+              if python scripts/gpv_update.py 2>/tmp/gpv.err; then
+                export GPVOK=1 GPVERR=""
                 cmp -s data.json /tmp/old.json || python scripts/notify.py changed /tmp/old.json
-                python scripts/rates.py || true
               else
-                echo "сайт Херсонобленерго не відповів, старий графік лишається"
+                export GPVOK=0 GPVERR="$(tail -1 /tmp/gpv.err)"
+                cat /tmp/gpv.err
+                echo "сайт Херсонобленерго не віддав графік, старий графік лишається"
               fi
+              python scripts/rates.py || true
               python scripts/gev_fetch.py || true
               FULL=1
             else

@@ -10,7 +10,7 @@ Writes data.json only when the schedule itself changed. Exits with an error
 (and leaves the old data.json untouched) if the file can't be read or parsed,
 so a broken download never wipes the page.
 """
-import argparse, datetime, hashlib, json, re, sys, urllib.request
+import argparse, datetime, hashlib, json, re, sys, urllib.parse, urllib.request
 from pathlib import Path
 
 import xlrd
@@ -40,8 +40,26 @@ def pretty_district(raw):
     return d[0].upper() + d[1:]
 
 
+class XlsxSheet:
+    """The three things parse() needs from an xlrd sheet, read from an .xlsx file."""
+    def __init__(self, data):
+        import io
+        import openpyxl
+        ws = openpyxl.load_workbook(io.BytesIO(data), data_only=True).worksheets[0]
+        self.rows = [["" if v is None else v for v in r] for r in ws.iter_rows(values_only=True)]
+        self.nrows = len(self.rows)
+        self.ncols = max((len(r) for r in self.rows), default=0)
+
+    def cell_value(self, r, c):
+        row = self.rows[r]
+        return row[c] if c < len(row) else ""
+
+
 def parse(data: bytes):
-    sh = xlrd.open_workbook(file_contents=data).sheet_by_index(0)
+    if data[:2] == b"PK":                       # .xlsx (if Khersonoblenergo switches the format)
+        sh = XlsxSheet(data)
+    else:
+        sh = xlrd.open_workbook(file_contents=data).sheet_by_index(0)
     cell = lambda r, c: str(sh.cell_value(r, c)).strip() if c < sh.ncols else ""
 
     # find the header row ("Час" | "№ черги" | ... | "Адреси") to locate columns
@@ -96,6 +114,38 @@ def parse(data: bytes):
     return {"queues": queues, "note": notes}
 
 
+def candidates():
+    """The usual address first; if Khersonoblenergo renamed or moved the file, find it on their pages."""
+    yield URL
+    import html as _h
+    for page in ("https://ksoe.com.ua/disconnection/", "https://ksoe.com.ua/disconnection/schedule/"):
+        try:
+            req = urllib.request.Request(page, headers={"User-Agent": "Mozilla/5.0 (gpv-grafik updater)"})
+            t = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001
+            continue
+        for href in re.findall(r'href="([^"]+\.xlsx?)"', t, re.I):
+            u = urllib.parse.urljoin(page, _h.unescape(href))
+            if "ekstren" not in u.lower() and u != URL:
+                yield u
+
+
+def download():
+    err = None
+    for u in candidates():
+        try:
+            req = urllib.request.Request(urllib.parse.quote(u, safe=":/?&=%#"), headers={"User-Agent": "Mozilla/5.0 (gpv-grafik updater)"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = resp.read()
+            if data[:8].startswith(b"\xd0\xcf\x11\xe0") or data[:2] == b"PK":
+                if u != URL:
+                    print("gpv: file found at a new address:", u)
+                return data, resp.headers.get("Last-Modified")
+        except Exception as e:  # noqa: BLE001
+            err = e
+    raise SystemExit(f"Файл графіка недоступний: {err}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file")
@@ -106,10 +156,7 @@ def main():
     if a.file:
         data = Path(a.file).read_bytes()
     else:
-        req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (gpv-grafik updater)"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            data = resp.read()
-            last_mod = resp.headers.get("Last-Modified")
+        data, last_mod = download()
 
     parsed = parse(data)
     out = Path(a.out)
