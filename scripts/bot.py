@@ -620,6 +620,9 @@ def handle_private(st, msg):
     if text.startswith("/id"):
         api("sendMessage", chat_id=chat, text=f"🆔 Ваш Telegram ID: <code>{uid}</code>")
         return
+    dl = re.match(r"/start\s+(sub|g)_(\d)_(\d)$", text)     # links from the site: subscribe / my schedule
+    if dl:
+        text = ("/pidpys " if dl.group(1) == "sub" else "/grafik ") + f"{dl.group(2)}.{dl.group(3)}"
     cmd = (re.match(r"/(\w+)", text) or [None, ""])[1].lower()
     sm = re.search(r"(\d)\s*[.,]\s*(\d)", text)
     sub = f"{sm.group(1)}.{sm.group(2)}" if sm and f"{sm.group(1)}.{sm.group(2)}" in subs() else ""
