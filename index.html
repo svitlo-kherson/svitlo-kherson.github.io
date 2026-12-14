@@ -147,6 +147,10 @@ main>#day{width:100%;box-sizing:border-box}
 .cityc .cinf .ik{flex:none;font-size:18px}.cityc .cinf b{font-size:16px}.cityc .cinf a{white-space:nowrap}
 .kthx{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:light-dark(#fff6d1,#2e2a14);font-size:16px;line-height:1.4}.kthx a{font-weight:700;color:inherit}
 .cityc li.own{box-shadow:inset 4px 0 0 #1565c0}
+.tgcom-slot{width:100%;align-self:stretch}.tgcom{display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:12px}
+.tgcom a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;text-decoration:none;color:#fff;text-align:left;min-height:56px}
+.tgcom a>span:first-child{font-size:24px;flex:none}.tgcom b{display:block;font-size:16px}.tgcom small{display:block;font-size:13px;opacity:.9}
+.tgcom .tgc{background:#229ed9}.tgcom .tgt{background:#1a2533}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
 .alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .pwn.alr{background:#c62828!important;color:#fff!important}
@@ -771,7 +775,7 @@ main>#day{width:100%;box-sizing:border-box}
     <div class="thx-sh"><button type="button" class="hb sh2" data-sh="shr-site" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Поділитися з сусідами</span></button>
     <div class="hlp-s" id="shr-site-slot"></div>
     <button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>Показати QR-код сусідові</span></button>
-    <small>Немає змоги задонатити — надішліть посилання рідним і сусідам, це теж допомога.</small></div>
+    <small>Немає змоги задонатити — надішліть посилання рідним і сусідам, це теж допомога.</small><div class="tgcom-slot"></div></div>
   </div>
 </section>
 </main>
@@ -1438,7 +1442,7 @@ function repLine(sub,offNow){const x=repOf(sub);if(!x||offNow||x.off<REPMIN||x.o
  return `<p class="pwn rep">🕯 <b>Схоже, у підчерзі ${esc(sub)} немає світла не за графіком.</b> За останню ${(window.REP.window||60)>=60?'годину':(window.REP.window+' хв')} про це повідомили ${x.off} ${x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'людини':'людей'} (востаннє о ${esc(x.last)}).</p>`}
 function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';
  return `<a class="repb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🕯 У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли багато людей з підчерги ${esc(sub)} повідомлять, тут побачать усі. Не відкривається? Знайдіть у Telegram бота <b>@${esc(b)}</b> і напишіть йому «${esc(sub)}».</small>`}
-async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;
+async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;try{drawTgLinks()}catch(e){}
  if(was!==JSON.stringify(j)){try{last&&!ans.contains(document.activeElement)&&bigAnswer(last)}catch(e){}try{drawAll()}catch(e){}}}catch(e){}}
 /* Telegram links: open the app directly (tg://) — works even where the t.me website is blocked; fall back to t.me */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.tgl[data-tg]');if(!a)return;e.preventDefault();
@@ -1448,6 +1452,10 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 /* the owner's own news, written to the bot (/news) — owner.json */
 window.OWN=null;
 async function loadOwner(){try{const r=await fetch('owner.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.OWN);window.OWN=j;if(was!==JSON.stringify(j)){try{drawNews()}catch(e){}}}catch(e){}}
+/* «📣 Канал» and «💬 Чат сусідів» — shown once the links are set (reports.json, from scripts/links.json) */
+function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'').match(/t(?:elegram)?\.me\/([A-Za-z0-9_]{4,})/);return m?m[1]:''};
+ const ch=nm(r.channel),ct=nm(r.chat);const html=(ch||ct)?`<div class="tgcom">${ch?`<a class="tgl tgc" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener"><span aria-hidden="true">📣</span><span><b>Канал «Світло Херсон»</b><small>термінові новини про світло</small></span></a>`:''}${ct?`<a class="tgl tgt" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span><b>Чат сусідів</b><small>де є і де немає світла</small></span></a>`:''}</div>`:'';
+ document.querySelectorAll('.tgcom-slot').forEach(el=>{if(el.innerHTML!==html)el.innerHTML=html})}
 async function fresh(){loadNews();loadGev();loadAlert();loadReports();loadOwner();
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();
     if(d&&d.sha&&EMB.sha&&d.sha!==EMB.sha&&Array.isArray(d.queues)&&d.queues.length){let k='gpv-reload-'+d.sha;let ok=true;try{if(sessionStorage.getItem(k))ok=false;else sessionStorage.setItem(k,'1')}catch(e){ok=false}

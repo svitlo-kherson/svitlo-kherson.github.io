@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 STATE, OUT, DATA = ROOT / "bot.json", ROOT / "reports.json", ROOT / "data.json"
 ALERT, OWNER, ADMINS_F = ROOT / "alert.json", ROOT / "owner.json", ROOT / "scripts" / "admins.txt"
+LINKS = ROOT / "scripts" / "links.json"
 KYIV = ZoneInfo("Europe/Kyiv")
 SITE = "https://svitlo-kherson.github.io/"
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
@@ -136,6 +137,28 @@ ADMIN_HELP = ("🛠 <b>Команди власника сайту</b>\n\n"
               "Звичайні повідомлення людей бот пересилає вам сюди.")
 
 
+def links():
+    """Public channel / chat links of the site (scripts/links.json), e.g. https://t.me/svitlo_kherson."""
+    try:
+        d = json.loads(LINKS.read_text(encoding="utf-8"))
+        return {k: str(d.get(k) or "").strip() for k in ("channel", "chat")}
+    except Exception:  # noqa: BLE001
+        return {"channel": "", "chat": ""}
+
+
+def to_channel(html_text):
+    """Post the owner's alert / news to the public channel too (the bot must be its admin)."""
+    m = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", links()["channel"])
+    if not m:
+        return ""
+    try:
+        api("sendMessage", chat_id="@" + m.group(1), text=html_text,
+            reply_markup={"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE}]]})
+        return "\n📣 Також опубліковано в каналі."
+    except Exception as e:  # noqa: BLE001
+        return f"\n⚠️ У канал не вдалося: {html.escape(str(e))[:200]}"
+
+
 def handle_admin(chat, text):
     now = datetime.datetime.now(KYIV)
     m = re.match(r"/(alert|news)(?:@\w+)?\s*(.*)$", text, re.S)
@@ -156,7 +179,8 @@ def handle_admin(chat, text):
             return
         until = now + datetime.timedelta(hours=hours)
         ALERT.write_text(json.dumps({"text": body, "until": until.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}, ensure_ascii=False) + "\n", encoding="utf-8")
-        api("sendMessage", chat_id=chat, text=f"Готово. Червона смуга на сайті до {until:%H:%M} (з’явиться за 1–3 хв):\n\n{html.escape(body)}")
+        ch = to_channel(f"🔴 <b>ТЕРМІНОВО</b>\n\n{html.escape(body)}")
+        api("sendMessage", chat_id=chat, text=f"✅ Готово. Червона смуга на сайті до {until:%H:%M} (з’явиться за 1–3 хв):\n\n{html.escape(body)}{ch}")
         return
     try:
         items = json.loads(OWNER.read_text(encoding="utf-8")).get("items", [])
@@ -173,7 +197,7 @@ def handle_admin(chat, text):
         until = now + datetime.timedelta(hours=12)
         items = [i for i in items if i.get("until", "") > now.isoformat()][-4:]
         items.append({"text": body, "at": f"{now:%H:%M}", "d": f"{now:%Y-%m-%d}", "until": until.isoformat(timespec="minutes")})
-        msg = f"Готово. Новина на сайті до {until:%H:%M} (з’явиться за 1–3 хв)."
+        msg = f"✅ Готово. Новина на сайті до {until:%H:%M} (з’явиться за 1–3 хв)." + to_channel(f"📢 {html.escape(body)}")
     OWNER.write_text(json.dumps({"items": items}, ensure_ascii=False) + "\n", encoding="utf-8")
     api("sendMessage", chat_id=chat, text=msg)
 
@@ -292,7 +316,7 @@ def write_out(st, me):
         s = by.setdefault(r["s"], {"off": set(), "on": set(), "last": 0})
         s["off" if r["off"] else "on"].add(r["u"])
         s["last"] = max(s["last"], r["t"])
-    out = {"bot": me, "window": WINDOW // 60, "subs": {
+    out = {"bot": me, "window": WINDOW // 60, **links(), "subs": {
         k: {"off": len(v["off"]), "on": len(v["on"]),
             "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M")}
         for k, v in sorted(by.items())}}
