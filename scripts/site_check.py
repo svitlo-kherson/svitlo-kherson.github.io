@@ -214,6 +214,9 @@ def overflow_check(pw, url):
               return [...a.querySelectorAll('*')].some(e=>{const q=e.getBoundingClientRect();return q.width&&(q.right>r.right+1||q.left<r.left-1)})}).map(a=>a.textContent.trim().slice(0,24))""")
             for t in found:
                 probs.append(f"{w}px{' (більший шрифт)' if big else ''}: «{t}»")
+            narrow = pg.evaluate("(()=>{const a=document.querySelector('.qc'),f=document.querySelector('#fw .form');return a&&f?f.getBoundingClientRect().width-a.getBoundingClientRect().width:0})()")
+            if narrow > 4:
+                probs.append(f"{w}px: картки черг вужчі за форму пошуку на {round(narrow)} px")
             c.close()
     b.close()
     if probs:
