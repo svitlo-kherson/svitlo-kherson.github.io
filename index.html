@@ -1562,8 +1562,9 @@ function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'')
 (function(){const f=document.getElementById('fab');if(!f)return;let off=0;try{off=+localStorage.getItem('gpv-fab-off')||0}catch(e){}
  if(Date.now()<off)return;let near=false;
  const thx=document.querySelector('main>.thx');if(thx&&'IntersectionObserver' in window)new IntersectionObserver(es=>{near=es[0].isIntersecting;upd()}).observe(thx);
- const upd=()=>{const show=scrollY>700&&!near;f.hidden=!show;document.body.classList.toggle('has-fab',show)};
- addEventListener('scroll',upd,{passive:true});upd();
+ const big=()=>{try{return localStorage.getItem('gpv-big')==='1'}catch(e){return false}};
+ const upd=()=>{const show=scrollY>700&&!near&&!big();   /* big font (often older people): no bar over the text */f.hidden=!show;document.body.classList.toggle('has-fab',show)};
+ addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
  f.querySelector('.fx').onclick=()=>{f.hidden=true;document.body.classList.remove('has-fab');try{localStorage.setItem('gpv-fab-off',Date.now()+3*864e5)}catch(e){};try{window.gcEvent&&gcEvent('fab-close')}catch(e){}};
  f.querySelector('.fc1').addEventListener('click',()=>{try{window.gcEvent&&gcEvent('fab-chat')}catch(e){}});
  f.querySelector('.fc2').addEventListener('click',()=>{try{window.gcEvent&&gcEvent('fab-donate')}catch(e){}})})();
