@@ -49,10 +49,16 @@ jobs:
               "✉️ Можна просто написати нам повідомлення."))
           call("setMyShortDescription", short_description="💡 Графік відключень світла в Херсоні за адресою. Повідомте, якщо немає світла не за графіком.")
           call("setMyCommands", commands=[
+              {"command": "grafik", "description": "📅 Мій графік: /grafik 2.3"},
+              {"command": "zaraz", "description": "🕯 Хто зараз без світла"},
+              {"command": "zavtra", "description": "📆 Оголошення на завтра"},
+              {"command": "pidpys", "description": "🔔 Сповіщення для моєї підчерги"},
+              {"command": "novyny", "description": "📢 Оголошення ХМВА за сьогодні"},
+              {"command": "telefony", "description": "☎️ Аварійні служби"},
               {"command": "start", "description": "🕯 Повідомити, що немає світла"},
-              {"command": "site", "description": "📅 Сайт «Світло Херсон»"},
               {"command": "invite", "description": "📤 Запросити сусідів"},
-              {"command": "donate", "description": "💛 Підтримати сайт"}])
+              {"command": "donate", "description": "💛 Підтримати сайт"},
+              {"command": "help", "description": "ℹ️ Що вміє бот"}])
           call("setChatMenuButton", menu_button={"type": "web_app", "text": "📅 Графік", "web_app": {"url": "https://svitlo-kherson.github.io/"}})
           # меню команд власника — бачить тільки він
           for line in open("scripts/admins.txt", encoding="utf-8"):
@@ -68,6 +74,12 @@ jobs:
                       {"command": "stats", "description": "📈 Підписники і повідомлення"},
                       {"command": "links", "description": "🔗 Усі посилання"},
                       {"command": "help", "description": "🛠 Усі команди"},
+                      {"command": "grafik", "description": "📅 Мій графік: /grafik 2.3"},
+                      {"command": "zaraz", "description": "🕯 Хто зараз без світла"},
+                      {"command": "zavtra", "description": "📆 Оголошення на завтра"},
+                      {"command": "pidpys", "description": "🔔 Сповіщення для моєї підчерги"},
+                      {"command": "novyny", "description": "📢 Оголошення ХМВА за сьогодні"},
+                      {"command": "telefony", "description": "☎️ Аварійні служби"},
                       {"command": "start", "description": "🕯 Повідомити, що немає світла"}])
           # перевірка каналу і чату: чи бот там адмін і з якими правами
           links = json.load(open("scripts/links.json"))
