@@ -371,7 +371,7 @@ def main():
         nxt += [p for p in old_next.get("posts", []) if p.get("id") not in seen]
     def dedupe(lst):
         """One announcement per outage: the same підчерги and hours (from any official channel) count once — the earliest."""
-        lst.sort(key=lambda p: (p.get("posted", ""), p["at"], p["id"] % 10_000_000))
+        lst.sort(key=lambda p: (p.get("posted", ""), p["at"], p["id"] >= 10_000_000, p["id"]))   # same minute: the main channel wins
         seen, out = set(), []
         for p in lst:
             sig = (p.get("cancel"), json.dumps(p.get("items"), sort_keys=True, ensure_ascii=False))

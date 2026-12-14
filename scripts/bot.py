@@ -939,15 +939,23 @@ def autopost(st, now=None):
     for p in nj.get("city", []):
         cand.append((p.get("kind"), None, p, pub_of(p.get("d", ""), p.get("at", ""))))
     fresh = []
+    sigs = set(st.get("auto_sig", []))
     for kind, day, p, pub in cand:
         pid = p.get("id")
         if pid in done:
             continue
         done.add(pid)
+        # the same announcement re-posted by another official channel is not news again
+        sig = f"{day}|{p.get('cancel')}|" + json.dumps(p.get("items"), sort_keys=True, ensure_ascii=False) if kind == "q" else \
+            f"c|{re.sub(r'[^а-яіїєґa-z0-9]', '', p.get('text', '').lower())[:80]}"
+        if sig in sigs:
+            continue
+        sigs.add(sig)
         if first or st.get("auto_off") or not pub or not 0 <= (now - pub).total_seconds() <= AUTO_AGE:
             continue
         fresh.append((kind, day, p, pub))
     st["auto"] = sorted(done)[-400:]
+    st["auto_sig"] = sorted(sigs)[-300:]
     if not fresh or not channel_name():
         return
     parts, src = [], []
