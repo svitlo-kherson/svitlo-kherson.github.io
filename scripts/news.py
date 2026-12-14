@@ -233,6 +233,39 @@ def routes(text):
     return {"bus": bus, "trol": trol, "nb": int(nb.group(1)) if nb else None, "nt": int(nt.group(1)) if nt else None}
 
 
+JOBS_CH = "robotaKS"     # official vacancies of Kherson city community (ХМВА, city council, municipal companies)
+
+
+def job(text):
+    """One vacancy post -> {"org", "title", "pay"} or None."""
+    t = re.search(r"Назва вакансії\s*:\s*([^\n]+)", text, re.I)
+    if not t:
+        return None
+    org = next((ln for ln in text.splitlines() if ln.strip()), "")
+    org = re.sub(r"^[^\w«\"]+", "", org).strip()
+    pay = re.search(r"(?:Розмір заробітної плати|Заробітна плата|Зарплата)\s*:\s*([^\n]+)", text, re.I)
+    pay = pay.group(1).strip() if pay else ""
+    m = re.match(r"(?:орієнтовно\s+)?([\d\s ]+(?:[,.]\d+)?(?:\s*[-–]\s*[\d\s ]+(?:[,.]\d+)?)?)\s*грн", pay, re.I)
+    extra = " + надбавки" if m and "+" in pay else ""
+    pay = (re.sub(r"[,.]00\b", "", re.sub(r"\s+", " ", m.group(1))).strip() + " грн" + extra) if m else cut(pay, 60)
+    return {"org": cut(org, 90), "title": cut(t.group(1).strip().rstrip("."), 110), "pay": pay}
+
+
+def jobs(now):
+    try:
+        page = fetch(f"https://t.me/s/{JOBS_CH}")
+    except Exception as e:  # noqa: BLE001
+        print(f"news: jobs skipped ({e})")
+        return None
+    out = []
+    for pid, when, text in posts(page):
+        j = job(text)
+        if j and when >= now - datetime.timedelta(days=14):
+            out.append(dict(j, id=pid, url=f"https://t.me/{JOBS_CH}/{pid}", d=f"{when:%Y-%m-%d}"))
+    out.sort(key=lambda x: x["id"], reverse=True)
+    return out[:8]
+
+
 def main():
     try:
         page = fetch()
@@ -342,8 +375,11 @@ def main():
             seen_t.add(k)
             uniq.append(p)
     info = uniq[:4]
+    jb = jobs(now)
+    if jb is None:                                  # the channel did not answer: keep what we had
+        jb = [j for j in (old or {}).get("jobs", []) if j.get("d", "") >= (today - datetime.timedelta(days=14)).isoformat()]
     data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
-            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": info}
+            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": info, "jobs": jb}
     if old == data:
         print("news: no change")
         return 0

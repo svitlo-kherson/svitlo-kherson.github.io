@@ -45,7 +45,7 @@ button,input{font:inherit;color:inherit}
 .cols,.colL,.colR{display:contents}
 main{display:flex;flex-direction:column}
 .colL>.wrap,.colR>.wrap{width:100%}
-#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#wxw{order:4}#trnw{order:4}#fxw{order:5}#trk{order:5}#day{order:6}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:12}
+#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#wxw{order:4}#trnw{order:4}#fxw{order:5}#trk{order:5}#day{order:6}#jobsw{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:12}
 @media(min-width:1000px){
  main{display:block;max-width:1160px;margin:0 auto;padding:0 28px}
  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;align-items:start}
@@ -53,12 +53,12 @@ main{display:flex;flex-direction:column}
  .colR{padding-top:6px;position:sticky;top:var(--rt,16px)}
  .colL>.wrap,.colR>.wrap{max-width:none;padding-inline:0;margin-inline:0}
  .top .wrap,.foot .wrap{max-width:1160px;padding-inline:28px}
- .foot .fz{max-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;align-items:start}
+ .foot .fz{max-width:none;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.25fr);gap:0 28px;align-items:start}
  .fz .fc h3{margin-top:0}.foot .fz .fc+.fc{margin-top:0}
  .fz>.sm{grid-column:1/-1;max-width:62ch;justify-self:center}
  .foot .fz{align-items:start}.fz .fc{display:flex;flex-direction:column}
- .foot .calls{grid-template-columns:1fr}.foot .calls a.call{min-height:64px}
- .foot .sos{grid-template-columns:1fr 1fr}.foot .sos a{min-height:96px}.foot .sos a b{font-size:26px}
+ .foot .calls{grid-template-columns:1fr}.foot .calls a.call{min-height:54px}
+ .foot .sos{grid-template-columns:1fr 1fr}.foot .sos a{min-height:70px}.foot .sos a b{font-size:24px}
  main>.thx{width:100%;max-width:none;padding-inline:0;margin-inline:0}
  .thxc{grid-template-columns:1fr 1fr;align-items:center;column-gap:36px;text-align:center}
  .thx-a{display:grid;gap:14px;justify-items:center}
@@ -147,10 +147,20 @@ main>#day{width:100%;box-sizing:border-box}
 .cityc .cinf .ik{flex:none;font-size:18px}.cityc .cinf b{font-size:16px}.cityc .cinf a{white-space:nowrap}
 .kthx{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:light-dark(#fff6d1,#2e2a14);font-size:16px;line-height:1.4}.kthx a{font-weight:700;color:inherit}
 .cityc li.own{box-shadow:inset 4px 0 0 #1565c0}
-.tgcom-slot{width:100%;align-self:stretch}.tgcom{display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:12px}
+.tgcom-slot{width:100%;align-self:stretch}@media(min-width:1000px){main>.thx .tgcom-slot{max-width:462px;margin-inline:auto}}.tgcom{display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
 .tgcom a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;text-decoration:none;color:#fff;text-align:left;min-height:56px}
 .tgcom a>span:first-child{font-size:24px;flex:none}.tgcom b{display:block;font-size:16px}.tgcom small{display:block;font-size:13px;opacity:.9}
 .tgcom .tgc{background:#229ed9}.tgcom .tgt{background:#1a2533}
+#jobsw{padding-top:16px}#jobsw:empty{display:none}
+.jobs{border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.jobs>summary{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;font-weight:700;font-size:19px}
+.jobs>summary::-webkit-details-marker{display:none}.jobs>summary i{font-style:normal;font-size:24px}.jobs>summary small{display:block;font-weight:400;font-size:15px;color:var(--mute)}
+.jobs>summary::after{content:'';margin-left:auto;width:10px;height:10px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);flex:none}
+.jobs[open]>summary::after{transform:rotate(-135deg)}
+.jobs ul{list-style:none;margin:0;padding:0 12px;display:grid;gap:8px}
+.jobs li a{display:block;padding:10px 12px;border-radius:12px;background:var(--bg);color:inherit;text-decoration:none;line-height:1.35}
+.jobs li b{display:block;font-size:17px}.jobs .jo{display:block;font-size:15px;color:var(--mute);margin-top:2px}.jobs .jp{display:inline-block;margin-top:6px;font-size:15px;font-weight:700}
+.jobs .jn{margin:10px 16px 14px;font-size:14px;color:var(--mute);line-height:1.4}.jobs .jn a{color:inherit}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
 .alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .pwn.alr{background:#c62828!important;color:#fff!important}
@@ -397,6 +407,7 @@ main>#day{width:100%;box-sizing:border-box}
 <section class="wrap" id="ans" aria-live="polite"></section>
 <section class="wrap" id="newsw"><div id="gevw"></div><div id="newsd"></div></section>
 <section class="wrap" id="cityd"></section>
+<section class="wrap" id="jobsw"></section>
 </div><div class="colR">
 <section class="wrap" id="wxw"><div class="wx" id="wx" hidden></div></section>
 <section class="wrap" id="trnw"><div class="fx trn" id="trn" hidden></div></section>
@@ -860,7 +871,14 @@ function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t
   ((t.bus||[]).length?`<div class="trr"><span class="trk">Автобуси, маршрути:</span>${chips(t.bus,'b')}</div>`:'')+
   ((t.trol||[]).length?`<div class="trr"><span class="trk">Тролейбуси, маршрути:</span>${chips(t.trol,'t')}</div>`:'')+
   `<small>ХМВА о ${esc(t.at)} · <a href="${esc(t.url)}" target="_blank" rel="noopener">у Telegram</a></small>`;el.hidden=false}
-function drawNews(){try{drawTrn()}catch(e){}const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
+/* official vacancies of the city community (t.me/robotaKS) — collapsed, one line each */
+function drawJobs(){const el=document.getElementById('jobsw');if(!el)return;const j=(window.NEWS&&window.NEWS.jobs)||[];
+ if(!j.length){el.innerHTML='';return}if(el.contains(document.activeElement))return;const open=el.querySelector('details[open]')?' open':'';
+ const cap=x=>x?x[0].toUpperCase()+x.slice(1):'';
+ el.innerHTML=`<details class="jobs"${open}><summary><i aria-hidden="true">💼</i><span>Вакансії в Херсоні <small>${j.length} ${j.length>=5?'нових':'нові'} · міська громада</small></span></summary>
+  <ul>${j.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(cap(x.title))}</b><span class="jo">${esc(x.org)}</span>${x.pay?`<span class="jp">💰 ${esc(x.pay)}</span>`:''}</a></li>`).join('')}</ul>
+  <p class="jn">Натисніть на вакансію — відкриється повний опис і як подати резюме. Усі вакансії: <a class="tgl" href="https://telegram.me/robotaKS" data-tg="tg://resolve?domain=robotaKS" target="_blank" rel="noopener">канал «Вакансії | Херсонська громада»</a>.</p></details>`}
+function drawNews(){try{drawTrn()}catch(e){}try{drawJobs()}catch(e){}const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
   el.querySelectorAll('.newsc').forEach(box=>{const rk=x=>(x.classList.contains('me')?0:10)+(x.classList.contains('on')?0:x.classList.contains('wait')?1:x.classList.contains('tx')?2:3);
     const it=[...box.querySelectorAll(':scope>.nr')];const end=box.querySelector(':scope>small');it.sort((a,b)=>rk(a)-rk(b)).forEach(x=>box.insertBefore(x,end))});
   el.querySelectorAll('details.nr').forEach(d=>{const fill=()=>{const b=d.querySelector('.nb2');if(!b.innerHTML&&window.subStreets)b.innerHTML=window.subStreets(d.dataset.subs.split(','))};if(d.open)fill();
@@ -1339,7 +1357,7 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Світла немає не за графіком?</h3><p>Можливо, сталася аварія. Телефонуйте в Херсонобленерго:</p>
   <div class="calls">${phones.map(p=>{const d=p.replace(/\D/g,'');return `<a class="call" href="tel:+380552${d}">${phoneIcon}<span><small>(0552)</small> ${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4)}</span></a>`}).join('')}</div></div><div class="fc">
   <h3>Екстрені служби</h3>
-  <div class="sos"><a href="tel:112" class="e0"><b>112</b><span>єдиний номер — якщо не знаєте, куди дзвонити</span></a><a href="tel:101" class="e1"><b>101</b>пожежна</a><a href="tel:102" class="e2"><b>102</b>поліція</a><a href="tel:103" class="e3"><b>103</b>швидка</a><a href="tel:104" class="e4"><b>104</b>запах газу</a></div><p class="sosn">112 працює з будь-якого телефону, навіть без грошей на рахунку. Без мобільного зв’язку — через застосунок «112 Ukraine» і Wi‑Fi.</p></div><div class="fc">
+  <div class="sos"><a href="tel:112" class="e0"><b>112</b><span>єдиний номер — якщо не знаєте, куди дзвонити</span></a><a href="tel:101" class="e1"><b>101</b>пожежна</a><a href="tel:102" class="e2"><b>102</b>поліція</a><a href="tel:103" class="e3"><b>103</b>швидка</a><a href="tel:104" class="e4"><b>104</b>запах газу</a></div></div><div class="fc">
   <h3>Міські служби</h3>
   <div class="svc">${[['Водоканал','аварія, немає води','+380660400132','066 040 01 32','💧','water'],['Тепло','аварія, немає опалення','+380671748842','067 174 88 42','🔥','heat'],['Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102','🏛️','gov']].map(svcRow).join('')}</div></div>
   <details class="more"><summary><span>📞 Інші корисні телефони</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="svc">${[
@@ -1454,7 +1472,7 @@ window.OWN=null;
 async function loadOwner(){try{const r=await fetch('owner.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.OWN);window.OWN=j;if(was!==JSON.stringify(j)){try{drawNews()}catch(e){}}}catch(e){}}
 /* «📣 Канал» and «💬 Чат сусідів» — shown once the links are set (reports.json, from scripts/links.json) */
 function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'').match(/t(?:elegram)?\.me\/([A-Za-z0-9_]{4,})/);return m?m[1]:''};
- const ch=nm(r.channel),ct=nm(r.chat);const html=(ch||ct)?`<div class="tgcom">${ch?`<a class="tgl tgc" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener"><span aria-hidden="true">📣</span><span><b>Канал «Світло Херсон»</b><small>термінові новини про світло</small></span></a>`:''}${ct?`<a class="tgl tgt" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span><b>Чат сусідів</b><small>де є і де немає світла</small></span></a>`:''}</div>`:'';
+ const ch=nm(r.channel),ct=nm(r.chat);const html=(ch||ct)?`<div class="tgcom">${ch?`<a class="tgl tgc" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener"><span aria-hidden="true">📣</span><span><b>Наш канал</b><small>новини про світло</small></span></a>`:''}${ct?`<a class="tgl tgt" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span><b>Чат сусідів</b><small>де є і де немає світла</small></span></a>`:''}</div>`:'';
  document.querySelectorAll('.tgcom-slot').forEach(el=>{if(el.innerHTML!==html)el.innerHTML=html})}
 async function fresh(){loadNews();loadGev();loadAlert();loadReports();loadOwner();
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();
