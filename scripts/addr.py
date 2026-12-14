@@ -1,0 +1,217 @@
+"""Find the підчерга for a written address, the same way the site does — but only when the answer is certain.
+
+The bot uses it when a person writes an address («Ушакова 75»). If the file lists the house in more than one
+підчерга, or the street is not found exactly, find() returns None and the bot sends a button that opens the
+site with that address instead (the site shows the choice).
+"""
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data.json"
+_ALIAS = []
+
+TYPEW = {'вул', 'вулиця', 'вулица', 'ул', 'улица', 'просп', 'проспект', 'пр', 'прт', 'пр-т', 'пров', 'провулок', 'переулок',
+         'пер', 'бульв', 'бульвар', 'б-р', 'бр', 'пл', 'площа', 'площадь', 'узвиз', 'узвіз', 'туп', 'тупик', 'шосе', 'шоссе',
+         'мкр', 'микрорайон', 'мікрорайон', 'м', 'г', 'херсон', 'буд', 'будинок', 'дом', 'д', 'кв', 'квартира'}
+CITY = re.compile(r"^(м\.?\s*)?херсон[,\s]+", re.I)
+LAT = {'a': 'а', 'b': 'б', 'v': 'в', 'g': 'г', 'd': 'д', 'e': 'е', 'c': 'с'}
+SPLIT = re.compile(r",\s*(?=(?:\d+-?)?(?![А-ЯІЇЄҐ]{2,}-)(?!(?:корп|буд|секц|під|кв|літ|гараж)[а-яіїєґ.]*)"
+                   r"[А-ЯІЇЄҐа-яіїєґ’'][А-ЯІЇЄҐа-яіїєґ’'.\- ]{2,}?\s*\d)")
+HOUSE = re.compile(r"(?:^|[\s,])(\d+)([^\s,;\-]*)(?:-(\d+)|-([а-яіїєґa-z])(?![а-яіїєґa-z]))?", re.I)
+
+
+def norm(s):
+    s = s.lower()
+    s = re.sub(r"[’'`ʼ.ьъ]", "", s)
+    s = re.sub(r"[ёэє]", "е", s)
+    s = re.sub(r"[іїыйi]", "и", s)
+    s = s.replace("ґ", "г")
+    s = re.sub(r"[^a-zа-я0-9 ]", " ", s)
+    s = re.sub(r"([a-zа-я])\1+", r"\1", s)
+    s = re.sub(r"(\d)([a-zа-я])", r"\1 \2", s)
+    s = re.sub(r"([a-zа-я])(\d)", r"\1 \2", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def ns_of(s):
+    return norm(re.sub(r"([а-яіїєґ’'])([А-ЯІЇЄҐ])", r"\1 \2", str(s)))
+
+
+def sfx(x):
+    x = "".join(LAT.get(c, c) for c in str(x or "").lower())
+    return re.sub(r"[^а-яіїєґ]", "", x)
+
+
+def house_score(h, n, want):
+    """3 exact (22А = 22А, or a range starting/ending at it), 1.5 same number other letter, 1 inside a range,
+    0.5 only a lettered house when the plain number was asked — like the site."""
+    best = 0
+    want = sfx(want)
+    for m in HOUSE.finditer(h):
+        lo = int(m.group(1))
+        tail = m.group(4) or m.group(2) or ""
+        if not re.match(r"^[a-zа-яіїєґ]{0,2}([/:].*)?$", tail, re.I):
+            continue
+        if m.group(3) and int(m.group(3)) != lo:
+            hi = int(m.group(3))
+            if (n == lo and sfx(m.group(2)) == want) or (n == hi and not want and not re.match(r"[а-яіїєґa-z]", h[m.end():], re.I)):
+                best = max(best, 3)
+            elif lo <= n <= (hi if hi >= lo else lo):
+                best = max(best, 1)
+            continue
+        if lo != n:
+            continue
+        got = sfx(re.sub(r"[/:].*$", "", tail))
+        best = max(best, 3 if got == want else 1.5 if want else 0.5)
+    return best
+
+
+def rows(d=None):
+    if d is None:
+        d = json.loads(DATA.read_text(encoding="utf-8"))
+    out = []
+    for q in d.get("queues", []):
+        for s in q.get("subs", []):
+            for b in s.get("blocks", []):
+                dist = b.get("d") or ""
+                for it in b.get("items", []):
+                    pm = re.match(r"^([^:\d]{3,40}):\s*(.*)$", it)
+                    if pm:
+                        dist, it = pm.group(1), pm.group(2)
+                    m = re.match(r"^(.*?)\s+(\d.*)$", it)
+                    street, houses = (m.group(1), m.group(2)) if m else (it, "")
+                    parts = SPLIT.split(houses)
+                    out.append({"q": q["q"], "sub": s["id"], "d": dist, "street": street, "houses": parts[0]})
+                    for p in parts[1:]:
+                        k = re.match(r"^(.*?\D)\s+(\d.*)$", p)
+                        if k:
+                            out.append({"q": q["q"], "sub": s["id"], "d": dist, "street": k.group(1), "houses": k.group(2)})
+    for r in out:
+        r["tk"] = ns_of(r["street"]).split(" ")
+    return out
+
+
+def aliases():
+    """Renamed streets: the site keeps the list (new name ↔ old name) inside index.html. None if it cannot be read."""
+    if _ALIAS:
+        return _ALIAS[0]
+    try:
+        m = re.search(r"const ALIAS_RAW=(\[.*?\]\]);", (ROOT / "index.html").read_text(encoding="utf-8"), re.S)
+        a = [(norm(x), norm(y)) for x, y in json.loads(m.group(1))]
+    except Exception:  # noqa: BLE001
+        a = None
+    _ALIAS.append(a)
+    return a
+
+
+def alias_for(raw, al):
+    words = [w for w in norm(raw).split(" ") if len(w) > 1]
+    out = []
+    if not words:
+        return out
+
+    def v(w):
+        r = re.sub(r"[аеиоуяюь]+$", "", w)
+        return r if len(r) >= 3 else w
+    for a, b in al:
+        for x, y in ((a, b), (b, a)):
+            tk = x.split(" ")
+            if all(any(t.startswith(w) or (len(w) >= 4 and t.startswith(v(w)) and len(t) <= len(v(w)) + 2) for t in tk) for w in words):
+                if y not in out:
+                    out.append(y)
+    return out
+
+
+def strict_hits(n, R):
+    words = [w for w in n.split(" ") if len(w) > 1 or w.isdigit()]
+    h = [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+    if not h and len(words) > 1 and len(words[-1]) >= 5:
+        h = [r for r in R if any(t.startswith(words[-1]) for t in r["tk"])]
+    return h
+
+
+def d_parts(d):
+    return [x.strip().lower() for x in re.split(r"\s*,\s*", str(d or "")) if x.strip() and not re.match(r"^(м\.?\s*)?херсон$", x.strip(), re.I)]
+
+
+def d_groups(ds):
+    """Districts written loosely in the file: «Центр» lies inside «Центр, Дніпровський район» — one district (like the site)."""
+    ds = list(dict.fromkeys(ds))
+    P = [d_parts(d) for d in ds]
+    g = list(range(len(ds)))
+
+    def f(i):
+        while g[i] != i:
+            i = g[i]
+        return i
+    for i in range(len(ds)):
+        for j in range(i + 1, len(ds)):
+            if not P[i] or not P[j] or all(x in P[j] for x in P[i]) or all(x in P[i] for x in P[j]):
+                g[f(i)] = f(j)
+    return {d: f(i) for i, d in enumerate(ds)}
+
+
+def parse(text):
+    v = CITY.sub("", text.strip())
+    v = re.sub(r"(^|[\s,])(кв|квартира)\.?\s*\d+\S*", " ", v, flags=re.I)
+    v = re.sub(r"(^|[\s,])(д|б|буд|будинок|дом)\.?\s*(?=\d)", r"\1", v, flags=re.I)
+    v = re.sub(r"([а-яіїєґ’'ʼ.])(\d+)\s*([а-яіїєa-z]?)\s*$", r"\1 \2\3", v, flags=re.I)
+    v = " ".join(w for w in v.split() if w and w.lower().replace(".", "").replace(",", "") not in TYPEW).strip(", ")
+    num = ""
+    m = re.match(r"^(.*?\S)[,\s]+(?:№\s*)?(\d+)\s*([а-яіїєa-z])?(?:\s*/\s*\d+)?$", v, re.I)
+    if m and not re.search(r"[a-zа-яіїєґ]", m.group(1), re.I):
+        m = None
+    if m:
+        v, num = m.group(1), m.group(2) + (m.group(3) or "")
+    else:
+        m = re.match(r"^(\d+)\s*([а-яіїєa-z])?[,\s]+(\D.*)$", v, re.I)
+        if m:
+            num, v = m.group(1) + (m.group(2) or ""), m.group(3)
+    return v.rstrip(", "), num
+
+
+def looks_like_address(text):
+    t = (text or "").strip()
+    return (3 <= len(t) <= 60 and not t.startswith("/") and "?" not in t
+            and re.search(r"[А-ЯІЇЄҐа-яіїєґA-Za-z]{3,}", t) and re.search(r"\d", t)
+            and not re.fullmatch(r"\s*(?:підчерга\s*)?\d\s*[.,]\s*\d\s*", t, re.I))
+
+
+def find(text, data=None):
+    """→ {'sub', 'street', 'num'} when the address leads to exactly one підчерга, else None."""
+    street, num = parse(text)
+    n = int(re.match(r"\d+", num).group(0)) if num else 0
+    if not n or len(norm(street)) < 3:
+        return None
+    words = [w for w in ns_of(street).split(" ") if len(w) > 1 or w.isdigit()]
+    if not words:
+        return None
+    al = aliases()
+    if al is None:
+        return None
+    R = rows(data)
+    hits = [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+    if not hits:
+        return None                       # not an exact name: the site's looser search decides
+    for alt in alias_for(street, al):
+        for r in strict_hits(alt, R):
+            if r not in hits:
+                hits.append(r)
+    want = re.sub(r"^\d+", "", num)
+    sc = [(r, house_score(r["houses"], n, want)) for r in hits]
+    sc = [x for x in sc if x[1] > 0]
+    if not sc:
+        return None
+    proper = [x for x in sc if x[1] in (3, 1)]
+    if not proper:
+        return None                       # only «47А» for 47: let the site look under the street's other names
+    G = d_groups([r["d"] for r, _ in proper])
+    top = {}
+    for r, v in proper:
+        top[G[r["d"]]] = max(top.get(G[r["d"]], 0), v)
+    ok = [r for r, v in proper if v == top[G[r["d"]]]]
+    if len({r["sub"] for r in ok}) != 1:
+        return None
+    return {"sub": ok[0]["sub"], "street": street, "num": num}

@@ -228,6 +228,7 @@ PHONES = ("☎️ <b>Корисні телефони Херсона</b>\n\n"
           "Більше телефонів (банки, пошта, зв’язок, інтернет) — на сайті внизу сторінки.")
 
 HELP = ("ℹ️ <b>Що вміє бот «Світло Херсон»</b>\n\n"
+        "📍 Напишіть адресу, наприклад <b>Перекопська 146</b> — бот скаже вашу підчергу і графік\n"
         "📅 /grafik 2.3 — графік вашої підчерги: чи є світло зараз, години, оголошення ХМВА\n"
         "🕯 /zaraz — які підчерги зараз без світла\n"
         "📆 /zavtra — оголошення на завтра\n"
@@ -236,7 +237,7 @@ HELP = ("ℹ️ <b>Що вміє бот «Світло Херсон»</b>\n\n"
         "🕯 Напишіть просто <b>2.3</b> — повідомите, що у вас немає світла\n"
         "☎️ /telefony — аварійні служби\n"
         "🌐 /site — сайт · 📤 /invite — запросити сусідів · 💛 /donate — підтримати\n\n"
-        "Не знаєте свою підчергу? Натисніть «📅 Графік» внизу і введіть адресу.")
+        "Не знаєте свою підчергу? Просто напишіть свою адресу сюди.")
 
 
 # ---------- subscriptions: who gets a private message about their підчерга ----------
@@ -393,7 +394,7 @@ WELCOME = ("👋 <b>Вітаємо! Це бот сайту «Світло Хер
            "🕯 <b>Немає світла не за графіком?</b>\nОберіть свою підчергу нижче. Коли багато сусідів повідомлять одне й те саме, "
            "сайт покаже це всім.\n\n"
            "✉️ <b>Хочете щось сказати?</b> Просто напишіть повідомлення — ми його прочитаємо.\n\n"
-           "📅 Не знаєте свою підчергу? Натисніть «Дізнатися свою підчергу» і введіть адресу.\n\n"
+           "📍 <b>Не знаєте свою підчергу?</b> Просто напишіть адресу, наприклад «Перекопська 146».\n\n"
            "📋 <b>Команди:</b> /grafik 2.3 — мій графік · /zaraz — хто зараз без світла · /zavtra · "
            "/pidpys 2.3 — сповіщення для моєї підчерги · /telefony · /help\n\n"
            "💬 Чат сусідів: t.me/svitlo_kherson_chat\n📣 Новини про світло: t.me/svitlokherson\n"
@@ -631,6 +632,35 @@ def forward_to_admins(msg):
     return True
 
 
+def addr_answer(chat, text):
+    """A person wrote an address («Ушакова 75»): answer with the підчерга and today's schedule, the same as the site.
+    If the file is not certain (two підчерги, an unknown spelling) — a button that opens the site with this address."""
+    try:
+        import addr
+        if not addr.looks_like_address(text):
+            return False
+        r = addr.find(text)
+    except Exception as e:  # noqa: BLE001
+        print("bot: address lookup failed", e)
+        return False
+    site_q = SITE + "?q=" + urllib.parse.quote(text.strip())
+    if r:
+        sub = r["sub"]
+        kb = status_kb(sub)
+        kb["inline_keyboard"][-1] = [{"text": "📅 Відкрити на сайті", "web_app": {"url": site_q}}]
+        api("sendMessage", chat_id=chat, text=f"📍 <b>{html_escape(text.strip())}</b> — ваша підчерга <b>{sub}</b>\n\n" + status_text(sub),
+            reply_markup=kb)
+    else:
+        api("sendMessage", chat_id=chat, text="📍 Щоб точно знайти вашу підчергу за цією адресою, відкрийте графік — "
+                                              "там видно, якщо будинок записаний у кількох підчергах:",
+            reply_markup={"inline_keyboard": [[{"text": f"📅 {text.strip()[:40]} — графік", "web_app": {"url": site_q}}]]})
+    return True
+
+
+def html_escape(t):
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def handle_private(st, msg):
     chat = msg["chat"]["id"]
     text = (msg.get("text") or "").strip()
@@ -710,6 +740,8 @@ def handle_private(st, msg):
         handle_admin(chat, text, st, photo)
         st["posts"] = (st["posts"] + POSTS)[-20:]
         POSTS.clear()
+        return
+    if addr_answer(chat, text):
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
