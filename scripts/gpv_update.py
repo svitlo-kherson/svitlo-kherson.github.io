@@ -191,9 +191,16 @@ def main():
     print(f"updated: {len(parsed['queues'])} queues, sha {sha}")
 
 
+FAIL_MARK = Path(__file__).resolve().parent.parent / ".gpv_fail"   # read by save.sh: this check did not get the file
+
 if __name__ == "__main__":
+    FAIL_MARK.unlink(missing_ok=True)
     try:
         main()
-    except Exception as e:  # keep the old data.json, make the run fail visibly
+    except (Exception, SystemExit) as e:  # keep the old data.json, make the run fail visibly
+        if isinstance(e, SystemExit) and e.code in (0, None):
+            raise
         print(f"ERROR: {e}", file=sys.stderr)
+        if "--file" not in sys.argv:
+            FAIL_MARK.write_text(str(e)[:200], encoding="utf-8")
         sys.exit(1)

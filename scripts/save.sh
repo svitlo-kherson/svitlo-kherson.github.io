@@ -26,6 +26,8 @@ if ! git diff --quiet -- data.json index.html; then
 elif [ -n "$(git status --porcelain -- rates.json)" ]; then
   MSG="Курс НБУ, перевірено $NOW"
 fi
+# the updater leaves .gpv_fail when it could not get the schedule file this time
+[ -f .gpv_fail ] && { GPVOK=0; GPVERR="$(cat .gpv_fail)"; }
 if [ "${GPVOK:-1}" = "1" ]; then
   echo "{\"checked\": \"$NOW\"}" > checked.json
 else
