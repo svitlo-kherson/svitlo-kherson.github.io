@@ -102,7 +102,8 @@ def after_report(sub, off, st=None):
         mid = "\n\nДякуємо, що тримаєте сусідів у курсі 💛"
         btn = [{"text": "🕯 Знову немає", "callback_data": f"off_{sub}"}]
     kb = {"inline_keyboard": [btn, [{"text": "🔁 Інша підчерга", "callback_data": "pick"},
-                                    {"text": "📅 Графік", "web_app": {"url": SITE}}]]}
+                                    {"text": "📅 Графік", "web_app": {"url": SITE}}],
+                              [{"text": "💛 Підтримати сайт", "url": JAR}]]}
     return head + mid, kb
 
 
@@ -201,7 +202,7 @@ def to_channel(html_text, photo=None, poll=None):
     row = [{"text": "📅 Графік за адресою", "url": SITE}]
     if links()["chat"]:
         row.append({"text": "💬 Чат сусідів", "url": links()["chat"]})
-    kb = {"inline_keyboard": [row]}
+    kb = {"inline_keyboard": [row, [{"text": "💛 Підтримати сайт", "url": JAR}]]}
     try:
         if poll:
             r = api("sendPoll", chat_id="@" + name, question=poll[0][:300], options=[{"text": o[:100]} for o in poll[1][:10]], is_anonymous=True)
@@ -525,29 +526,44 @@ def write_out(st, me):
     STATE.write_text(json.dumps(st, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def remind_donate(st):
-    """Once a week (Sunday evening) one calm line in the chat; last week's reminder is removed, so it never piles up."""
-    now = datetime.datetime.now(KYIV)
-    if now.weekday() != 6 or not 19 <= now.hour < 21 or time.time() - st.get("don_t", 0) < 5 * 86400:
-        return
-    m = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", links()["chat"])
-    if not m:
-        return
-    chat = "@" + m.group(1)
-    st["don_t"] = int(time.time())
-    if st.get("don_mid"):
-        try_delete(chat, st["don_mid"])
+def _remind(st, chat, key, text, share_text):
+    """Send one calm reminder and delete the previous one of the same kind, so they never pile up."""
+    if st.get(key + "_mid"):
+        try_delete(chat, st[key + "_mid"])
     try:
-        r = api("sendMessage", chat_id=chat, disable_notification=True,
-                text=("💛 <b>Тиждень разом</b> — дякуємо, що ви тут і допомагаєте сусідам!\n\n"
-                      "Сайт і цей чат без реклами, їх у вільний час підтримує одна людина. "
-                      "Якщо вони вам корисні — можна підтримати навіть 10 гривнями. Не обов’язково 🙂"),
+        r = api("sendMessage", chat_id=chat, disable_notification=True, text=text,
                 reply_markup={"inline_keyboard": [[{"text": "💛 Підтримати", "url": JAR},
                                                    {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
-                                                       {"url": SITE, "text": "💡 Графік світла в Херсоні + чат сусідів t.me/" + m.group(1)})}]]})
-        st["don_mid"] = r["message_id"]
+                                                       {"url": SITE, "text": share_text})}]]})
+        st[key + "_mid"] = r["message_id"]
     except Exception as e:  # noqa: BLE001
-        print("bot: reminder failed", e)
+        print("bot: reminder failed", key, e)
+
+
+def remind_donate(st):
+    """Wednesday and Sunday evening — one calm line in the chat; Sunday evening — one in the channel.
+    The previous reminder is removed each time."""
+    now = datetime.datetime.now(KYIV)
+    if now.weekday() not in (2, 6) or not 19 <= now.hour < 21:
+        return
+    lk = links()
+    m = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", lk["chat"])
+    if m and time.time() - st.get("don_t", 0) > 2 * 86400:
+        st["don_t"] = int(time.time())
+        _remind(st, "@" + m.group(1), "don",
+                ("💛 <b>Дякуємо, що ви тут і допомагаєте сусідам!</b>\n\n"
+                 "Сайт, бот і цей чат без реклами — їх у вільний час підтримує одна людина. "
+                 "Якщо вони вам корисні, підтримайте навіть 10 гривнями — так усе працюватиме й далі 🙏"),
+                "💡 Графік світла в Херсоні + чат сусідів t.me/" + m.group(1))
+    name = channel_name()
+    if now.weekday() == 6 and name and time.time() - st.get("dch_t", 0) > 5 * 86400:
+        st["dch_t"] = int(time.time())
+        _remind(st, "@" + name, "dch",
+                ("💛 <b>Тиждень зі світлом і без нього — разом</b>\n\n"
+                 "Щодня ми перевіряємо графіки ХМВА й оновлюємо сайт, щоб ви знали про світло за своєю адресою. "
+                 "Без реклами і безкоштовно.\n\n"
+                 "Якщо сайт вам допомагає — підтримайте навіть 10 гривнями і перешліть його сусідам 🙏"),
+                "💡 Графік світла в Херсоні за адресою: " + SITE)
 
 
 def wait(seconds):
