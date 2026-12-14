@@ -52,7 +52,36 @@ def pdf_text(data):
     return "\n\f\n".join((p.extract_text() or "") for p in reader.pages)
 
 
+FILES = re.compile(r"\.(pdf|xlsx?|csv)(\?|$)", re.I)
+SCHEDULE = re.compile(r"графік|черг|відключ|gpv|grafik|vidkl|cherg", re.I)
+
+
+def schedule_links():
+    """Every schedule-like file linked on the outages page (to notice a new one)."""
+    try:
+        page = get(PAGE).decode("utf-8", "replace")
+    except Exception:  # noqa: BLE001
+        return None
+    out = set()
+    for href, text in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', page, re.S | re.I):
+        u = urllib.parse.urljoin(PAGE, html.unescape(href))
+        t = html.unescape(re.sub(r"<[^>]+>", " ", text))
+        if FILES.search(u) and SCHEDULE.search(urllib.parse.unquote(u) + " " + t):
+            out.add(u)
+    return sorted(out)
+
+
+def tell_owner(text):
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import watchdog
+        watchdog.say(text)
+    except Exception as e:  # noqa: BLE001
+        print("gev: could not tell the owner", e)
+
+
 def main():
+    links = schedule_links()
     url = find_link()
     try:
         data = get(url)
@@ -78,6 +107,14 @@ def main():
             "updated": old.get("updated") if not changed else
             datetime.datetime.now(ZoneInfo("Europe/Kyiv")).strftime("%d.%m.%Y %H:%M")}
     meta.update(compare())
+    if links is not None:
+        meta["links"] = links
+        new_links = [u for u in links if u not in (old.get("links") or [])]
+        if old.get("links") is not None and new_links:
+            tell_owner("📄 На ksoe.com.ua/disconnection з’явився новий файл графіка:\n" + "\n".join(urllib.parse.unquote(u) for u in new_links) +
+                       "\n\nЯкщо це Excel із чергами — сайт підхопить його сам. Якщо PDF — подивіться, чи він замінює основний графік.")
+    elif old.get("links") is not None:
+        meta["links"] = old["links"]
     if meta == old:
         print("gev: no change")
         return 0
