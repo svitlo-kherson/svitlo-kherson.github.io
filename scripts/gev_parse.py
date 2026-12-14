@@ -60,9 +60,19 @@ def _join(parts):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def _need(mod, pkg):
+    """Import a module; if this machine does not have it yet, install it once (the updater must not stop for that)."""
+    import importlib, subprocess
+    try:
+        return importlib.import_module(mod)
+    except ImportError:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=False)
+        return importlib.import_module(mod)
+
+
 def parse_pdf(data: bytes):
-    import pdfplumber
-    from pypdf import PdfReader
+    pdfplumber = _need("pdfplumber", "pdfplumber==0.11.4")
+    PdfReader = _need("pypdf", "pypdf==5.1.0").PdfReader
     text = "\n".join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(data)).pages)
     # 1) черги and підчерги, in table order (a черга may be repeated at the top of the next page)
     labels = [l.strip() for l in text.split("\n") if re.fullmatch(r"\s*\d(?:\.\d)?\s*", l)]
@@ -112,6 +122,11 @@ def parse_pdf(data: bytes):
         q["subs"].append({"id": sid, "blocks": blocks(txt)})
     if not all(q["subs"] for q in queues):
         raise ValueError("a черга without підчерг")
+    # sanity: every підчерга has addresses, every черга has hours, and the whole city is there
+    empty = [s["id"] for q in queues for s in q["subs"] if not s["blocks"]]
+    total = sum(len(b["items"]) for q in queues for s in q["subs"] for b in s["blocks"])
+    if empty or total < 300 or any(not q["times"] for q in queues):
+        raise ValueError(f"suspicious result: empty {empty}, {total} addresses")
     return {"queues": queues, "note": []}
 
 
