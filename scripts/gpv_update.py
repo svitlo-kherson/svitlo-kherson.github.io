@@ -56,6 +56,10 @@ class XlsxSheet:
 
 
 def parse(data: bytes):
+    if data[:4] == b"%PDF":                     # the schedule published as a PDF table
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from gev_parse import parse_pdf
+        return parse_pdf(data)
     if data[:2] == b"PK":                       # .xlsx (if Khersonoblenergo switches the format)
         sh = XlsxSheet(data)
     else:
@@ -124,10 +128,13 @@ def candidates():
             t = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "replace")
         except Exception:  # noqa: BLE001
             continue
-        for href in re.findall(r'href="([^"]+\.xlsx?)"', t, re.I):
-            u = urllib.parse.urljoin(page, _h.unescape(href))
-            if "ekstren" not in u.lower() and u != URL:
+        found = [urllib.parse.urljoin(page, _h.unescape(h)) for h in re.findall(r'href="([^"]+\.(?:xlsx?|pdf))"', t, re.I)]
+        # a spreadsheet first; the schedule as a PDF table («Графік … відключень … енерговузла») if there is no spreadsheet
+        for u in [x for x in found if re.search(r"\.xlsx?$", x, re.I)] + \
+                 [x for x in found if x.lower().endswith(".pdf") and re.search(r"grafik|gpv|ekstren|vidkl", x, re.I)]:
+            if u != URL:
                 yield u
+    yield "https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf"
 
 
 def download():
@@ -137,10 +144,10 @@ def download():
             req = urllib.request.Request(urllib.parse.quote(u, safe=":/?&=%#"), headers={"User-Agent": "Mozilla/5.0 (gpv-grafik updater)"})
             with urllib.request.urlopen(req, timeout=60) as resp:
                 data = resp.read()
-            if data[:8].startswith(b"\xd0\xcf\x11\xe0") or data[:2] == b"PK":
+            if data[:8].startswith(b"\xd0\xcf\x11\xe0") or data[:2] == b"PK" or data[:4] == b"%PDF":
                 if u != URL:
-                    print("gpv: file found at a new address:", u)
-                return data, resp.headers.get("Last-Modified")
+                    print("gpv: schedule taken from", u)
+                return data, resp.headers.get("Last-Modified"), u
         except Exception as e:  # noqa: BLE001
             err = e
     raise SystemExit(f"Файл графіка недоступний: {err}")
@@ -152,11 +159,13 @@ def main():
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
 
-    last_mod = None
+    last_mod, src = None, URL
     if a.file:
         data = Path(a.file).read_bytes()
+        if data[:4] == b"%PDF":
+            src = "https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf"
     else:
-        data, last_mod = download()
+        data, last_mod, src = download()
 
     parsed = parse(data)
     out = Path(a.out)
@@ -175,7 +184,7 @@ def main():
     parsed.update({
         "sha": sha,
         "updated": datetime.datetime.now(kyiv).strftime("%d.%m.%Y %H:%M"),
-        "source": URL,
+        "source": src,
         "source_modified": last_mod,
     })
     out.parent.mkdir(parents=True, exist_ok=True)

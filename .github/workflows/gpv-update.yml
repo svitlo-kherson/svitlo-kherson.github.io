@@ -50,7 +50,7 @@ jobs:
         with:
           python-version: "3.12"
       - if: steps.busy.outputs.skip != '1'
-        run: pip install xlrd==2.0.2 pypdf==5.1.0 openpyxl==3.1.5
+        run: pip install xlrd==2.0.2 pypdf==5.1.0 openpyxl==3.1.5 pdfplumber==0.11.4
       - name: Перевіряти (графік — 15 хв, оголошення — 2 хв)
         if: steps.busy.outputs.skip != '1'
         run: |

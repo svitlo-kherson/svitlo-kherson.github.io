@@ -1325,6 +1325,9 @@ def gpv_changed(st, now=None):
     sha = d.get("sha") or ""
     times = {str(q.get("q")): [list(t) for t in q.get("times") or []] for q in d.get("queues", [])}
     old_sha, old_times = st.get("gpv_sha"), st.get("gpv_times")
+    new_subs = sorted(x["id"] for q in d.get("queues", []) for x in q.get("subs", []))
+    old_subs = st.get("gpv_subs")
+    st["gpv_subs"] = new_subs
     if not sha or sha == old_sha:
         return
     st["gpv_sha"], st["gpv_times"] = sha, times
@@ -1338,6 +1341,21 @@ def gpv_changed(st, now=None):
     else:
         text = ("🔄 <b>Херсонобленерго оновило списки адрес по підчергах</b>\n\nГодини ті самі, але деякі будинки могли перейти в іншу підчергу. "
                 "Сайт уже оновився — перевірте свою адресу кнопкою нижче.")
+    struct = (old_subs != new_subs) if old_subs is not None else (old_times is not None and set(old_times) != set(times))
+    if struct:
+        text = text.replace("</b>", "</b>\n\n⚠️ Змінилися черги й підчерги — номер вашої підчерги міг стати іншим. "
+                                    f"Тепер {len(times)} черг і {len(new_subs)} підчерг.", 1)
+        for h, e in list((st.get("sb") or {}).items()):        # subscribers: check your підчерга again
+            uid = _dec(e.get("c", ""))
+            if uid:
+                try:
+                    api("sendMessage", chat_id=uid, disable_notification=True,
+                        text="🔄 <b>Херсонобленерго оновило графік</b> — змінилися черги й підчерги.\n\n"
+                             f"Ви отримуєте сповіщення для <b>{', '.join(e.get('s', []))}</b>. Перевірте свою адресу на сайті — "
+                             "номер підчерги міг змінитися, і увімкніть сповіщення для нового: /pidpys",
+                        reply_markup={"inline_keyboard": [[{"text": "📅 Перевірити адресу", "web_app": {"url": SITE}}]]})
+                except Exception:  # noqa: BLE001
+                    pass
     print("bot: gpv changed", to_channel(text, silent=True).strip())
 
 
