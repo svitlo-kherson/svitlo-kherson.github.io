@@ -135,6 +135,33 @@ def announced(sub, key="posts"):
     return list(dict.fromkeys(out))
 
 
+def sched_now(sub, now=None):
+    """('ann', from, to) — ХМВА announced an outage now; ('sched', from, to) — the schedule has no light now;
+    ('on', next_off) — by the schedule and the announcements there should be light."""
+    now = now or datetime.datetime.now(KYIV)
+    nm = now.hour * 60 + now.minute
+    q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
+    times = [tuple(t) for t in (q or {}).get("times") or []]
+    ann = announced(sub)
+    cur = next(((a, b) for a, b in ann if _in(nm, a, b)), None)
+    if cur:
+        return ("ann",) + cur
+    cur = next(((a, b) for a, b in times if _in(nm, a, b)), None)
+    if cur:
+        return ("sched", cur[0], "24:00" if cur[1] == "00:00" else cur[1])
+    nxt = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in times + ann) if times or ann else []
+    return ("on", nxt[0][1] if nxt else "")
+
+
+def sched_line(sub, now=None):
+    k = sched_now(sub, now)
+    if k[0] == "ann":
+        return f"ХМВА оголосила відключення {sub} з {k[1]} до {k[2]}"
+    if k[0] == "sched":
+        return f"у {sub} зараз відключення за графіком — до {k[2]}"
+    return f"у {sub} за графіком зараз <b>має бути світло</b>" + (f" (наступне відключення о {k[1]})" if k[1] else "")
+
+
 def status_text(sub, now=None):
     now = now or datetime.datetime.now(KYIV)
     nm = now.hour * 60 + now.minute
@@ -334,6 +361,14 @@ def after_report(sub, off, st=None):
     n = count_off(st, sub) if st else 0
     if off:
         head = f"✅ <b>Дякуємо! Записали:</b> у підчерзі <b>{sub}</b> немає світла 🕯"
+        try:
+            k = sched_now(sub)
+            head += ("\n\n📢 " + f"ХМВА оголосила відключення з {k[1]} до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
+                     f"\n\n📅 Зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
+                     "\n\n⚠️ За графіком зараз <b>має бути світло</b> — схоже на аварійне відключення. "
+                     "Аварійна служба Херсонобленерго: <b>(0552) 48-06-20</b>.")
+        except Exception:  # noqa: BLE001
+            pass
         mid = (f"\n\n👥 За останню годину так повідомили: <b>{n}</b>." if n > 1 else "") + \
               "\n\nКоли багато сусідів з однієї підчерги повідомлять одне й те саме, сайт покаже це всім 💛"
         btn = [{"text": "💡 Світло вже є", "callback_data": f"on_{sub}"}]
@@ -621,18 +656,105 @@ def handle_admin(chat, text, st=None, photo=None):
     api("sendMessage", chat_id=chat, text=msg)
 
 
-def forward_to_admins(msg):
-    """A person wrote something to the bot: pass it on to the owner, without the phone number."""
+def forward_to_admins(msg, st=None, note=""):
+    """A person wrote something to the bot: pass it on to the owner with what matters — their підчерга,
+    what the schedule says right now, how many neighbours report the same, and what the bot answered."""
     text = (msg.get("text") or msg.get("caption") or "").strip()
     if not text or not admins():
         return False
     u = msg.get("from") or {}
     who_ = (u.get("first_name") or "") + (f" @{u['username']}" if u.get("username") else "")
+    lines = [f"✉️ <b>Повідомлення в бот</b> від {html.escape(who_.strip() or 'людини')}:", "", f"«{html.escape(text[:1500])}»"]
+    try:
+        if st is not None:
+            mine = ((st.get("sb") or {}).get(who(u.get("id"))) or {}).get("s") or []
+            sm = re.search(r"\b([1-6])\s*[.,]\s*([1-9])\b", text)
+            if sm and f"{sm.group(1)}.{sm.group(2)}" in subs() and f"{sm.group(1)}.{sm.group(2)}" not in mine:
+                mine = mine + [f"{sm.group(1)}.{sm.group(2)}"]
+            lines.append("")
+            lines.append("👤 Підчерга: <b>" + ", ".join(mine) + "</b>" if mine else "👤 Підчерга невідома (не підписаний на сповіщення)")
+            for sb in mine:
+                k = sched_now(sb)
+                n = count_off(st, sb)
+                warn = "⚠️ <b>не за графіком</b> · " if k[0] == "on" and n else ""
+                lines.append(f"📅 {warn}{sched_line(sb)}" + (f" · 🕯 без світла повідомили: <b>{n}</b>" if n else ""))
+            board = sorted(((count_off(st, sb), sb) for sb in subs()), reverse=True)
+            board = [f"{sb} — {n}" + (" ⚠️" if sched_now(sb)[0] == "on" else "") for n, sb in board if n]
+            if board:
+                lines.append("🗺 За годину «немає світла» повідомили: " + ", ".join(board) + ("  (⚠️ — не за графіком)" if "⚠️" in "".join(board) else ""))
+        if note:
+            lines.append(f"🤖 Бот відповів: {note}")
+    except Exception as e:  # noqa: BLE001
+        print("bot: forward context failed", e)
     for a in admins():
         try:
-            api("sendMessage", chat_id=a, text=f"✉️ <b>Повідомлення в бот</b> від {html.escape(who_.strip() or 'людини')}:\n\n{html.escape(text[:1500])}")
+            api("sendMessage", chat_id=a, text="\n".join(lines))
         except Exception:  # noqa: BLE001
             pass
+    return True
+
+
+NOLIGHT = re.compile(r"(?:нема\w*|не\s*ма[єе]|нет|відсутн\w*|пропал\w*|зникл\w*|вимкн\w*|вирубил\w*|отключ\w*|відключ\w*|выключ\w*)\s+(?:\w+\s+)?(?:світл|свет|електр|струм)"
+                     r"|(?:світл\w*|свет\w*|електр\w*)\s+(?:\w+\s+)?(?:нема|не\s*ма[єе]|нет|зникл|пропал|відсутн|вимкн|відключ|отключ)"
+                     r"|не\s+за\s+графік|без\s+світла|без\s+света|чому\s+(?:\w+\s+)?(?:нема|не\s*ма)", re.I)
+
+
+def nolight_answer(st, msg, chat, uid, text):
+    """«Світла немає», «чому нема світла», «світла немає не за графіком»: record it for the person's підчерга and say
+    plainly whether this is the schedule, a ХМВА announcement or something else (an accident)."""
+    mine = ((st.get("sb") or {}).get(who(uid)) or {}).get("s") or []
+    sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
+    use = list(dict.fromkeys(sm or mine))[:3]
+    if not use:
+        api("sendMessage", chat_id=chat, text="🕯 <b>Яка у вас підчерга?</b> Натисніть свою — ми запишемо, що немає світла, "
+                                              "і скажемо, це за графіком чи ні.\n\nНе знаєте підчергу — напишіть адресу, наприклад «Перекопська 146».",
+            reply_markup=sub_keyboard("off"))
+        forward_to_admins(msg, st, "запитав підчергу (людина її не вказала і не підписана)")
+        return True
+    out, off_sched = [], False
+    for sb in use:
+        add_report(st, uid, sb, True)
+        k = sched_now(sb)
+        n = count_off(st, sb)
+        if k[0] == "ann":
+            why = f"ХМВА оголосила відключення з {k[1]} до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>."
+        elif k[0] == "sched":
+            why = f"Зараз відключення за графіком — до <b>{k[2]}</b>."
+        else:
+            off_sched = True
+            why = "За графіком зараз <b>має бути світло</b> і ХМВА нічого не оголошувала — схоже на аварійне відключення."
+        out.append(f"🕯 <b>Підчерга {sb}</b>: записали, що немає світла.\n{why}" +
+                   (f"\n👥 За останню годину так повідомили: <b>{n}</b>." if n > 1 else ""))
+    tail = ("\n\n📞 Аварійна служба Херсонобленерго: <b>(0552) 48-06-20</b> — повідомте їм, якщо світла немає не за графіком."
+            if off_sched else "")
+    rows = [[{"text": "💡 Світло вже є", "callback_data": f"on_{use[0]}"}, {"text": "🔁 Інша підчерга", "callback_data": "pick"}],
+            [{"text": f"📅 Графік {use[0]}", "web_app": {"url": f"{SITE}?q={use[0]}"}}]]
+    api("sendMessage", chat_id=chat, text="\n\n".join(out) + tail, reply_markup={"inline_keyboard": rows})
+    forward_to_admins(msg, st, "записав «немає світла» в " + ", ".join(use) + (" · ⚠️ не за графіком" if off_sched else " · за графіком/оголошенням"))
+    return True
+
+
+def street_answer(chat, text):
+    """Only a street, no house number («Вишнева»): say where it is in the file and ask for the number."""
+    try:
+        import addr
+        hits = addr.street_only(text)
+    except Exception as e:  # noqa: BLE001
+        print("bot: street lookup failed", e)
+        return False
+    if not hits:
+        return False
+    places = []
+    for r in hits:
+        place = ("Херсон" if addr.CITYD.search(r["d"] or "Херсон") else r["d"]) + (f" ({r['d']})" if addr.CITYD.search(r["d"] or "") and not re.fullmatch(r"(м\.?\s*)?херсон", r["d"] or "", re.I) else "")
+        k = f"{place} — {r['sub']}"
+        if k not in places:
+            places.append(k)
+    head = f"📍 <b>{html_escape(text.strip())}</b> — напишіть ще <b>номер будинку</b>, наприклад «{html_escape(text.strip())} 5», і я скажу вашу підчергу точно."
+    body = ("\n\nУ файлі Херсонобленерго ця вулиця є тут:\n" + "\n".join("• " + html_escape(x) for x in places[:6]) +
+            ("\n…" if len(places) > 6 else "")) if places else ""
+    api("sendMessage", chat_id=chat, text=head + body,
+        reply_markup={"inline_keyboard": [[{"text": f"📅 {text.strip()[:30]} — на сайті", "web_app": {"url": SITE + "?q=" + urllib.parse.quote(text.strip())}}]]})
     return True
 
 
@@ -793,16 +915,21 @@ def handle_private(st, msg):
         return
     if addr_answer(chat, text):
         return
+    if text and not text.startswith("/") and NOLIGHT.search(text) and uid not in admins():
+        if nolight_answer(st, msg, chat, uid, text):
+            return
+    if text and not text.startswith("/") and street_answer(chat, text):
+        return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         if uid not in admins() and not text.startswith("/"):
-            forward_to_admins(msg)
+            forward_to_admins(msg, st, "показав, як підтримати")
         return
     if text and not text.startswith("/") and uid in admins():
         api("sendMessage", chat_id=chat, text="👋 Це ви — власник сайту. Повідомлення людей приходитимуть сюди, а свої ви бачите самі.\n\n" + ADMIN_HELP)
         return
     if text and not text.startswith("/") and uid not in admins():
-        if forward_to_admins(msg):
+        if forward_to_admins(msg, st, "передав адміністратору, запропонував вибрати підчергу"):
             api("sendMessage", chat_id=chat, text="✉️ <b>Дякуємо!</b> Передали ваше повідомлення адміністратору сайту 🙏\n\n🕯 Якщо немає світла — оберіть свою підчергу:", reply_markup=sub_keyboard("off"))
             return
     if text.startswith("/invite"):

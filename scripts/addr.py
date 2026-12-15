@@ -197,6 +197,25 @@ def looks_like_address(text):
             and not re.fullmatch(r"\s*(?:підчерга\s*)?\d\s*[.,]\s*\d\s*", t, re.I))
 
 
+def street_only(text, data=None):
+    """«Вишнева» with no house number: the rows of that street (exact name or its other name), else []."""
+    t = (text or "").strip()
+    if not (3 <= len(t) <= 40) or re.search(r"\d", t) or len(t.split()) > 4 or t.startswith("/") or "?" in t:
+        return []
+    street, _ = parse(t)
+    words = [w for w in ns_of(street).split(" ") if len(w) > 1]
+    if not words or len("".join(words)) < 4:
+        return []
+    al = aliases()
+    R = rows(data)
+    hits = [r for r in R if all(any(t_.startswith(w) for t_ in r["tk"]) for w in words)]
+    for alt in alias_for(street, al or []):
+        for r in strict_hits(alt, R):
+            if r not in hits:
+                hits.append(r)
+    return hits
+
+
 def find(text, data=None):
     """→ {'sub', 'street', 'num'} when the address leads to exactly one підчерга, else None."""
     street, num = parse(text)
