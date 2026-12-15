@@ -1188,6 +1188,10 @@ def handle_group(msg, st=None):
         if not too_many_ads:
             u["k"].append(int(now))
     if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
+        try:
+            light_reply(st, msg, tp)
+        except Exception as e:  # noqa: BLE001
+            print("bot: light reply failed", e)
         return
     try_delete(chat, msg["message_id"])
     u["s"] = [t for t in u.get("s", []) if now - t < 86400] + [int(now)]
@@ -1202,6 +1206,165 @@ def handle_group(msg, st=None):
                              "can_add_web_page_previews": False})
         except Exception:  # noqa: BLE001
             pass
+
+
+# ---------- the «Світло» topic of the neighbours' chat: answers and a live board ----------
+LIGHT_ON = re.compile(r"(?:дали|дал[иа]|з.явил\w*|появил\w*|увімкнул\w*|включил\w*|повернул\w*)\s+(?:\w+\s+)?(?:світл|свет|електр)"
+                      r"|(?:світл\w*|свет\w*)\s+(?:\w+\s+)?(?:дали|є\b|есть|з.явил|появил|увімкнул|включил|повернул)|\bє\s+світло|\bсвітло\s+є\b", re.I)
+STATE_WORDS = re.compile(r"[\s,.!;:-]+(?:немає|нема|нет|не\s*ма[єе]|без|дали|дал[иа]|є\b|есть|світл|свет|з\s*\d|с\s*\d|від\s*\d|вже|уже|досі|до\s+сих|зник|пропал|вимкн|відключ|отключ|включ|увімк).*$", re.I)
+
+
+def addr_in(text):
+    """An address inside «Кулика 114Є немає з 10-00» → {'sub','street','num'} or None (a house letter the file lacks: the number alone)."""
+    try:
+        import addr
+    except Exception:  # noqa: BLE001
+        return None
+    part = STATE_WORDS.sub("", " " + text.strip()).strip(" ,.-")
+    if not part or not addr.looks_like_address(part):
+        return None
+    r = addr.find(part)
+    if not r:
+        m = re.match(r"^(.*?\D)\s*(\d+)\s*[а-яіїєґa-z]$", part, re.I)
+        if m:
+            r = addr.find(f"{m.group(1)} {m.group(2)}")
+            if r:
+                r = dict(r, num=part[len(m.group(1)):].strip())
+    return r
+
+
+def light_reply(st, msg, tp):
+    """A neighbour wrote about light in the chat: answer under the message — their підчерга, what the schedule says,
+    how many neighbours report the same. Light reports count for the site, like the ones sent to the bot."""
+    text = (msg.get("text") or "").strip()
+    thread = msg.get("message_thread_id")
+    uid = (msg.get("from") or {}).get("id")
+    if not text or len(text) > 300 or not uid or text.startswith("/"):
+        return False
+    in_light = bool(tp.get("light")) and thread == tp.get("light")
+    off, on = bool(NOLIGHT.search(text)), bool(LIGHT_ON.search(text))
+    if in_light and not off and not on:     # in this topic «Кулика 114 немає з 10-00» / «дали о 12» is about light
+        off = bool(re.search(r"\b(?:немає|нема|нет|не\s*ма[єе]|відсутн\w*|пропал\w*|зникл\w*|вимкнул\w*|відключил\w*)\b", text, re.I))
+        on = not off and bool(re.search(r"\b(?:дали|дал[иа]|з.явил\w*|появил\w*|увімкнул\w*|включил\w*|є\s+з\s*\d|есть)\b", text, re.I))
+    if on and off:
+        off = not re.search(r"дали|є\s+світло|світло\s+є", text, re.I)
+        on = not off
+    if not in_light and not off:
+        return False
+    g = st.setdefault("grp", {}).setdefault(who(uid), {})
+    if time.time() - g.get("lr", 0) < 90:          # one answer per person in 1.5 minutes
+        return False
+    sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
+    r = None if sm else addr_in(text)
+    use = list(dict.fromkeys(sm or ([r["sub"]] if r else [])))[:3]
+    if not use:
+        if not (off or on) or not in_light:
+            return False
+        body = ("🙈 Не зміг визначити підчергу. Напишіть <b>вулицю з номером будинку</b> (наприклад «Кулика 114») або <b>підчергу</b> (наприклад «4.2») — "
+                "і я скажу, чи це за графіком, а сусіди побачать.")
+    else:
+        lines = []
+        if r:
+            lines.append(f"📍 <b>{html.escape(r['street'])} {html.escape(r['num'])}</b> — підчерга <b>{r['sub']}</b>")
+        for sb in use:
+            if off or on:
+                add_report(st, uid, sb, off)
+            k = sched_now(sb)
+            n = count_off(st, sb)
+            head = "" if r else f"<b>Підчерга {sb}</b>: "
+            if off:
+                why = (f"ХМВА оголосила відключення до <b>{k[2]}</b>." if k[0] == "ann" else
+                       f"зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
+                       "⚠️ за графіком світло <b>має бути</b> — схоже на аварію. Аварійна: <b>(0552) 48-06-20</b>.")
+                lines.append(f"🕯 {head}{why}" + (f"\n👥 Без світла в {sb} повідомили: <b>{n}</b>" if n > 1 else ""))
+            elif on:
+                lines.append(f"💡 {head}записали, що світло є. " + (f"Наступне відключення за графіком — о {k[1]}." if k[0] == "on" and k[1] else ""))
+            else:
+                lines.append(f"📅 {head}{sched_line(sb)}.")
+        body = "\n".join(lines)
+    g["lr"] = int(time.time())
+    q = use[0] if use else ""
+    kb = {"inline_keyboard": [[{"text": "📅 Графік на сайті", "url": SITE + (f"?q={urllib.parse.quote(q)}" if q else "")},
+                               {"text": "🔔 Сповіщення мені", "url": "https://t.me/svitlokherson_bot?start=" + (f"sub_{q.replace('.', '_')}" if q else "pidpys")}]]}
+    try:
+        params = dict(chat_id=msg["chat"]["id"], text=body, reply_markup=kb, disable_notification=True,
+                      reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
+        if thread:
+            params["message_thread_id"] = thread
+        api("sendMessage", **params)
+    except Exception as e:  # noqa: BLE001
+        print("bot: light reply failed", e)
+    if use and (off or on):
+        st["lb_dirty"] = 1
+    return True
+
+
+def light_board_text(st, now=None):
+    """Every підчерга in a few lines: light now or not (schedule / ХМВА), until when, and what neighbours report."""
+    now = now or datetime.datetime.now(KYIV)
+    groups = {}
+    warn = []
+    for sb in subs():
+        k = sched_now(sb, now)
+        n = count_off(st, sb)
+        if k[0] == "ann":
+            key = f"🕯 немає до {k[2]} (ХМВА)"
+        elif k[0] == "sched":
+            key = f"🕯 немає до {k[2]} (графік)"
+        else:
+            key = "💡 є" + (f" · вимкнуть о {k[1]}" if k[1] else "")
+            if n:
+                warn.append(f"⚠️ <b>{sb}</b> — за графіком світло є, але {n} {'сусід повідомив' if n == 1 else 'сусіди повідомили'}, що немає")
+        groups.setdefault(key, []).append(sb)
+    rows = sorted(groups.items(), key=lambda kv: (not kv[0].startswith("🕯"), kv[1][0]))
+    lines = [f"💡 <b>Світло зараз у Херсоні</b> · станом на {now:%H:%M}", ""]
+    lines += [f"{k.split(' ', 1)[0]} <b>{', '.join(v)}</b> — {k.split(' ', 1)[1]}" for k, v in rows]
+    if warn:
+        lines += [""] + warn
+    lines += ["", "📍 <b>Напишіть тут свою адресу</b>, наприклад «Кулика 114», або «немає світла» / «дали світло» з адресою — "
+              "бот відповість, що з вашою підчергою, а сусіди побачать.",
+              "<i>Час орієнтовний: графік Херсонобленерго й оголошення ХМВА.</i>"]
+    return "\n".join(lines)
+
+
+def light_board(st, now=None):
+    """The live board, pinned in the «Світло» topic and quietly edited when something changes; a new one every day."""
+    now = now or datetime.datetime.now(KYIV)
+    tp, chat = topics(), _chat()
+    if st.get("auto_off") or not tp.get("light") or not chat:
+        return
+    text = light_board_text(st, now)
+    core = hashlib.sha256(re.sub(r"станом на \d\d:\d\d", "", text).encode()).hexdigest()[:12]
+    b = st.get("lb") or {}
+    today = now.date().isoformat()
+    if b.get("d") == today and b.get("h") == core:
+        return
+    kb = {"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE},
+                               {"text": "🔔 Сповіщення для моєї підчерги", "url": "https://t.me/svitlokherson_bot?start=pidpys"}]]}
+    if b.get("d") == today and b.get("mid"):
+        try:
+            api("editMessageText", chat_id=chat, message_id=b["mid"], text=text, reply_markup=kb)
+            b["h"] = core
+            st["lb"] = b
+            return
+        except Exception as e:  # noqa: BLE001
+            if "not modified" in str(e):
+                b["h"] = core
+                st["lb"] = b
+                return
+            print("bot: light board edit failed", e)
+    if b.get("mid"):
+        try_delete(chat, b["mid"])
+    try:
+        mid = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, reply_markup=kb, disable_notification=True)["message_id"]
+        try:
+            api("pinChatMessage", chat_id=chat, message_id=mid, disable_notification=True)
+        except Exception as e:  # noqa: BLE001
+            print("bot: light board pin failed", e)
+        st["lb"] = {"d": today, "mid": mid, "h": core}
+    except Exception as e:  # noqa: BLE001
+        print("bot: light board failed", e)
+
 
 
 def prune_group(st):
@@ -1717,7 +1880,7 @@ def greet_new(st, now=None):
     who_ = ", ".join(html.escape(n) for n in names)
     text = (f"👋 <b>Вітаємо нових сусідів: {who_}!</b>\n\n"
             "Розкажіть, з якого ви району 🙂\n\n"
-            "💡 Немає світла? Напишіть у темі «Світло» вулицю й підчергу\n"
+            "💡 Немає світла? Напишіть у темі «Світло» адресу — бот одразу скаже, це за графіком чи аварія\n"
             "🛒 Щось продаєте чи шукаєте — тема «Продам · Куплю»\n"
             "🤝 Потрібна допомога — тема «Допомога сусідам»")
     try:
@@ -1827,7 +1990,7 @@ def wait(seconds):
         time.sleep(max(0, end - time.time()))
         return
     remind_donate(st)
-    for f in (autopost, daily_board, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new):
+    for f in (autopost, daily_board, light_board, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
@@ -1861,6 +2024,12 @@ def wait(seconds):
                 print("bot: update failed", e)
         if st.get("greet"):
             greet_new(st)
+        if st.pop("lb_dirty", None) or time.time() - st.get("lb_t", 0) > 300:
+            st["lb_t"] = int(time.time())
+            try:
+                light_board(st)
+            except Exception as e:  # noqa: BLE001
+                print("bot: light board failed", e)
         try:
             remind_soon(st)
         except Exception as e:  # noqa: BLE001
