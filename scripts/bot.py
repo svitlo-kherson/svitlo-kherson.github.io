@@ -686,11 +686,40 @@ def forward_to_admins(msg, st=None, note=""):
             lines.append(f"🤖 Бот відповів: {note}")
     except Exception as e:  # noqa: BLE001
         print("bot: forward context failed", e)
+    chat = (msg.get("chat") or {}).get("id")
+    if st is not None and chat:
+        lines.append("\n↩️ <i>Щоб відповісти людині — натисніть «Відповісти» на цьому повідомленні й напишіть текст.</i>")
     for a in admins():
         try:
-            api("sendMessage", chat_id=a, text="\n".join(lines))
+            r = api("sendMessage", chat_id=a, text="\n".join(lines))
+            if st is not None and chat and isinstance(r, dict) and r.get("message_id"):
+                # which person this message came from — encrypted, like subscriptions; the last 300 are kept
+                fw = st.setdefault("fw", {})
+                fw[f"{a}:{r['message_id']}"] = _enc(chat)
+                for k in list(fw)[:-300]:
+                    fw.pop(k, None)
         except Exception:  # noqa: BLE001
             pass
+    return True
+
+
+def owner_reply(st, msg):
+    """The owner answered («Відповісти») a forwarded message: send the text to that person."""
+    rt = msg.get("reply_to_message") or {}
+    key = f"{msg['chat']['id']}:{rt.get('message_id')}"
+    enc = (st.get("fw") or {}).get(key)
+    if not enc:
+        return False
+    to = _dec(enc)
+    body = (msg.get("text") or msg.get("caption") or "").strip()
+    if not to or not body:
+        return False
+    try:
+        api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>\n\n" + html.escape(body[:3500]) +
+            "\n\n<i>Можна відповісти просто тут, у боті.</i>", reply_markup=MENU)
+        api("sendMessage", chat_id=msg["chat"]["id"], text="✅ Надіслано людині.", reply_to_message_id=msg["message_id"])
+    except Exception as e:  # noqa: BLE001
+        api("sendMessage", chat_id=msg["chat"]["id"], text=f"⚠️ Не вдалося надіслати: людина, мабуть, зупинила бота.\n<code>{html.escape(str(e)[:200])}</code>")
     return True
 
 
@@ -799,6 +828,8 @@ def html_escape(t):
 
 def handle_private(st, msg):
     chat = msg["chat"]["id"]
+    if msg.get("reply_to_message") and (msg.get("from") or {}).get("id") in admins() and owner_reply(st, msg):
+        return
     text = (msg.get("text") or "").strip()
     text = MENU_CMD.get(text, text)
     plain = re.fullmatch(r"\s*(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)\s*", text, re.I)
