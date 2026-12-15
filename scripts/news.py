@@ -198,6 +198,17 @@ def for_day(text, posted):
     A date is a dd.mm within a week of the post (so "з 10.30 до 12.00" is never
     taken for a date); "завтра" without a date means the next day."""
     base = posted.date()
+    d = _for_day(text, posted)
+    # «сьогодні, 14.12» posted on the 15th is a typo in the date: the word wins
+    if re.search(r"\bсьогодні\b", text, re.I) and not re.search(r"\bзавтра\b", text, re.I) and d != base:
+        return base
+    if re.search(r"\bзавтра\b", text, re.I) and not re.search(r"\bсьогодні\b", text, re.I) and d < base + datetime.timedelta(days=1):
+        return base + datetime.timedelta(days=1)
+    return d
+
+
+def _for_day(text, posted):
+    base = posted.date()
     for m in re.finditer(r"(?<![\d.:])(\d{1,2})\.(\d{2})(?:\.(\d{2,4}))?(?![\d:])", text):
         if re.search(r"(?:з|із|від|до|по|о|об)\s*$", text[max(0, m.start() - 5):m.start()], re.I):
             continue
