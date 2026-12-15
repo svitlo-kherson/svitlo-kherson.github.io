@@ -822,6 +822,18 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .thx-a .dnq-b{width:min(100%,420px);margin:10px auto 0}.thx-a .dnq-b a{background:#fff;color:#9f1239;border-color:#be123c}
 @container (max-width:290px){.dnq a{font-size:17px}}
 @media(max-width:340px){.dnq{gap:6px}.dnq a{font-size:17px}}@media(max-width:440px){body[style*='1.22'] .dnq{gap:5px}body[style*='1.22'] .dnq a{font-size:15px;padding:2px;min-height:56px}}
+.msg .both{margin:12px 0 14px;padding:12px 14px;border-radius:14px;background:light-dark(#fff6d6,#2c2612);box-shadow:inset 0 0 0 2px var(--on)}
+.msg .both p{margin:0}.msg .both .bh{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.msg .tm{display:inline-block;padding:6px 10px;border-radius:10px;background:#16181d;color:#fff;font-size:17px;line-height:1.2;white-space:nowrap}.msg .tm b{color:#ffd21f;font-size:19px}
+.opt .tms{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.opt small.oh{margin-top:6px;font-weight:700}
+.opt .mine{display:block;margin-top:10px;padding-top:8px;border-top:1px dashed currentColor;font-weight:800;text-align:right;opacity:.85}
+@media(max-width:360px){.msg .tm{font-size:15px;padding:5px 8px}.msg .tm b{font-size:17px}}
+.opt>.num{flex:none}
+@media(max-width:360px){.opt{flex-direction:column;align-items:flex-start;gap:8px}}
+@media(max-width:440px){body[style*='1.22'] .opt{flex-direction:column;align-items:flex-start;gap:8px}body[style*='1.22'] .msg .tm{font-size:14px;padding:5px 7px}body[style*='1.22'] .msg .tm b{font-size:16px}}
+.opt small.an{display:block;color:inherit;font-weight:600}
+.msg a.tel{white-space:normal}
 </style>
 <section class="wrap" id="tips"><details class="tips"><summary><i class="ti" aria-hidden="true">💡</i><span>Коли немає світла</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <ul>
@@ -1254,14 +1266,21 @@ function drawMine(){const box=document.getElementById('mine');
   box.querySelectorAll('.mx').forEach(b=>b.onclick=()=>{mine.splice(+b.dataset.i,1);saveMine();drawMine();if(last)bigAnswer(last)});
 }
 const nice2=h=>h.hs!==undefined?h.street:nice(h);
-function groups(title,text,list,forceStreet){
+/* hours without light in any of these queues, merged: «поки не знаєте точно — розраховуйте на ці години» */
+function unionHours(qs){const iv=[];for(const q of qs){const Q=qOf(q);for(const[a,b]of(Q&&Q.times)||[]){const m=t=>{const[h,mi]=t.split(':').map(Number);return h*60+mi};let x=m(a),y=m(b);if(y<=x)y+=1440;iv.push([x,y])}}
+  iv.sort((p,q)=>p[0]-q[0]);const out=[];for(const v of iv){const l=out[out.length-1];if(l&&v[0]<=l[1])l[1]=Math.max(l[1],v[1]);else out.push([...v])}
+  const f=m=>{m%=1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};return out.map(([a,b])=>[f(a),b===1440?'24:00':f(b)])}
+function groups(title,text,list,forceStreet,both){
   last=null;
   const by=new Map();for(const h of list){const k=h.sub+'|'+h.d+'|'+h.street;if(!by.has(k))by.set(k,{...h,hs:[]});if(h.houses)by.get(k).hs.push(h.houses)}
   const q0=norm(parse().street),fn=g=>{const m=(g.hs[0]||'').match(/\d+/);return m?+m[0]:1e9};
   for(const g of by.values()){const parts=g.hs.join(', ').split(/,\s*/).filter(Boolean);const k=x=>{const m=x.match(/\d+/);return m?+m[0]:1e9};g.hs=[[...new Set(parts)].sort((a,b)=>k(a)-k(b)).join(', ')].filter(Boolean)}
   const gs=[...by.values()].sort((a,b)=>((norm(b.street)===q0||norm(b.street).startsWith(q0)&&!b.street.includes('/'))-(norm(a.street)===q0||norm(a.street).startsWith(q0)&&!a.street.includes('/')))||(a.street.includes('/')-b.street.includes('/'))||a.street.localeCompare(b.street,'uk')||fn(a)-fn(b)).slice(0,24);const multi=forceStreet||new Set(gs.map(g=>g.street)).size>1;
   if(!multi&&gs.length&&/^Знайдіть|^Будинок №/.test(title))title=disp(gs[0].street)+' — '+title.charAt(0).toLowerCase()+title.slice(1);
-  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p><div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.sub||g.q}</span><span>${multi?`<b>${esc(disp(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${(()=>{const Q=qOf(g.q);return Q&&Q.times&&Q.times.length?`<small class="oh">без світла: ${Q.times.map(([a,b])=>'<b class="nw">'+a.replace(/:00$/,'')+'–'+b.replace(/:00$/,'')+'</b>').join(', ')}</small>`:''})()}${(()=>{const t=status(qOf(g.q),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'зараз світла немає':'зараз світло є'}</i>`})()}</span></button>`).join('')}</div></div>`;
+  const qs=[...new Set(gs.map(g=>g.q))],uh=both&&qs.length>1?unionHours(qs):[];
+  const bothH=uh.length?`<div class="both"><p><b>Поки не знаєте точно</b> — розраховуйте, що світла може не бути:</p><p class="bh">${uh.map(([a,b])=>`<span class="tm">з <b>${a}</b> до <b>${b}</b></span>`).join('')}</p></div>`:'';
+  const annOf=g=>{try{const it=newsItems().filter(i=>i.subs.includes(String(g.sub))||i.subs.includes(String(g.q)));return it.length?`<small class="an">📢 ХМВА сьогодні: ${it.map(i=>'<b class="nw">'+esc(i.from)+'–'+esc(i.to)+'</b>').join(', ')}</small>`:''}catch(e){return''}};
+  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p>${bothH}<div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.sub||g.q}</span><span>${multi?`<b>${esc(disp(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${annOf(g)}${(()=>{const Q=qOf(g.q);return Q&&Q.times&&Q.times.length?`<small class="oh">Без світла щодня:</small><span class="tms">${Q.times.map(([a,b])=>`<span class="tm">з <b>${esc(a)}</b> до <b>${esc(b)}</b></span>`).join('')}</span>`:''})()}${(()=>{const t=status(qOf(g.q),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'🌑 зараз світла немає':'💡 зараз світло є'}</i>`})()}<span class="mine">Це моя ›</span></span></button>`).join('')}</div></div>`;
   ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;if(!h.num)h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
 const telify=h=>h.replace(/\(0552\)[\s\u00a0]48[\u2011-]06[\u2011-](20|06)/g,(m,x)=>`<a class="tel" href="tel:+3805524806${x}">${m}</a>`);
@@ -1297,7 +1316,9 @@ function tryAlt(){const v=st.value;if(queueOf(v))return;const p0=parse();if(norm
   st.value=v}
 /* the file labels districts loosely: «Центр» and «Центр, Дніпровський район» are the same place; a bare «м.Херсон» says nothing.
    A district whose name lies wholly inside another's is the same district here */
-const dParts=d=>String(d||'').split(/\s*,\s*/).map(x=>x.trim().toLowerCase()).filter(x=>x&&!/^(м\.?\s*)?херсон$/.test(x));
+const CITYD=/район|центр|житлоселищ|воєнк|забалк|таврійськ|сухарк|автовокзал|шуменськ|північн|корабел|суворов|острів|хбк|нафтогаван|бериславськ|херсон/i;
+/* a Kherson street name is one street, whatever block of the file it sits in: all city districts are one place. Villages are their own */
+const dParts=d=>{const t=String(d||'').trim();if(!t||/^(м\.?\s*)?херсон$/i.test(t))return[];return CITYD.test(t)?['місто']:t.split(/\s*,\s*/).map(x=>x.trim().toLowerCase()).filter(Boolean)};
 function dGroups(list){const ds=[...new Set(list.map(h=>h.d))],P=ds.map(dParts),g=ds.map((_,i)=>i),f=i=>g[i]===i?i:(g[i]=f(g[i]));
   for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++)if(!P[i].length||!P[j].length||P[i].every(x=>P[j].includes(x))||P[j].every(x=>P[i].includes(x)))g[f(i)]=f(j);
   const m=new Map();ds.forEach((d,i)=>m.set(d,f(i)));return m}
@@ -1337,8 +1358,8 @@ function find0(){
   const uq=[],sq=new Set();for(const h of ok){const k=h.sub||String(h.q);if(!sq.has(k)){sq.add(k);uq.push(h)}}
   if(uq.length===1){bigAnswer(uq[0]);return}
   if(uq.length>1){const G=dGroups(uq);const sameD=new Set(uq.map(h=>G.get(h.d))).size<=1;
-    if(sameD)groups('Будинок записаний у '+uq.length+' '+(new Set(uq.map(h=>h.q)).size>1?'чергах':'підчергах'),'Так у файлі Херсонобленерго: будинок № '+hv+' стоїть і в '+uq.map(h=>h.sub||h.q).join(', і в ')+'. Як дізнатися свою: згадайте, о котрій у вас вимикали світло, і натисніть ту, де такі години. Потім — «Це моя підчерга — запам\u2019ятати». Або уточніть за телефоном\u00a0(0552)\u00a048\u201106\u201120.',ok);
-    else groups('Оберіть свій район','Будинок № '+hv+' є в кількох районах. Натисніть на свій:',ok);return}
+    if(sameD)groups('Ваш будинок записаний у '+(uq.length===2?'двох':uq.length)+' підчергах','Херсонобленерго записало будинок № '+hv+' і в '+uq.map(h=>h.sub||h.q).join(', і в ')+'. Яка з них ваша — видно з того, коли у вас зникає світло. Порівняйте з годинами нижче і натисніть свою, потім «Запам\u2019ятати адресу». Не впевнені — подзвоніть (0552) 48\u201106\u201120.',ok,false,true);
+    else groups('Де ваш будинок?','Така адреса є і в Херсоні, і в селі. Натисніть на свою — під номером підчерги написано, де це:',ok);return}
   groups(`Будинок № ${hv} не знайшли`,'Натисніть на рядок, де є ваш будинок:',hits);
 }
 /* "I'm at home": GPS -> street and house via OpenStreetMap */

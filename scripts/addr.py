@@ -132,8 +132,17 @@ def strict_hits(n, R):
     return h
 
 
+CITYD = re.compile(r"район|центр|житлоселищ|воєнк|забалк|таврійськ|сухарк|автовокзал|шуменськ|північн|корабел|суворов|острів|хбк|нафтогаван|бериславськ|херсон", re.I)
+
+
 def d_parts(d):
-    return [x.strip().lower() for x in re.split(r"\s*,\s*", str(d or "")) if x.strip() and not re.match(r"^(м\.?\s*)?херсон$", x.strip(), re.I)]
+    """A Kherson street name is one street in any block of the file: all city districts are one place; villages are their own."""
+    t = str(d or "").strip()
+    if not t or re.match(r"^(м\.?\s*)?херсон$", t, re.I):
+        return []
+    if CITYD.search(t):
+        return ["місто"]
+    return [x.strip().lower() for x in re.split(r"\s*,\s*", t) if x.strip()]
 
 
 def d_groups(ds):
