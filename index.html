@@ -426,6 +426,10 @@ html.dnd .tdn .tda,.tdn .tdb{display:none}html.dnd .tdn .tdb{display:inline}
 .phj a{white-space:nowrap!important;gap:6px}
 @media(max-width:440px){body[style*='1.22'] .phj a{font-size:14.5px!important;padding:6px 9px!important}body[style*='1.22'] .tgk-b{font-size:17px}body[style*='1.22'] .tgk-h b{font-size:18px!important}}
 @media(max-width:380px){body[style*='1.22'] .phj a{font-size:13.5px!important;padding:6px 7px!important;gap:4px}.phj a::after{margin-left:3px}}
+
+/* only possible by the schedule (ХМВА did not announce): striped orange */
+.dbar .bar i.pos,.qc .mb i.pos{background:repeating-linear-gradient(135deg,#f5a623 0 5px,#f8c46f 5px 10px)!important;opacity:.75}
+.dbar .lgd .p::before{background:repeating-linear-gradient(135deg,#f5a623 0 4px,#f8c46f 4px 8px)}
 /* простіше */
 .phones .pg{display:none}.phones .pg.open{display:block}
 .phj a[aria-expanded=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
@@ -1149,6 +1153,11 @@ const todayDM=()=>{try{return new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/
 const atOf=p=>p.posted&&p.posted!==todayDM()?`${p.at} (${p.posted})`:p.at;
 const newsItems=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(itemLive(it))out.push({...it,at:atOf(p),url:p.url});return out};
 const newsFor=(sub,q)=>newsItems().filter(it=>it.subs.some(x=>x===sub||x===String(q)));
+/* ХМВА is announcing today: then announcements, not the bare schedule, say who is really without light */
+const kyivISO=()=>{try{return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kyiv'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}};
+const annAll=()=>{const n=window.NEWS;if(!n||n.date!==kyivISO()||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(it.subs&&it.subs.length&&it.from&&it.to)out.push(it);return out};
+const annDay=()=>annAll().length>0;
+const annIv=(subs,q)=>annAll().filter(it=>it.subs.some(x=>subs.includes(x)||x===String(q))).map(it=>{const a=hm(it.from);let b=hm(it.to);if(b<=a)b+=1440;return[a,b]});
 const subLabel=a=>{const g={};a.forEach(x=>{const k=String(x).split('.')[0];(g[k]=g[k]||[]).push(x)});const ks=Object.keys(g);
  if(a.every(x=>String(x).includes('.'))&&ks.every(k=>{const q=window.qOfG&&window.qOfG(+k);return q&&q.subs&&q.subs.length===g[k].length})){
   return ks.length===1?`Уся черга ${esc(ks[0])} <small class="al">(${a.map(esc).join(', ')})</small>`:`Усі черги ${ks.map(esc).join(', ')}`}
@@ -1220,12 +1229,15 @@ function drawNews(){try{drawTrn()}catch(e){}try{drawJobs()}catch(e){}const el=do
   el.querySelectorAll('details.nr').forEach(d=>{const fill=()=>{const b=d.querySelector('.nb2');if(!b.innerHTML&&window.subStreets)b.innerHTML=window.subStreets(d.dataset.subs.split(','))};if(d.open)fill();
     d.addEventListener('toggle',()=>{if(d.open){window.NEWSOPEN.add(d.dataset.k);fill()}else window.NEWSOPEN.delete(d.dataset.k)})})}
 /* one strip for 24 hours: yellow = light, dark = no light, a marker for now */
-function dayBar(q,now){const segs=[];for(const[a,b]of q.times){let x=hm(a),y=hm(b);if(y<=x)y+=1440;if(y>1440){segs.push([x,1440]);segs.push([0,y-1440])}else segs.push([x,y])}
+function dayBar(q,now,sub){const segs=[];for(const[a,b]of q.times){let x=hm(a),y=hm(b);if(y<=x)y+=1440;if(y>1440){segs.push([x,1440]);segs.push([0,y-1440])}else segs.push([x,y])}
+  const ad=annDay(),an=[];if(ad)for(const[x,y]of annIv(sub?[sub]:q.subs.map(z=>z.id),q.q)){if(y>1440){an.push([x,1440]);an.push([0,y-1440])}else an.push([x,y])}
   const off=segs.reduce((t,[x,y])=>t+(y-x),0),on=1440-off;const H=m=>{const h=Math.floor(m/60),mm=m%60;return mm?`${h} год ${mm} хв`:`${h} год`};
-  return `<div class="dbar"><p class="dbt">Сьогодні за графіком: <b>зі світлом ${H(on)}</b>, без світла ${H(off)}</p>
-  <div class="bar" role="img" aria-label="Без світла: ${esc(q.times.map(([a,b])=>a+'–'+b).join(', '))}">${segs.map(([x,y])=>`<i style="left:${(x/14.4).toFixed(2)}%;width:${((y-x)/14.4).toFixed(2)}%;border-radius:${x===0?'10px':'0'} ${y>=1440?'10px 10px':'0 0'} ${x===0?'10px':'0'}"></i>`).join('')}<b class="nw" style="left:${(now/14.4).toFixed(2)}%"><span>зараз</span></b></div>
+  const offA=an.reduce((t,[x,y])=>t+(y-x),0);
+  const seg=(x,y,c)=>`<i class="${c}" style="left:${(x/14.4).toFixed(2)}%;width:${((y-x)/14.4).toFixed(2)}%;border-radius:${x===0?'10px':'0'} ${y>=1440?'10px 10px':'0 0'} ${x===0?'10px':'0'}"></i>`;
+  return `<div class="dbar"><p class="dbt">${ad?`Сьогодні ХМВА оголосила для ${esc(sub||'черги '+q.q)}: <b>${offA?'без світла '+H(offA):'відключень немає'}</b>${offA<off?` · за графіком могло б бути до ${H(off)}`:''}`:`Сьогодні за графіком: <b>зі світлом ${H(on)}</b>, без світла ${H(off)}`}</p>
+  <div class="bar" role="img" aria-label="Без світла: ${esc(q.times.map(([a,b])=>a+'–'+b).join(', '))}">${ad?segs.map(([x,y])=>seg(x,y,'pos')).join('')+an.map(([x,y])=>seg(x,y,'')).join(''):segs.map(([x,y])=>seg(x,y,'')).join('')}<b class="nw" style="left:${(now/14.4).toFixed(2)}%"><span>зараз</span></b></div>
   <div class="tks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
-  <div class="lgd"><span class="y">світло є</span><span class="d">світла немає</span></div></div>`}
+  <div class="lgd"><span class="y">світло є</span><span class="d">${ad?'немає':'світла немає'}</span>${ad?'<span class="p">може бути (графік)</span>':''}</div></div>`}
 /* share: Viber, Telegram, the phone's own menu, copy */
 const SITE='https://svitlo-kherson.github.io/';
 function shareBtns(text,id){const lk=(text.match(/https:\/\/svitlo-kherson\.github\.io\/\S*/)||[SITE])[0],t=encodeURIComponent(text),u=encodeURIComponent(lk);
@@ -1264,7 +1276,10 @@ function status(q,now){
 /* today's announcement for this підчерга is more precise than the general schedule */
 function statusN(q,sub,now){const an=newsFor(sub||'',q.q).map(i=>{const a=hm(i.from);let b=hm(i.to);if(b<=a)b+=1440;return[a,b]}).sort((x,y)=>x[0]-y[0]);
   const cur=an.find(([a,b])=>now>=a&&now<b),nx=an.find(([a])=>a>now);
-  if(cur)return{off:true,until:cur[1],news:1};if(nx)return{off:false,from:nx[0],to:nx[1],news:1};return status(q,now)}
+  if(cur)return{off:true,until:cur[1],news:1};if(nx)return{off:false,from:nx[0],to:nx[1],news:1};
+  const w=status(q,now);if(!annDay())return w;
+  if(w.off){const nx2=status(q,w.until%1440);return{off:false,maybe:1,mUntil:w.until,from:w.until+((nx2.from-w.until%1440+1440)%1440||0),to:0}}
+  return{...w,maybe:1}}
 const tw=s=>(s>=1440?'завтра ':'')+'о ';
 const when=(m,b)=>m%1440===0?(b?'<b>опівночі</b>':'опівночі'):tw(m)+(b?`<b>${fmt(m)}</b>`:fmt(m));
 const pl=(n,f)=>{const a=n%10,b=n%100;return f[(a===1&&b!==11)?0:(a>=2&&a<=4&&(b<10||b>=20))?1:2]};
@@ -1452,14 +1467,16 @@ function bigAnswer(h){
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
   ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
   <div class="qbig"><span class="lbl">${h.isQ?(h.sub?'Підчерга':'Черга'):'Ваша підчерга'}${h.sub?`<small>це черга ${q.q}</small>`:''}</span><span class="num">${h.sub||q.q}</span></div></div>${h.guess?`<p class="nxl gsl">⚠️ Будинку № ${esc(h.num)} немає у файлі Херсонобленерго. Підчергу визначено ${esc(h.guess)} — найімовірніше, вона така сама. Точно — за телефоном (0552) 48\u201106\u201120.</p>`:''}${nextLine(h)}
-  <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div><div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
+  <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div>${s.maybe&&s.mUntil?`<div class="w">Світло, найімовірніше, є</div>
+  <div class="t">ХМВА не оголошувала відключення для ${esc(h.sub||String(q.q))}</div><div class="c">за графіком воно можливе до ${fmt(s.mUntil%1440).replace('00:00','24:00')}</div>`:s.maybe?`<div class="w">Зараз світло є</div>
+  <div class="t">Наступне можливе — ${when(s.from,1)}</div><div class="c">за графіком; точний час буде в оголошенні ХМВА</div>`:`<div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
-  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off?`<div class="why">Чому: ${byNews?'так оголосила ХМВА для вашої підчерги':'відключення за графіком — світло дають по черзі, щоб вистачило всім'}.</div>`:''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}</div></div>
+  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off?`<div class="why">Чому: ${byNews?'так оголосила ХМВА для вашої підчерги':'відключення за графіком — світло дають по черзі, щоб вистачило всім'}.</div>`:''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}`}</div></div>
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
     return newsItems().length?'':''})()}
   ${(()=>{const t=nextFor(h.sub,q.q);return t.length&&window.NEXT?`<div class="nb nxt"><b>📅 Завтра (${esc(nxDay(window.NEXT.date))}) оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${t.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА. Час орієнтовний, може змінитися.</small></div>`:''})()}
-  ${dayBar(q,now)}
-  <div class="hrs"><h3>Світла немає щодня:</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
+  ${dayBar(q,now,h.sub)}
+  <div class="hrs"><h3>${annDay()?'Можливі відключення за графіком:':'Світла немає щодня:'}</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
   <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
@@ -1666,18 +1683,28 @@ function find0(){
    {enableHighAccuracy:true,timeout:20000,maximumAge:60000})}}
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();window.LASTSUBMIT=Date.now();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
-function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=status(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from}};try{window.skyReal&&window.skyReal()}catch(e){}
+/* a queue card on a day ХМВА announces: who of its підчерги is really without light now */
+function qState(q,now){const w=status(q,now);if(!annDay())return w;
+  const ids=q.subs.map(x=>x.id),st=ids.map(id=>[id,statusN(q,id,now)]),offs=st.filter(([,t])=>t.off);
+  if(offs.length&&offs.length===ids.length){const u=Math.max(...offs.map(([,t])=>t.until));return{off:true,until:u,w:'Зараз світла немає',t:`увімкнуть ${when(u)} · за оголошенням ХМВА`}}
+  if(offs.length){const u=Math.min(...offs.map(([,t])=>t.until)),rest=ids.filter(i=>!offs.some(o=>o[0]===i));
+    return{off:true,part:1,until:u,w:`Без світла: ${offs.map(x=>x[0]).join(', ')}`,t:`до ${fmt(u%1440).replace(/^00:00$/,'24:00')} за оголошенням ХМВА · ${rest.join(', ')} — світло є`}}
+  const ns=st.filter(([,t])=>t.news&&!t.off).sort((a,b)=>a[1].from-b[1].from);
+  if(ns.length){const f=ns[0][1].from,who=ns.filter(([,t])=>t.from===f).map(x=>x[0]);return{off:false,w:'Зараз світло є',t:`вимкнуть ${when(f)} — ХМВА: ${who.length===ids.length?'уся черга':who.join(', ')}`}}
+  if(w.off)return{off:false,maybe:1,w:'Світло, найімовірніше, є',t:`ХМВА не оголошувала · за графіком можливе до ${fmt(w.until%1440).replace(/^00:00$/,'24:00')}`};
+  return{off:false,maybe:1,w:'Зараз світло є',t:`можливе відключення ${when(w.from)} — за графіком`}}
+function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=qState(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from}};try{window.skyReal&&window.skyReal()}catch(e){}
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
   document.getElementById('ddate').textContent=dd?dd.charAt(0).toUpperCase()+dd.slice(1):'';
   const myQ=last?last.q:savedQn();const box=document.getElementById('qs');
-  box.innerHTML=D.queues.map(q=>{const s=status(q,now);const me=q.q===myQ;
+  box.innerHTML=D.queues.map(q=>{const s=qState(q,now);const me=q.q===myQ;
     const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
-    const bar=q.win.map(([a,b])=>`<i style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+`<b style="left:${(now/14.4).toFixed(2)}%"></b>`;
+    const ad=annDay(),anq=[];if(ad)for(const[x,y]of annIv(q.subs.map(z=>z.id),q.q)){if(y>1440){anq.push([x,1440]);anq.push([0,y-1440])}else anq.push([x,y])}
+    const bar=q.win.map(([a,b])=>`<i${ad?' class="pos"':''} style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+anq.map(([a,b])=>`<i style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+`<b style="left:${(now/14.4).toFixed(2)}%"></b>`;
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
-      <span class="st">${s.off?'Зараз світла немає':'Зараз світло є'}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`}</span>${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯 Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
-      ${(()=>{const g=new Map();q.subs.forEach(x=>{try{const t=statusN(q,x.id,now);if(t.news&&t.off&&(!s.off||t.until!==s.until)){const k=when(t.until).replace(/^об? /,'');g.set(k,[...(g.get(k)||[]),x.id])}}catch(e){}});const ns=[...g].map(([k,ids])=>`${ids.join(', ')} до ${k}`);return ns.length?`<span class="qnews">📢 За оголошенням ХМВА зараз без світла: ${ns.join('; ')}</span>`:''})()}
+      <span class="st">${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯 Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
       <span class="mbar" aria-hidden="true"><span class="mb">${bar}</span><span class="mt"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></span></span>
       <span class="hr2"><span class="hr">Без світла щодня:</span><span class="pls">${hrs}</span></span>
       <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<b class="sbb">${x.id}</b>`).join('')}</span><span class="vb"><span class="o1">Вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
