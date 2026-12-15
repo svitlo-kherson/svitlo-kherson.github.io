@@ -46,6 +46,7 @@ button,input{font:inherit;color:inherit}
 .usef,.ucol{display:contents}
 @media(min-width:1000px){.usef{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;align-items:start;margin-top:10px}
  .ucol{display:flex;flex-direction:column;gap:12px;min-width:0}.ucol>.wrap{max-width:none;padding-inline:0;margin:0;width:100%}.usef summary{min-height:60px;box-sizing:border-box}}
+@media(min-width:1000px){.cols #jobsw,.cols #tips,.cols #volt,.cols #pwr{padding-top:12px}.cols #jobsw summary,.cols .tips>summary{min-height:60px;box-sizing:border-box}.usef:not(:has(section)){display:none}}
 @media(min-width:1200px){.usef{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 36px}}
 
 main{display:flex;flex-direction:column}
@@ -261,6 +262,8 @@ body.has-fab .foot{padding-bottom:90px}
 @media(max-width:350px){.pg .svc a{grid-template-columns:minmax(0,1fr)!important}.pg .svc a .nm{grid-column:1}}
 .pg>.bks{padding:0 10px}.pg .post-m{margin:14px 10px 0}
 @media(min-width:1000px){.fz>.phones{grid-column:1/-1}.pgs{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.pg.pgw{grid-column:1/-1}
+ .pgs{align-items:stretch}.pg:not(.pgw){display:flex;flex-direction:column}.pg:not(.pgw)>.svc{flex:1;grid-auto-rows:1fr}.pg:not(.pgw)>.svc a{height:100%;box-sizing:border-box}
+ .pg .post-m{margin-top:16px}
  .pg.pgw>.bks{grid-template-columns:repeat(3,minmax(0,1fr))!important}.pg.pgw>.bks a:last-child:nth-child(odd){grid-column:auto}
  #pg6>.bks{grid-template-columns:repeat(4,minmax(0,1fr))!important}#pg6>.bks a:first-child{grid-column:span 2}}
 @media(min-width:1500px){#pg4>.bks{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
@@ -1536,6 +1539,25 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
    <button type="button" class="clr">Очистити</button>`;
   T.querySelector('.clr').onclick=()=>{L.querySelectorAll('input:checked').forEach(x=>x.checked=false);draw()}};
  L.addEventListener('change',draw);draw()})();
+/* computer: the blocks that can live in either column (parcel, rates, vacancies, tips) are placed
+   so both columns end at about the same height — no empty gap under the shorter one */
+(function(){const L=document.querySelector('.colL'),R=document.querySelector('.colR');if(!L||!R)return;
+ const ids=['fxw','trk','jobsw','tips','volt','pwr'];const els=ids.map(i=>document.getElementById(i)).filter(Boolean);
+ const home=els.map(e=>[e,e.parentNode,e.nextSibling]);const mq=matchMedia('(min-width:1000px)');let busy=0,last='';
+ const H=e=>e.getBoundingClientRect().height;
+ const bal=()=>{if(busy)return;busy=1;try{
+  if(!mq.matches){if(last){for(const [e,p,n] of home)p.insertBefore(e,n&&n.parentNode===p?n:null);last=''}return}
+  const vis=els.filter(e=>getComputedStyle(e).display!=='none'||e.parentNode!==L&&e.parentNode!==R);
+  els.forEach(e=>L.appendChild(e));const hl=els.map(H);const bL=H(L)-hl.reduce((a,b)=>a+b,0);
+  els.forEach(e=>R.appendChild(e));const hr=els.map(H);const bR=H(R)-hr.reduce((a,b)=>a+b,0);
+  let best=null;const n=els.length;
+  for(let m=0;m<1<<n;m++){let l=bL,r=bR,mv=0;for(let i=0;i<n;i++){if(m>>i&1){l+=hl[i];mv+=i<2}else{r+=hr[i];mv+=i>=2}}
+   const sc=Math.abs(l-r)+mv*6;if(!best||sc<best[0])best=[sc,m]}
+  els.forEach((e,i)=>(best[1]>>i&1?L:R).appendChild(e));last='d'+best[1];
+ }finally{busy=0}};
+ let t=0;const later=()=>{clearTimeout(t);t=setTimeout(bal,120)};
+ if(window.ResizeObserver){const ro=new ResizeObserver(later);['mine','fw','ans','newsw','cityd','wxw','trnw'].forEach(i=>{const e=document.getElementById(i);e&&ro.observe(e)})}
+ mq.addEventListener?mq.addEventListener('change',bal):mq.addListener(bal);addEventListener('load',later);later()})();
 /* computer: the right column follows the page — when it is taller than the screen it sticks by its bottom edge, so no empty gap */
 (function(){const r=document.querySelector('.colR');if(!r||!window.ResizeObserver)return;
  const set=()=>{const z=parseFloat(getComputedStyle(document.body).zoom)||1;r.style.setProperty('--rt',Math.min(16,(innerHeight-16)/z-r.offsetHeight-16)+'px')};
@@ -1632,8 +1654,8 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <h3>Міські служби</h3>
   <div class="svc">${[['Водоканал','аварія, немає води','+380660400132','066 040 01 32','💧','water'],['Тепло','аварія, немає опалення','+380671748842','067 174 88 42','🔥','heat'],['Херсонгаз','аварія газу, цілодобово','+380503967510','050 396 75 10','<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2c1 3.2 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.6.2 1.6.9 2.7 1.9 3.3C11 7.9 10.6 5 12 2z" fill="#1e88e5"/><path d="M12 12.5c.6 1.4 2.3 2.4 2.3 4.2a2.3 2.3 0 0 1-4.6 0c0-1.5 1.3-2.6 2.3-4.2z" fill="#90caf9"/></svg>','gas'],['Херсонліфт','ліфт зупинився, застрягли','+380552414977','(0552) 41-49-77','<svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="2.5" width="16" height="19" rx="2" fill="none" stroke="#6d4c41" stroke-width="2"/><path d="M12 2.5v19" stroke="#6d4c41" stroke-width="1.6"/><path d="M8 8.5l-1.6 2h3.2zM16 10.5l-1.6-2h3.2z" fill="#6d4c41"/></svg>','lift'],['Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102','🏛️','gov']].map(svcRow).join('')}</div></div>
   <section class="phones" aria-labelledby="phh"><h3 id="phh">📞 Корисні телефони</h3><p class="phs">Натисніть на картку — телефон сам набере номер</p><nav class="phj" aria-label="Розділи телефонів">${[['pg1','👵 Пенсія, документи'],['pg2','🛡️ Допомога'],['pg3','📦 Пошта'],['pg4','🏦 Банки'],['pg5','📱 Мобільний'],['pg6','🌐 Інтернет']].map(([i,t])=>`<a href="#${i}" onclick="event.preventDefault();document.getElementById('${i}').scrollIntoView({behavior:'smooth',block:'start'})">${t}</a>`).join('')}</nav><div class="pgs">
-   <div class="pg" id="pg1" style="--g:#8e24aa"><h4><i aria-hidden="true">👵</i><span>Пенсія, документи, виплати<small>пенсія, субсидія, паспорт, ФОП, рахунки за газ</small></span></h4><div class="svc">${[['Пенсійний фонд','пенсія, субсидія','0800503753','0 800 503 753','👵','pens'],['ЦНАП Херсон','паспорт, ID-картка, прописка, довідки','+380632679526','063 267 95 26','📄','doc'],['Податкова','ІПН, декларації, ФОП','0800501007','0 800 501 007','🧾','tax'],['Центр зайнятості','пошук роботи, виплати','0800219730','0 800 219 730','💼','job'],['Херсонгаз','показники лічильника, рахунки (пн–пт 8–15)','+380552316555','(0552) 31-65-55','<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2c1 3.2 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.6.2 1.6.9 2.7 1.9 3.3C11 7.9 10.6 5 12 2z" fill="#1e88e5"/><path d="M12 12.5c.6 1.4 2.3 2.4 2.3 4.2a2.3 2.3 0 0 1-4.6 0c0-1.5 1.3-2.6 2.3-4.2z" fill="#90caf9"/></svg>','gas']].map(svcRow).join('')}</div></div>
-   <div class="pg" id="pg2" style="--g:#3949ab"><h4><i aria-hidden="true">🛡️</i><span>Допомога, здоров’я, захист<small>евакуація, юрист, лікар, психолог</small></span></h4><div class="svc">${[['Евакуація (ОВА)','виїхати з Херсона безплатно','0800330951','0 800 330 951','🚌','gov'],['Правова допомога','безплатний юрист','0800213103','0 800 213 103','⚖️','law'],['Омбудсман','порушили ваші права','0800501720','0 800 501 720','🛡️','law'],['МОЗ','ліки, лікар, лікарні','0800505201','0 800 505 201','🩺','psy'],['Психологічна підтримка','якщо важко, цілодобово','7333','7333','💬','psy'],['Пошук зниклих (НІБ)','зниклі безвісти, полонені','1648','1648','🔎','gov'],['Урядова гаряча лінія','скарги й питання до влади','1545','1545','☎️','gov']].map(svcRow).join('')}</div></div>
+   <div class="pg" id="pg1" style="--g:#8e24aa"><h4><i aria-hidden="true">👵</i><span>Пенсія, документи, виплати<small>пенсія, субсидія, паспорт, ФОП, рахунки за газ</small></span></h4><div class="svc">${[['Пенсійний фонд','пенсія, субсидія','0800503753','0 800 503 753','👵','pens'],['ЦНАП Херсон','паспорт, ID-картка, прописка, довідки','+380632679526','063 267 95 26','📄','doc'],['Податкова','ІПН, декларації, ФОП','0800501007','0 800 501 007','🧾','tax'],['Центр зайнятості','пошук роботи, виплати','0800219730','0 800 219 730','💼','job'],['Херсонгаз','показники лічильника, рахунки (пн–пт 8–15)','+380552316555','(0552) 31-65-55','<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2c1 3.2 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.6.2 1.6.9 2.7 1.9 3.3C11 7.9 10.6 5 12 2z" fill="#1e88e5"/><path d="M12 12.5c.6 1.4 2.3 2.4 2.3 4.2a2.3 2.3 0 0 1-4.6 0c0-1.5 1.3-2.6 2.3-4.2z" fill="#90caf9"/></svg>','gas'],['Урядова гаряча лінія','скарги й питання до влади','1545','1545','☎️','gov']].map(svcRow).join('')}</div></div>
+   <div class="pg" id="pg2" style="--g:#3949ab"><h4><i aria-hidden="true">🛡️</i><span>Допомога, здоров’я, захист<small>евакуація, юрист, лікар, психолог</small></span></h4><div class="svc">${[['Евакуація (ОВА)','виїхати з Херсона безплатно','0800330951','0 800 330 951','🚌','gov'],['Правова допомога','безплатний юрист','0800213103','0 800 213 103','⚖️','law'],['Омбудсман','порушили ваші права','0800501720','0 800 501 720','🛡️','law'],['МОЗ','ліки, лікар, лікарні','0800505201','0 800 505 201','🩺','psy'],['Психологічна підтримка','якщо важко, цілодобово','7333','7333','💬','psy'],['Пошук зниклих (НІБ)','зниклі безвісти, полонені','1648','1648','🔎','gov']].map(svcRow).join('')}</div></div>
    <div class="pg" id="pg3" style="--g:#f9a825"><h4><i aria-hidden="true">📦</i><span>Пошта і поїзди<small>посилки, пенсія на пошті, квитки</small></span></h4><div class="svc">${[['Укрпошта','пенсія, посилки, перекази','0800300545','0 800 300 545','✉️','post'],['Нова пошта','посилки, цілодобово','0800500609','0 800 500 609','📦','np'],['Укрзалізниця','поїзди, евакуаційні рейси','0800503111','0 800 503 111','🚆','post']].map(svcRow).join('')}</div><div class="post-m"><p class="pmh">📍 Відділення в Херсоні на мапі</p><div class="pmb">
    <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%A3%D0%BA%D1%80%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">✉️ Укрпошта</a>
    <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9D%D0%BE%D0%B2%D0%B0+%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">📦 Нова пошта</a></div>
