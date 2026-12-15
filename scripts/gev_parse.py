@@ -174,7 +174,7 @@ def blocks(txt):
                 continue
         if not body:
             continue
-        else:
+        if not village:                 # a village keeps its own label («с. Чорнобаївка»), never «Херсон»
             dm = DIST.match(body)
             if dm:
                 label, body = _pretty(dm.group(1)), body[dm.end():]

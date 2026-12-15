@@ -19,7 +19,7 @@ CITY = re.compile(r"^(м\.?\s*)?херсон[,\s]+", re.I)
 LAT = {'a': 'а', 'b': 'б', 'v': 'в', 'g': 'г', 'd': 'д', 'e': 'е', 'c': 'с'}
 SPLIT = re.compile(r",\s*(?=(?:\d+-?)?(?![А-ЯІЇЄҐ]{2,}-)(?!(?:корп|буд|секц|під|кв|літ|гараж)[а-яіїєґ.]*)"
                    r"[А-ЯІЇЄҐа-яіїєґ’'][А-ЯІЇЄҐа-яіїєґ’'.\- ]{2,}?\s*\d)")
-HOUSE = re.compile(r"(?:^|[\s,])(\d+)([^\s,;\-]*)(?:-(\d+)|-([а-яіїєґa-z])(?![а-яіїєґa-z]))?", re.I)
+HOUSE = re.compile(r"(?:^|[\s,])(\d+)([^\s,;\-]*)(?:-(\d+)([а-яіїєґa-z]?)(?![а-яіїєґa-z])|-([а-яіїєґa-z])(?![а-яіїєґa-z]))?", re.I)
 
 
 def norm(s):
@@ -47,21 +47,23 @@ def sfx(x):
 
 
 def house_score(h, n, want):
-    """3 exact (22А = 22А, or a range starting/ending at it), 1.5 same number other letter, 1 inside a range,
-    0.5 only a lettered house when the plain number was asked — like the site."""
+    """3 exact (22А = 22А; «14-28» names 14 and 28; «40-40А» is 40 and 40А), 1.5 same number other letter,
+    1 inside a range, 0.5 only a lettered house when the plain number was asked — like the site."""
     best = 0
     want = sfx(want)
     for m in HOUSE.finditer(h):
         lo = int(m.group(1))
-        tail = m.group(4) or m.group(2) or ""
+        tail = m.group(5) or m.group(2) or ""
         if not re.match(r"^[a-zа-яіїєґ]{0,2}([/:].*)?$", tail, re.I):
             continue
-        if m.group(3) and int(m.group(3)) != lo:
+        if m.group(3):
             hi = int(m.group(3))
-            if (n == lo and sfx(m.group(2)) == want) or (n == hi and not want and not re.match(r"[а-яіїєґa-z]", h[m.end():], re.I)):
+            if (n == lo and sfx(m.group(2)) == want) or (n == hi and sfx(m.group(4)) == want):
                 best = max(best, 3)
-            elif lo <= n <= (hi if hi >= lo else lo):
+            elif hi > lo and lo <= n <= hi:
                 best = max(best, 1)
+            elif n in (lo, hi):
+                best = max(best, 1.5 if want else 0.5)
             continue
         if lo != n:
             continue

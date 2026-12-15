@@ -1167,11 +1167,12 @@ function matchStreet0(raw,loose){APPROX=false;let h=core(raw,loose);const ap=APP
 /* how well a house list matches: 3 exact (22А = 22А), 1.5 same number other letter, 1 inside a range, 0.5 only a lettered house (22А) when 22 was asked */
 const LAT={a:'а',b:'б',v:'в',g:'г',d:'д',e:'е',c:'с'};
 const sfx=x=>String(x||'').toLowerCase().replace(/[a-z]/g,c=>LAT[c]||c).replace(/[^а-яіїєґ]/g,'');
-function houseScore(h,n,want){const re=/(?:^|[\s,])(\d+)([^\s,;\-]*)(?:-(\d+)|-([а-яіїєґa-z])(?![а-яіїєґa-z]))?/gi;let m,best=0;want=sfx(want);
-  while(m=re.exec(h)){const lo=+m[1],tail=m[4]||m[2]||'';if(!/^[a-zа-яіїєґ]{0,2}([\/:].*)?$/i.test(tail))continue;
-    if(m[3]&&+m[3]!==lo){const hi=+m[3];
-      if(n===lo&&sfx(m[2])===want||n===hi&&!want&&!/^[а-яіїєґa-z]/i.test(h.slice(re.lastIndex)))best=Math.max(best,3);   /* «14-28» names 14 and 28 explicitly */
-      else if(n>=lo&&n<=(hi>=lo?hi:lo))best=Math.max(best,1);continue}
+function houseScore(h,n,want){const re=/(?:^|[\s,])(\d+)([^\s,;\-]*)(?:-(\d+)([а-яіїєґa-z]?)(?![а-яіїєґa-z])|-([а-яіїєґa-z])(?![а-яіїєґa-z]))?/gi;let m,best=0;want=sfx(want);
+  while(m=re.exec(h)){const lo=+m[1],tail=m[5]||m[2]||'';if(!/^[a-zа-яіїєґ]{0,2}([\/:].*)?$/i.test(tail))continue;
+    if(m[3]){const hi=+m[3];   /* «14-28» names 14 and 28 explicitly; «40-40А» is 40 and 40А; «3А-11В» — 3А…11В */
+      if(n===lo&&sfx(m[2])===want||n===hi&&sfx(m[4])===want)best=Math.max(best,3);
+      else if(hi>lo&&n>=lo&&n<=hi)best=Math.max(best,1);
+      else if(n===lo||n===hi)best=Math.max(best,want?1.5:0.5);continue}
     if(lo!==n)continue;const got=sfx(tail.replace(/[\/:].*$/,''));
     best=Math.max(best,got===want?3:want?1.5:0.5)}
   return best}
