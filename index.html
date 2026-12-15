@@ -1223,7 +1223,10 @@ for(const[a,b]of ALIAS)join(SKEY(a),SKEY(b));
 for(const x of ALL){const ks=keysOf(x.street);for(const k of ks.slice(1))join(ks[0],k)}
 const rootsOf=street=>new Set(keysOf(street).map(uf));
 function sameStreet(hits){const R=new Set();for(const h of hits)for(const r of rootsOf(h.street))R.add(r);
-  return ALL.filter(x=>keysOf(x.street).some(k=>R.has(uf(k))))}
+  /* two different streets can share an old name («Стрітенська(ЛюксембургР)» and «Капітана Ванденка(ЛюксембургР)»):
+     a row with its own, different new name is another street, not the same one */
+  const M=new Set(hits.map(h=>nsOf(mainOf(h.street))));
+  return ALL.filter(x=>keysOf(x.street).some(k=>R.has(uf(k)))&&(M.has(nsOf(mainOf(x.street)))||!/\(/.test(x.street)))}
 const nice=h=>`${disp(h.street||h.t)}${h.num?', '+h.num:h.range?', будинки '+h.range:''}`;
 
 const ans=document.getElementById('ans');let last=null;
