@@ -24,11 +24,9 @@ def nums(t):
     return collections.Counter(re.findall(r"\d+", t))
 
 
-def main():
+def table_cells(raw):
+    """The PDF read as a table: {"1.1": text of its cell, …}."""
     import pdfplumber
-    req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (svitlo-kherson check)"})
-    raw = urllib.request.urlopen(req, timeout=60).read()
-    print("PDF bytes", len(raw))
     pdf = pdfplumber.open(io.BytesIO(raw))
     cells = collections.defaultdict(str)
     cur = None
@@ -44,6 +42,43 @@ def main():
                 text = max(row, key=len)
                 if cur and not re.fullmatch(r"\s*\d\.\d\s*", text):
                     cells[cur] += "\n" + text
+    return cells, nrows
+
+
+def site_cells(d):
+    site = {}
+    for q in d["queues"]:
+        for s in q["subs"]:
+            site[s["id"]] = "\n".join(b.get("d", "") + "\n" + "\n".join(b.get("items", [])) for b in s["blocks"])
+    return site
+
+
+def lost(raw, d):
+    """House numbers of the PDF that the parsed schedule lost (or added), per підчерга.
+    None when the PDF cannot be read as a table (then there is nothing to compare with)."""
+    try:
+        cells, _ = table_cells(raw)
+    except Exception as e:  # noqa: BLE001
+        print("verify: no table reader", e)
+        return None
+    site = site_cells(d)
+    if len(cells) < max(1, int(len(site) * 0.8)):
+        print("verify: the PDF is not a table of підчерги this time —", len(cells), "cells")
+        return None
+    out = {}
+    for sub in sorted(set(cells) | set(site)):
+        np_, ns = nums(cells.get(sub, "")), nums(site.get(sub, ""))
+        a, b = sum((np_ - ns).values()), sum((ns - np_).values())
+        if a > 2 or b > 2:
+            out[sub] = (a, b)
+    return out
+
+
+def main():
+    req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (svitlo-kherson check)"})
+    raw = urllib.request.urlopen(req, timeout=60).read()
+    print("PDF bytes", len(raw))
+    cells, nrows = table_cells(raw)
     print("table rows", nrows, "| підчерги in PDF:", ", ".join(sorted(cells)))
     d = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
     site = {}

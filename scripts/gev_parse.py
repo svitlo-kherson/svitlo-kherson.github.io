@@ -163,12 +163,15 @@ def blocks(txt):
         a = m.end() if m else 0
         b = marks[i + 1].start() if i + 1 < len(marks) else len(txt)
         body = txt[a:b].strip(" ;,")
-        if not body:
-            continue
         village = None
         if m and m.group(1).startswith("с."):
             village = m.group(1)[2:].strip()
             label = "с. " + village
+            if not body:                # «с.Зеленівка» with no streets after it: the whole village is in this підчерга
+                out.append({"d": label, "items": [f"{village}: {village} (усе село)"]})
+                continue
+        if not body:
+            continue
         else:
             dm = DIST.match(body)
             if dm:

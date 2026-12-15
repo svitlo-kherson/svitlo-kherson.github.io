@@ -1354,7 +1354,19 @@ function find0(){
       note('Такої черги немає',`У графіку черги з 1 до ${D.queues.length}. Підчерги: ${all.join(', ')}. Або напишіть вулицю і номер будинку.`);return}}
   const {street,num:hv}=parse();
   if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
-  const hits=matchStreet(street);const approx=APPROX;
+  /* «Зеленівка, Шевченка 5» or just «Зеленівка»: a village named in the address — look only in that village.
+     A village the file lists with no streets is there as «… (усе село)» */
+  let VIL=null,vh=null;
+  {const ws=norm(street).split(' ');
+   for(const d of new Set(ALL.map(x=>x.d))){if(!d||CITYD.test(d))continue;const vt=norm(d.replace(/^с\.\s*/,'')).split(' ');
+     const i=ws.findIndex(w=>w.length>=5&&vt.some(t=>t===w||w.length>=6&&t.startsWith(w)));
+     if(i<0)continue;VIL=d;const rest=ws.filter((_,j)=>j!==i&&ws[j].length>1).join(' ');const vr=ALL.filter(x=>x.d===d);
+     const whole=vr.find(x=>/\(усе село\)/.test(x.street));
+     vh=rest?vr.filter(x=>rest.split(' ').every(w=>x.tk.some(t=>t.startsWith(w)))):[];
+     if(!vh.length){if(whole){bigAnswer({...whole,num:''});return}
+       if(!rest){if(new Set(vr.map(x=>x.sub)).size===1){bigAnswer({...vr[0],street:d,num:'',range:''});return}groups('Оберіть свою вулицю','Натисніть на свою вулицю в селі '+d+':',vr);return}}
+     break}}
+  const hits=vh&&vh.length?vh:matchStreet(street);const approx=vh&&vh.length?false:APPROX;
   if(!hits.length){const w=norm(street).split(' ').filter(x=>x.length>2);const dh=w.length?ALL.filter(x=>w.every(y=>norm(x.d).includes(y))):[];
     if(dh.length&&new Set(dh.map(h=>h.q)).size===1){bigAnswer({...dh[0],street:dh[0].d,num:'',range:''});return}
     if(dh.length){groups('Оберіть свою вулицю','Натисніть на свою вулицю:',dh);return}}
@@ -1744,7 +1756,7 @@ async function fresh(){loadNews();loadAlert();loadReports();loadOwner();
     if(m[4]&&(v===kd(0)||v===kd(1))){let nowM=0;try{const pp=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>+pp.find(x=>x.type===t).value;nowM=g('hour')*60+g('minute')}catch(e){}
       stale=nowM+(v===kd(1)?1440:0)-(+m[4]*60+ +m[5])>180}
     const at=m[4]?` о ${m[4]}:${m[5]}`:'';
-    window.FRESH={txt:stale?(c.fail?`Херсонобленерго зараз не віддає файл графіка (востаннє отримали ${w}${at}). Показуємо останній відомий графік — уточнюйте за телефоном (0552) 48‑06‑20.`:`Графік давно не перевіряли (${w}${at}). Він міг змінитися — уточніть за телефоном (0552) 48‑06‑20.`):`Графік перевірено ${w}${at}.`,stale};
+    window.FRESH={txt:stale?(c.fail?(/incomplete/i.test(c.err||'')?`Херсонобленерго виклало новий файл графіка, але його не вдалося прочитати повністю. Показуємо попередній графік (${w}${at}) — уточнюйте за телефоном (0552) 48‑06‑20.`:`Херсонобленерго зараз не віддає файл графіка (востаннє отримали ${w}${at}). Показуємо останній відомий графік — уточнюйте за телефоном (0552) 48‑06‑20.`):`Графік давно не перевіряли (${w}${at}). Він міг змінитися — уточніть за телефоном (0552) 48‑06‑20.`):`Графік перевірено ${w}${at}.`,stale};
     const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряємо кожні 15 хв, востаннє — ${w}${at}.`;
     document.querySelectorAll('.fresh').forEach(e=>{e.textContent=window.FRESH.txt;e.classList.toggle('stale',stale)})}catch(e){}}
 fresh();setInterval(()=>{if(!document.hidden)fresh()},2*60*1000);

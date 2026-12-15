@@ -59,7 +59,27 @@ def parse(data: bytes):
     if data[:4] == b"%PDF":                     # the schedule published as a PDF table
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from gev_parse import parse_pdf
-        return parse_pdf(data)
+        parsed = parse_pdf(data)
+        # read the same PDF a second way (as a table): if house numbers went missing, keep the old schedule and say so
+        try:
+            from verify_pdf import lost
+            bad = lost(data, parsed)
+        except Exception as e:  # noqa: BLE001
+            print("gpv: cross-check skipped", e)
+            bad = None
+        if bad:
+            msg = "; ".join(f"{k}: загублено {a}, зайвих {b}" for k, (a, b) in bad.items())
+            mark = Path(__file__).resolve().parent.parent / ".pdfcheck"
+            sig = hashlib.sha1(data).hexdigest()[:16]
+            if not mark.exists() or mark.read_text().strip() != sig:
+                mark.write_text(sig)
+                try:
+                    import watchdog
+                    watchdog.say("⚠️ Новий файл графіка розібрався не повністю — сайт лишив попередній графік. " + msg)
+                except Exception as e:  # noqa: BLE001
+                    print("gpv: could not tell the owner", e)
+            raise ValueError("PDF read incompletely: " + msg)
+        return parsed
     if data[:2] == b"PK":                       # .xlsx (if Khersonoblenergo switches the format)
         sh = XlsxSheet(data)
     else:
