@@ -350,10 +350,27 @@ html.dnd .dnq,html.dnd .hb.dn,html.dnd .fab .fc2{display:none!important}
 .bfit{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bfit b{padding:2px 8px;border-radius:8px;font-size:14px}
 .bfit .ok{background:#e3f4e5;color:#1b5e20}.bfit .mid{background:#fff3cd;color:#7a5200}.bfit .no{background:#fde2e1;color:#a11d1d}
 
+
+/* підтримати і розкажіть сусідам */
+.tfx{list-style:none;padding:0;margin:4px 0 14px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.tfx li{font-size:14px;line-height:1.2;padding:6px 10px;border-radius:999px;background:#ffffffb3;color:#141519;font-weight:600}
+.thx-sh{display:block!important;text-align:center}
+.thx-sh .shh{font-size:22px;margin:0 0 4px}
+.thx-sh .shp{margin:0 auto 12px;max-width:380px;font-size:16px;line-height:1.4}
+.thx-sh .hlp-s{display:block!important;width:min(100%,420px);margin:0 auto}
+.thx-sh .shr,.thx-sh .shx{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,420px);margin:0 auto 10px}
+.thx-sh .shr .sc{display:none!important}
+.thx-sh .shr a,.thx-sh .shx>*{display:flex;align-items:center;justify-content:center;gap:8px;min-height:58px!important;width:auto!important;margin:0!important;border-radius:16px!important;font-size:18px!important;font-weight:800;box-shadow:0 3px 0 #0003}
+.thx-sh .shr a{color:#fff}
+.thx-sh .shx .sh2{background:#fff!important;color:#141519!important;border:2px solid #141519!important}
+.thx-sh .shx .qrb{background:#fff!important;color:#141519!important;border:2px dashed #141519!important}
+.shr a svg{flex:none}
+.thx-sh .shx span{white-space:nowrap}@media(max-width:340px){.thx-sh .shr,.thx-sh .shx{grid-template-columns:1fr}}@media(max-width:440px){body[style*='1.22'] .thx-sh .shr,body[style*='1.22'] .thx-sh .shx{grid-template-columns:1fr}}.thx-sh>small{display:block;line-height:1.45;margin:4px auto 12px;max-width:380px}
+@media(max-width:430px){.thx-sh .shx .sh2,.thx-sh .shx .qrb{font-size:16.5px!important;gap:6px;padding:0 6px!important}.thx-sh .shx svg{width:20px;height:20px}}
 /* простіше */
 .phones .pg{display:none}.phones .pg.open{display:block}
 .phj a[aria-expanded=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
-.qc:not([open]) .mbar,.qc:not([open]) .hr2 .hr{display:none}
+.qc:not([open]) .hr2 .hr{display:none}
 .qc:not([open]) summary{padding-bottom:10px}
 .qc:not([open]) .hr2{margin-top:6px}
 .qc:not([open]) .mo2{margin-top:6px;padding-top:6px}
@@ -1028,15 +1045,17 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
     <div class="thx-a">
     <h2 id="thxh">Сайт вам допоміг?</h2>
     <p>Сайт безкоштовний і без реклами, його щодня доглядає одна людина. Навіть 10&nbsp;гривень допомагають.</p>
+    <ul class="tfx"><li>📍 усі адреси з файлу Херсонобленерго</li><li>⏱ графік перевіряємо кожні 15&nbsp;хв</li><li>🚫 без реклами й cookies</li></ul>
     
     <a class="shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a>
     <div class="dnq dnq-b" role="group" aria-label="Швидко обрати суму"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener"><i aria-hidden="true">☕</i><b>20&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener"><i aria-hidden="true">💡</i><b>50&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🔋</i><b>100&nbsp;₴</b></a></div>
     <small>Через monobank, будь‑якою карткою, без реєстрації.</small>
     </div>
-    <div class="thx-sh"><button type="button" class="hb sh2" data-sh="shr-site" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Поділитися з сусідами</span></button>
+    <div class="thx-sh"><h3 class="shh">📤 Розкажіть сусідам</h3>
+    <p class="shp">Одне повідомлення в чат будинку чи родини — і рідні теж знатимуть, коли буде світло.</p>
     <div class="hlp-s" id="shr-site-slot"></div>
-    <button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>QR-код</span></button>
-    <small>Немає змоги задонатити — надішліть посилання рідним і сусідам, це теж допомога.</small><div class="tgcom-slot"></div></div>
+    <div class="shx"><button type="button" class="hb sh2" data-sh="shr-site" aria-expanded="false" aria-label="Інші способи поділитися"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Інше</span></button><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>QR-код</span></button></div>
+    <small>Немає змоги задонатити — поділитися теж велика допомога 💛</small><div class="tgcom-slot"></div></div>
   </div>
 </section>
 </main>
@@ -1151,7 +1170,7 @@ function dayBar(q,now){const segs=[];for(const[a,b]of q.times){let x=hm(a),y=hm(
 /* share: Viber, Telegram, the phone's own menu, copy */
 const SITE='https://svitlo-kherson.github.io/';
 function shareBtns(text,id){const lk=(text.match(/https:\/\/svitlo-kherson\.github\.io\/\S*/)||[SITE])[0],t=encodeURIComponent(text),u=encodeURIComponent(lk);
-  return `<div class="shr" id="${id}"><a class="sv" href="viber://forward?text=${t}">Viber</a><a class="st" href="https://t.me/share/url?url=${u}&text=${encodeURIComponent(text.replace(lk,'').replace(/[:\s—-]+$/,'').trim())}" target="_blank" rel="noopener">Telegram</a><button type="button" class="sc" data-copy>Копіювати</button></div>`}
+  return `<div class="shr" id="${id}"><a class="sv" href="viber://forward?text=${t}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c-5 0-8.7 2.6-8.7 7.6 0 2.9 1.2 4.8 3.2 6v3.4l2.9-2.5c.8.2 1.7.3 2.6.3 5 0 8.7-2.6 8.7-7.2S17 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 7.3c.4-.2.8-.1 1 .3l.7 1.2c.2.4.1.8-.2 1l-.4.3c.4 1 1.2 1.8 2.2 2.3l.3-.4c.3-.3.7-.4 1-.2l1.2.7c.4.2.5.7.2 1-.6.9-1.5 1.2-2.4.8-2-.9-3.5-2.4-4.4-4.4-.4-.9-.1-1.9.8-2.6z" fill="currentColor"/></svg><span>Viber</span></a><a class="st" href="https://t.me/share/url?url=${u}&text=${encodeURIComponent(text.replace(lk,'').replace(/[:\s—-]+$/,'').trim())}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.4 11.3l16-6.2c.8-.3 1.5.2 1.2 1.4l-2.7 12.8c-.2.9-.8 1.1-1.5.7l-4.2-3.1-2 2c-.2.2-.4.4-.9.4l.3-4.3 7.8-7.1c.3-.3-.1-.5-.5-.2l-9.7 6.1-4.2-1.3c-.9-.3-.9-.9.2-1.2z" fill="currentColor"/></svg><span>Telegram</span></a><button type="button" class="sc" data-copy>Копіювати</button></div>`}
 document.addEventListener('click',e=>{if(e.target.closest('[data-qr]')){const d=document.getElementById('qrd');if(d){if(d.showModal)d.showModal();else{d.setAttribute('open','');d.classList.add('fb')}try{window.gcEvent&&window.gcEvent('Показали QR-код')}catch(_){}}}
   if(e.target.closest('#qrx')||e.target.id==='qrd'){const d=document.getElementById('qrd');if(d.close)d.close();else{d.removeAttribute('open');d.classList.remove('fb')}}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(!b)return;  if(window.gcEvent)try{window.gcEvent(b.classList.contains('sh2')?'Поділитися (низ)':'Поділитися (відповідь)')}catch(_){}
