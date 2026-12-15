@@ -146,6 +146,14 @@ def announced(sub, key="posts"):
     return list(dict.fromkeys(out))
 
 
+def ann_day(now=None):
+    """ХМВА is announcing outages today — then they, not the bare schedule, say who is really without light."""
+    now = now or datetime.datetime.now(KYIV)
+    nj = _news()
+    return nj.get("date") == now.date().isoformat() and any(
+        it.get("subs") for p in nj.get("posts", []) if not p.get("cancel") for it in p.get("items") or [])
+
+
 def sched_now(sub, now=None):
     """('ann', from, to) — ХМВА announced an outage now; ('sched', from, to) — the schedule has no light now;
     ('on', next_off) — by the schedule and the announcements there should be light."""
@@ -158,10 +166,17 @@ def sched_now(sub, now=None):
     if cur:
         return ("ann",) + cur
     cur = next(((a, b) for a, b in times if _in(nm, a, b)), None)
-    if cur:
+    nxt_a = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in ann if _iv(a, b)[0] > nm)
+    aday = ann_day(now)
+    if cur and not aday:
         return ("sched", cur[0], "24:00" if cur[1] == "00:00" else cur[1])
-    nxt = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in times + ann) if times or ann else []
-    return ("on", nxt[0][1] if nxt else "")
+    if nxt_a:
+        return ("on", nxt_a[0][1], "ann")
+    if cur:
+        # on a day ХМВА announces outages, an unannounced window of the schedule is only possible, not certain
+        return ("maybe", cur[0], "24:00" if cur[1] == "00:00" else cur[1])
+    nxt = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in times) if times else []
+    return ("on", nxt[0][1] if nxt else "", "maybe" if ann_day(now) else "sched")
 
 
 def sched_line(sub, now=None):
@@ -170,7 +185,9 @@ def sched_line(sub, now=None):
         return f"ХМВА оголосила відключення {sub} з {k[1]} до {k[2]}"
     if k[0] == "sched":
         return f"у {sub} зараз відключення за графіком — до {k[2]}"
-    return f"у {sub} за графіком зараз <b>має бути світло</b>" + (f" (наступне відключення о {k[1]})" if k[1] else "")
+    if k[0] == "maybe":
+        return f"у {sub} світло, найімовірніше, є: ХМВА не оголошувала (за графіком можливе до {k[2]})"
+    return f"у {sub} зараз <b>має бути світло</b>" + ((f" (ХМВА оголосила відключення о {k[1]})" if k[2] == "ann" else f" (наступне можливе за графіком — о {k[1]})") if k[1] else "")
 
 
 def _left(m):
@@ -185,14 +202,15 @@ def _part(a):
     return "вночі" if h < 6 else "зранку" if h < 12 else "вдень" if h < 18 else "ввечері"
 
 
-def emoji_bar(ivs, nm):
-    """24 hours in two rows of emoji: 🟨 light, ⬛ no light, 📍 now — the same picture as on the site."""
-    def off(h):
+def emoji_bar(times, ann, nm, maybe=False):
+    """24 hours in two rows of emoji: 🟨 light, ⬛ no light, 🟧 only possible by the schedule (ХМВА did not announce), 📍 now."""
+    def hit(h, ivs):
         t = h * 60 + 30
         return any(_in(t, a, b) for a, b in ivs)
-    cells = ["📍" if h == nm // 60 else "⬛" if off(h) else "🟨" for h in range(24)]
-    return (f"<code>00</code> {''.join(cells[:12])}\n<code>12</code> {''.join(cells[12:])}\n"
-            "🟨 світло є  ⬛ немає  📍 зараз")
+    cells = ["📍" if h == nm // 60 else "⬛" if hit(h, ann) or (not maybe and hit(h, times)) else "🟧" if hit(h, times) else "🟨"
+             for h in range(24)]
+    legend = "🟨 світло є  ⬛ немає" + ("  🟧 можливо за графіком" if maybe and "🟧" in cells else "") + "  📍 зараз"
+    return f"<code>00</code> {''.join(cells[:12])}\n<code>12</code> {''.join(cells[12:])}\n{legend}"
 
 
 def status_text(sub, now=None):
@@ -201,6 +219,7 @@ def status_text(sub, now=None):
     q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
     times = [tuple(t) for t in (q or {}).get("times") or []]
     ann = announced(sub)
+    maybe = ann_day(now)             # ХМВА announces today: they, not the bare schedule, say who is really without light
     b24 = lambda b: "24:00" if b == "00:00" else b  # noqa: E731
     lines = [f"📅 <b>Підчерга {sub}</b> — {_day(now.date())}"]
     cur = next(((a, b) for a, b in ann if _in(nm, a, b)), None)
@@ -208,17 +227,25 @@ def status_text(sub, now=None):
         lines.append(f"🕯 <b>Зараз світла немає</b> (оголошення ХМВА)\nувімкнуть орієнтовно о <b>{cur[1]}</b> ({_left(_iv(*cur)[1] - nm)})")
     else:
         cur = next(((a, b) for a, b in times if _in(nm, a, b)), None)
-        if cur:
+        nxt_a = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in ann if _iv(a, b)[0] > nm)
+        if cur and not maybe:
             lines.append(f"🕯 <b>Зараз світла немає</b> (за графіком)\nувімкнуть о <b>{b24(cur[1])}</b> ({_left(_iv(*cur)[1] - nm)})")
+        elif nxt_a:
+            lines.append(f"💡 <b>Зараз світло є</b>\nвимкнуть о <b>{nxt_a[0][1]}</b> ({_left(nxt_a[0][0])}) — оголошення ХМВА")
+        elif cur:
+            lines.append(f"💡 <b>Світло, найімовірніше, є</b>\nХМВА не оголошувала відключення для {sub}; за графіком воно можливе до {b24(cur[1])}")
         else:
-            nxt = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in times + ann) if times or ann else []
-            lines.append("💡 <b>Зараз світло є</b>" + (f"\nвимкнуть о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})" if nxt else ""))
+            nxt = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in times) if times else []
+            lines.append("💡 <b>Зараз світло є</b>" + (
+                (f"\nнаступне можливе за графіком — о {nxt[0][1]}; точний час буде в оголошенні ХМВА" if maybe else
+                 f"\nвимкнуть о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})") if nxt else ""))
     if times or ann:
-        lines.append("\n" + emoji_bar(times + ann, nm))
-    if times:
-        lines.append("\n🕯 <b>Без світла за графіком:</b>\n" + "\n".join(f"• {a}–{b24(b)} {_part(a)}" for a, b in sorted(times, key=lambda t: t[0])))
+        lines.append("\n" + emoji_bar(times, ann, nm, maybe))
     if ann:
-        lines.append("📢 <b>ХМВА сьогодні:</b> " + ", ".join(f"з {a} до {b}" for a, b in ann))
+        lines.append("\n📢 <b>ХМВА сьогодні:</b> " + ", ".join(f"з {a} до {b}" for a, b in ann))
+    if times:
+        lines.append(("\n" if not ann else "") + ("🗓 <b>Можливі відключення за графіком:</b>\n" if maybe else "🕯 <b>Без світла за графіком:</b>\n") +
+                     "\n".join(f"• {a}–{b24(b)} {_part(a)}" for a, b in sorted(times, key=lambda t: t[0])))
     tm = announced(sub, "next")
     if tm:
         lines.append("📆 <b>На завтра:</b> " + ", ".join(f"з {a} до {b}" for a, b in tm))
@@ -427,6 +454,8 @@ def after_report(sub, off, st=None):
             k = sched_now(sub)
             head += ("\n\n📢 " + f"ХМВА оголосила відключення з {k[1]} до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
                      f"\n\n📅 Зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
+                     f"\n\n⚠️ ХМВА не оголошувала відключення для {sub} (за графіком воно можливе до <b>{k[2]}</b>) — "
+                     "схоже на відключення без оголошення або аварію. Аварійна: <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
                      "\n\n⚠️ За графіком зараз <b>має бути світло</b> — схоже на аварійне відключення. "
                      "Аварійна служба Херсонобленерго: <b>(0552) 48-06-20</b>.")
         except Exception:  # noqa: BLE001
@@ -742,10 +771,10 @@ def forward_to_admins(msg, st=None, note=""):
             for sb in mine:
                 k = sched_now(sb)
                 n = count_off(st, sb)
-                warn = "⚠️ <b>не за графіком</b> · " if k[0] == "on" and n else ""
+                warn = "⚠️ <b>не за графіком / без оголошення</b> · " if k[0] in ("on", "maybe") and n else ""
                 lines.append(f"📅 {warn}{sched_line(sb)}" + (f" · 🕯 без світла повідомили: <b>{n}</b>" if n else ""))
             board = sorted(((count_off(st, sb), sb) for sb in subs()), reverse=True)
-            board = [f"{sb} — {n}" + (" ⚠️" if sched_now(sb)[0] == "on" else "") for n, sb in board if n]
+            board = [f"{sb} — {n}" + (" ⚠️" if sched_now(sb)[0] in ("on", "maybe") else "") for n, sb in board if n]
             if board:
                 lines.append("🗺 За годину «немає світла» повідомили: " + ", ".join(board) + ("  (⚠️ — не за графіком)" if "⚠️" in "".join(board) else ""))
         if note:
@@ -864,6 +893,8 @@ def auto_reply(st, msg, chat, uid, text):
                 parts.append(f"💡 <b>Підчерга {sb}</b>: " + (
                     f"ХМВА оголосила відключення до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
                     f"зараз відключення за графіком — світло має бути о <b>{k[2]}</b>." if k[0] == "sched" else
+                    "ХМВА зараз не оголошувала відключення — світло, найімовірніше, <b>є</b>. Якщо його немає — це відключення без оголошення "
+                    "або аварія: Херсонобленерго (0552) 48-06-20." if k[0] == "maybe" else
                     "за графіком зараз <b>має бути світло</b>. Якщо його немає — це, мабуть, аварія: "
                     "Херсонобленерго (0552) 48-06-20. Натисніть «🕯 Немає світла» — сусіди побачать."))
             parts.append(status_text(sb))
@@ -917,6 +948,10 @@ def nolight_answer(st, msg, chat, uid, text):
             why = f"ХМВА оголосила відключення з {k[1]} до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>."
         elif k[0] == "sched":
             why = f"Зараз відключення за графіком — до <b>{k[2]}</b>."
+        elif k[0] == "maybe":
+            off_sched = True
+            why = (f"ХМВА не оголошувала відключення для {sb}, хоча за графіком воно можливе до <b>{k[2]}</b> — "
+                   "схоже на відключення без оголошення або аварію.")
         else:
             off_sched = True
             why = "За графіком зараз <b>має бути світло</b> і ХМВА нічого не оголошувала — схоже на аварійне відключення."
@@ -1343,12 +1378,15 @@ def light_reply(st, msg, tp):
             if off:
                 why = (f"ХМВА оголосила відключення до <b>{k[2]}</b>." if k[0] == "ann" else
                        f"зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
+                       f"⚠️ ХМВА не оголошувала відключення (за графіком можливе до <b>{k[2]}</b>) — схоже на відключення без оголошення "
+                       "або аварію. Аварійна: <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
                        "⚠️ за графіком світло <b>має бути</b> — схоже на аварію. Аварійна: <b>(0552) 48-06-20</b>.")
                 info = ((st.get("acc") or {}).get(sb) or {}).get("info")
                 lines.append(f"🕯 {head}{why}" + (f"\n👥 Без світла в {sb} повідомили: <b>{n}</b>" if n > 1 else "") +
-                             (f"\n📞 Сусіди дізналися ({info[1]}): «{html.escape(info[0])}»" if info and k[0] == "on" else ""))
+                             (f"\n📞 Сусіди дізналися ({info[1]}): «{html.escape(info[0])}»" if info and k[0] in ("on", "maybe") else ""))
             elif on:
-                lines.append(f"💡 {head}записали, що світло є. " + (f"Наступне відключення за графіком — о {k[1]}." if k[0] == "on" and k[1] else ""))
+                lines.append(f"💡 {head}записали, що світло є. " + ((f"ХМВА оголосила наступне відключення — о {k[1]}." if k[2] == "ann" else
+                                                                       f"Наступне можливе за графіком — о {k[1]}.") if k[0] == "on" and k[1] else ""))
             else:
                 lines.append(f"📅 {head}{sched_line(sb)}.")
         body = "\n".join(lines)
@@ -1399,8 +1437,8 @@ def accidents(st, now=None):
             a = None
         n = count_off(st, sub)
         k = sched_now(sub, now)
-        if not (a and a.get("mid")) and n >= ACC_MIN and k[0] == "on":
-            text = (f"⚠️ <b>{sub}: схоже на аварію</b> — {n} сусідів повідомили, що світла немає, хоча за графіком воно має бути.\n\n"
+        if not (a and a.get("mid")) and n >= ACC_MIN and k[0] in ("on", "maybe"):
+            text = (f"⚠️ <b>{sub}: схоже на аварію</b> — {n} сусідів повідомили, що світла немає, хоча ХМВА відключення не оголошувала.\n\n"
                     "📞 Аварійна Херсонобленерго: (0552) 48-06-20\n"
                     "Дізналися, що сталося чи коли дадуть? <b>Відповідайте на це повідомлення</b> — бот покаже всім на табло.")
             a = acc.setdefault(sub, {"t": int(t)})
@@ -1516,10 +1554,17 @@ def light_board_text(st, now=None):
         elif k[0] == "sched":
             key = f"🕯 немає до {k[2]} (графік)"
         else:
-            key = "💡 є" + (f" · вимкнуть о {k[1]}" if k[1] else "")
+            if k[0] == "maybe":
+                key = f"💡 найімовірніше є · ХМВА не оголошувала (за графіком можливе до {k[2]})"
+            elif k[1] and k[2] == "ann":
+                key = f"💡 є · вимкнуть о {k[1]} (ХМВА)"
+            elif k[1] and k[2] == "sched":
+                key = f"💡 є · за графіком вимкнуть о {k[1]}"
+            else:
+                key = "💡 є" + (f" · можливе відключення о {k[1]} (графік)" if k[1] else "")
             if n:
                 info = ((st.get("acc") or {}).get(sb) or {}).get("info")
-                warn.append(f"⚠️ <b>{sb}</b> — за графіком світло є, але {n} {'сусід повідомив' if n == 1 else 'сусіди повідомили'}, що немає"
+                warn.append(f"⚠️ <b>{sb}</b> — відключення не оголошували, але {n} {'сусід повідомив' if n == 1 else 'сусіди повідомили'}, що світла немає"
                             + (f"\n   📞 Сусіди дізналися ({info[1]}): «{html.escape(info[0])}»" if info else ""))
         groups.setdefault(key, []).append(sb)
     rows = sorted(groups.items(), key=lambda kv: (not kv[0].startswith("🕯"), kv[1][0]))
