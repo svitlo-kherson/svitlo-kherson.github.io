@@ -84,6 +84,7 @@ def rows(d=None):
                         dist, it = pm.group(1), pm.group(2)
                     m = re.match(r"^(.*?)\s+(\d.*)$", it)
                     street, houses = (m.group(1), m.group(2)) if m else (it, "")
+                    street = re.sub(r"^\(([^()]+)\)$", r"\1", street)      # «(Гецька) 46»: the file lost the new name
                     parts = SPLIT.split(houses)
                     out.append({"q": q["q"], "sub": s["id"], "d": dist, "street": street, "houses": parts[0]})
                     for p in parts[1:]:
@@ -172,6 +173,7 @@ def parse(text):
     v = re.sub(r"(^|[\s,])(кв|квартира)\.?\s*\d+\S*", " ", v, flags=re.I)
     v = re.sub(r"(^|[\s,])(корпус|корп|секція|секц|під['’ʼ]?їзд|підїзд|поверх|пов)\.?\s*№?\s*\d+\S*", " ", v, flags=re.I)
     v = re.sub(r"(\d)\s*[-–]\s*([а-яіїєa-z])\s*$", r"\1\2", v, flags=re.I)
+    v = re.sub(r"(\d)\s+([а-яіїєa-z])\s*$", r"\1\2", v, flags=re.I)       # «17 д» at the end is house 17Д
     v = re.sub(r"(^|[\s,])(д|б|буд|будинок|дом)\.?\s*(?=\d)", r"\1", v, flags=re.I)
     v = re.sub(r"([а-яіїєґ’'ʼ.])(\d+)\s*([а-яіїєa-z]?)\s*$", r"\1 \2\3", v, flags=re.I)
     v = " ".join(w for w in v.split() if w and w.lower().replace(".", "").replace(",", "") not in TYPEW).strip(", ")
