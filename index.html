@@ -187,7 +187,7 @@ main>#day{width:100%;box-sizing:border-box}
 .tgcom a.tgl::after{content:'›';position:absolute;right:12px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:#ffffff2e;display:grid;place-items:center;font-size:22px;line-height:1;font-weight:700}
 .tgcom a.tgl b{font-size:17px!important}.tgcom a.tgl small{font-size:13.5px!important;opacity:.92}
 .tgcom a.tgl.tgc{background:linear-gradient(135deg,#2aabee,#1f8fcf)!important;box-shadow:0 4px 14px #229ed955!important}
-.tgcom a.tgl.tgt{background:linear-gradient(135deg,#243045,#141b27)!important;box-shadow:0 4px 14px #14151955!important;outline:2px solid #ffd23f;outline-offset:-2px}
+.tgcom a.tgl.tgt{background:linear-gradient(135deg,#243045,#141b27)!important;box-shadow:0 4px 14px #14151955!important}
 @media(hover:hover){.tgcom a.tgl:hover{transform:translateY(-2px)}}
 @media(min-width:1000px){.bks a:last-child:nth-child(3n+1){grid-column:2}}
 .bks.isp a:first-child{grid-template-areas:"tag tag" "ic nm" "ic num" "ic sm";grid-column:1/-1;border-width:2px;border-color:#2e7d32;background:light-dark(#eef8ef,#13261a);position:relative}
@@ -1787,7 +1787,7 @@ window.OWN=null;
 async function loadOwner(){try{const r=await fetch('owner.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.OWN);window.OWN=j;if(was!==JSON.stringify(j)){try{drawNews()}catch(e){}}}catch(e){}}
 /* «📣 Канал» and «💬 Чат сусідів» — shown once the links are set (reports.json, from scripts/links.json) */
 function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'').match(/t(?:elegram)?\.me\/([A-Za-z0-9_]{4,})/);return m?m[1]:''};
- const ch=nm(r.channel),ct=nm(r.chat);const html=(ch||ct)?`<div class="tgcom">${ch?`<a class="tgl tgc" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener"><span aria-hidden="true">📣</span><span><b>Наш канал</b><small>новини про світло</small></span></a>`:''}${ct?`<a class="tgl tgt shine" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span><b>Чат сусідів</b><small>світло, продам, допомога</small></span></a>`:''}</div>`:'';
+ const ch=nm(r.channel),ct=nm(r.chat);const html=(ch||ct)?`<div class="tgcom">${ch?`<a class="tgl tgc" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener"><span aria-hidden="true">📣</span><span><b>Наш канал</b><small>світло, вода, транспорт</small></span></a>`:''}${ct?`<a class="tgl tgt shine" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span><b>Чат сусідів</b><small>світло, продам, допомога</small></span></a>`:''}</div>`:'';
  document.querySelectorAll('.tgcom-slot').forEach(el=>{if(el.innerHTML!==html)el.innerHTML=html})}
 /* bottom bar «Чат сусідів · Підтримати»: appears after some scrolling, hides near the big donate block, ✕ hides it for 3 days */
 (function(){const f=document.getElementById('fab');if(!f)return;let off=0;try{off=+localStorage.getItem('gpv-fab-off')||0}catch(e){}
