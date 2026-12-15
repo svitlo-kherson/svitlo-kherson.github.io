@@ -88,6 +88,8 @@ NOT_NEWS = re.compile(r"зустріл|зустріч|делегаці|парт�
 def city_kind(text):
     if NOT_NEWS.search(text[:500]):
         return None
+    if routes(text):             # the daily «на маршрутах курсують…» post: shown in «Транспорт сьогодні», not as news
+        return None
     if POWER.search(text) and not QUEUE.search(text) and not ADVICE.search(text) and not re.search(r"графік\w* погодинн", text, re.I):
         return "power"
     # the service and what happened to it must be in the same sentence
@@ -242,7 +244,14 @@ def routes(text):
         return None
     nb = re.search(r"(\d+)\s+автобус", text, re.I)
     nt = re.search(r"(\d+)\s+тролейбус", text, re.I)
-    return {"bus": bus, "trol": trol, "nb": int(nb.group(1)) if nb else None, "nt": int(nt.group(1)) if nt else None}
+    # «❗️ на 11-му маршруті тимчасово збільшено інтервал…» — a note people should see, shown with the routes
+    notes = [re.sub(r"^[\s❗️⚠️!‼️]+|#\w+", "", ln).strip() for ln in text.splitlines()
+             if re.match(r"\s*(?:❗|⚠|‼)", ln) or re.search(r"звертаємо увагу|тимчасово|не курсу|змін", ln, re.I)]
+    notes = [n for n in notes if len(n) > 10 and not re.search(r"курсують\s+\d+", n, re.I)]
+    out = {"bus": bus, "trol": trol, "nb": int(nb.group(1)) if nb else None, "nt": int(nt.group(1)) if nt else None}
+    if notes:
+        out["note"] = cut(" ".join(notes), 220)
+    return out
 
 
 JOBS_CH = "robotaKS"     # official vacancies of Kherson city community (ХМВА, city council, municipal companies)

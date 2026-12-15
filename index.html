@@ -834,6 +834,18 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 @media(max-width:440px){body[style*='1.22'] .opt{flex-direction:column;align-items:flex-start;gap:8px}body[style*='1.22'] .msg .tm{font-size:14px;padding:5px 7px}body[style*='1.22'] .msg .tm b{font-size:16px}}
 .opt small.an{display:block;color:inherit;font-weight:600}
 .msg a.tel{white-space:normal}
+.trn-note{margin:10px 0 6px;padding:8px 10px;border-radius:10px;background:light-dark(#fff1d6,#3a2f12);font-weight:500}
+/* queue card: «Підчерги 1.1 1.2 1.3» on the left, a clear «Вулиці ⌄» button on the right; even grid of hour chips */
+.qc .mo2{justify-content:space-between!important;flex-wrap:wrap;row-gap:8px}
+.qc .mo2 .sbw{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.qc .mo2 .vb{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:3px 3px 3px 14px;border-radius:999px;background:#0000001f;font-size:17px;font-weight:800;white-space:nowrap}
+.qc.off .mo2 .vb{background:#ffffff26}
+.qc .mo2 .vb i{width:38px;height:38px;background:none!important}
+.qc .mo2 .vb .o1,.qc .mo2 .vb .o2{display:inline}.qc:not([open]) .mo2 .vb .o2,.qc[open] .mo2 .vb .o1{display:none}
+.qc .pls{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+.qc .pls .pl{display:block;text-align:center;padding:5px 4px}
+@media(max-width:350px){.qc .pls{grid-template-columns:1fr!important}}
+@media(max-width:440px){body[style*='1.22'] .qc .pls{grid-template-columns:1fr!important}}
 </style>
 <section class="wrap" id="tips"><details class="tips"><summary><i class="ti" aria-hidden="true">💡</i><span>Коли немає світла</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <ul>
@@ -999,6 +1011,7 @@ function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t
  el.innerHTML=`<h2><span aria-hidden="true">🚌</span>Транспорт сьогодні</h2>${cnt?`<p class="trs">На маршрутах курсують ${cnt}.</p>`:''}`+
   ((t.bus||[]).length?`<div class="trr"><span class="trk">Автобуси, маршрути:</span>${chips(t.bus,'b')}</div>`:'')+
   ((t.trol||[]).length?`<div class="trr"><span class="trk">Тролейбуси, маршрути:</span>${chips(t.trol,'t')}</div>`:'')+
+  (t.note?`<p class="trn-note">❗ ${esc(t.note)}</p>`:'')+
   `<small>ХМВА о ${esc(t.at)} · <a href="${esc(t.url)}" target="_blank" rel="noopener">у Telegram</a></small>`;el.hidden=false}
 /* official vacancies of the city community (t.me/robotaKS) — collapsed, one line each */
 function drawJobs(){const el=document.getElementById('jobsw');if(!el)return;const j=(window.NEWS&&window.NEWS.jobs)||[];
@@ -1415,7 +1428,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       ${(()=>{const g=new Map();q.subs.forEach(x=>{try{const t=statusN(q,x.id,now);if(t.news&&t.off&&(!s.off||t.until!==s.until)){const k=when(t.until).replace(/^об? /,'');g.set(k,[...(g.get(k)||[]),x.id])}}catch(e){}});const ns=[...g].map(([k,ids])=>`${ids.join(', ')} до ${k}`);return ns.length?`<span class="qnews">📢 За оголошенням ХМВА зараз без світла: ${ns.join('; ')}</span>`:''})()}
       <span class="mbar" aria-hidden="true"><span class="mb">${bar}</span><span class="mt"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></span></span>
       <span class="hr2"><span class="hr">Без світла щодня:</span><span class="pls">${hrs}</span></span>
-      <span class="mo2"><span class="o1"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<b class="sbb">${x.id}</b>`).join('')} <span class="sbl">і вулиці</span></span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></summary><div class="qb"></div></details>`}).join('');
+      <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<b class="sbb">${x.id}</b>`).join('')}</span><span class="vb"><span class="o1">Вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
     el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
 }

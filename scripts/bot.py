@@ -1102,6 +1102,8 @@ def extras_lines(st, today):
         if t.get("trol"):
             parts.append("тролейбуси " + ", ".join(t["trol"]))
         out.append("🚌 Сьогодні курсують: " + "; ".join(parts))
+        if t.get("note"):
+            out.append("❗ " + t["note"])
     try:
         r = json.loads((ROOT / "rates.json").read_text(encoding="utf-8"))
         pv = (r.get("banks") or {}).get("privat") or {}
