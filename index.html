@@ -299,6 +299,32 @@ body.has-fab .foot{padding-bottom:90px}
 
 .sb-k{margin-top:10px}
 .sb .btn.pri{margin-top:10px}
+
+/* gentle donations */
+html.dnd .dnq,html.dnd .hb.dn,html.dnd .fab .fc2{display:none!important}
+.ndg{position:relative;border-radius:18px;padding:14px 44px 14px 16px;background:light-dark(#fff7d6,#2b2614);border:1.5px solid #f2c94c;margin-top:10px}
+.ndg p{margin:0 0 10px;font-size:16px;line-height:1.4}
+.ndg .dnq{margin:0 0 6px}
+.ndg .ndx{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--mute);font-size:18px;cursor:pointer}
+.ndg .ndl{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:15px;padding:6px 0;cursor:pointer}
+/* «Для під’їзду» */
+.thx1 .hb.pr{order:2;grid-column:1/-1}
+#poster{display:none}
+@media print{
+ body>*:not(#poster){display:none!important}
+ #poster{display:block!important;color:#000;background:#fff;font-family:Arial,sans-serif;padding:10mm 12mm}
+ #poster h1{font-size:30pt;margin:0 0 6mm;text-align:center}
+ #poster .pa{font-size:22pt;font-weight:700;text-align:center;margin:0 0 3mm}
+ #poster .ps{font-size:26pt;text-align:center;margin:0 0 8mm}#poster .ps span{font-size:16pt}
+ #poster .pl{font-size:18pt;margin:0 0 3mm}
+ #poster ul{list-style:none;padding:0;margin:0 0 8mm;font-size:30pt;line-height:1.5}
+ #poster li{border-bottom:1.5pt solid #000;padding:1mm 0}
+ #poster .pn{font-size:13pt;margin:0 0 8mm}
+ #poster .pq{display:flex;gap:8mm;align-items:center;font-size:14pt;line-height:1.35}
+ #poster .pq svg{width:45mm;height:45mm;flex:none}
+ #poster .pf{font-size:11pt;margin-top:8mm;text-align:center}
+ @page{size:A4;margin:8mm}
+}
 </style>
 </head>
 <body>
@@ -399,6 +425,7 @@ body.has-fab .foot{padding-bottom:90px}
 <div class="cols">
 <div class="colL">
 <section class="wrap" id="mine"></section>
+<section class="wrap" id="nudge" hidden></section>
 <section class="wrap formw" id="fw">
   <form class="form" id="sf" autocomplete="off">
     <div class="step">
@@ -1289,8 +1316,9 @@ function bigAnswer(h){
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
   <p class="fresh${window.FRESH&&window.FRESH.stale?' stale':''}">${window.FRESH?window.FRESH.txt:''}</p><div class="warn">${repLine(h.sub,s.off)}${window.ALERT?`<p class="pwn alr">⚠️ <b>${esc(window.ALERT.text)}</b></p>`:''}${(()=>{const pw=window.powerNow&&window.powerNow();return pw?`<p class="pwn">⚡ <b>${window.pAt(pw)<0?'Вчора о':'О'} ${esc(pw.at)} у місті повідомили:</b> ${esc(String(pw.text).replace(/^[^\p{L}]+/u,"").slice(0,140))}${pw.text.length>140?"…":""} <a href="${esc(pw.url)}" target="_blank" rel="noopener">в Telegram</a></p>`:""})()}<p><b>Світла немає не за графіком?</b> Можлива аварія — дзвоніть у Херсонобленерго:</p><a class="call sm" href="tel:+380552480620">${phoneIcon}<span>(0552) <b style="white-space:nowrap;font-weight:inherit">48-06-20</b></span></a>${repBtn(h.sub)}</div></div>
   ${tgCard()}<div class="acts">${h.isQ?(savedQ===(h.sub||String(q.q))?'<div class="kept"><span>✓ Запам’ятали</span><button class="btn sm" type="button" id="forgetq">Забути</button></div>':`<button class="btn pri" type="button" id="addq">Це моя ${h.sub?'підчерга':'черга'} — запам’ятати</button>`)+'<button class="btn" type="button" id="strq">Які тут вулиці?</button>':saved?'<div class="kept"><span>✓ Адресу запам’ятали</span><button class="btn sm" type="button" id="forget">Забути</button></div>':'<button class="btn pri" type="button" id="add">Запам’ятати адресу</button>'}<button class="btn" type="button" id="again">Інша адреса</button></div>${window.JUSTSAVED&&(saved||h.isQ)?`<p class="kthx">✓ Тепер сайт одразу покаже ${h.isQ?'вашу чергу':'вашу адресу'}, навіть без інтернету. Стало зручніше? <a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener">Підтримайте сайт 💛</a></p>`:''}
-<a class="tgl achat shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener"><span class="ai" aria-hidden="true">💬</span><span><b>Чат сусідів у Telegram</b><small>де є і немає світла, продам · обміняю, допомога</small></span><span class="ar" aria-hidden="true">›</span></a>${h.sub?`<a class="tgl achan" href="https://telegram.me/svitlokherson_bot?start=sub_${h.sub.replace('.','_')}" data-tg="tg://resolve?domain=svitlokherson_bot&amp;start=sub_${h.sub.replace('.','_')}" target="_blank" rel="noopener"><span aria-hidden="true">🔔</span><span>Сповіщення для підчерги <b>${h.sub}</b> у Telegram — бот попередить про відключення і нагадає за 30 хв</span><span class="ar" aria-hidden="true">›</span></a>`:`<a class="tgl achan" href="https://telegram.me/svitlokherson" data-tg="tg://resolve?domain=svitlokherson" target="_blank" rel="noopener"><span aria-hidden="true">🔔</span><span>Нові відключення — одразу в нашому <b style="white-space:nowrap">Telegram-каналі</b></span><span class="ar" aria-hidden="true">›</span></a>`}<div class="thx1"><p class="hlp-t">Знайшли свою чергу? Підтримайте сайт — навіть 10&nbsp;грн допомагають 💛</p><div class="hlp-b"><button type="button" class="hb sh" data-sh="shr-ans" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Поділитися</span></button><a class="hb dn" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a><div class="dnq dnq-c" role="group" aria-label="Швидко обрати суму"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener"><i aria-hidden="true">☕</i><b>20&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener"><i aria-hidden="true">💡</i><b>50&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🔋</i><b>100&nbsp;₴</b></a></div></div><div class="hlp-s">${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу за адресою можна дізнатися тут: ${SITE}?q=${h.sub||q.q}`,'shr-ans')}</div><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>Показати QR-код</span></button><small>Немає змоги задонатити — надішліть сусідам, це теж допомога.</small></div></div>`;
+<a class="tgl achat shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener"><span class="ai" aria-hidden="true">💬</span><span><b>Чат сусідів у Telegram</b><small>де є і немає світла, продам · обміняю, допомога</small></span><span class="ar" aria-hidden="true">›</span></a>${h.sub?`<a class="tgl achan" href="https://telegram.me/svitlokherson_bot?start=sub_${h.sub.replace('.','_')}" data-tg="tg://resolve?domain=svitlokherson_bot&amp;start=sub_${h.sub.replace('.','_')}" target="_blank" rel="noopener"><span aria-hidden="true">🔔</span><span>Сповіщення для підчерги <b>${h.sub}</b> у Telegram — бот попередить про відключення і нагадає за 30 хв</span><span class="ar" aria-hidden="true">›</span></a>`:`<a class="tgl achan" href="https://telegram.me/svitlokherson" data-tg="tg://resolve?domain=svitlokherson" target="_blank" rel="noopener"><span aria-hidden="true">🔔</span><span>Нові відключення — одразу в нашому <b style="white-space:nowrap">Telegram-каналі</b></span><span class="ar" aria-hidden="true">›</span></a>`}<div class="thx1"><p class="hlp-t">${DND()?'💛 Дякуємо, що підтримали сайт! Поділіться ним з рідними й сусідами — це теж допомога.':'Знайшли свою чергу? Підтримайте сайт — навіть 10&nbsp;грн допомагають 💛'}</p><div class="hlp-b"><button type="button" class="hb sh pr" id="prt"><span aria-hidden="true">🖨</span><span>Графік для під’їзду</span></button><button type="button" class="hb sh" data-sh="shr-ans" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Поділитися</span></button><a class="hb dn" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a><div class="dnq dnq-c" role="group" aria-label="Швидко обрати суму"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener"><i aria-hidden="true">☕</i><b>20&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener"><i aria-hidden="true">💡</i><b>50&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🔋</i><b>100&nbsp;₴</b></a></div></div><div class="hlp-s">${shareBtns(`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу за адресою можна дізнатися тут: ${SITE}?q=${h.sub||q.q}`,'shr-ans')}</div><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>Показати QR-код</span></button><small>Немає змоги задонатити — надішліть сусідам, це теж допомога.</small></div></div>`;
   const sq=document.getElementById('strq');if(sq)sq.onclick=()=>{const c=document.querySelector(`details.qc[data-q="${q.q}"]`);if(c){c.open=true;c.scrollIntoView({behavior:'smooth',block:'start'})}};
+  const pt=document.getElementById('prt');if(pt)pt.onclick=()=>printPoster(h,q,h.isQ?'':nice(h));
   const aq=document.getElementById('addq');if(aq)aq.onclick=()=>{savedQ=h.sub||String(q.q);store.set('gpv-q',savedQ);drawAll();drawMine();window.JUSTSAVED=1;bigAnswer(h);window.JUSTSAVED=0};
   const fg=document.getElementById('forget');if(fg)fg.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));saveMine();drawMine();document.body.classList.remove('ret');bigAnswer(h)};
   const fq=document.getElementById('forgetq');if(fq)fq.onclick=()=>{savedQ=null;store.set('gpv-q',null);drawAll();drawMine();bigAnswer(h)};
@@ -1785,6 +1813,32 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 /* the owner's own news, written to the bot (/news) — owner.json */
 window.OWN=null;
 async function loadOwner(){try{const r=await fetch('owner.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.OWN);window.OWN=j;if(was!==JSON.stringify(j)){try{drawNews()}catch(e){}}}catch(e){}}
+/* ---------- gentle donations ---------- */
+/* someone who went to the jar is not asked again for 30 days: thanks instead of requests */
+function DND(){const t=+store.get('don-t')||0;return Date.now()-t<30*864e5}
+const dndMark=()=>{document.documentElement.classList.toggle('dnd',DND());const hh=document.getElementById('thxh');if(hh&&DND())hh.textContent='Дякуємо за підтримку! 💛'};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*="send.monobank.ua/jar"]');if(!a)return;store.set('don-t',String(Date.now()));setTimeout(dndMark,800);const n=document.getElementById('nudge');if(n)n.hidden=true});
+/* regulars only: from the 5th day of use, one small card a month, with «Не зараз»; newcomers never see it */
+(function(){const d=new Date().toISOString().slice(0,10);let v=[];try{v=JSON.parse(store.get('vdays')||'[]')}catch(e){}
+  if(!v.includes(d))v=[...v,d].slice(-60);store.set('vdays',JSON.stringify(v));dndMark();
+  const n=document.getElementById('nudge');if(!n||v.length<5||DND()||Date.now()-(+store.get('nudge-t')||0)<30*864e5)return;
+  const J='https://send.monobank.ua/jar/57vSCo5spS';
+  n.innerHTML=`<div class="ndg"><button type="button" class="ndx" aria-label="Не зараз">✕</button><p><b>💛 Ви з нами вже ${v.length} ${v.length%10>=2&&v.length%10<=4&&(v.length%100<10||v.length%100>20)?'дні':'днів'}.</b> Сайт без реклами, його доглядає одна людина у вільний час. Якщо він вам допомагає — кава для сайту:</p>
+   <div class="dnq" role="group" aria-label="Швидко обрати суму"><a href="${J}?a=20" target="_blank" rel="noopener"><i aria-hidden="true">☕</i><b>20&nbsp;₴</b></a><a href="${J}?a=50" target="_blank" rel="noopener"><i aria-hidden="true">💡</i><b>50&nbsp;₴</b></a><a href="${J}?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🔋</i><b>100&nbsp;₴</b></a></div>
+   <button type="button" class="ndl">Не зараз</button></div>`;
+  n.hidden=false;const off=()=>{store.set('nudge-t',String(Date.now()));n.hidden=true};n.querySelector('.ndx').onclick=off;n.querySelector('.ndl').onclick=off})();
+
+/* «🖨 Для під’їзду»: one printed page — address, підчерга, the hours in big letters, a QR code of the site */
+function printPoster(h,q,label){let p=document.getElementById('poster');if(!p){p=document.createElement('div');p.id='poster';document.body.appendChild(p)}
+  const qr=document.querySelector('#qrd .qrimg');const today=new Date().toLocaleDateString('uk-UA',{day:'numeric',month:'long',year:'numeric'});
+  const rows=(q.times||[]).map(([a,b])=>`<li>з <b>${a}</b> до <b>${b==='00:00'?'24:00':b}</b></li>`).join('')||'<li>без відключень</li>';
+  p.innerHTML=`<h1>Графік відключень світла</h1><p class="pa">${esc(label||'')}</p>
+   <p class="ps">Підчерга <b>${h.sub||q.q}</b> <span>(черга ${q.q})</span></p><p class="pl">Світла немає щодня:</p><ul>${rows}</ul>
+   <p class="pn">Час орієнтовний. Якщо ХМВА оголошує інший час — вірте оголошенню. Графік станом на ${today.replace(/\.$/,'')}.</p>
+   <div class="pq">${qr?qr.outerHTML:''}<div><b>Актуальний графік і оголошення:</b><br>svitlo-kherson.github.io<br><br>Сповіщення в Telegram:<br>@svitlokherson_bot<br><br>Аварійна Херсонобленерго:<br><b>(0552) 48-06-20</b></div></div>
+   <p class="pf">Сайт «Світло Херсон» — безкоштовний, без реклами.</p>`;
+  if(window.gcEvent)try{window.gcEvent('Для під’їзду')}catch(e){}
+  setTimeout(()=>window.print(),60)}
 /* «📣 Канал» and «💬 Чат сусідів» — shown once the links are set (reports.json, from scripts/links.json) */
 function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'').match(/t(?:elegram)?\.me\/([A-Za-z0-9_]{4,})/);return m?m[1]:''};
  const ch=nm(r.channel),ct=nm(r.chat);const html=(ch||ct)?`<div class="tgcom">${ch?`<a class="tgl tgc" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener"><span aria-hidden="true">📣</span><span><b>Наш канал</b><small>світло, вода, транспорт</small></span></a>`:''}${ct?`<a class="tgl tgt shine" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span><b>Чат сусідів</b><small>світло, продам, допомога</small></span></a>`:''}</div>`:'';
