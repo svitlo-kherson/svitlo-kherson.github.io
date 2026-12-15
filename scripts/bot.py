@@ -173,32 +173,83 @@ def sched_line(sub, now=None):
     return f"у {sub} за графіком зараз <b>має бути світло</b>" + (f" (наступне відключення о {k[1]})" if k[1] else "")
 
 
+def _left(m):
+    """45 → «через 45 хв», 80 → «через 1 год 20 хв»."""
+    m = int(m) % 1440
+    h, mm = divmod(m, 60)
+    return "через " + (f"{h} год" if h else "") + (" " if h and mm else "") + (f"{mm} хв" if mm or not h else "")
+
+
+def _part(a):
+    h = int(a[:2])
+    return "вночі" if h < 6 else "зранку" if h < 12 else "вдень" if h < 18 else "ввечері"
+
+
+def emoji_bar(ivs, nm):
+    """24 hours in two rows of emoji: 🟨 light, ⬛ no light, 📍 now — the same picture as on the site."""
+    def off(h):
+        t = h * 60 + 30
+        return any(_in(t, a, b) for a, b in ivs)
+    cells = ["📍" if h == nm // 60 else "⬛" if off(h) else "🟨" for h in range(24)]
+    return (f"<code>00</code> {''.join(cells[:12])}\n<code>12</code> {''.join(cells[12:])}\n"
+            "🟨 світло є  ⬛ немає  📍 зараз")
+
+
 def status_text(sub, now=None):
     now = now or datetime.datetime.now(KYIV)
     nm = now.hour * 60 + now.minute
     q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
     times = [tuple(t) for t in (q or {}).get("times") or []]
     ann = announced(sub)
+    b24 = lambda b: "24:00" if b == "00:00" else b  # noqa: E731
     lines = [f"📅 <b>Підчерга {sub}</b> — {_day(now.date())}"]
     cur = next(((a, b) for a, b in ann if _in(nm, a, b)), None)
     if cur:
-        lines.append(f"🕯 <b>Зараз світла немає</b> (за оголошенням ХМВА) — увімкнуть орієнтовно о {cur[1]}")
+        lines.append(f"🕯 <b>Зараз світла немає</b> (оголошення ХМВА)\nувімкнуть орієнтовно о <b>{cur[1]}</b> ({_left(_iv(*cur)[1] - nm)})")
     else:
         cur = next(((a, b) for a, b in times if _in(nm, a, b)), None)
         if cur:
-            lines.append(f"🕯 <b>За графіком зараз світла немає</b> — до {'24:00' if cur[1] == '00:00' else cur[1]}")
+            lines.append(f"🕯 <b>Зараз світла немає</b> (за графіком)\nувімкнуть о <b>{b24(cur[1])}</b> ({_left(_iv(*cur)[1] - nm)})")
         else:
             nxt = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in times + ann) if times or ann else []
-            lines.append("💡 <b>Зараз світло є</b>" + (f" — вимкнуть о {nxt[0][1]}" if nxt else ""))
+            lines.append("💡 <b>Зараз світло є</b>" + (f"\nвимкнуть о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})" if nxt else ""))
+    if times or ann:
+        lines.append("\n" + emoji_bar(times + ann, nm))
     if times:
-        lines.append("\nЗа графіком світла немає: " + ", ".join(f"{a}–{'24:00' if b == '00:00' else b}" for a, b in times))
+        lines.append("\n🕯 <b>Без світла за графіком:</b>\n" + "\n".join(f"• {a}–{b24(b)} {_part(a)}" for a, b in sorted(times, key=lambda t: t[0])))
     if ann:
-        lines.append("📢 Оголошення ХМВА на сьогодні: " + ", ".join(f"з {a} до {b}" for a, b in ann))
+        lines.append("📢 <b>ХМВА сьогодні:</b> " + ", ".join(f"з {a} до {b}" for a, b in ann))
     tm = announced(sub, "next")
     if tm:
-        lines.append("📢 На завтра: " + ", ".join(f"з {a} до {b}" for a, b in tm))
+        lines.append("📆 <b>На завтра:</b> " + ", ".join(f"з {a} до {b}" for a, b in tm))
     lines.append("\n<i>Час орієнтовний — диспетчер Херсонобленерго може змінити.</i>")
     return "\n".join(lines)
+
+
+META_V = 1
+DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
+               "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
+               "🔔 Сповіщення: тихо напише, коли ХМВА оголосить відключення, і нагадає за 30 хвилин.\n"
+               "🕯 Немає світла не за графіком — натисніть кнопку, і сусіди побачать.\n\n"
+               "Безкоштовно і без реклами.")
+SHORT_DESCRIPTION = "Графік відключень світла в Херсоні за вашою адресою: підчерга, години, оголошення ХМВА, сповіщення."
+COMMANDS = [("mij", "📅 Мій графік"), ("pidpys", "🔔 Сповіщення про відключення"), ("nemae", "🕯 Немає світла — повідомити"),
+            ("zaraz", "⚡ Хто зараз без світла"), ("telefony", "📞 Телефони служб"), ("donate", "💛 Підтримати сайт")]
+
+
+def set_meta(st):
+    """What Telegram shows before «Старт» («Що вміє цей бот?») and the «Меню» list — set once per version."""
+    if st.get("meta_v") == META_V:
+        return
+    try:
+        api("setMyDescription", description=DESCRIPTION)
+        api("setMyShortDescription", short_description=SHORT_DESCRIPTION)
+        api("setMyCommands", commands=[{"command": c, "description": d} for c, d in COMMANDS])
+        api("setChatMenuButton", menu_button={"type": "commands"})
+        st["meta_v"] = META_V
+    except Exception as e:  # noqa: BLE001
+        print("bot: meta failed", e)
+
 
 
 def status_kb(sub):
@@ -2146,6 +2197,7 @@ def wait(seconds):
         time.sleep(max(0, end - time.time()))
         return
     remind_donate(st)
+    set_meta(st)
     for f in (autopost, daily_board, accidents, light_board, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new):
         try:
             f(st)
