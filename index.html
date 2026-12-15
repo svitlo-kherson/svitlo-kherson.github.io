@@ -388,6 +388,15 @@ html.dnd .tdn{display:none}
 .phj a{justify-content:space-between!important;min-height:52px!important;border-radius:14px!important;font-size:16px!important;padding:6px 12px!important;white-space:normal!important;box-shadow:inset 0 0 0 2px var(--ink)!important}
 .phj a::after{content:'▾';font-size:15px;margin-left:6px;flex:none}
 .phj a[aria-expanded=true]::after{content:'▴'}
+
+/* «Розкажіть сусідам»: one big button per row, a clear label, a hint */
+.thx-sh .shr,.thx-sh .shx{grid-template-columns:1fr!important}
+.thx-sh .shr a,.thx-sh .shx>*{justify-content:flex-start!important;text-align:left;padding:8px 16px!important;gap:12px!important}
+.thx-sh .shr a span{font-size:18px}
+.thx-sh .shl{display:flex;flex-direction:column;align-items:flex-start;white-space:normal!important;line-height:1.2}
+.thx-sh .shl b{font-size:18px}.thx-sh .shl small{font-size:14px;font-weight:600;opacity:.75}
+.thx-sh .shcp{display:none}html.nosh .thx-sh .shcp{display:block}html.nosh .thx-sh .shon2{display:none}
+.thx-sh svg{width:24px!important;height:24px!important}
 /* простіше */
 .phones .pg{display:none}.phones .pg.open{display:block}
 .phj a[aria-expanded=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
@@ -1075,7 +1084,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
     <div class="thx-sh"><h3 class="shh">📤 Розкажіть сусідам</h3>
     <p class="shp">Одне повідомлення в чат будинку чи родини — і рідні теж знатимуть, коли буде світло.</p>
     <div class="hlp-s" id="shr-site-slot"></div>
-    <div class="shx"><button type="button" class="hb sh2" data-sh="shr-site" aria-expanded="false" aria-label="Інші способи поділитися"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Інше</span></button><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span>QR-код</span></button></div>
+    <div class="shx"><button type="button" class="hb sh2" data-sh="shr-site" aria-expanded="false" aria-label="Інші способи поділитися"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="shl"><b class="shon2">Інші програми</b><small class="shon2">SMS, WhatsApp, пошта</small><b class="shcp">Скопіювати посилання</b><small class="shcp">щоб вставити в повідомлення</small></span></button><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span class="shl"><b>Показати QR-код</b><small>сусід наведе камеру телефону</small></span></button></div>
     <small>Немає змоги задонатити — поділитися теж велика допомога 💛</small><div class="tgcom-slot"></div></div>
   </div>
 </section>
@@ -1191,14 +1200,14 @@ function dayBar(q,now){const segs=[];for(const[a,b]of q.times){let x=hm(a),y=hm(
 /* share: Viber, Telegram, the phone's own menu, copy */
 const SITE='https://svitlo-kherson.github.io/';
 function shareBtns(text,id){const lk=(text.match(/https:\/\/svitlo-kherson\.github\.io\/\S*/)||[SITE])[0],t=encodeURIComponent(text),u=encodeURIComponent(lk);
-  return `<div class="shr" id="${id}"><a class="sv" href="viber://forward?text=${t}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c-5 0-8.7 2.6-8.7 7.6 0 2.9 1.2 4.8 3.2 6v3.4l2.9-2.5c.8.2 1.7.3 2.6.3 5 0 8.7-2.6 8.7-7.2S17 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 7.3c.4-.2.8-.1 1 .3l.7 1.2c.2.4.1.8-.2 1l-.4.3c.4 1 1.2 1.8 2.2 2.3l.3-.4c.3-.3.7-.4 1-.2l1.2.7c.4.2.5.7.2 1-.6.9-1.5 1.2-2.4.8-2-.9-3.5-2.4-4.4-4.4-.4-.9-.1-1.9.8-2.6z" fill="currentColor"/></svg><span>Viber</span></a><a class="st" href="https://t.me/share/url?url=${u}&text=${encodeURIComponent(text.replace(lk,'').replace(/[:\s—-]+$/,'').trim())}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.4 11.3l16-6.2c.8-.3 1.5.2 1.2 1.4l-2.7 12.8c-.2.9-.8 1.1-1.5.7l-4.2-3.1-2 2c-.2.2-.4.4-.9.4l.3-4.3 7.8-7.1c.3-.3-.1-.5-.5-.2l-9.7 6.1-4.2-1.3c-.9-.3-.9-.9.2-1.2z" fill="currentColor"/></svg><span>Telegram</span></a><button type="button" class="sc" data-copy>Копіювати</button></div>`}
+  return `<div class="shr" id="${id}"><a class="sv" href="viber://forward?text=${t}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c-5 0-8.7 2.6-8.7 7.6 0 2.9 1.2 4.8 3.2 6v3.4l2.9-2.5c.8.2 1.7.3 2.6.3 5 0 8.7-2.6 8.7-7.2S17 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 7.3c.4-.2.8-.1 1 .3l.7 1.2c.2.4.1.8-.2 1l-.4.3c.4 1 1.2 1.8 2.2 2.3l.3-.4c.3-.3.7-.4 1-.2l1.2.7c.4.2.5.7.2 1-.6.9-1.5 1.2-2.4.8-2-.9-3.5-2.4-4.4-4.4-.4-.9-.1-1.9.8-2.6z" fill="currentColor"/></svg><span>Надіслати у Viber</span></a><a class="st" href="https://t.me/share/url?url=${u}&text=${encodeURIComponent(text.replace(lk,'').replace(/[:\s—-]+$/,'').trim())}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.4 11.3l16-6.2c.8-.3 1.5.2 1.2 1.4l-2.7 12.8c-.2.9-.8 1.1-1.5.7l-4.2-3.1-2 2c-.2.2-.4.4-.9.4l.3-4.3 7.8-7.1c.3-.3-.1-.5-.5-.2l-9.7 6.1-4.2-1.3c-.9-.3-.9-.9.2-1.2z" fill="currentColor"/></svg><span>Надіслати в Telegram</span></a><button type="button" class="sc" data-copy>Копіювати</button></div>`}
 document.addEventListener('click',e=>{if(e.target.closest('[data-qr]')){const d=document.getElementById('qrd');if(d){if(d.showModal)d.showModal();else{d.setAttribute('open','');d.classList.add('fb')}try{window.gcEvent&&window.gcEvent('Показали QR-код')}catch(_){}}}
   if(e.target.closest('#qrx')||e.target.id==='qrd'){const d=document.getElementById('qrd');if(d.close)d.close();else{d.removeAttribute('open');d.classList.remove('fb')}}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(!b)return;  if(window.gcEvent)try{window.gcEvent(b.classList.contains('sh2')?'Поділитися (низ)':'Поділитися (відповідь)')}catch(_){}
   const sh=document.getElementById(b.dataset.sh);const txt=sh&&sh.dataset.text;if(!txt)return;
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({text:txt}).catch(()=>{});return}
   const box=b.closest('.thx1,.thx-sh');if(box)box.classList.toggle('shon');
-  const lab=b.querySelector('span'),was=lab.textContent;const done=()=>{lab.textContent='✓ Скопійовано';setTimeout(()=>lab.textContent=was,2500)};
+  const lab=b.querySelector('span'),was=lab.innerHTML;const done=()=>{lab.textContent='✓ Скопійовано';setTimeout(()=>lab.innerHTML=was,2500)};
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(done).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){}ta.remove();done()})});
 function wireShare(id,text){const b=document.getElementById(id);if(!b)return;b.dataset.text=text;
   const m=b.querySelector('[data-more]');if(m)m.onclick=()=>{navigator.share({text}).catch(()=>{})};
@@ -1958,6 +1967,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-pg]');if(!
 (function(){const eq=()=>{const ss=['jobsw','tips','volt','pwr'].map(i=>document.querySelector('#'+i+' summary')).filter(Boolean);if(!ss.length)return;
   ss.forEach(x=>x.style.removeProperty('min-height'));const m=Math.max(...ss.map(x=>x.getBoundingClientRect().height));ss.forEach(x=>x.style.setProperty('min-height',m+'px','important'))};
   addEventListener('load',eq);addEventListener('resize',()=>{clearTimeout(eq.t);eq.t=setTimeout(eq,150)});setTimeout(eq,600);setTimeout(eq,2500);window.eqTips=eq})();
+try{if(!(navigator.share&&matchMedia('(pointer:coarse)').matches))document.documentElement.classList.add('nosh')}catch(e){document.documentElement.classList.add('nosh')}
 /* «📣 Канал» and «💬 Чат сусідів» — shown once the links are set (reports.json, from scripts/links.json) */
 function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'').match(/t(?:elegram)?\.me\/([A-Za-z0-9_]{4,})/);return m?m[1]:''};
  const ch=nm(r.channel),ct=nm(r.chat);const html=(ch||ct)?`<div class="tgcom">${ch?`<a class="tgl tgc" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener"><span aria-hidden="true">📣</span><span><b>Наш канал</b><small>світло, вода, транспорт</small></span></a>`:''}${ct?`<a class="tgl tgt shine" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span><b>Чат сусідів</b><small>світло, продам, допомога</small></span></a>`:''}</div>`:'';
