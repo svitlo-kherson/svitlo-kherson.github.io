@@ -390,15 +390,19 @@ INVITE_KB = {"inline_keyboard": [[{"text": "📤 Поділитися", "url": "
     [{"text": "💬 Чат сусідів", "url": "https://t.me/svitlo_kherson_chat"}, {"text": "📣 Канал", "url": "https://t.me/svitlokherson"}]]}
 
 
-WELCOME = ("👋 <b>Вітаємо! Це бот сайту «Світло Херсон»</b> 💡\n\n"
-           "🕯 <b>Немає світла не за графіком?</b>\nОберіть свою підчергу нижче. Коли багато сусідів повідомлять одне й те саме, "
-           "сайт покаже це всім.\n\n"
-           "✉️ <b>Хочете щось сказати?</b> Просто напишіть повідомлення — ми його прочитаємо.\n\n"
-           "📍 <b>Не знаєте свою підчергу?</b> Просто напишіть адресу, наприклад «Перекопська 146».\n\n"
-           "📋 <b>Команди:</b> /grafik 2.3 — мій графік · /zaraz — хто зараз без світла · /zavtra · "
-           "/pidpys 2.3 — сповіщення для моєї підчерги · /telefony · /help\n\n"
-           "💬 Чат сусідів: t.me/svitlo_kherson_chat\n📣 Новини про світло: t.me/svitlokherson\n"
-           "💛 Сайт безкоштовний і без реклами — підтримати: /donate")
+WELCOME = ("👋 <b>Вітаємо! Це бот «Світло Херсон»</b> 💡\n\n"
+           "📍 <b>Напишіть свою адресу</b> — наприклад «Перекопська 146» — і я скажу вашу підчергу та графік на сьогодні.\n\n"
+           "🔔 <b>Сповіщення</b> — тихо напишу, коли оголосять відключення, і нагадаю за 30 хвилин.\n\n"
+           "🕯 <b>Немає світла не за графіком?</b> Натисніть «Немає світла» — сусіди побачать.\n\n"
+           "Кнопки — внизу ⬇️\n"
+           "💬 Чат сусідів: t.me/svitlo_kherson_chat · 📣 Канал: t.me/svitlokherson")
+# big buttons under the input field: easier than /commands for everyone
+MENU = {"keyboard": [[{"text": "📅 Мій графік"}, {"text": "🔔 Сповіщення"}],
+                     [{"text": "🕯 Немає світла"}, {"text": "⚡ Хто зараз без світла"}],
+                     [{"text": "📞 Телефони"}, {"text": "💛 Підтримати"}]],
+        "resize_keyboard": True, "is_persistent": True, "input_field_placeholder": "Напишіть адресу: Перекопська 146"}
+MENU_CMD = {"📅 Мій графік": "/mij", "🔔 Сповіщення": "/pidpys", "🕯 Немає світла": "/nemae",
+            "⚡ Хто зараз без світла": "/zaraz", "📞 Телефони": "/telefony", "💛 Підтримати": "/donate"}
 
 
 def add_report(st, uid, sub, off):
@@ -664,6 +668,7 @@ def html_escape(t):
 def handle_private(st, msg):
     chat = msg["chat"]["id"]
     text = (msg.get("text") or "").strip()
+    text = MENU_CMD.get(text, text)
     plain = re.fullmatch(r"\s*(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)\s*", text, re.I)
     if plain:                       # a person just wrote «5.2» — that is a report
         text = f"/start off_{plain.group(1)}_{plain.group(2)}"
@@ -696,6 +701,23 @@ def handle_private(st, msg):
             api("sendMessage", chat_id=chat, text=status_text(sub), reply_markup=status_kb(sub))
         else:
             api("sendMessage", chat_id=chat, text="📅 <b>Оберіть свою підчергу:</b>", reply_markup=sub_keyboard("g"))
+        return
+    if cmd == "mij":
+        e = (st.get("sb") or {}).get(who(uid)) or {}
+        mine = [x for x in e.get("s", []) if x in subs()]
+        if mine:
+            for x in mine[:3]:
+                api("sendMessage", chat_id=chat, text=status_text(x), reply_markup=status_kb(x))
+        else:
+            api("sendMessage", chat_id=chat, text="📍 <b>Напишіть свою адресу</b> — наприклад «Перекопська 146» — і я покажу вашу підчергу та графік.",
+                reply_markup=MENU)
+        return
+    if cmd == "nemae":
+        e = (st.get("sb") or {}).get(who(uid)) or {}
+        mine = [x for x in e.get("s", []) if x in subs()]
+        kb = {"inline_keyboard": [[{"text": f"🕯 Немає світла — {x}", "callback_data": f"off_{x}"}] for x in mine[:3]] +
+              [[{"text": "Інша підчерга", "callback_data": "pick"}]]} if mine else sub_keyboard("off")
+        api("sendMessage", chat_id=chat, text="🕯 <b>У якій підчерзі немає світла?</b>\nКоли повідомить кілька сусідів, це побачать усі на сайті.", reply_markup=kb)
         return
     if cmd == "zaraz" or re.fullmatch(r"(хто )?зараз( без світла)?\??", text, re.I):
         api("sendMessage", chat_id=chat, text=now_text(), reply_markup={"inline_keyboard": [[{"text": "📅 Моя підчерга за адресою", "web_app": {"url": SITE}}]]})
@@ -761,7 +783,7 @@ def handle_private(st, msg):
     if text.startswith("/site"):
         api("sendMessage", chat_id=chat, text="📅 <b>Сайт «Світло Херсон»</b> — графік відключень за вашою адресою:\n" + SITE, reply_markup={"inline_keyboard": [[{"text": "📅 Відкрити графік", "web_app": {"url": SITE}}]]})
         return
-    api("sendMessage", chat_id=chat, text=WELCOME, reply_markup=sub_keyboard("off"))
+    api("sendMessage", chat_id=chat, text=WELCOME, reply_markup=MENU)
 
 
 def handle_callback(st, cb):
@@ -1072,7 +1094,7 @@ def weather_line(st):
         return w.get("line", "")
     try:
         u = ("https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&timezone=Europe%2FKyiv&forecast_days=1"
-             "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max")
+             "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset")
         with urllib.request.urlopen(u, timeout=20) as r:
             d = json.loads(r.read().decode())["daily"]
         lo, hi = round(d["temperature_2m_min"][0]), round(d["temperature_2m_max"][0])
@@ -1082,6 +1104,14 @@ def weather_line(st):
             line += f", опади {d['precipitation_probability_max'][0]}%"
         if lo <= 0 and hi >= -3:
             line += " · можлива ожеледь"
+        wind = (d.get("wind_speed_10m_max") or [0])[0] or 0
+        if wind >= 40:
+            line += f" · сильний вітер до {round(wind)} км/год"
+        try:                                  # daylight matters when there is no light at home
+            sr, ss = d["sunrise"][0][-5:], d["sunset"][0][-5:]
+            line += f"\n🌅 Світловий день: {sr}–{ss}"
+        except Exception:  # noqa: BLE001
+            pass
         st["wx"] = {"t": int(time.time()), "d": datetime.datetime.now(KYIV).date().isoformat(), "line": line}
         return line
     except Exception as e:  # noqa: BLE001
@@ -1250,7 +1280,66 @@ def remind_soon(st, now=None):
                 if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
                     d.pop(h, None)
                     break
-    st["rem"] = sorted(k for k in done if k.startswith(today))[-500:]
+    st["rem"] = sorted(k for k in done if today in k)[-500:]
+    return sent_n
+
+
+def remind_back(st, now=None):
+    """Subscribers, when an announced outage of their підчерга ends: «light should be back now — is it?».
+    Two buttons feed the neighbours' reports, so the site shows what really happens. Not when the next outage of the same
+    підчерга starts right then, and not at night."""
+    now = now or datetime.datetime.now(KYIV)
+    d = st.get("sb") or {}
+    if not d or st.get("auto_off") or not 7 <= now.hour < 22:
+        return 0
+    nj = _news()
+    if nj.get("date") != now.date().isoformat():
+        return 0
+    today = now.date().isoformat()
+    nm = now.hour * 60 + now.minute
+    ends, starts = {}, set()
+    for p in nj.get("posts", []):
+        if p.get("cancel"):
+            continue
+        for it in p.get("items") or []:
+            if not (it.get("from") and it.get("to")):
+                continue
+            a, b = _mins(it["from"]), _mins(it["to"])
+            for s_ in it.get("subs") or []:
+                starts.add((s_, a))
+                if b > a and 0 <= nm - b <= 10:
+                    ends.setdefault(s_, it["to"])
+    if not ends:
+        return 0
+    done = set(st.get("rem", []))
+    sent_n = 0
+    for h, e in list(d.items()):
+        for sub in e.get("s", []):
+            key_sub = sub if sub in ends else sub.split(".")[0] if sub.split(".")[0] in ends else None
+            if not key_sub:
+                continue
+            to = ends[key_sub]
+            if (sub, _mins(to)) in starts or (sub.split(".")[0], _mins(to)) in starts:
+                continue                       # the next outage starts at once — nothing to ask
+            key = f"back|{today}|{h}|{sub}|{to}"
+            if key in done:
+                continue
+            done.add(key)
+            uid = _dec(e.get("c", ""))
+            if not uid:
+                continue
+            try:
+                api("sendMessage", chat_id=uid, disable_notification=True,
+                    text=(f"💡 <b>Світло мають повернути о {to}</b> — підчерга <b>{sub}</b> (за оголошенням ХМВА).\n\n"
+                          "Дали? Натисніть — сусіди побачать на сайті, як є насправді."),
+                    reply_markup={"inline_keyboard": [[{"text": "💡 Так, світло є", "callback_data": f"on_{sub}"},
+                                                       {"text": "🕯 Ні, немає", "callback_data": f"off_{sub}"}]]})
+                sent_n += 1
+            except Exception as ex:  # noqa: BLE001
+                if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
+                    d.pop(h, None)
+                    break
+    st["rem"] = sorted(k for k in done if today in k)[-500:]
     return sent_n
 
 
@@ -1415,7 +1504,7 @@ def gpv_changed(st, now=None):
                 try:
                     api("sendMessage", chat_id=uid, disable_notification=True,
                         text="🔄 <b>Херсонобленерго оновило графік</b> — змінилися черги й підчерги.\n\n"
-                             f"Ви отримуєте сповіщення для <b>{', '.join(e.get('s', []))}</b>. Перевірте свою адресу на сайті — "
+                             f"Ви отримуєте сповіщення для <b>{', '.join(e.get('s', []))}</b>. Перевірте свою адресу на сайті або просто напишіть її сюди — "
                              f"номер підчерги міг змінитися. Поки не зміните, сповіщення йдуть для <b>{', '.join(e.get('s', []))}</b> за новим графіком. Новий номер — /pidpys, вимкнути старий — /vidpys",
                         reply_markup={"inline_keyboard": [[{"text": "📅 Перевірити адресу", "web_app": {"url": SITE}}]]})
                 except Exception:  # noqa: BLE001
@@ -1475,6 +1564,10 @@ def wait(seconds):
             remind_soon(st)
         except Exception as e:  # noqa: BLE001
             print("bot: remind failed", e)
+        try:
+            remind_back(st)
+        except Exception as e:  # noqa: BLE001
+            print("bot: remind back failed", e)
         if ups:
             write_out(st, me)
     write_out(st, me)
