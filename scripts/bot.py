@@ -38,7 +38,18 @@ SPAM = re.compile(r"https?://|www\.|t\.me/|telegram\.me/|@\w{4,}|\b[\w-]+\.(?:co
 OK_LINKS = re.compile(r"svitlo-kherson\.github\.io", re.I)
 
 
+def tel_fix(t):
+    """«(0552) 48-06-20», «066 040 01 32», «0 800 101 102» → +380552480620 …: Telegram makes only this form tappable."""
+    t = re.sub(r"\((0\d{3})\)\s?(\d{2})-(\d{2})-(\d{2})", r"+38\1\2\3\4", t)
+    t = re.sub(r"(?<![\d+])(0[3-9]\d)\s(\d{3})\s(\d{2})\s(\d{2})(?!\d)", r"+38\1\2\3\4", t)
+    t = re.sub(r"(?<![\d+])0\s?800\s(\d{3})\s(\d{3})(?!\d)", r"+380800\1\2", t)
+    return t
+
+
 def api(method, **params):
+    for k in ("text", "caption"):
+        if isinstance(params.get(k), str):
+            params[k] = tel_fix(params[k])
     if method in ("sendMessage", "editMessageText") and "parse_mode" not in params:
         params["parse_mode"] = "HTML"
         params.setdefault("link_preview_options", {"is_disabled": True})
@@ -448,6 +459,10 @@ def add_report(st, uid, sub, off):
         return False
     st["reports"] = [r for r in st["reports"] if not (r["u"] == h and r["s"] == sub and now - r["t"] < WINDOW)]
     st["reports"].append({"u": h, "s": sub, "off": bool(off), "t": int(now)})
+    day = datetime.datetime.now(KYIV).date().isoformat()
+    dd = st.get("day") if (st.get("day") or {}).get("d") == day else {"d": day, "n": 0}
+    dd["n"] = dd.get("n", 0) + 1
+    st["day"] = dd
     return True
 
 
@@ -1189,7 +1204,9 @@ def handle_group(msg, st=None):
             u["k"].append(int(now))
     if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
         try:
-            light_reply(st, msg, tp)
+            if not light_info(st, msg, tp):
+                light_reply(st, msg, tp)
+            accidents(st)
         except Exception as e:  # noqa: BLE001
             print("bot: light reply failed", e)
         return
@@ -1276,7 +1293,9 @@ def light_reply(st, msg, tp):
                 why = (f"ХМВА оголосила відключення до <b>{k[2]}</b>." if k[0] == "ann" else
                        f"зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
                        "⚠️ за графіком світло <b>має бути</b> — схоже на аварію. Аварійна: <b>(0552) 48-06-20</b>.")
-                lines.append(f"🕯 {head}{why}" + (f"\n👥 Без світла в {sb} повідомили: <b>{n}</b>" if n > 1 else ""))
+                info = ((st.get("acc") or {}).get(sb) or {}).get("info")
+                lines.append(f"🕯 {head}{why}" + (f"\n👥 Без світла в {sb} повідомили: <b>{n}</b>" if n > 1 else "") +
+                             (f"\n📞 Сусіди дізналися ({info[1]}): «{html.escape(info[0])}»" if info and k[0] == "on" else ""))
             elif on:
                 lines.append(f"💡 {head}записали, що світло є. " + (f"Наступне відключення за графіком — о {k[1]}." if k[0] == "on" and k[1] else ""))
             else:
@@ -1291,12 +1310,146 @@ def light_reply(st, msg, tp):
                       reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
         if thread:
             params["message_thread_id"] = thread
-        api("sendMessage", **params)
+        r_ = api("sendMessage", **params)
+        lrm = st.setdefault("lrm", {})
+        if use:
+            lrm[str(msg["message_id"])] = use[0]
+            if isinstance(r_, dict) and r_.get("message_id"):
+                lrm[str(r_["message_id"])] = use[0]
+            for k_ in list(lrm)[:-300]:
+                lrm.pop(k_, None)
     except Exception as e:  # noqa: BLE001
         print("bot: light reply failed", e)
     if use and (off or on):
         st["lb_dirty"] = 1
     return True
+
+
+ACC_MIN = 4                 # this many neighbours without light against the schedule = «схоже на аварію»
+INFO = re.compile(r"аварі|ремонт|бригад|обіця|дадуть|дали\s+о|кабел|трансформатор|підстанц|сказали|сказал|кажуть|пошкодж|обрив|авари|обещ|ремонт", re.I)
+
+
+def acc_note(st, sub, text, when):
+    a = st.setdefault("acc", {}).setdefault(sub, {"t": int(time.time())})
+    a["info"] = [re.sub(r"\s+", " ", text).strip()[:140], when]
+
+
+def accidents(st, now=None):
+    """Many neighbours of one підчерга report no light while the schedule says there should be: say it once in the
+    «Світло» topic (and quietly to that підчерга's subscribers); when they report light again — say that too."""
+    now = now or datetime.datetime.now(KYIV)
+    tp, chat = topics(), _chat()
+    acc = st.setdefault("acc", {})
+    t = time.time()
+    for sub in subs():
+        a = acc.get(sub)
+        if a and t - a.get("t", 0) > 6 * 3600:
+            acc.pop(sub, None)
+            a = None
+        n = count_off(st, sub)
+        k = sched_now(sub, now)
+        if not (a and a.get("mid")) and n >= ACC_MIN and k[0] == "on":
+            text = (f"⚠️ <b>{sub}: схоже на аварію</b> — {n} сусідів повідомили, що світла немає, хоча за графіком воно має бути.\n\n"
+                    "📞 Аварійна Херсонобленерго: (0552) 48-06-20\n"
+                    "Дізналися, що сталося чи коли дадуть? <b>Відповідайте на це повідомлення</b> — бот покаже всім на табло.")
+            a = acc.setdefault(sub, {"t": int(t)})
+            a.update(t=int(t), n=n, at=f"{now:%H:%M}")
+            if tp.get("light") and chat and not st.get("auto_off"):
+                try:
+                    a["mid"] = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, disable_notification=True)["message_id"]
+                    st.setdefault("lrm", {})[str(a["mid"])] = sub
+                except Exception as e:  # noqa: BLE001
+                    print("bot: accident post failed", e)
+            for h, e in list((st.get("sb") or {}).items()):
+                if sub in e.get("s", []):
+                    uid = _dec(e.get("c", ""))
+                    if uid:
+                        try:
+                            api("sendMessage", chat_id=uid, disable_notification=True,
+                                text=f"⚠️ <b>У вашій підчерзі {sub} схоже на аварію</b>: {n} сусідів повідомили, що світла немає не за графіком.\n\n"
+                                     "📞 Аварійна Херсонобленерго: (0552) 48-06-20",
+                                reply_markup={"inline_keyboard": [[{"text": "💡 У мене світло є", "callback_data": f"on_{sub}"},
+                                                                   {"text": "🕯 У мене теж немає", "callback_data": f"off_{sub}"}]]})
+                        except Exception:  # noqa: BLE001
+                            pass
+            st["lb_dirty"] = 1
+        elif a and a.get("mid") and not a.get("end"):
+            ons = {r["u"] for r in st["reports"] if r["s"] == sub and not r["off"] and r["t"] >= a["t"]}
+            if (len(ons) >= 2 and n <= 1) or (n == 0 and t - a["t"] > 3 * 3600):
+                a["end"] = f"{now:%H:%M}"
+                if ons and tp.get("light") and chat:
+                    try:
+                        api("sendMessage", chat_id=chat, message_thread_id=tp["light"], disable_notification=True,
+                            text=f"💡 <b>{sub}</b>: сусіди повідомляють, що світло дали ({now:%H:%M}). Дякуємо всім, хто писав!",
+                            reply_parameters={"message_id": a["mid"], "allow_sending_without_reply": True})
+                    except Exception as e:  # noqa: BLE001
+                        print("bot: accident end failed", e)
+                day = st.get("day") or {}
+                if day.get("d") == now.date().isoformat():
+                    day.setdefault("acc", []).append([sub, a.get("at", ""), a["end"], a.get("n", 0)])
+                st["lb_dirty"] = 1
+
+
+def light_info(st, msg, tp):
+    """A neighbour shares what they learnt («дзвонила, сказали що аварійне»): note it for the board, 👍 the message."""
+    if msg.get("message_thread_id") != tp.get("light"):
+        return False
+    text = (msg.get("text") or "").strip()
+    if not text or len(text) > 300 or not INFO.search(text):
+        return False
+    rt = (msg.get("reply_to_message") or {}).get("message_id")
+    lrm = st.get("lrm") or {}
+    sub = lrm.get(str(rt)) if rt else None
+    if not sub:
+        sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
+        sub = sm[0] if sm else None
+    if not sub:
+        return False
+    acc_note(st, sub, text, datetime.datetime.now(KYIV).strftime("%H:%M"))
+    try:
+        api("setMessageReaction", chat_id=msg["chat"]["id"], message_id=msg["message_id"], reaction=[{"type": "emoji", "emoji": "👍"}])
+    except Exception:  # noqa: BLE001
+        pass
+    st["lb_dirty"] = 1
+    return True
+
+
+def evening_summary(st, now=None):
+    """At 21:00 one short post in «Світло»: the day's accidents, tomorrow's ХМВА announcements, thanks — and one quiet donate line."""
+    now = now or datetime.datetime.now(KYIV)
+    tp, chat = topics(), _chat()
+    today = now.date().isoformat()
+    if st.get("auto_off") or not tp.get("light") or not chat or not 21 <= now.hour < 22 or st.get("eve_d") == today:
+        return
+    st["eve_d"] = today
+    day = st.get("day") if (st.get("day") or {}).get("d") == today else {}
+    lines = [f"🌙 <b>Підсумок дня — {_day(now.date())}</b>", ""]
+    accs = day.get("acc") or []
+    for sb, a in (st.get("acc") or {}).items():
+        if a.get("mid") and not a.get("end"):
+            accs.append([sb, a.get("at", ""), "досі", a.get("n", 0)])
+    if accs:
+        lines.append("⚠️ <b>Аварії за повідомленнями сусідів:</b>")
+        lines += [f"• <b>{sb}</b> — з {f} " + ("і досі" if e == "досі" else f"до {e}") + (f" ({n} сусідів)" if n else "") for sb, f, e, n in accs]
+    else:
+        lines.append("✅ Аварій не за графіком сусіди сьогодні не помічали.")
+    nj = _news()
+    tomorrow = []
+    if nj.get("date") == today:
+        for p in (nj.get("next") or {}).get("posts", []):
+            for it in p.get("items") or []:
+                if it.get("subs") and it.get("from"):
+                    tomorrow.append(("✅ скасовано: " if p.get("cancel") else "🔌 ") + f"<b>{', '.join(it['subs'])}</b> — з {it['from']} до {it['to']}")
+    lines += ["", "📆 <b>Завтра (ХМВА):</b>"] + (list(dict.fromkeys(tomorrow)) or ["поки оголошень немає — бот напише, щойно з’являться"])
+    n = day.get("n", 0)
+    if n:
+        lines += ["", f"🙏 Сьогодні сусіди надіслали <b>{n}</b> повідомлень про світло — так інші бачать, де аварія. Дякуємо!"]
+    lines += ["", f"💛 Сайт, бот і табло — без реклами, працюють на ваших донатах: <a href=\"{JAR}\">підтримати</a>"]
+    try:
+        api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text="\n".join(lines), disable_notification=True)
+    except Exception as e:  # noqa: BLE001
+        print("bot: evening summary failed", e)
+
 
 
 def light_board_text(st, now=None):
@@ -1314,7 +1467,9 @@ def light_board_text(st, now=None):
         else:
             key = "💡 є" + (f" · вимкнуть о {k[1]}" if k[1] else "")
             if n:
-                warn.append(f"⚠️ <b>{sb}</b> — за графіком світло є, але {n} {'сусід повідомив' if n == 1 else 'сусіди повідомили'}, що немає")
+                info = ((st.get("acc") or {}).get(sb) or {}).get("info")
+                warn.append(f"⚠️ <b>{sb}</b> — за графіком світло є, але {n} {'сусід повідомив' if n == 1 else 'сусіди повідомили'}, що немає"
+                            + (f"\n   📞 Сусіди дізналися ({info[1]}): «{html.escape(info[0])}»" if info else ""))
         groups.setdefault(key, []).append(sb)
     rows = sorted(groups.items(), key=lambda kv: (not kv[0].startswith("🕯"), kv[1][0]))
     lines = [f"💡 <b>Світло зараз у Херсоні</b> · станом на {now:%H:%M}", ""]
@@ -1323,7 +1478,8 @@ def light_board_text(st, now=None):
         lines += [""] + warn
     lines += ["", "📍 <b>Напишіть тут свою адресу</b>, наприклад «Кулика 114», або «немає світла» / «дали світло» з адресою — "
               "бот відповість, що з вашою підчергою, а сусіди побачать.",
-              "<i>Час орієнтовний: графік Херсонобленерго й оголошення ХМВА.</i>"]
+              "<i>Час орієнтовний: графік Херсонобленерго й оголошення ХМВА.</i>",
+              f"💛 Табло й бот без реклами — тримаються на донатах сусідів: <a href=\"{JAR}\">підтримати</a>"]
     return "\n".join(lines)
 
 
@@ -1990,7 +2146,7 @@ def wait(seconds):
         time.sleep(max(0, end - time.time()))
         return
     remind_donate(st)
-    for f in (autopost, daily_board, light_board, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new):
+    for f in (autopost, daily_board, accidents, light_board, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
@@ -2024,6 +2180,13 @@ def wait(seconds):
                 print("bot: update failed", e)
         if st.get("greet"):
             greet_new(st)
+        if time.time() - st.get("acc_t", 0) > 120:
+            st["acc_t"] = int(time.time())
+            for f in (accidents, evening_summary):
+                try:
+                    f(st)
+                except Exception as e:  # noqa: BLE001
+                    print("bot:", f.__name__, "failed", e)
         if st.pop("lb_dirty", None) or time.time() - st.get("lb_t", 0) > 300:
             st["lb_t"] = int(time.time())
             try:
