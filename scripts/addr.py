@@ -165,6 +165,8 @@ def d_groups(ds):
 def parse(text):
     v = CITY.sub("", text.strip())
     v = re.sub(r"(^|[\s,])(кв|квартира)\.?\s*\d+\S*", " ", v, flags=re.I)
+    v = re.sub(r"(^|[\s,])(корпус|корп|секція|секц|під['’ʼ]?їзд|підїзд|поверх|пов)\.?\s*№?\s*\d+\S*", " ", v, flags=re.I)
+    v = re.sub(r"(\d)\s*[-–]\s*([а-яіїєa-z])\s*$", r"\1\2", v, flags=re.I)
     v = re.sub(r"(^|[\s,])(д|б|буд|будинок|дом)\.?\s*(?=\d)", r"\1", v, flags=re.I)
     v = re.sub(r"([а-яіїєґ’'ʼ.])(\d+)\s*([а-яіїєa-z]?)\s*$", r"\1 \2\3", v, flags=re.I)
     v = " ".join(w for w in v.split() if w and w.lower().replace(".", "").replace(",", "") not in TYPEW).strip(", ")
