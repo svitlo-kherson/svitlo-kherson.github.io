@@ -194,7 +194,9 @@ def looks_like_address(text):
     t = (text or "").strip()
     return (3 <= len(t) <= 60 and not t.startswith("/") and "?" not in t
             and re.search(r"[А-ЯІЇЄҐа-яіїєґA-Za-z]{3,}", t) and re.search(r"\d", t)
-            and not re.fullmatch(r"\s*(?:підчерга\s*)?\d\s*[.,]\s*\d\s*", t, re.I))
+            and not re.fullmatch(r"\s*(?:підчерга\s*)?\d\s*[.,]\s*\d\s*", t, re.I)
+            and not re.search(r"\b[1-6]\s*[.,]\s*[1-9]\b", t)                              # «коли буде світло в 4.1»: a підчерга, not a house
+            and not re.search(r"\b(?:коли|когда|чому|почему|чи|який|яка|яке|які|какой|какая|скільки|сколько|де|где|графік|график)\b", t, re.I))
 
 
 def street_only(text, data=None):

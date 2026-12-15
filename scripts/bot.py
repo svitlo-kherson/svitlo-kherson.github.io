@@ -728,6 +728,108 @@ NOLIGHT = re.compile(r"(?:нема\w*|не\s*ма[єе]|нет|відсутн\w*
                      r"|не\s+за\s+графік|без\s+світла|без\s+света|чому\s+(?:\w+\s+)?(?:нема|не\s*ма)", re.I)
 
 
+# ---------- answers to ordinary messages, without the owner ----------
+INTENTS = [
+    ("thanks", re.compile(r"^\W*(?:дуже\s+)?(?:дякую|дякуємо|дяк|спасиб\w*|спасибі|thanks?|thank you|супер|клас|молодц\w*|👍|❤️|💛|🙏)[\s!.,)👍❤️💛🙏]*$", re.I)),
+    ("hello", re.compile(r"^\W*(?:привіт|вітаю|добр\w+\s+(?:день|ранок|вечір|ранку|вечора)|доброго\s+\w+|здрав\w*|hello|hi|start)\W*$", re.I)),
+    ("wrong", re.compile(r"не\s+співпад|не\s+совпад|не\s+відповіда|неправильн|неверн|помилк|ошибк|не\s+та\s+черг|не\s+моя\s+черг|не\s+знаход|не\s+находит|не\s+працю|не\s+работа|не\s+відкрива", re.I)),
+    ("water", re.compile(r"\bвод[аиуі]\b|водопостач|водоканал|воды\b", re.I)),
+    ("heat", re.compile(r"опаленн|отоплен|тепло\b|батаре", re.I)),
+    ("gas", re.compile(r"\bгаз\w*", re.I)),
+    ("transport", re.compile(r"тролейбус|троллейбус|автобус|маршрут|транспорт", re.I)),
+    ("when_on", re.compile(r"коли\s+(?:\w+\s+)?(?:дадуть|дадут|буде|будет|увімкн|включ|з.явиться|повернуть|дали)|когда\s+(?:\w+\s+)?(?:дадут|будет|включ)|до\s+котр\w+\s+(?:не\s+буде|нема)", re.I)),
+    ("schedule", re.compile(r"графік|график|розклад|расписан|коли\s+(?:\w+\s+)?(?:відключ|вимкн|не\s+буде)|когда\s+(?:\w+\s+)?(?:отключ|выключ|не\s+будет)|черг|очеред", re.I)),
+]
+
+
+def known_subs(st, uid, text):
+    """The person's підчерги: written in the message, an address in it, or their subscription."""
+    sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text or "") if f"{a}.{b}" in subs()]
+    if sm:
+        return list(dict.fromkeys(sm))[:3]
+    try:
+        import addr
+        r = addr.find(text) if addr.looks_like_address(text) else None
+        if r:
+            return [r["sub"]]
+    except Exception:  # noqa: BLE001
+        pass
+    return (((st.get("sb") or {}).get(who(uid)) or {}).get("s") or [])[:3]
+
+
+ASK_SUB = ("\n\nЩоб я відповів точно, напишіть <b>адресу</b> (наприклад «Перекопська 146») або <b>підчергу</b> (наприклад «2.3»). "
+           "А щоб я сам писав вам про відключення — натисніть «🔔 Сповіщення» внизу.")
+
+
+def city_today(kind):
+    """Today's city news of this kind from the official channel (water, heat, gas, transport)."""
+    nj = _news()
+    today = datetime.datetime.now(KYIV).strftime("%Y-%m-%d")
+    out = []
+    for p in nj.get("city", []):
+        if p.get("kind") == kind and p.get("d", today) == today:
+            t = " ".join((p.get("text") or "").split())
+            out.append(f"🕐 {p.get('at', '')} — {html.escape(t[:350])}" + ("…" if len(t) > 350 else ""))
+    return out[-3:]
+
+
+def auto_reply(st, msg, chat, uid, text):
+    """Ordinary questions get a real answer at once. → (handled, note for the owner or None = do not forward)."""
+    kind = next((k for k, rx in INTENTS if rx.search(text)), None)
+    if not kind:
+        return False, None
+    mine = known_subs(st, uid, text)
+    kb_sub = {"inline_keyboard": [[{"text": f"📅 Графік {mine[0]} на сайті", "web_app": {"url": f"{SITE}?q={mine[0]}"}}]]} if mine else MENU
+    if kind == "thanks":
+        api("sendMessage", chat_id=chat, text="💛 Будь ласка! Радий допомогти. Якщо знадобиться — пишіть адресу або натискайте кнопки внизу.", reply_markup=MENU)
+        return True, None
+    if kind == "hello":
+        api("sendMessage", chat_id=chat, text=WELCOME, reply_markup=MENU)
+        return True, None
+    if kind in ("when_on", "schedule"):
+        if not mine:
+            api("sendMessage", chat_id=chat, text=("💡 Коли дадуть світло — залежить від вашої підчерги." if kind == "when_on" else
+                                                   "📅 Графік залежить від вашої підчерги.") + ASK_SUB, reply_markup=MENU)
+            return True, None
+        parts = []
+        for sb in mine:
+            k = sched_now(sb)
+            if kind == "when_on":
+                parts.append(f"💡 <b>Підчерга {sb}</b>: " + (
+                    f"ХМВА оголосила відключення до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
+                    f"зараз відключення за графіком — світло має бути о <b>{k[2]}</b>." if k[0] == "sched" else
+                    "за графіком зараз <b>має бути світло</b>. Якщо його немає — це, мабуть, аварія: "
+                    "Херсонобленерго (0552) 48-06-20. Натисніть «🕯 Немає світла» — сусіди побачать."))
+            parts.append(status_text(sb))
+        api("sendMessage", chat_id=chat, text="\n\n".join(parts), reply_markup=status_kb(mine[0]))
+        return True, None
+    if kind in ("water", "heat", "gas", "transport"):
+        news = city_today(kind)
+        phone = {"water": "💧 Водоканал: <b>066 040 01 32</b>", "heat": "🌡 Тепло (аварійна): <b>067 174 88 42</b>",
+                 "gas": "🔥 Херсонгаз, аварія: <b>050 396 75 10</b> · запах газу — <b>104</b>",
+                 "transport": "🚎 Новини транспорту — у нашому каналі t.me/svitlokherson"}[kind]
+        title = {"water": "Вода", "heat": "Опалення", "gas": "Газ", "transport": "Транспорт"}[kind]
+        body = (f"📢 <b>{title} — сьогодні в новинах міста:</b>\n" + "\n".join(news)) if news else \
+               f"📢 <b>{title}:</b> сьогодні офіційних повідомлень про перебої немає."
+        api("sendMessage", chat_id=chat, text=body + "\n\n" + phone, reply_markup=MENU)
+        return True, None
+    if kind == "wrong":
+        extra = ""
+        if mine:
+            extra = "\n\n" + "\n".join(f"📅 Зараз: {sched_line(sb)}." for sb in mine)
+        api("sendMessage", chat_id=chat, text=(
+            "🙏 <b>Дякуємо, що написали!</b> Ваше повідомлення вже в адміністратора — ми перевіримо.\n\n"
+            "Що варто знати:\n"
+            "• Графік на сайті — це офіційний файл Херсонобленерго, а <b>оголошення ХМВА важливіші</b> за нього: якщо ХМВА "
+            "оголосила інший час, сайт показує оголошення.\n"
+            "• Якщо світла немає не за графіком — це, швидше за все, аварія: <b>(0552) 48-06-20</b>.\n"
+            "• Якщо сайт показує не ту підчергу для вашого будинку — напишіть сюди адресу і яку підчергу вам назвали в Херсонобленерго."
+            + extra), reply_markup=MENU)
+        return True, "пояснив про графік і оголошення ХМВА, обіцяв перевірити"
+    return False, None
+
+
+
 def nolight_answer(st, msg, chat, uid, text):
     """«Світла немає», «чому нема світла», «світла немає не за графіком»: record it for the person's підчерга and say
     plainly whether this is the schedule, a ХМВА announcement or something else (an accident)."""
@@ -877,7 +979,7 @@ def handle_private(st, msg):
     cmd = (re.match(r"/(\w+)", text) or [None, ""])[1].lower()
     sm = re.search(r"(\d)\s*[.,]\s*(\d)", text)
     sub = f"{sm.group(1)}.{sm.group(2)}" if sm and f"{sm.group(1)}.{sm.group(2)}" in subs() else ""
-    if cmd in ("grafik", "g") or re.match(r"(графік|grafik)\b", text, re.I):
+    if cmd in ("grafik", "g") or re.fullmatch(r"(графік|grafik)\b[\s\d.,]*", text, re.I):   # «графік» / «графік 2.3», not «графік не співпадає»
         if sub:
             api("sendMessage", chat_id=chat, text=status_text(sub), reply_markup=status_kb(sub))
         else:
@@ -949,6 +1051,12 @@ def handle_private(st, msg):
     if text and not text.startswith("/") and NOLIGHT.search(text) and uid not in admins():
         if nolight_answer(st, msg, chat, uid, text):
             return
+    if text and not text.startswith("/") and uid not in admins():
+        done, note = auto_reply(st, msg, chat, uid, text)
+        if done:
+            if note:
+                forward_to_admins(msg, st, note)
+            return
     if text and not text.startswith("/") and street_answer(chat, text):
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
@@ -961,7 +1069,9 @@ def handle_private(st, msg):
         return
     if text and not text.startswith("/") and uid not in admins():
         if forward_to_admins(msg, st, "передав адміністратору, запропонував вибрати підчергу"):
-            api("sendMessage", chat_id=chat, text="✉️ <b>Дякуємо!</b> Передали ваше повідомлення адміністратору сайту 🙏\n\n🕯 Якщо немає світла — оберіть свою підчергу:", reply_markup=sub_keyboard("off"))
+            api("sendMessage", chat_id=chat, text="✉️ <b>Дякуємо!</b> Передали ваше повідомлення адміністратору сайту — відповідь прийде сюди 🙏\n\n"
+                                                  "А поки що я вмію:\n📍 напишіть <b>адресу</b> — скажу підчергу й графік\n"
+                                                  "🕯 немає світла — оберіть свою підчергу нижче\n📞 «Телефони» внизу — аварійні служби міста", reply_markup=sub_keyboard("off"))
             return
     if text.startswith("/invite"):
         api("sendMessage", chat_id=chat, text=INVITE, reply_markup=INVITE_KB)
