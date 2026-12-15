@@ -43,6 +43,11 @@ button,input{font:inherit;color:inherit}
 
 /* computer: two columns — address and schedule on the left, weather, city and tips on the right */
 .cols,.colL,.colR{display:contents}
+.usef,.ucol{display:contents}
+@media(min-width:1000px){.usef{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;align-items:start;margin-top:10px}
+ .ucol{display:flex;flex-direction:column;gap:12px;min-width:0}.ucol>.wrap{max-width:none;padding-inline:0;margin:0;width:100%}.usef summary{min-height:60px;box-sizing:border-box}}
+@media(min-width:1200px){.usef{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 36px}}
+
 main{display:flex;flex-direction:column}
 .colL>.wrap,.colR>.wrap{width:100%}
 #mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#day{order:4}#wxw{order:5}#trnw{order:5}#fxw{order:6}#trk{order:6}#jobsw{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:12}
@@ -488,7 +493,6 @@ body.has-fab .foot{padding-bottom:90px}
 <section class="wrap" id="ans" aria-live="polite"></section>
 <section class="wrap" id="newsw"><div id="chgn"></div><div id="newsd"></div></section>
 <section class="wrap" id="cityd"></section>
-<section class="wrap" id="jobsw"></section>
 </div><div class="colR">
 <section class="wrap" id="wxw"><div class="wx" id="wx" hidden></div></section>
 <section class="wrap" id="trnw"><div class="fx trn" id="trn" hidden></div></section>
@@ -851,16 +855,27 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .msg .nearl{margin:10px 0 0;font-size:16px;opacity:.9}
 .gsl{background:light-dark(#fff1d6,#3a2f12)!important}
 </style>
-<section class="wrap" id="tips"><details class="tips"><summary><i class="ti" aria-hidden="true">💡</i><span>Коли немає світла</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-  <ul>
-    <li><span>🔋</span>Заряджайте телефон і павербанк, поки світло є.</li>
-    <li><span>💧</span>Наберіть води про запас — без світла може не бути й води.</li>
-    <li><span>🧊</span>Менше відкривайте холодильник — так він довше тримає холод.</li>
-    <li><span>🔦</span>Ліхтарик тримайте під рукою. Свічку — тільки під наглядом.</li>
-    <li><span>⛽</span>Генератор — тільки надворі, не в квартирі й не на балконі: чадний газ смертельний.</li>
-    <li><span>🔌</span>Витягніть з розетки телевізор і комп’ютер — коли світло дадуть, буває стрибок напруги.</li>
-    <li><span>🛗</span>Не сідайте в ліфт незадовго до відключення.</li>
-  </ul><a class="nzl" href="https://nezlamnist.gov.ua/" target="_blank" rel="noopener"><span aria-hidden="true">🏠</span><span><b>Пункти незламності</b><small>тепло, світло, зв’язок, зарядити телефон. Також у Дії → «Незламність»</small></span></a></details></section>
+<section class="wrap" id="inst" hidden><div class="inst">
+  <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" style="flex:none"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/><path d="M12 6v7m-3-3l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="it"><h2>Додайте на екран телефону</h2><p>Значок на телефоні — натиснули і бачите свою чергу. Працює і без інтернету.</p>
+  <div class="ib"><button class="btn pri" type="button" id="instb">Додати на екран</button><button class="btn" type="button" id="instx">Не треба</button></div>
+  <ol id="ios" hidden><li>Натисніть кнопку <b>«Поділитися»</b> <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> внизу екрана.</li><li>Прокрутіть і виберіть <b>«На екран «Додому»»</b>.</li><li>Натисніть <b>«Додати»</b>.</li></ol></div>
+</div></section>
+<style>
+.inst{display:flex;gap:14px;align-items:flex-start;border-radius:18px;padding:16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.inst h2{font-size:21px;margin-bottom:4px}.inst p{font-size:17px;margin:0 0 12px}
+.inst .ib{display:flex;flex-wrap:wrap;gap:8px}.inst .ib .btn{flex:1 1 160px}
+.inst ol{margin:12px 0 0;padding-left:22px;font-size:18px;line-height:1.5}
+#inst{padding-top:16px}
+@media(max-width:400px){.inst>svg{display:none}}
+</style>
+
+</div>
+</div>
+<!-- vacancies and tips: one even row under both columns, so the columns end together -->
+<div class="usef">
+<div class="ucol">
+<section class="wrap" id="jobsw"></section>
 <section class="wrap" id="volt"><details class="tips vt"><summary><i class="ti" aria-hidden="true">⚡</i><span>Напруга і захист техніки</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="vbody">
   <div class="vscale" role="img" aria-label="Норма напруги від 207 до 253 вольт"><i class="r" style="width:30.8%">низька</i><i class="y" style="width:13.1%"></i><i class="g" style="width:35.4%">норма</i><i class="r" style="flex:1">висока</i></div>
@@ -880,6 +895,17 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
   </div>
   <p class="vnote">Коли світло дали — зачекайте кілька хвилин, перш ніж вмикати холодильник і бойлер. Якщо лампи тьмяніють або блимають — напруга низька.</p>
   </div></details></section>
+</div><div class="ucol">
+<section class="wrap" id="tips"><details class="tips"><summary><i class="ti" aria-hidden="true">💡</i><span>Коли немає світла</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <ul>
+    <li><span>🔋</span>Заряджайте телефон і павербанк, поки світло є.</li>
+    <li><span>💧</span>Наберіть води про запас — без світла може не бути й води.</li>
+    <li><span>🧊</span>Менше відкривайте холодильник — так він довше тримає холод.</li>
+    <li><span>🔦</span>Ліхтарик тримайте під рукою. Свічку — тільки під наглядом.</li>
+    <li><span>⛽</span>Генератор — тільки надворі, не в квартирі й не на балконі: чадний газ смертельний.</li>
+    <li><span>🔌</span>Витягніть з розетки телевізор і комп’ютер — коли світло дадуть, буває стрибок напруги.</li>
+    <li><span>🛗</span>Не сідайте в ліфт незадовго до відключення.</li>
+  </ul><a class="nzl" href="https://nezlamnist.gov.ua/" target="_blank" rel="noopener"><span aria-hidden="true">🏠</span><span><b>Пункти незламності</b><small>тепло, світло, зв’язок, зарядити телефон. Також у Дії → «Незламність»</small></span></a></details></section>
 <section class="wrap" id="pwr"><details class="tips pwt"><summary><i class="ti" aria-hidden="true">🔌</i><span>Скільки споживає техніка</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="pwb">
   <p class="pwh">Позначте, що хочете вмикати <b>одночасно</b>&nbsp;— внизу побачите, скільки це разом і якої потужності потрібні інвертор, зарядна станція чи генератор. 1&nbsp;кВт&nbsp;=&nbsp;1000&nbsp;Вт.</p>
@@ -888,21 +914,6 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
   <div class="pwt2" id="pwt" aria-live="polite"></div>
   <p class="pwn">Цифри приблизні — точну потужність дивіться на наклейці чи в паспорті приладу («Вт», «W» або «кВт»).</p>
   </div></details></section>
-<section class="wrap" id="inst" hidden><div class="inst">
-  <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" style="flex:none"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/><path d="M12 6v7m-3-3l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div class="it"><h2>Додайте на екран телефону</h2><p>Значок на телефоні — натиснули і бачите свою чергу. Працює і без інтернету.</p>
-  <div class="ib"><button class="btn pri" type="button" id="instb">Додати на екран</button><button class="btn" type="button" id="instx">Не треба</button></div>
-  <ol id="ios" hidden><li>Натисніть кнопку <b>«Поділитися»</b> <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> внизу екрана.</li><li>Прокрутіть і виберіть <b>«На екран «Додому»»</b>.</li><li>Натисніть <b>«Додати»</b>.</li></ol></div>
-</div></section>
-<style>
-.inst{display:flex;gap:14px;align-items:flex-start;border-radius:18px;padding:16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
-.inst h2{font-size:21px;margin-bottom:4px}.inst p{font-size:17px;margin:0 0 12px}
-.inst .ib{display:flex;flex-wrap:wrap;gap:8px}.inst .ib .btn{flex:1 1 160px}
-.inst ol{margin:12px 0 0;padding-left:22px;font-size:18px;line-height:1.5}
-#inst{padding-top:16px}
-@media(max-width:400px){.inst>svg{display:none}}
-</style>
-
 </div>
 </div>
 <section class="wrap day" id="day">
