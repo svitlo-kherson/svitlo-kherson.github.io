@@ -1589,6 +1589,22 @@ def try_delete(chat, mid):
         pass
 
 
+def members(st):
+    """How many people are in the chat and the channel — the site shows it («36 сусідів уже тут»). Once an hour."""
+    if time.time() - st.get("members_t", 0) < 3600:
+        return
+    st["members_t"] = int(time.time())
+    m = {}
+    for key, cid in (("chat", _chat()), ("channel", "@" + channel_name() if channel_name() else "")):
+        if cid:
+            try:
+                m[key] = int(api("getChatMemberCount", chat_id=cid))
+            except Exception as e:  # noqa: BLE001
+                print("bot: members failed", key, e)
+    if m:
+        st["members"] = m
+
+
 def write_out(st, me):
     now = time.time()
     prune_group(st)
@@ -1600,7 +1616,7 @@ def write_out(st, me):
         s = by.setdefault(r["s"], {"off": set(), "on": set(), "last": 0})
         s["off" if r["off"] else "on"].add(r["u"])
         s["last"] = max(s["last"], r["t"])
-    out = {"bot": me, "window": WINDOW // 60, **links(), "subs": {
+    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "subs": {
         k: {"off": len(v["off"]), "on": len(v["on"]),
             "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M")}
         for k, v in sorted(by.items())}}
@@ -2198,6 +2214,10 @@ def wait(seconds):
         return
     remind_donate(st)
     set_meta(st)
+    try:
+        members(st)
+    except Exception as e:  # noqa: BLE001
+        print("bot: members", e)
     for f in (autopost, daily_board, accidents, light_board, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new):
         try:
             f(st)

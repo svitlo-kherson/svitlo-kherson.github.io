@@ -397,6 +397,30 @@ html.dnd .tdn{display:none}
 .thx-sh .shl b{font-size:18px}.thx-sh .shl small{font-size:14px;font-weight:600;opacity:.75}
 .thx-sh .shcp{display:none}html.nosh .thx-sh .shcp{display:block}html.nosh .thx-sh .shon2{display:none}
 .thx-sh svg{width:24px!important;height:24px!important}
+
+/* канал і чат: живі картки з ясною дією */
+.tgk2{display:grid;gap:12px;margin-top:14px;width:min(100%,460px);margin-inline:auto;text-align:left}
+.tgk{display:flex!important;flex-direction:column;gap:10px;padding:16px!important;border-radius:20px;text-decoration:none!important;background:light-dark(#fff,#1c222c)!important;color:var(--ink)!important;
+  border:2.5px solid #229ed9;box-shadow:0 6px 18px #0000001f!important;min-height:0!important;margin:0!important}
+.tgk-ch{border-color:light-dark(#cfd6df,#3a4352)}
+.tgk-h{display:flex;align-items:center;gap:12px}
+.tgk-i{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:#229ed9}
+.tgk-ch .tgk-i{background:light-dark(#e8f4fb,#24303f)}
+.tgk-h b{display:block;font-size:19px!important;font-weight:800;line-height:1.2}
+.tgk-h small{display:block;font-size:14.5px!important;color:var(--mute);font-weight:700;opacity:1!important}
+.tgk-chat .tgk-h small{color:light-dark(#1c7fb8,#7cc8f2)}
+.tgk-t{font-size:16px;line-height:1.4}
+.tgk-live{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;padding:8px 12px;border-radius:12px;background:light-dark(#fdecea,#3a1d1d);color:light-dark(#a11d1d,#ffb4b4)}
+.tgk-live i{flex:none;width:10px;height:10px;border-radius:50%;background:#e53935;animation:tgdot 1.4s ease-in-out infinite}
+.tgk-b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:14px;font-size:18px;font-weight:800;background:linear-gradient(135deg,#2aabee,#1c8ad0);color:#fff;
+  box-shadow:0 3px 0 #136da6}
+.tgk-chat .tgk-b{animation:tgpulse 2.2s ease-out infinite}
+.tgk-ch .tgk-b{background:transparent;color:light-dark(#1c7fb8,#7cc8f2);box-shadow:inset 0 0 0 2.5px currentColor}
+.tgk:hover .tgk-b{filter:brightness(1.07)}
+@keyframes tgpulse{0%{box-shadow:0 3px 0 #136da6,0 0 0 0 #2aabeeaa}70%{box-shadow:0 3px 0 #136da6,0 0 0 12px #2aabee00}100%{box-shadow:0 3px 0 #136da6,0 0 0 0 #2aabee00}}
+@keyframes tgdot{50%{opacity:.35;transform:scale(.8)}}
+.hchips a.hc1{animation:tgpulse 2.2s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.tgk-chat .tgk-b,.hchips a.hc1,.tgk-live i{animation:none}}
 /* простіше */
 .phones .pg{display:none}.phones .pg.open{display:block}
 .phj a[aria-expanded=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
@@ -1970,7 +1994,18 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-pg]');if(!
 try{if(!(navigator.share&&matchMedia('(pointer:coarse)').matches))document.documentElement.classList.add('nosh')}catch(e){document.documentElement.classList.add('nosh')}
 /* «📣 Канал» and «💬 Чат сусідів» — shown once the links are set (reports.json, from scripts/links.json) */
 function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'').match(/t(?:elegram)?\.me\/([A-Za-z0-9_]{4,})/);return m?m[1]:''};
- const ch=nm(r.channel),ct=nm(r.chat);const html=(ch||ct)?`<div class="tgcom">${ch?`<a class="tgl tgc" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener"><span aria-hidden="true">📣</span><span><b>Наш канал</b><small>світло, вода, транспорт</small></span></a>`:''}${ct?`<a class="tgl tgt shine" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span><b>Чат сусідів</b><small>світло, продам, допомога</small></span></a>`:''}</div>`:'';
+ const ch=nm(r.channel),ct=nm(r.chat);const mb=r.members||{};const pl3=(n,f)=>n%10===1&&n%100!==11?f[0]:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?f[1]:f[2];
+ const hot=Object.entries(r.subs||{}).filter(([k,v])=>v.off>=2&&v.off>v.on).sort((a,b)=>b[1].off-a[1].off).slice(0,3).map(([k])=>k);
+ const chat=ct?`<a class="tgl tgk tgk-chat" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener">
+   <span class="tgk-h"><span class="tgk-i" aria-hidden="true">💬</span><span><b>Чат сусідів Херсона</b><small>${mb.chat?`${mb.chat} ${pl3(mb.chat,['сусід','сусіди','сусідів'])} уже тут`:'сусіди з усього міста'}</small></span></span>
+   <span class="tgk-t">Напишіть, де немає світла, — бот одразу скаже, це графік чи аварія. А ще: продам, віддам, підвезу, допоможу.</span>
+   ${hot.length?`<span class="tgk-live"><i aria-hidden="true"></i>Зараз пишуть: немає світла у ${hot.join(', ')}</span>`:''}
+   <span class="tgk-b">Приєднатися до чату <span aria-hidden="true">→</span></span></a>`:'';
+ const chan=ch?`<a class="tgl tgk tgk-ch" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener">
+   <span class="tgk-h"><span class="tgk-i" aria-hidden="true">📣</span><span><b>Наш Telegram-канал</b><small>${mb.channel?`${mb.channel} ${pl3(mb.channel,['підписник','підписники','підписників'])}`:'новини без спаму'}</small></span></span>
+   <span class="tgk-t">Тихо і без спаму: нові відключення, вода, тепло, транспорт.</span>
+   <span class="tgk-b">Підписатися на канал <span aria-hidden="true">→</span></span></a>`:'';
+ const html=(ch||ct)?`<div class="tgk2">${chat}${chan}</div>`:'';
  document.querySelectorAll('.tgcom-slot').forEach(el=>{if(el.innerHTML!==html)el.innerHTML=html})}
 /* bottom bar «Чат сусідів · Підтримати»: appears after some scrolling, hides near the big donate block, ✕ hides it for 3 days */
 (function(){const f=document.getElementById('fab');if(!f)return;let off=0;try{off=+localStorage.getItem('gpv-fab-off')||0}catch(e){}
