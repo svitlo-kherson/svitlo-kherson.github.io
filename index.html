@@ -367,6 +367,27 @@ html.dnd .dnq,html.dnd .hb.dn,html.dnd .fab .fc2{display:none!important}
 .shr a svg{flex:none}
 .thx-sh .shx span{white-space:nowrap}@media(max-width:340px){.thx-sh .shr,.thx-sh .shx{grid-template-columns:1fr}}@media(max-width:440px){body[style*='1.22'] .thx-sh .shr,body[style*='1.22'] .thx-sh .shx{grid-template-columns:1fr}}.thx-sh>small{display:block;line-height:1.45;margin:4px auto 12px;max-width:380px}
 @media(max-width:430px){.thx-sh .shx .sh2,.thx-sh .shx .qrb{font-size:16.5px!important;gap:6px;padding:0 6px!important}.thx-sh .shx svg{width:20px;height:20px}}
+
+/* розкривні блоки: однакові, зрозуміло що натискати */
+#jobsw .jobs,#tips .tips,#volt .tips,#pwr .tips{width:100%!important;max-width:none!important;margin-inline:0!important;box-sizing:border-box}
+#jobsw,#tips,#volt,#pwr{display:block}
+.jobs>summary,#tips .tips>summary,#volt .tips>summary,#pwr .tips>summary{display:grid!important;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:104px!important;padding:10px 12px!important;text-align:left;justify-content:initial!important}
+.jobs>summary i,.tips>summary .ti{width:42px!important;height:42px;border-radius:50%;display:grid;place-items:center;background:light-dark(#fff3c4,#3a3216);font-size:24px!important}
+.jobs>summary>span,.tips>summary>span{font-size:18px;font-weight:800;line-height:1.25}
+.jobs>summary small,.tips>summary small{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-top:2px}
+.tips>summary .cv{display:none!important}
+.jobs>summary::after,#tips .tips>summary::after,#volt .tips>summary::after,#pwr .tips>summary::after{content:'Відкрити ▾';width:auto!important;height:auto!important;border:0!important;transform:none!important;margin:0!important;
+  font-size:13.5px;font-weight:800;white-space:nowrap;padding:8px 10px;border-radius:999px;background:var(--ink);color:var(--bg)}
+.jobs[open]>summary::after,#tips .tips[open]>summary::after,#volt .tips[open]>summary::after,#pwr .tips[open]>summary::after{content:'Сховати ▴';background:light-dark(#e7e9ee,#2a313d);color:var(--ink)}
+@media(max-width:360px){.jobs>summary,#tips .tips>summary,#volt .tips>summary,#pwr .tips>summary{grid-template-columns:40px minmax(0,1fr) auto;gap:9px}.jobs>summary::after,.tips>summary::after{padding:7px 8px;font-size:13px}}
+.tdn{margin:14px 16px 16px;padding:12px;border-radius:14px;background:light-dark(#fff8d6,#2b2614);font-size:15.5px;line-height:1.4;text-align:center}
+.tdq{display:flex;justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap}.tdn a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;margin:0;padding:4px 9px;font-size:14.5px;white-space:nowrap;border-radius:999px;background:#fff;color:#a11d3c;border:2px solid #e11d48;font-weight:800;text-decoration:none}
+html.dnd .tdn{display:none}
+/* розділи телефонів — рівна сітка кнопок */
+.phj{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;max-width:460px;margin:0 auto 14px!important}
+.phj a{justify-content:space-between!important;min-height:52px!important;border-radius:14px!important;font-size:16px!important;padding:6px 12px!important;white-space:normal!important;box-shadow:inset 0 0 0 2px var(--ink)!important}
+.phj a::after{content:'▾';font-size:15px;margin-left:6px;flex:none}
+.phj a[aria-expanded=true]::after{content:'▴'}
 /* простіше */
 .phones .pg{display:none}.phones .pg.open{display:block}
 .phj a[aria-expanded=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
@@ -961,7 +982,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 <div class="usef">
 <div class="ucol">
 <section class="wrap" id="jobsw"></section>
-<section class="wrap" id="volt"><details class="tips vt"><summary><i class="ti" aria-hidden="true">⚡</i><span>Напруга і захист техніки</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<section class="wrap" id="volt"><details class="tips vt"><summary><i class="ti" aria-hidden="true">⚡</i><span>Напруга і захист техніки<small>чому блимає світло · як вберегти техніку</small></span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="vbody">
   <div class="vscale" role="img" aria-label="Норма напруги від 207 до 253 вольт"><i class="r" style="width:30.8%">низька</i><i class="y" style="width:13.1%"></i><i class="g" style="width:35.4%">норма</i><i class="r" style="flex:1">висока</i></div>
   <div class="vtk"><span style="left:0">150</span><span style="left:30.8%">190</span><span style="left:43.8%">207</span><span style="left:61.5%">230</span><span style="left:79.2%">253</span><span style="right:0">280&nbsp;В</span></div>
@@ -979,9 +1000,9 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
     <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="4" width="26" height="40" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="11" width="12" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="20.5" y="12.5" width="7" height="6.5" rx="1" fill="currentColor"/><circle cx="24" cy="35" r="4" fill="none" stroke="currentColor" stroke-width="2.5"/><text x="24" y="37.6" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" font-family="sans-serif">T</text></svg><b>УЗО (ПЗВ)</b>Миттєво вимикає світло, якщо струм пішов не туди, — рятує людину від удару струмом. Обов’язково для ванної та пральної машини.</div>
   </div>
   <p class="vnote">Коли світло дали — зачекайте кілька хвилин, перш ніж вмикати холодильник і бойлер. Якщо лампи тьмяніють або блимають — напруга низька.</p>
-  </div></details></section>
+  </div><p class="tdn">💛 Було корисно? Сайт тримається на донатах.<span class="tdq"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener">☕&nbsp;20&nbsp;₴</a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener">💡&nbsp;50&nbsp;₴</a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener">🔋&nbsp;100&nbsp;₴</a></span></p></details></section>
 </div><div class="ucol">
-<section class="wrap" id="tips"><details class="tips"><summary><i class="ti" aria-hidden="true">💡</i><span>Коли немає світла</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<section class="wrap" id="tips"><details class="tips"><summary><i class="ti" aria-hidden="true">💡</i><span>Коли немає світла<small>що зробити заздалегідь · де зігрітися</small></span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <ul>
     <li><span>🔋</span>Заряджайте телефон і павербанк, поки світло є.</li>
     <li><span>💧</span>Наберіть води про запас — без світла може не бути й води.</li>
@@ -990,8 +1011,8 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
     <li><span>⛽</span>Генератор — тільки надворі, не в квартирі й не на балконі: чадний газ смертельний.</li>
     <li><span>🔌</span>Витягніть з розетки телевізор і комп’ютер — коли світло дадуть, буває стрибок напруги.</li>
     <li><span>🛗</span>Не сідайте в ліфт незадовго до відключення.</li>
-  </ul><a class="nzl" href="https://nezlamnist.gov.ua/" target="_blank" rel="noopener"><span aria-hidden="true">🏠</span><span><b>Пункти незламності</b><small>тепло, світло, зв’язок, зарядити телефон. Також у Дії → «Незламність»</small></span></a></details></section>
-<section class="wrap" id="pwr"><details class="tips pwt"><summary><i class="ti" aria-hidden="true">🔌</i><span>Техніка, навантаження й автомати</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  </ul><a class="nzl" href="https://nezlamnist.gov.ua/" target="_blank" rel="noopener"><span aria-hidden="true">🏠</span><span><b>Пункти незламності</b><small>тепло, світло, зв’язок, зарядити телефон. Також у Дії → «Незламність»</small></span></a><p class="tdn">💛 Було корисно? Сайт тримається на донатах.<span class="tdq"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener">☕&nbsp;20&nbsp;₴</a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener">💡&nbsp;50&nbsp;₴</a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener">🔋&nbsp;100&nbsp;₴</a></span></p></details></section>
+<section class="wrap" id="pwr"><details class="tips pwt"><summary><i class="ti" aria-hidden="true">🔌</i><span>Техніка й автомати<small>скільки споживає · чому вибиває автомат</small></span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="pwb">
   <p class="pwh">Позначте, що хочете вмикати <b>одночасно</b>&nbsp;— внизу побачите, скільки це разом і якої потужності потрібні інвертор, зарядна станція чи генератор. 1&nbsp;кВт&nbsp;=&nbsp;1000&nbsp;Вт.</p>
   <p class="pws" id="pws" aria-live="polite"></p>
@@ -1031,7 +1052,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
    <p class="bwarn">⛔ <b>Не ставте автомат більшого номіналу</b>, «щоб не вибивало». Дроти розраховані на свій автомат: мідь 1,5&nbsp;мм² — зазвичай C10, 2,5&nbsp;мм² — C16, 4&nbsp;мм² — C25, 6&nbsp;мм² — C32. З більшим автоматом проводка гріється, і може статися пожежа.</p>
    <p class="bwarn">🔥 Пахне горілим, автомат гарячий, почорнів або тріщить — не вмикайте, викличте електрика. Є дим — дзвоніть <b>101</b>.</p>
   </div>
-  </div></details></section>
+  </div><p class="tdn">💛 Було корисно? Сайт тримається на донатах.<span class="tdq"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener">☕&nbsp;20&nbsp;₴</a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener">💡&nbsp;50&nbsp;₴</a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener">🔋&nbsp;100&nbsp;₴</a></span></p></details></section>
 </div>
 </div>
 <section class="wrap day" id="day">
@@ -1149,7 +1170,7 @@ function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t
   (t.note?`<p class="trn-note">❗ ${esc(t.note)}</p>`:'')+
   `<small>ХМВА о ${esc(t.at)} · <a href="${esc(t.url)}" target="_blank" rel="noopener">у Telegram</a></small>`;el.hidden=false}
 /* official vacancies of the city community (t.me/robotaKS) — collapsed, one line each */
-function drawJobs(){const el=document.getElementById('jobsw');if(!el)return;const j=(window.NEWS&&window.NEWS.jobs)||[];
+function drawJobs(){setTimeout(()=>window.eqTips&&window.eqTips(),50);const el=document.getElementById('jobsw');if(!el)return;const j=(window.NEWS&&window.NEWS.jobs)||[];
  if(!j.length){el.innerHTML='';return}if(el.contains(document.activeElement))return;const open=el.querySelector('details[open]')?' open':'';
  const cap=x=>x?x[0].toUpperCase()+x.slice(1):'';
  el.innerHTML=`<details class="jobs"${open}><summary><i aria-hidden="true">💼</i><span>Вакансії в Херсоні <small>${j.length} ${j.length>=5?'нових':'нові'} · міська громада</small></span></summary>
@@ -1794,7 +1815,7 @@ document.getElementById('foot').innerHTML=`<div class="fz"><div class="fc">
   <div class="sos"><a href="tel:112" class="e0"><b>112</b><span>єдиний номер — якщо не знаєте, куди дзвонити</span></a><a href="tel:101" class="e1"><b>101</b>пожежна</a><a href="tel:102" class="e2"><b>102</b>поліція</a><a href="tel:103" class="e3"><b>103</b>швидка</a><a href="tel:104" class="e4"><b>104</b>запах газу</a></div></div><div class="fc">
   <h3>Міські служби</h3>
   <div class="svc">${[['Водоканал','аварія, немає води','+380660400132','066 040 01 32','💧','water'],['Тепло','аварія, немає опалення','+380671748842','067 174 88 42','🔥','heat'],['Херсонгаз','аварія газу, цілодобово','+380503967510','050 396 75 10','<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2c1 3.2 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.6.2 1.6.9 2.7 1.9 3.3C11 7.9 10.6 5 12 2z" fill="#1e88e5"/><path d="M12 12.5c.6 1.4 2.3 2.4 2.3 4.2a2.3 2.3 0 0 1-4.6 0c0-1.5 1.3-2.6 2.3-4.2z" fill="#90caf9"/></svg>','gas'],['Херсонліфт','ліфт зупинився, застрягли','+380552414977','(0552) 41-49-77','<svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="2.5" width="16" height="19" rx="2" fill="none" stroke="#6d4c41" stroke-width="2"/><path d="M12 2.5v19" stroke="#6d4c41" stroke-width="1.6"/><path d="M8 8.5l-1.6 2h3.2zM16 10.5l-1.6-2h3.2z" fill="#6d4c41"/></svg>','lift'],['Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102','🏛️','gov']].map(svcRow).join('')}</div></div>
-  <section class="phones" aria-labelledby="phh"><h3 id="phh">📞 Корисні телефони</h3><p class="phs">Оберіть розділ — з’являться телефони. Натисніть на номер, і телефон сам його набере.</p><nav class="phj" aria-label="Розділи телефонів">${[['pg1','👵 Пенсія, документи'],['pg2','🛡️ Допомога'],['pg3','📦 Пошта'],['pg4','🏦 Банки'],['pg5','📱 Мобільний'],['pg6','🌐 Інтернет']].map(([i,t])=>`<a href="#${i}" data-pg="${i}" aria-expanded="false">${t}</a>`).join('')}</nav><div class="pgs">
+  <section class="phones" aria-labelledby="phh"><h3 id="phh">📞 Корисні телефони</h3><p class="phs">Оберіть розділ — з’являться телефони. Натисніть на номер, і телефон сам його набере.</p><nav class="phj" aria-label="Розділи телефонів">${[['pg1','👵 Пенсія'],['pg2','🛡️ Допомога'],['pg3','📦 Пошта'],['pg4','🏦 Банки'],['pg5','📱 Мобільний'],['pg6','🌐 Інтернет']].map(([i,t])=>`<a href="#${i}" data-pg="${i}" aria-expanded="false">${t}</a>`).join('')}</nav><div class="pgs">
    <div class="pg" id="pg1" style="--g:#8e24aa"><h4><i aria-hidden="true">👵</i><span>Пенсія, документи, виплати<small>пенсія, субсидія, паспорт, ФОП, рахунки за газ</small></span></h4><div class="svc">${[['Пенсійний фонд','пенсія, субсидія','0800503753','0 800 503 753','👵','pens'],['ЦНАП Херсон','паспорт, ID-картка, прописка, довідки','+380632679526','063 267 95 26','📄','doc'],['Податкова','ІПН, декларації, ФОП','0800501007','0 800 501 007','🧾','tax'],['Центр зайнятості','пошук роботи, виплати','0800219730','0 800 219 730','💼','job'],['Херсонгаз','показники лічильника, рахунки (пн–пт 8–15)','+380552316555','(0552) 31-65-55','<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2c1 3.2 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.6.2 1.6.9 2.7 1.9 3.3C11 7.9 10.6 5 12 2z" fill="#1e88e5"/><path d="M12 12.5c.6 1.4 2.3 2.4 2.3 4.2a2.3 2.3 0 0 1-4.6 0c0-1.5 1.3-2.6 2.3-4.2z" fill="#90caf9"/></svg>','gas'],['Урядова гаряча лінія','скарги й питання до влади','1545','1545','☎️','gov']].map(svcRow).join('')}</div></div>
    <div class="pg" id="pg2" style="--g:#3949ab"><h4><i aria-hidden="true">🛡️</i><span>Допомога, здоров’я, захист<small>евакуація, юрист, лікар, психолог</small></span></h4><div class="svc">${[['Евакуація (ОВА)','виїхати з Херсона безплатно','0800330951','0 800 330 951','🚌','gov'],['Правова допомога','безплатний юрист','0800213103','0 800 213 103','⚖️','law'],['Омбудсман','порушили ваші права','0800501720','0 800 501 720','🛡️','law'],['МОЗ','ліки, лікар, лікарні','0800505201','0 800 505 201','🩺','psy'],['Психологічна підтримка','якщо важко, цілодобово','7333','7333','💬','psy'],['Пошук зниклих (НІБ)','зниклі безвісти, полонені','1648','1648','🔎','gov']].map(svcRow).join('')}</div></div>
    <div class="pg" id="pg3" style="--g:#f9a825"><h4><i aria-hidden="true">📦</i><span>Пошта і поїзди<small>посилки, пенсія на пошті, квитки</small></span></h4><div class="svc">${[['Укрпошта','пенсія, посилки, перекази','0800300545','0 800 300 545','✉️','post'],['Нова пошта','посилки, цілодобово','0800500609','0 800 500 609','📦','np'],['Укрзалізниця','поїзди, евакуаційні рейси','0800503111','0 800 503 111','🚆','post']].map(svcRow).join('')}</div><div class="post-m"><p class="pmh">📍 Відділення в Херсоні на мапі</p><div class="pmb">
@@ -1933,6 +1954,10 @@ function printPoster(h,q,label){let p=document.getElementById('poster');if(!p){p
 document.addEventListener('click',e=>{const a=e.target.closest('[data-pg]');if(!a)return;e.preventDefault();const g=document.getElementById(a.dataset.pg);if(!g)return;
   const was=g.classList.contains('open');document.querySelectorAll('.phones .pg.open').forEach(x=>x.classList.remove('open'));document.querySelectorAll('[data-pg]').forEach(x=>x.setAttribute('aria-expanded','false'));
   if(!was){g.classList.add('open');a.setAttribute('aria-expanded','true');setTimeout(()=>g.scrollIntoView({behavior:'smooth',block:'start'}),30)}});
+/* the four «open me» blocks are always the same height, whatever the phone width */
+(function(){const eq=()=>{const ss=['jobsw','tips','volt','pwr'].map(i=>document.querySelector('#'+i+' summary')).filter(Boolean);if(!ss.length)return;
+  ss.forEach(x=>x.style.removeProperty('min-height'));const m=Math.max(...ss.map(x=>x.getBoundingClientRect().height));ss.forEach(x=>x.style.setProperty('min-height',m+'px','important'))};
+  addEventListener('load',eq);addEventListener('resize',()=>{clearTimeout(eq.t);eq.t=setTimeout(eq,150)});setTimeout(eq,600);setTimeout(eq,2500);window.eqTips=eq})();
 /* «📣 Канал» and «💬 Чат сусідів» — shown once the links are set (reports.json, from scripts/links.json) */
 function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'').match(/t(?:elegram)?\.me\/([A-Za-z0-9_]{4,})/);return m?m[1]:''};
  const ch=nm(r.channel),ct=nm(r.chat);const html=(ch||ct)?`<div class="tgcom">${ch?`<a class="tgl tgc" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener"><span aria-hidden="true">📣</span><span><b>Наш канал</b><small>світло, вода, транспорт</small></span></a>`:''}${ct?`<a class="tgl tgt shine" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span><b>Чат сусідів</b><small>світло, продам, допомога</small></span></a>`:''}</div>`:'';
