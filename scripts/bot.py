@@ -1472,9 +1472,14 @@ def gpv_changed(st, now=None):
     new_subs = sorted(x["id"] for q in d.get("queues", []) for x in q.get("subs", []))
     old_subs = st.get("gpv_subs")
     st["gpv_subs"] = new_subs
+    fsha, prev_f = d.get("fsha"), st.get("gpv_fsha")
+    if fsha:
+        st["gpv_fsha"] = fsha
     if not sha or sha == old_sha:
         return
     st["gpv_sha"], st["gpv_times"] = sha, times
+    if fsha and prev_f in (None, fsha):
+        return                                   # the same file, only read better by the site: nothing new to announce
     if not old_sha or st.get("auto_off") or not channel_name():
         return                                   # first run: only remember
     if d.get("notice"):                          # a correction written by hand: tell subscribers quietly, no channel post

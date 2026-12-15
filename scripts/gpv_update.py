@@ -257,9 +257,16 @@ def main():
             pass
 
     kyiv = datetime.timezone(datetime.timedelta(hours=2))  # display only
+    fsha = hashlib.sha256(data).hexdigest()[:16]     # the file itself: the same file read better is not «Херсонобленерго оновило»
+    try:
+        prev = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
+    except Exception:  # noqa: BLE001
+        prev = {}
     parsed.update({
         "sha": sha,
-        "updated": datetime.datetime.now(kyiv).strftime("%d.%m.%Y %H:%M"),
+        "fsha": fsha,
+        "updated": prev.get("updated") if prev.get("fsha") == fsha and prev.get("updated") else
+                   datetime.datetime.now(kyiv).strftime("%d.%m.%Y %H:%M"),
         "source": src,
         "source_modified": last_mod,
     })
