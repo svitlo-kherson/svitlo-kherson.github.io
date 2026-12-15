@@ -142,7 +142,9 @@ DIST = re.compile(r"^\s*(?:,\s*)?("
                   r"|[А-ЯІЇЄ][а-яіїє’']+ий район"
                   r"|район [А-ЯІЇЄ][а-яіїє’']+"
                   r")[\s,]*")
-SPLIT = re.compile(r";\s*|,\s+(?=[А-ЯІЇЄҐ][а-яіїєґ’'])")
+# «;» or «, Name» start a new street; so does «86-86А Стрітенська(…) 1А» — the file sometimes lost the «;» between two streets
+SPLIT = re.compile(r";\s*|,\s+(?=[А-ЯІЇЄҐ][а-яіїєґ’'])"
+                   r"|(?:(?<=\d)|(?<=\d[А-ЯІЇЄA-Zа-яіїєa-z]))\s+(?=[А-ЯІЇЄҐ][а-яіїєґ’']{2,}[^\d;,]*\s\d)")
 
 
 def _pretty(d):
