@@ -661,6 +661,16 @@ def addr_answer(chat, text):
     return True
 
 
+NF_A, NF_B = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "abcdefghijklmnopqrstuvwxyzABCDEFG"
+
+
+def nf_decode(code):
+    """The site codes the typed address into the start link (Telegram allows only Latin letters there)."""
+    out = "".join(NF_A[NF_B.index(c)] if c in NF_B else " " if c == "_" else "/" if c == "-" else c for c in code)
+    out = re.sub(r"\s+", " ", out).strip()
+    return out[:1].upper() + out[1:]
+
+
 def html_escape(t):
     return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
@@ -687,6 +697,24 @@ def handle_private(st, msg):
     uid = (msg.get("from") or {}).get("id")
     if text.startswith("/id"):
         api("sendMessage", chat_id=chat, text=f"🆔 Ваш Telegram ID: <code>{uid}</code>")
+        return
+    nf = re.match(r"/start\s+nf_([A-Za-z0-9_-]{0,60})$", text)     # the site: «Повідомити, що не знайшло»
+    if nf:
+        q = nf_decode(nf.group(1))
+        key = f"{datetime.date.today()}|{q.lower()}"
+        seen = st.setdefault("nf", [])
+        if q and key not in seen:
+            seen.append(key)
+            del seen[:-200]
+            for a in admins():
+                try:
+                    api("sendMessage", chat_id=a, text=f"🔎 <b>На сайті не знайшло адресу</b>: {html.escape(q)}\n\n"
+                                                       "Людина натиснула «Повідомити». Перевірте, чи є вулиця у файлі Херсонобленерго.")
+                except Exception:  # noqa: BLE001
+                    pass
+        api("sendMessage", chat_id=chat, text=(f"🙏 Дякуємо! Ми отримали адресу «<b>{html.escape(q)}</b>» і перевіримо її.\n\n" if q else "🙏 Дякуємо!\n\n") +
+            "Поки що свою підчергу можна дізнатися в Херсонобленерго: 📞 <b>(0552) 48-06-20</b>.\n\n"
+            "Якщо вам там назвуть підчергу — напишіть її сюди цифрами (наприклад <b>2.1</b>), і бот покаже ваш графік та надішле сповіщення.")
         return
     if re.match(r"/start\s+pidpys$", text):
         text = "/pidpys"

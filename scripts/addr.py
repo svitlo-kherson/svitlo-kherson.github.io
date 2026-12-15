@@ -36,7 +36,9 @@ def norm(s):
 
 
 def ns_of(s):
-    return norm(re.sub(r"([а-яіїєґ’'])([А-ЯІЇЄҐ])", r"\1 \2", str(s)))
+    # «ГетьманаСагайдачного» → two words; a word in CAPITALS («СЛОВ’ЯНСЬКИЙ») is left whole
+    return norm(re.sub(r"\S+", lambda m: re.sub(r"([а-яіїєґ’'])([А-ЯІЇЄҐ])", r"\1 \2", m.group(0))
+                       if re.search(r"[а-яіїєґ].*[а-яіїєґ]", m.group(0)) else m.group(0), str(s)))
 
 
 def sfx(x):
@@ -163,7 +165,10 @@ def d_groups(ds):
 
 
 def parse(text):
-    v = CITY.sub("", text.strip())
+    v = re.sub(r"(^|[\s,])\d{5}(?=[\s,]|$)", " ", text.strip())          # postcode «73000»
+    v = re.sub(r"(^|[\s,])(україна|украина|херсонськ[а-яії]*\s+(?:обл[а-яії]*|р-н|район[а-яії]*)|херсонск[а-яи]*\s+(?:обл[а-яи]*|р-н|район[а-яи]*))\.?(?=[\s,]|$)",
+               " ", v, flags=re.I)
+    v = CITY.sub("", re.sub(r"^[\s,]+", "", v))
     v = re.sub(r"(^|[\s,])(кв|квартира)\.?\s*\d+\S*", " ", v, flags=re.I)
     v = re.sub(r"(^|[\s,])(корпус|корп|секція|секц|під['’ʼ]?їзд|підїзд|поверх|пов)\.?\s*№?\s*\d+\S*", " ", v, flags=re.I)
     v = re.sub(r"(\d)\s*[-–]\s*([а-яіїєa-z])\s*$", r"\1\2", v, flags=re.I)
