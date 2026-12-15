@@ -325,6 +325,30 @@ html.dnd .dnq,html.dnd .hb.dn,html.dnd .fab .fc2{display:none!important}
  #poster .pf{font-size:11pt;margin-top:8mm;text-align:center}
  @page{size:A4;margin:8mm}
 }
+
+/* автомати */
+.tips .brk ul,.tips .brk ol{font-size:16px}
+.tips .brk li{display:list-item}.tips .brk li span{width:auto;flex:initial;font-size:inherit}
+.tips .brk .bscale{padding:0;gap:9px}.tips .brk .bscale li{display:grid}
+.tips .brk .bsteps{display:grid;padding:0 0 0 22px}
+.brk{margin:16px 16px 0;padding:14px 0 16px;border-top:2px dashed var(--line)}
+.tips .brk p{font-size:17px}
+.brk h3{font-size:20px;margin:0 0 8px}.brk h4{font-size:17px;margin:16px 0 6px}
+.brk p{margin:0 0 8px;line-height:1.45}
+.bpic{display:flex;align-items:flex-start;justify-content:center;gap:10px;margin:10px 0 4px}
+.bpic figure{margin:0;text-align:center;max-width:140px}.bpic figcaption{font-size:14px;line-height:1.3;margin-top:4px}
+.barr{font-size:26px;color:var(--mute);align-self:center;margin-top:-30px}
+.bscale{list-style:none;padding:0;margin:8px 0 10px;display:grid;gap:7px}
+.bscale li{display:grid;grid-template-columns:44px 1fr;grid-template-areas:"n b" "n k";column-gap:8px;align-items:center}
+.bscale .bn{grid-area:n;display:grid;place-items:center;height:40px;border-radius:8px;background:#f4f5f7;color:#141519;border:2px solid #8a93a3;font-size:14px}
+.bscale .bb{grid-area:b;height:12px;border-radius:6px;background:light-dark(#e7e9ee,#2a313d);overflow:hidden}
+.bscale .bb i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#43a047,#f9a825 60%,#e53935)}
+.bscale .bk{grid-area:k;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:15px}.bscale .bk small{color:var(--mute);font-size:13.5px}
+.bex{background:light-dark(#fff8d6,#2b2614);border-radius:12px;padding:10px 12px}
+.bsteps{margin:0 0 10px;padding-left:22px;display:grid;gap:6px;line-height:1.45}
+.bwarn{background:light-dark(#fdecea,#3a1d1d);border-radius:12px;padding:10px 12px}
+.bfit{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bfit b{padding:2px 8px;border-radius:8px;font-size:14px}
+.bfit .ok{background:#e3f4e5;color:#1b5e20}.bfit .mid{background:#fff3cd;color:#7a5200}.bfit .no{background:#fde2e1;color:#a11d1d}
 </style>
 </head>
 <body>
@@ -937,13 +961,46 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
     <li><span>🔌</span>Витягніть з розетки телевізор і комп’ютер — коли світло дадуть, буває стрибок напруги.</li>
     <li><span>🛗</span>Не сідайте в ліфт незадовго до відключення.</li>
   </ul><a class="nzl" href="https://nezlamnist.gov.ua/" target="_blank" rel="noopener"><span aria-hidden="true">🏠</span><span><b>Пункти незламності</b><small>тепло, світло, зв’язок, зарядити телефон. Також у Дії → «Незламність»</small></span></a></details></section>
-<section class="wrap" id="pwr"><details class="tips pwt"><summary><i class="ti" aria-hidden="true">🔌</i><span>Скільки споживає техніка</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<section class="wrap" id="pwr"><details class="tips pwt"><summary><i class="ti" aria-hidden="true">🔌</i><span>Техніка, навантаження й автомати</span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="pwb">
   <p class="pwh">Позначте, що хочете вмикати <b>одночасно</b>&nbsp;— внизу побачите, скільки це разом і якої потужності потрібні інвертор, зарядна станція чи генератор. 1&nbsp;кВт&nbsp;=&nbsp;1000&nbsp;Вт.</p>
   <p class="pws" id="pws" aria-live="polite"></p>
   <div class="pwl" id="pwl"></div>
   <div class="pwt2" id="pwt" aria-live="polite"></div>
   <p class="pwn">Цифри приблизні — точну потужність дивіться на наклейці чи в паспорті приладу («Вт», «W» або «кВт»).</p>
+  <div class="brk">
+   <h3>⚡ Вибиває автомат у щитку — це нормально</h3>
+   <p>Автомат («пакетник») — це запобіжник для <b>проводки</b>. Коли приладів разом увімкнено більше, ніж витримують дроти, він вимикає лінію, щоб вони не перегрілися. <b>Вибив — значить спрацював правильно</b> і вберіг від пожежі.</p>
+   <div class="bpic"><figure><svg viewBox="0 0 90 150" width="90" height="150" aria-hidden="true"><rect x="8" y="4" width="74" height="142" rx="8" fill="#f4f5f7" stroke="#8a93a3" stroke-width="2"/>
+<circle cx="45" cy="16" r="6" fill="#c9ced6" stroke="#8a93a3"/><path d="M41 16h8" stroke="#6b7280" stroke-width="2"/><circle cx="45" cy="134" r="6" fill="#c9ced6" stroke="#8a93a3"/><path d="M41 134h8" stroke="#6b7280" stroke-width="2"/>
+<text x="45" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#141519" font-family="Arial">C16</text>
+<rect x="30" y="48" width="30" height="62" rx="6" fill="#d9dde3" stroke="#8a93a3"/>
+<rect x="33" y="51" width="24" height="28" rx="4" fill="#2e7d32"/>
+<text x="45" y="70" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Arial">I</text>
+<text x="45" y="124" text-anchor="middle" font-size="10" fill="#4b5563" font-family="Arial">працює</text></svg><figcaption>Важіль <b>вгору</b> — світло є</figcaption></figure><span class="barr" aria-hidden="true">→</span><figure><svg viewBox="0 0 90 150" width="90" height="150" aria-hidden="true"><rect x="8" y="4" width="74" height="142" rx="8" fill="#f4f5f7" stroke="#8a93a3" stroke-width="2"/>
+<circle cx="45" cy="16" r="6" fill="#c9ced6" stroke="#8a93a3"/><path d="M41 16h8" stroke="#6b7280" stroke-width="2"/><circle cx="45" cy="134" r="6" fill="#c9ced6" stroke="#8a93a3"/><path d="M41 134h8" stroke="#6b7280" stroke-width="2"/>
+<text x="45" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#141519" font-family="Arial">C16</text>
+<rect x="30" y="48" width="30" height="62" rx="6" fill="#d9dde3" stroke="#8a93a3"/>
+<rect x="33" y="79" width="24" height="28" rx="4" fill="#c62828"/>
+<text x="45" y="98" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Arial">O</text>
+<text x="45" y="124" text-anchor="middle" font-size="10" fill="#4b5563" font-family="Arial">вибив</text></svg><figcaption>Важіль <b>вниз</b> — автомат вимкнув лінію</figcaption></figure></div>
+   <h4>Що означає напис «C16»</h4>
+   <p><b>16</b> — скільки ампер витримує лінія. Помножте на 230&nbsp;В — і побачите, скільки кіловат можна вмикати <b>разом</b>: 16&nbsp;×&nbsp;230&nbsp;≈&nbsp;3,7&nbsp;кВт. Літера <b>C</b> означає, що автомат не вибиває від короткого ривка, коли запускається холодильник чи насос.</p>
+   <ul class="bscale"><li><b class="bn">C10</b><span class="bb"><i style="width:25%"></i></span><span class="bk"><b>до ≈2,3&nbsp;кВт</b><small>10&nbsp;А · світло, люстри</small></span></li><li><b class="bn">C16</b><span class="bb"><i style="width:40%"></i></span><span class="bk"><b>до ≈3,7&nbsp;кВт</b><small>16&nbsp;А · звичайні розетки</small></span></li><li><b class="bn">C20</b><span class="bb"><i style="width:50%"></i></span><span class="bk"><b>до ≈4,6&nbsp;кВт</b><small>20&nbsp;А · кухня, пральна машина</small></span></li><li><b class="bn">C25</b><span class="bb"><i style="width:63%"></i></span><span class="bk"><b>до ≈5,8&nbsp;кВт</b><small>25&nbsp;А · бойлер, духовка (окрема лінія)</small></span></li><li><b class="bn">C32</b><span class="bb"><i style="width:80%"></i></span><span class="bk"><b>до ≈7,4&nbsp;кВт</b><small>32&nbsp;А · електроплита, ввідний на квартиру</small></span></li><li><b class="bn">C40</b><span class="bb"><i style="width:100%"></i></span><span class="bk"><b>до ≈9,2&nbsp;кВт</b><small>40&nbsp;А · ввідний на приватний будинок</small></span></li></ul>
+   <p class="bex">Приклад: на розетках <b>C16</b> (до 3,7&nbsp;кВт) чайник 2&nbsp;кВт + обігрівач 1,5&nbsp;кВт = 3,5&nbsp;кВт — ще тримає. Додайте мікрохвильовку 1&nbsp;кВт — <b>4,5&nbsp;кВт, вибиватиме</b>. Порахувати свої прилади можна вгорі цього блоку.</p>
+   <h4>Чому вибиває, коли дають світло</h4>
+   <p>Після відключення все вмикається <b>одночасно</b>: бойлер, обігрівачі, холодильник, зарядки. Разом це більше, ніж тримає лінія. <b>Перед тим як дадуть світло</b>, вимкніть обігрівач, бойлер і чайник, а потім вмикайте їх по одному з перервою 1–2&nbsp;хвилини.</p>
+   <h4>Що робити, якщо вибило</h4>
+   <ol class="bsteps">
+    <li><b>Вимкніть потужні прилади</b> на цій лінії: обігрівач, чайник, бойлер, праску.</li>
+    <li><b>Підніміть важіль вгору</b> до клацання.</li>
+    <li>Вибиває <b>одразу знову</b>, навіть коли все вимкнено — <b>не тримайте важіль рукою і не вмикайте ще раз</b>: це може бути коротке замикання. Викличте електрика.</li>
+    <li>Вибиває <b>через кілька хвилин</b> — це перевантаження: вмикайте менше приладів одночасно.</li>
+    <li>Вибило автомат з кнопкою <b>«Т»</b> (ПЗВ, диференційний) — це не перевантаження, а <b>витік струму</b>: мокрий прилад, пошкоджений шнур, вода в розетці. Від’єднайте прилади з цієї лінії й увімкніть по одному — так знайдете винуватця.</li>
+   </ol>
+   <p class="bwarn">⛔ <b>Не ставте автомат більшого номіналу</b>, «щоб не вибивало». Дроти розраховані на свій автомат: мідь 1,5&nbsp;мм² — зазвичай C10, 2,5&nbsp;мм² — C16, 4&nbsp;мм² — C25, 6&nbsp;мм² — C32. З більшим автоматом проводка гріється, і може статися пожежа.</p>
+   <p class="bwarn">🔥 Пахне горілим, автомат гарячий, почорнів або тріщить — не вмикайте, викличте електрика. Є дим — дзвоніть <b>101</b>.</p>
+  </div>
   </div></details></section>
 </div>
 </div>
@@ -1586,6 +1643,7 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
    <span>Потрібен інвертор, зарядна станція чи генератор від <b>${kw(need)}</b>.</span>
    <span>Станція на 1&nbsp;кВт·год протягне приблизно <b>${hrs}</b>.</span>
    ${heavy>1?'<span class="wr">⚠ Кілька потужних приладів разом — краще вмикати по черзі.</span>':''}
+   <span class="bfit">Від мережі — яку лінію в щитку витримає: ${[['C16',3680],['C20',4600],['C25',5750],['C32',7360]].map(([n,c])=>`<b class="${sum<=c?'ok':sum<=c*1.13?'mid':'no'}">${n} ${sum<=c?'✓':sum<=c*1.13?'на межі':'✗ вибиватиме'}</b>`).join(' ')}</span>
    <button type="button" class="clr">Очистити</button>`;
   T.querySelector('.clr').onclick=()=>{L.querySelectorAll('input:checked').forEach(x=>x.checked=false);draw()}};
  L.addEventListener('change',draw);draw()})();
