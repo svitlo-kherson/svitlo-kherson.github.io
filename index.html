@@ -449,6 +449,26 @@ body.has-fab #sosw .foot{padding-bottom:16px}
 .skyb.r::after{left:auto;right:var(--tx,18px)}
 .skyb.dk{background:#ffe9a8}.skyb.dk::after{border-top-color:#ffe9a8}
 @media(prefers-reduced-motion:reduce){.skyb{transition:opacity .2s;transform:none}}
+
+/* footer: even spacing — same air above and below, phones grid centred, 3 columns on a computer */
+footer.foot{padding-block:clamp(24px,4vw,36px)}
+body.has-fab footer.foot{padding-bottom:calc(clamp(24px,4vw,36px) + 72px)}
+.foot .fz>.phones:first-child{margin-top:0}
+.phones .phs{margin:6px 0 16px}
+.phj{margin:0 auto!important}
+.phones .pg.open{margin-top:16px}
+.foot .fz>.sm{margin-top:24px}
+.foot .fz>.up2{margin-top:18px}
+@media(min-width:760px){.phj{grid-template-columns:repeat(3,1fr)!important;max-width:720px!important}
+ .phones .pg.open{grid-column:1/-1;width:100%;max-width:980px;justify-self:center;margin-inline:auto}
+ .phones .pg.open:not(.pgw)>.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:8px;grid-auto-rows:1fr}}
+
+/* one even step between the blocks of the page (phone and computer); empty blocks take no space */
+main .wrap:is(#mine,#nudge,#fw,#ans,#newsw,#cityd,#day,#sosw,#wxw,#trnw,#fxw,#trk,#jobsw,#tips,#volt,#pwr){padding-top:16px!important;padding-bottom:0!important}
+#chgn>.chgn:first-child{margin-top:0}
+@media(min-width:1000px){.cols>.colR{padding-top:0!important}}
+main .wrap:is(#newsw,#cityd,#sosw,#wxw,#trnw,#fxw,#trk,#jobsw,#tips,#volt,#pwr,#day)>:first-child:not([hidden]){margin-top:0!important}
+main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:empty))){display:none!important}
 /* простіше */
 .phones .pg{display:none}.phones .pg.open{display:block}
 .phj a[aria-expanded=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
@@ -1856,14 +1876,16 @@ function skyChat(el){const T=[
  const talk=lines=>{let t=0,side=Math.random()<.5;lines.forEach((x,i)=>{tm.push(setTimeout(()=>{if(vis)bubble(x,(i%2===1)!==side,dark()&&/🕯️|темно|Немає/.test(x))},t));t+=1900+x.length*35});return t};
  const pick=()=>{const h=hr();let pool=T;if(dark()&&Math.random()<.5)pool=D;else if(h>=6&&h<10&&Math.random()<.4)pool=M;else if((h>=22||h<6)&&Math.random()<.5)pool=N;
   let i;do{i=Math.floor(Math.random()*pool.length)}while(pool===T&&i===last&&T.length>1);if(pool===T)last=i;return pool[i]};
- const loop=()=>{if(!on)return;const d=vis?talk(pick()):0;tm.push(setTimeout(loop,d+16000+Math.random()*14000))};
- const io=window.IntersectionObserver?new IntersectionObserver(e=>{vis=e[0].isIntersecting&&!document.hidden;if(!vis)clear()}):null;io&&io.observe(el);
- document.addEventListener('visibilitychange',()=>{vis=!document.hidden;if(!vis)clear()});
+ // the loop has its own timer: hiding the sky (scrolling to the answer, another tab) only removes the bubbles, the chat goes on when it is seen again
+ let lt=0,inView=1;const loop=()=>{clearTimeout(lt);if(!on)return;const d=vis?talk(pick()):0;lt=setTimeout(loop,d+(vis?14000+Math.random()*12000:3000))};
+ const wake=()=>{const was=vis;vis=inView&&!document.hidden;if(!vis)clear();else if(!was){clearTimeout(lt);lt=setTimeout(loop,1500)}};
+ const io=window.IntersectionObserver?new IntersectionObserver(e=>{inView=e[e.length-1].isIntersecting;wake()}):null;io&&io.observe(el);
+ document.addEventListener('visibilitychange',wake);
  // a черга gets light back (by announcements / schedule, not by taps): that house cheers
  setInterval(()=>{if(!window.SKYQ)return;for(let n=1;n<=6;n++){let st;try{st=window.SKYQ(n)}catch(e){continue}if(!st)continue;
   if(prev[n]===true&&!st.off&&vis){clear();talk(['Ура, світло дали! 🎉','Вітаю, черга '+n+'! 💡'])}prev[n]=!!st.off}},60e3);
  for(let n=1;n<=6;n++){try{const st=window.SKYQ&&window.SKYQ(n);if(st)prev[n]=!!st.off}catch(e){}}
- on=1;tm.push(setTimeout(loop,3500))}
+ on=1;lt=setTimeout(loop,3500)}
 /* the city skyline in the header is drawn after the page is ready, so the address field shows up first */
 (function(){const el=document.getElementById('sky');if(!el)return;
  const LM='<g fill="#3a4150"><path d="M720 70V44h70v26z"/><path d="M738 44v-8h34v8z"/><path d="M742 36a13 13 0 0 1 26 0z"/><path d="M754 23h2v-8h-2z"/><path d="M751 17h8v2h-8z"/><path d="M792 70V30h18v40z"/><path d="M794 30l7-22 7 22z"/><path d="M800 8h2V1h-2z"/><path d="M798 3h6v1.6h-6z"/></g><path d="M727 52h6v8h-6zM745 52h6v8h-6zM763 52h6v8h-6zM798 40h6v8h-6z" fill="#ffd23f" opacity=".8"/><path d="M868.0 70L883.7 14M868.0 70L889.9 14M872.0 70L885.2 14M872.0 70L891.4 14M876.0 70L886.8 14M876.0 70L893.0 14M880.0 70L888.3 14M880.0 70L879.0 14M884.0 70L889.9 14M884.0 70L880.6 14M888.0 70L891.4 14M888.0 70L882.1 14M892.0 70L893.0 14M892.0 70L883.7 14M896.0 70L879.0 14M896.0 70L885.2 14M900.0 70L880.6 14M900.0 70L886.8 14M904.0 70L882.1 14M904.0 70L888.3 14" stroke="#55607a" stroke-width="1.1" fill="none"/><path d="M868 70L879 14M904 70L893 14" stroke="#55607a" stroke-width="1.6"/><path d="M876 14h20v-3h-20z" fill="#4a5263"/><path d="M880 11h12V4h-12z" fill="#4a5263"/><g class="lamp" data-lamp="1"><circle class="lglow" cx="886" cy="8" r="16" fill="url(#gl)"/><circle cx="886" cy="7.5" r="3.2" fill="#ffe680"/><rect x="866" y="0" width="40" height="70" fill="transparent"/></g>',DEFS='<defs><radialGradient id="gl"><stop offset="0" stop-color="#ffd23f" stop-opacity=".9"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs>';
