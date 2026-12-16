@@ -1580,6 +1580,28 @@ def addr_in(text):
     return r
 
 
+def street_hint(text):
+    """A street with no house number in a chat message («Кулика світла немає»): → (text, [підчерги де вона є]) or None."""
+    try:
+        import addr
+        part = STATE_WORDS.sub("", " " + text.strip()).strip(" ,.-")
+        hits = addr.street_only(part)
+    except Exception as e:  # noqa: BLE001
+        print("bot: street hint failed", e)
+        return None
+    if not hits:
+        return None
+    places = []
+    for r in hits:
+        place = ("Херсон" if addr.CITYD.search(r["d"] or "Херсон") else r["d"]) + (f" ({r['d']})" if addr.CITYD.search(r["d"] or "") and not re.fullmatch(r"(м\.?\s*)?херсон", r["d"] or "", re.I) else "")
+        k = f"{place} — {r['sub']}"
+        if k not in places:
+            places.append(k)
+    body = (f"📍 <b>{html.escape(part)}</b> — напишіть ще <b>номер будинку</b>, наприклад «{html.escape(part)} 5», і я скажу вашу підчергу точно.\n\n"
+            "У файлі Херсонобленерго ця вулиця є тут:\n" + "\n".join("• " + html.escape(x) for x in places[:6]) + ("\n…" if len(places) > 6 else ""))
+    return body, part
+
+
 def light_reply(st, msg, tp):
     """A neighbour wrote about light in the chat: answer under the message — their підчерга, what the schedule says,
     how many neighbours report the same. Light reports count for the site, like the ones sent to the bot."""
@@ -1604,11 +1626,16 @@ def light_reply(st, msg, tp):
     sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
     r = None if sm else addr_in(text)
     use = list(dict.fromkeys(sm or ([r["sub"]] if r else [])))[:3]
+    site_q = ""
     if not use:
         if not (off or on) or not in_light:
             return False
-        body = ("🙈 Не зміг визначити підчергу. Напишіть <b>вулицю з номером будинку</b> (наприклад «Кулика 114») або <b>підчергу</b> (наприклад «4.2») — "
-                "і я скажу, чи це за графіком, а сусіди побачать.")
+        sh = street_hint(text)
+        if sh:                                    # only a street: say where it is in the file and ask for the number
+            body, site_q = sh
+        else:
+            body = ("🙈 Не зміг визначити підчергу. Напишіть <b>вулицю з номером будинку</b> (наприклад «Кулика 114») або <b>підчергу</b> (наприклад «4.2») — "
+                    "і я скажу, чи це за графіком, а сусіди побачать.")
     else:
         lines = []
         if r:
@@ -1636,7 +1663,8 @@ def light_reply(st, msg, tp):
         body = "\n".join(lines)
     g["lr"] = int(time.time())
     q = use[0] if use else ""
-    kb = {"inline_keyboard": [[{"text": "🗓 Графік на сайті", "url": SITE + (f"?q={urllib.parse.quote(q)}" if q else "")},
+    qs = q or site_q
+    kb = {"inline_keyboard": [[{"text": "🗓 Графік на сайті", "url": SITE + (f"?q={urllib.parse.quote(qs)}" if qs else "")},
                                {"text": "🔔 Сповіщення мені", "url": "https://t.me/svitlokherson_bot?start=" + (f"sub_{q.replace('.', '_')}" if q else "pidpys")}]]}
     try:
         params = dict(chat_id=msg["chat"]["id"], text=body, reply_markup=kb, disable_notification=True,
