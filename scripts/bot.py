@@ -207,7 +207,8 @@ def emoji_bar(times, ann, nm, maybe=False):
     def hit(h, ivs):
         t = h * 60 + 30
         return any(_in(t, a, b) for a, b in ivs)
-    cells = ["📍" if h == nm // 60 else "⬛" if hit(h, ann) or (not maybe and hit(h, times)) else "🟧" if hit(h, times) else "🟨"
+    # an hour already gone that ХМВА did not announce most likely had light — «possible» is only for what is still ahead
+    cells = ["📍" if h == nm // 60 else "⬛" if hit(h, ann) or (not maybe and hit(h, times)) else "🟧" if hit(h, times) and h > nm // 60 else "🟨"
              for h in range(24)]
     legend = "🟨 світло є  ⬛ немає" + ("  🟧 можливо за графіком" if maybe and "🟧" in cells else "") + "  📍 зараз"
     return f"<code>00</code> {''.join(cells[:12])}\n<code>12</code> {''.join(cells[12:])}\n{legend}"
