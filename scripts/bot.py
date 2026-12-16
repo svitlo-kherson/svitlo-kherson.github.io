@@ -1210,8 +1210,14 @@ def handle_private(st, msg):
             del seen[:-200]
             for a in admins():
                 try:
-                    api("sendMessage", chat_id=a, text=f"🔎 <b>На сайті не знайшло адресу</b>: {html.escape(q)}\n\n"
-                                                       "Людина натиснула «Повідомити». Перевірте, чи є вулиця у файлі Херсонобленерго.")
+                    r = api("sendMessage", chat_id=a, text=f"🔎 <b>На сайті не знайшло адресу</b>: {html.escape(q)}\n\n"
+                                                           "Людина натиснула «Повідомити». Перевірте, чи є вулиця у файлі Херсонобленерго.\n\n"
+                                                           "↩️ <i>Щоб відповісти людині — натисніть «Відповісти» на цьому повідомленні й напишіть текст.</i>")
+                    if isinstance(r, dict) and r.get("message_id"):      # the owner's Reply reaches the person, as with forwarded messages
+                        fw = st.setdefault("fw", {})
+                        fw[f"{a}:{r['message_id']}"] = _enc(chat)
+                        for k in list(fw)[:-300]:
+                            fw.pop(k, None)
                 except Exception:  # noqa: BLE001
                     pass
         api("sendMessage", chat_id=chat, text=(f"🙏 Дякуємо! Ми отримали адресу «<b>{html.escape(q)}</b>» і перевіримо її.\n\n" if q else "🙏 Дякуємо!\n\n") +
