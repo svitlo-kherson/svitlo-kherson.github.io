@@ -604,7 +604,7 @@ def to_channel(html_text, photo=None, poll=None, silent=False):
     name = channel_name()
     if not name:
         return ""
-    row = [{"text": "📅 Графік за адресою", "url": SITE}]
+    row = [{"text": "🏠 Графік за адресою", "url": SITE}]
     if links()["chat"]:
         row.append({"text": "💬 Чат сусідів", "url": links()["chat"]})
     kb = {"inline_keyboard": [row, [{"text": "💛 Підтримати сайт", "url": JAR}]]}
@@ -1591,8 +1591,8 @@ def light_board(st, now=None):
     today = now.date().isoformat()
     if b.get("d") == today and b.get("h") == core:
         return
-    kb = {"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE},
-                               {"text": "🔔 Сповіщення для моєї підчерги", "url": "https://t.me/svitlokherson_bot?start=pidpys"}]]}
+    kb = {"inline_keyboard": [[{"text": "🏠 Графік за адресою", "url": SITE},
+                               {"text": "🔔 Мої сповіщення", "url": "https://t.me/svitlokherson_bot?start=pidpys"}]]}
     if b.get("d") == today and b.get("mid"):
         try:
             api("editMessageText", chat_id=chat, message_id=b["mid"], text=text, reply_markup=kb)
@@ -1891,22 +1891,23 @@ def board_text(now, st=None):
     same_day = nj.get("date") == today.isoformat()
     t_ann = ann(nj.get("posts", [])) if same_day else []
     n_ann = ann((nj.get("next") or {}).get("posts", [])) if same_day else []
-    lines = [f"📅 <b>Світло в Херсоні — {_day(today)}</b>", "",
-             "🗓 <b>Графік (коли світла немає), черги:</b>"] + rows + ["", "📢 <b>Оголошення ХМВА сьогодні:</b>"]
+    lines = [f"💡 <b>Світло в Херсоні — {_day(today)}</b>", "",
+             "🗓 <b>За графіком можливі відключення, черги:</b>"] + rows + [
+             "<i>Точно вимикають лише ті черги, які оголосила ХМВА ↓</i>", "", "📢 <b>Оголошення ХМВА сьогодні:</b>"]
     lines += t_ann or ["поки немає"]
     if n_ann:
         lines += ["", "📆 <b>На завтра:</b>"] + n_ann
     ex = extras_lines(st if st is not None else {}, today)
     if ex:
         lines += [""] + ex
-    lines += ["", f"<i>Оновлюється само · {now:%H:%M} · час орієнтовний</i>",
+    lines += ["", f"<i>Оновлено о {now:%H:%M} · пост оновлюється сам · час орієнтовний</i>",
               "🔔 Хочете повідомлення лише для своєї підчерги? Кнопка нижче — бот напише тільки вам."]
     return "\n".join(lines)
 
 
 def board_kb():
-    return {"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE},
-                                 {"text": "🔔 Сповіщення для моєї підчерги", "url": "https://t.me/svitlokherson_bot?start=pidpys"}],
+    return {"inline_keyboard": [[{"text": "🏠 Графік за адресою", "url": SITE},
+                                 {"text": "🔔 Мої сповіщення", "url": "https://t.me/svitlokherson_bot?start=pidpys"}],
                                 [{"text": "💬 Чат сусідів", "url": links()["chat"] or SITE}, {"text": "💛 Підтримати", "url": JAR}]]}
 
 
@@ -1919,7 +1920,7 @@ def daily_board(st, now=None):
         return
     b = st.get("board") or {}
     text = board_text(now, st)
-    core = hashlib.sha256(re.sub(r"<i>Оновлюється само · \d\d:\d\d", "", text).encode()).hexdigest()[:12]
+    core = hashlib.sha256(re.sub(r"<i>Оновлено о \d\d:\d\d", "", text).encode()).hexdigest()[:12]
     today = now.date().isoformat()
     if b.get("d") != today:
         if now.hour < 7:
@@ -2153,7 +2154,7 @@ def greet_new(st, now=None):
             "🤝 Потрібна допомога — тема «Допомога сусідам»")
     try:
         r = api("sendMessage", chat_id=chat, text=text, disable_notification=True,
-                reply_markup={"inline_keyboard": [[{"text": "📅 Графік за адресою", "url": SITE},
+                reply_markup={"inline_keyboard": [[{"text": "🏠 Графік за адресою", "url": SITE},
                                                    {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
                                                        {"url": SITE, "text": "💡 Чат сусідів Херсона: світло, продам/обміняю, допомога " + links()["chat"]})}]]})
         st["greet_mid"] = r["message_id"]
