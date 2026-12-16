@@ -597,6 +597,7 @@ def channel_name():
 
 
 POSTS = []        # this run's posts in the channel, for /undo (also kept in bot.json)
+CHAT_FW = []      # [channel message id, chat, its copy in the chat «Новини» topic] — to remove both together
 
 
 def to_channel(html_text, photo=None, poll=None, silent=False):
@@ -622,14 +623,53 @@ def to_channel(html_text, photo=None, poll=None, silent=False):
         cn = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", links()["chat"])
         if tp.get("news") and cn and not poll:      # the same news in the chat's «📢 Новини» topic
             try:
-                api("forwardMessage", chat_id="@" + cn.group(1), message_thread_id=tp["news"], from_chat_id="@" + name,
-                    message_id=r["message_id"], disable_notification=True)
+                fw = api("forwardMessage", chat_id="@" + cn.group(1), message_thread_id=tp["news"], from_chat_id="@" + name,
+                         message_id=r["message_id"], disable_notification=True)
+                CHAT_FW.append([r["message_id"], "@" + cn.group(1), fw.get("message_id")])
                 extra = "\n💬 І в чаті, тема «Новини»."
             except Exception:  # noqa: BLE001
                 pass
         return f"\n📣 У каналі: https://t.me/{name}/{r['message_id']}{extra}"
     except Exception as e:  # noqa: BLE001
         return f"\n⚠️ У канал не вдалося: {html.escape(str(e))[:200]}"
+
+
+def prune_city(st, now=None):
+    """Our own automatic city posts of the last 1.5 days that the (since improved) filter would not let in —
+    interviews, deputies, attacks — are removed from the channel and from the chat «Новини» topic."""
+    now = now or time.time()
+    if now - st.get("prune_t", 0) < 20 * 60:
+        return
+    st["prune_t"] = now
+    name = channel_name()
+    if not name:
+        return
+    import news
+    labels = "|".join(lab for _, lab in KIND.values())
+    gone = st.setdefault("pruned", [])
+    fwd = {a: (c, m) for a, c, m in st.get("cfw", [])}
+    for mid, when, text in news.posts(news.fetch(f"https://t.me/s/{name}")):
+        if mid in gone or now - when.timestamp() > 36 * 3600:
+            continue
+        head = re.match(rf"^\W*({labels})\s*\n", text)
+        if not head:
+            continue
+        body = re.sub(r"\s*джерело(?:\s*\d)?(?:\s*·\s*джерело\s*\d)*\s*$", "", text[head.end():]).strip()
+        bad = news.NOT_NEWS.search(body[:500]) or (news.DANGER.search(body) and news.city_kind(body) != "power")
+        if not bad:
+            continue
+        try:
+            api("deleteMessage", chat_id="@" + name, message_id=mid)
+            print("bot: removed city post", mid, body[:60].replace("\n", " "))
+        except Exception as e:  # noqa: BLE001
+            print("bot: remove failed", mid, e)
+        if mid in fwd and fwd[mid][1]:
+            try:
+                api("deleteMessage", chat_id=fwd[mid][0], message_id=fwd[mid][1])
+            except Exception:  # noqa: BLE001
+                pass
+        gone.append(mid)
+    del gone[:-200]
 
 
 def handle_admin(chat, text, st=None, photo=None):
@@ -2334,13 +2374,15 @@ def wait(seconds):
         members(st)
     except Exception as e:  # noqa: BLE001
         print("bot: members", e)
-    for f in (autopost, daily_board, accidents, light_board, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new):
+    for f in (autopost, daily_board, accidents, light_board, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new, prune_city):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
             print("bot:", f.__name__, "failed", e)
     st["posts"] = (st.get("posts", []) + POSTS)[-20:]
     POSTS.clear()
+    st["cfw"] = (st.get("cfw", []) + CHAT_FW)[-100:]
+    CHAT_FW.clear()
     write_out(st, me)
     while True:
         left = int(end - time.time())
