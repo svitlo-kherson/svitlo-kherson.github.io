@@ -1137,7 +1137,10 @@ def addr_answer(chat, text):
     try:
         import addr
         if not addr.looks_like_address(text):
-            return False
+            t2 = addr.ask_strip(text)                     # «Лавреньова 22 яка група?» — the address inside the question
+            if t2 == text.strip() or not addr.looks_like_address(t2):
+                return False
+            text = t2
         r = addr.find(text)
     except Exception as e:  # noqa: BLE001
         print("bot: address lookup failed", e)
