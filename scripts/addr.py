@@ -275,8 +275,40 @@ def fixes():
     return _FIXES[0]
 
 
+def village(text, data=None):
+    """«Степанівка», «Селянська Степанівка», «с. Степанівка, Шкільна 5» → (the village as the file names it, the rest of
+    the text, its rows); None when no village is named. The same rule as the site: a word of 5+ letters equal to the
+    village's name, or its beginning (6+) unless that beginning is also a street's word («Зелений 1» is a street)."""
+    R = rows(data)
+    stk = {t for r in R for t in r["tk"]}
+    words = re.split(r"[\s,]+", (text or "").strip())
+    for d in sorted({r["d"] for r in R if r["d"] and not CITYD.search(r["d"])}, key=len, reverse=True):
+        vt = ns_of(re.sub(r"^с\.\s*", "", d)).split(" ")
+        for i, w in enumerate(words):
+            nw = ns_of(w)
+            if len(nw) >= 5 and any(t == nw or (len(nw) >= 6 and t.startswith(nw) and nw not in stk) for t in vt):
+                rest = " ".join(x for j, x in enumerate(words) if j != i and not re.fullmatch(r"(?:с|село|вул|вулиця)\.?", x, re.I)).strip(" ,.")
+                return d, rest, [r for r in R if r["d"] == d]
+    return None
+
+
 def find(text, data=None):
     """→ {'sub', 'street', 'num'} when the address leads to exactly one підчерга, else None."""
+    v = village(text, data)
+    if v:                                  # a village named: look only in it, never at a same-named street elsewhere
+        d, rest, vr = v
+        whole = [r for r in vr if "(усе село)" in r["street"]]
+        if whole and len({r["sub"] for r in vr}) == 1:
+            return {"sub": whole[0]["sub"], "street": d, "num": ""}
+        street, num = parse(rest)
+        n = int(re.match(r"\d+", num).group(0)) if num else 0
+        words = [w for w in ns_of(street).split(" ") if len(w) > 1]
+        hits = [r for r in vr if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+        if not hits or not n:
+            return None
+        want = re.sub(r"^\d+", "", num)
+        ok = [r for r in hits if house_score(r["houses"], n, want) in (3, 1)]
+        return {"sub": ok[0]["sub"], "street": ok[0]["street"], "num": num, "village": d} if ok and len({r["sub"] for r in ok}) == 1 else None
     r = _find(text, data)
     if r:
         k = ns_of(r.get("street") or "")

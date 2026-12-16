@@ -1152,6 +1152,71 @@ def street_answer(chat, text):
     return True
 
 
+NOADDR = re.compile(r"нема\w*\s+(?:такої|цієї|моєї|нашої)\s+(?:адрес|вулиц)|не\s+(?:можу\s+)?(?:знайти|знаходить|знаходить|находит|найти|знайшл\w*)\s+(?:свою\s+|мою\s+|нашу\s+)?(?:адрес|вулиц)"
+                    r"|нет\s+(?:такой|моей|нашей)\s+(?:улиц|адрес)|(?:адрес\w*|вулиц\w*)\s+(?:не\s+знаход|не\s+шука|немає|нема)", re.I)
+
+
+def village_answer(st, msg, chat, text):
+    """«Степанівка», «Селянська Степанівка»: a village with no house (or a street the file does not have there) —
+    show the village's підчерги with their streets, so the person finds the street under its new name."""
+    try:
+        import addr
+        v = addr.village(text)
+        if not v or addr.find(text):
+            return False
+    except Exception as e:  # noqa: BLE001
+        print("bot: village lookup failed", e)
+        return False
+    d, rest, vr = v
+    street, num = addr.parse(rest) if rest else ("", "")
+    words = [w for w in addr.ns_of(street).split(" ") if len(w) > 1]
+    hits = [r for r in vr if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+    site = {"text": f"🗓 {d} — на сайті", "web_app": {"url": SITE + "?q=" + urllib.parse.quote(d)}}
+    if hits and len({r["sub"] for r in hits}) == 1:
+        sub = hits[0]["sub"]
+        kb = status_kb(sub)
+        kb["inline_keyboard"][-1] = [site]
+        api("sendMessage", chat_id=chat, text=f"📍 <b>{html_escape(hits[0]['street'])}, с. {html_escape(d)}</b> — ваша підчерга <b>{sub}</b>\n\n" + status_text(sub),
+            reply_markup=kb)
+        forward_to_admins(msg, st, f"відповів: {hits[0]['street']} (с. {d}) — {sub}")
+        return True
+    by = {}
+    for r in vr:
+        nm = re.sub(r"\s*\(усе село\)", "", r["street"]).strip()
+        if nm and nm not in by.setdefault(r["sub"], []):
+            by[r["sub"]].append(nm)
+    if hits:
+        head = (f"📍 <b>{html_escape(hits[0]['street'])}, с. {html_escape(d)}</b> є у кількох підчергах — напишіть ще <b>номер будинку</b>, "
+                f"наприклад «{html_escape(d)}, {html_escape(hits[0]['street'])} 5».\n\n")
+    elif rest:
+        head = (f"🏡 У с. <b>{html_escape(d)}</b> вулиці «<b>{html_escape(rest)}</b>» у файлі Херсонобленерго немає — "
+                "можливо, її перейменували, і у файлі вона під новою назвою.\n\n")
+    else:
+        head = f"🏡 <b>с. {html_escape(d)}</b>\n\n"
+    body = "Підчерги села за файлом:\n" + "\n".join(
+        f"• <b>{sb}</b>: " + html_escape(", ".join(sorted(ns, key=str.lower)[:60])) + (" …" if len(ns) > 60 else "") for sb, ns in sorted(by.items()))
+    tail = ("\n\nЗнайдіть свою вулицю й натисніть свою підчергу — покажу графік. Не знаходите — зателефонуйте в "
+            "Херсонобленерго: <b>(0552) 48-06-20</b>, вам скажуть підчергу.")
+    rows = [[{"text": f"🗓 {sb}", "callback_data": f"g_{sb}"} for sb in sorted(by)][:4], [site]]
+    api("sendMessage", chat_id=chat, text=head + body + tail, reply_markup={"inline_keyboard": rows})
+    forward_to_admins(msg, st, f"показав підчерги й вулиці с. {d}" + (f" (вулиці «{rest}» у файлі немає)" if rest and not hits else ""))
+    return True
+
+
+def noaddr_answer(st, msg, chat, text):
+    """«Там нема такої адреси», «не можу знайти свою вулицю»: how to write the address so it is found, and what if it is not there."""
+    if not NOADDR.search(text or ""):
+        return False
+    api("sendMessage", chat_id=chat, text=(
+        "😕 <b>Не знаходить адресу?</b> Напишіть її сюди так:\n"
+        "• у місті — <b>вулиця і номер</b>: «Ушакова 75»\n"
+        "• у селі — <b>село, вулиця і номер</b>: «Степанівка, Шкільна 5»\n\n"
+        "Можна стару назву вулиці — я знайду й нову. Якщо вулиці немає у файлі Херсонобленерго (буває, що її перейменували або не вписали), "
+        "підчергу скажуть за телефоном <b>(0552) 48-06-20</b> — напишіть її сюди цифрами, наприклад <b>1.3</b>."))
+    forward_to_admins(msg, st, "людина не знаходить адресу — пояснив, як написати")
+    return True
+
+
 def addr_answer(chat, text):
     """A person wrote an address («Ушакова 75»): answer with the підчерга and today's schedule, the same as the site.
     If the file is not certain (two підчерги, an unknown spelling) — a button that opens the site with this address."""
@@ -1319,6 +1384,8 @@ def handle_private(st, msg):
         handle_admin(chat, text, st, photo)
         st["posts"] = (st["posts"] + POSTS)[-20:]
         POSTS.clear()
+        return
+    if text and not text.startswith("/") and uid not in admins() and (village_answer(st, msg, chat, text) or noaddr_answer(st, msg, chat, text)):
         return
     if addr_answer(chat, text):
         return
