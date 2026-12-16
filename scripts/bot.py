@@ -1146,7 +1146,9 @@ def addr_answer(chat, text):
         sub = r["sub"]
         kb = status_kb(sub)
         kb["inline_keyboard"][-1] = [{"text": "🗓 Відкрити на сайті", "web_app": {"url": site_q}}]
-        api("sendMessage", chat_id=chat, text=f"📍 <b>{html_escape(text.strip())}</b> — ваша підчерга <b>{sub}</b>\n\n" + status_text(sub),
+        fx = r.get("fix")
+        note = (f"ℹ️ У файлі Херсонобленерго цей будинок записаний у {fx['file']}, але {html_escape(fx.get('why', ''))}.\n\n" if fx else "")
+        api("sendMessage", chat_id=chat, text=f"📍 <b>{html_escape(text.strip())}</b> — ваша підчерга <b>{sub}</b>\n\n" + note + status_text(sub),
             reply_markup=kb)
     else:
         api("sendMessage", chat_id=chat, text="📍 Щоб точно знайти вашу підчергу за цією адресою, відкрийте графік — "

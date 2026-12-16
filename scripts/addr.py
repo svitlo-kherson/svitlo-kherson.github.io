@@ -246,8 +246,37 @@ def from_ru(v):
     return re.sub(r"\s+", " ", "".join(out)).strip()
 
 
+_FIXES = []
+
+
+def fixes():
+    """Corrections from residents, kept in the site (const FIXES): the same house → another підчерга while the file still says «file»."""
+    if not _FIXES:
+        try:
+            m = re.search(r"const FIXES=(\[.*?\]);", (ROOT / "index.html").read_text(encoding="utf-8"), re.S)
+            js = m.group(1) if m else "[]"
+            js = re.sub(r"([{,])\s*(\w+)\s*:", r'\1"\2":', js).replace("'", '"')
+            _FIXES.append(json.loads(js))
+        except Exception as e:  # noqa: BLE001
+            print("addr: fixes", e)
+            _FIXES.append([])
+    return _FIXES[0]
+
+
 def find(text, data=None):
     """→ {'sub', 'street', 'num'} when the address leads to exactly one підчерга, else None."""
+    r = _find(text, data)
+    if r:
+        k = ns_of(r.get("street") or "")
+        for f in fixes():
+            fs = ns_of(f.get("s", ""))
+            if f.get("file") == r["sub"] and str(r.get("num", "")).upper() == str(f.get("n", "")).upper() and k and (k == fs or k.startswith(fs + " ")):
+                r = {**r, "sub": f["sub"], "fix": f}
+                break
+    return r
+
+
+def _find(text, data=None):
     r = find0(text, data)
     if r is None and re.search(r"[а-яё]", text or "", re.I) and RU_HINT.search(text or ""):
         alt = from_ru(text)
