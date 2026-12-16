@@ -1646,7 +1646,7 @@ function find0(){
   hideSug();{const qa=queueOf(st.value);if(qa){queueAnswer(qa);return}
     if(/^\s*(?:(?:під)?черг[а-яії]*\s*)?№?\s*\d+(?:\s*[.,]\s*\d+)?\s*(?:(?:під)?черг[а-яії]*)?\s*$/i.test(st.value)){const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));
       note('Такої черги немає',`У графіку черги з 1 до ${D.queues.length}. Підчерги: ${all.join(', ')}. Або напишіть вулицю і номер будинку.`);return}}
-  const {street,num:hv}=parse();
+  let {street,num:hv}=parse();
   if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
   /* «Зеленівка, Шевченка 5» or just «Зеленівка»: a village named in the address — look only in that village.
      A village the file lists with no streets is there as «… (усе село)» */
@@ -1654,7 +1654,7 @@ function find0(){
   {const ws=norm(street).split(' ');
    for(const d of new Set(ALL.map(x=>x.d))){if(!d||CITYD.test(d))continue;const vt=norm(d.replace(/^с\.\s*/,'')).split(' ');
      const i=ws.findIndex(w=>w.length>=5&&vt.some(t=>t===w||w.length>=6&&t.startsWith(w)&&!STK().has(w)));   /* «Зелений 1» is a street, not «Зеленівка» */
-     if(i<0)continue;VIL=d;const rest=ws.filter((_,j)=>j!==i&&ws[j].length>1).join(' ');const vr=ALL.filter(x=>x.d===d);
+     if(i<0)continue;VIL=d;const rest=ws.filter((_,j)=>j!==i&&ws[j].length>1&&!/^\d/.test(ws[j])).join(' ');if(!hv){const m=st.value.match(/(?<![\p{L}\d])(\d+\s*[а-яіїєґ]?)(?![\p{L}\d])/iu);if(m)hv=m[1].replace(/\s+/g,'').toUpperCase()}const vr=ALL.filter(x=>x.d===d);
      const whole=vr.find(x=>/\(усе село\)/.test(x.street));
      vh=rest?vr.filter(x=>rest.split(' ').every(w=>x.tk.some(t=>t.startsWith(w)))):[];
      if(!vh.length){if(whole){bigAnswer({...whole,num:''});return}
