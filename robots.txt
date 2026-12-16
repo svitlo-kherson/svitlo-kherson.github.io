@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://svitlo-kherson.github.io/sitemap.xml
