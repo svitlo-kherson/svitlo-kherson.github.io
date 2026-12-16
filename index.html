@@ -487,6 +487,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
  .thxc>.tgcom-slot .tgk2>*{height:100%;box-sizing:border-box;display:flex;flex-direction:column}
  .thxc>.tgcom-slot .tgk2>*>:last-child{margin-top:auto}
 }
+#ans .vnf{margin-bottom:16px}
 /* простіше */
 .phones .pg{display:none}.phones .pg.open{display:block}
 .phj a[aria-expanded=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
@@ -1585,7 +1586,7 @@ function groups(title,text,list,forceStreet,both){
   const qs=[...new Set(gs.map(g=>g.q))],uh=both&&qs.length>1?unionHours(qs):[];
   const bothH=uh.length?`<div class="both"><p><b>Поки не знаєте точно</b> — розраховуйте, що світла може не бути:</p><p class="bh">${uh.map(([a,b])=>`<span class="tm">з <b>${a}</b> до <b>${b}</b></span>`).join('')}</p></div>`:'';
   const annOf=g=>{try{const it=newsItems().filter(i=>i.subs.includes(String(g.sub))||i.subs.includes(String(g.q)));return it.length?`<small class="an">📢 ХМВА сьогодні: ${it.map(i=>'<b class="nw">'+esc(i.from)+'–'+esc(i.to)+'</b>').join(', ')}</small>`:''}catch(e){return''}};
-  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p>${bothH}<div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.sub||g.q}</span><span>${multi?`<b>${esc(disp(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${annOf(g)}${(()=>{const Q=qOf(g.q);return Q&&Q.times&&Q.times.length?`<small class="oh">Без світла щодня:</small><span class="tms">${Q.times.map(([a,b])=>`<span class="tm">з <b>${esc(a)}</b> до <b>${esc(b)}</b></span>`).join('')}</span>`:''})()}${(()=>{const t=status(qOf(g.q),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'🌑 зараз світла немає':'💡 зараз світло є'}</i>`})()}<span class="mine">Це моя ›</span></span></button>`).join('')}</div></div>`;
+  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p>${bothH}<div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.sub||g.q}</span><span>${multi?`<b>${esc(disp(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${annOf(g)}${(()=>{const Q=qOf(g.q);return Q&&Q.times&&Q.times.length?`<small class="oh">${annDay()?'Можливо за графіком:':'Без світла щодня:'}</small><span class="tms">${Q.times.map(([a,b])=>`<span class="tm">з <b>${esc(a)}</b> до <b>${esc(b)}</b></span>`).join('')}</span>`:''})()}${(()=>{const t=statusN(qOf(g.q),String(g.sub||''),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'🌑 зараз світла немає':t.maybe&&t.mUntil?'💡 найімовірніше є':'💡 зараз світло є'}</i>`})()}<span class="mine">Це моя ›</span></span></button>`).join('')}</div></div>`;
   ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;if(!h.num)h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
 const telify=h=>h.replace(/\(0552\)[\s\u00a0]48[\u2011-]06[\u2011-](20|06)/g,(m,x)=>`<a class="tel" href="tel:+3805524806${x}">${m}</a>`);
@@ -1628,7 +1629,8 @@ function altQuery(v){const out=[];if(/[a-z]/i.test(v)){out.push(fromLayout(v),fr
 /* «Лавреньова 22 яка група?», «яка черга у Ушакова 75» — people ask a question: keep only the address in it */
 const ASKW=/(?<![\p{L}])(?:яка|який|яке|які|какая|какой|какие|підкажіть|подскажите|скажіть|скажите|будь[\s-]+ласка|пожалуйста|(?:у|в)\s+(?:мене|меня|нас)|моя|мій|наша|наш|номер|група|групп?а|групу|черга|черги|чергу|очередь|очереди|підчерга|підчерги|підчергу|подочередь|по\s+адресу|за\s+адресою|адреса|адрес)(?![\p{L}])|\?+/giu;
 function askStrip(v){let t=v.replace(ASKW,' ').trim().replace(/^(?:у|в|на|по|для)(?![\p{L}])\s*/iu,'').replace(/\s+(?:у|в|на|по|для)$/iu,'');return t.replace(/\s+/g,' ').replace(/^[\s,.\-—:]+|[\s,.\-—:]+$/g,'')}
-function find(){{const v=st.value,t=/[а-яіїєґ]/i.test(v)&&v.search(ASKW)>=0?askStrip(v):v.trim();if(t!==v.trim()&&!queueOf(v)&&(queueOf(t)||/\d/.test(t)&&/\p{L}{3,}/u.test(t)))st.value=t}tryAlt();find0();try{const t=ans.textContent||'';const k=ans.querySelector('.big')?(last&&last.isQ?'Пошук: черга':'Пошук: знайшли адресу')
+function find(){{const v=st.value,t=/[а-яіїєґ]/i.test(v)&&v.search(ASKW)>=0?askStrip(v):v.trim();if(t!==v.trim()&&!queueOf(v)&&(queueOf(t)||/\d/.test(t)&&/\p{L}{3,}/u.test(t)))st.value=t}
+  {const v=st.value,g=v.replace(/(\p{L}{3,})(\d+)(?=[\s,.]|$)/gu,'$1 $2');if(g!==v)st.value=g}   /* «армії20» — a number glued to the street */tryAlt();find0();try{const t=ans.textContent||'';const k=ans.querySelector('.big')?(last&&last.isQ?'Пошук: черга':'Пошук: знайшли адресу')
   :ans.querySelector('.msg.nf')?'Пошук: не знайшли вулицю':/не знайшли/i.test(t)?'Пошук: не знайшли будинок':t.trim()?'Пошук: треба вибрати зі списку':'';if(k&&window.gcEvent)window.gcEvent(k)}catch(e){}}
 function tryAlt(){const v=st.value;if(queueOf(v))return;const p0=parse();if(norm(p0.street).length<3)return;let h=matchStreet(p0.street);if(h.length&&!APPROX)return;
   for(const a of altQuery(v)){st.value=a;const p=parse();if(norm(p.street).length>=3){const h2=matchStreet(p.street);if(h2.length&&!APPROX){try{window.gcEvent&&window.gcEvent('Пошук: виправили розкладку/мову')}catch(_){}return}}}
@@ -1656,6 +1658,11 @@ function find0(){
      const whole=vr.find(x=>/\(усе село\)/.test(x.street));
      vh=rest?vr.filter(x=>rest.split(' ').every(w=>x.tk.some(t=>t.startsWith(w)))):[];
      if(!vh.length){if(whole){bigAnswer({...whole,num:''});return}
+       /* a street the file does not have in this village: never answer with a same-named street of the city or another village */
+       if(rest){const ss=[...new Set(vr.map(x=>x.sub))].sort();groups('Вулиці села '+d,'Натисніть на свою вулицю:',vr);last=null;ans.insertAdjacentHTML('afterbegin',`<div class="msg nf vnf"><h2>У ${esc(/^с\./.test(d)?d:'с. '+d)} вулиці «${esc(st.value.split(/[\s,]+/).filter(w=>w&&norm(w)!==ws[i]&&!/^(?:с|село|вул|вулиця|пров|провулок)\.?$/i.test(w)).join(' ').replace(/\s*№?\d+\s*[\p{L}]?(?:\/\d+)?\s*$/u,'').trim()||rest)}» у файлі немає</h2>
+         <p class="nfp">Херсонобленерго не вписало цю вулицю у графік. Можливо, її перейменували — у файлі нова назва. ${ss.length===1?`Усе село у файлі — підчерга <b>${esc(ss[0])}</b>.`:`У селі у файлі підчерги: <b>${ss.map(esc).join(', ')}</b>.`}</p><ol>
+         <li><b>Знайдіть свою вулицю</b> у списку села нижче (там нові назви).</li>
+         <li><b>Або зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')}.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`);return}
        if(!rest){if(new Set(vr.map(x=>x.sub)).size===1){bigAnswer({...vr[0],street:d,num:'',range:''});return}groups('Оберіть свою вулицю','Натисніть на свою вулицю в селі '+d+':',vr);return}}
      break}}
   const hits=vh&&vh.length?vh:matchStreet(street);const approx=vh&&vh.length?false:APPROX;
@@ -2023,6 +2030,8 @@ document.getElementById('foot').innerHTML=`<div class="fz">
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw);document.body.classList.add('ret')}
 /* a shared link like ?q=2.3 or ?q=Ушакова 50 opens that answer at once (the address is not saved) */
+/* a list of streets drawn before the news came: draw it again so «зараз» follows the announcements */
+window.addEventListener('news',()=>{try{if(!last&&ans.querySelector('.opts')&&st.value.trim()){const y=scrollY;find0();scrollTo(0,y)}}catch(e){}});
 (function(){try{const u=new URL(location.href);const v=(u.searchParams.get('q')||'').trim().slice(0,80);if(!v)return;u.searchParams.delete('q');history.replaceState(null,'',u.pathname+u.search+u.hash);st.value=v;find();if(ans.innerHTML)setTimeout(()=>ans.scrollIntoView({block:'start'}),250);try{window.gcEvent&&gcEvent('Відкрили посилання ?q')}catch(e){}}catch(e){}})();
 setInterval(()=>{drawAll();drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last);window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';if(!document.getElementById('newsd').contains(document.activeElement))drawNews()},30000);
 addEventListener('news',()=>{window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';drawNews();drawMine();try{const qs=document.getElementById('qs');if(qs&&!qs.contains(document.activeElement)&&!qs.querySelector('details[open]'))drawAll()}catch(e){}if(last&&!ans.contains(document.activeElement))bigAnswer(last)});

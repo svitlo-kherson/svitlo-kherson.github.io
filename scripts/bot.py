@@ -179,6 +179,23 @@ def sched_now(sub, now=None):
     return ("on", nxt[0][1] if nxt else "", "maybe" if ann_day(now) else "sched")
 
 
+GRACE = 40   # minutes: after an outage light usually comes back with some delay — not an accident yet
+
+
+def ended_recently(sub, now=None, mins=GRACE):
+    """«16:00» when an outage of this підчерга (announced, or by the schedule on a day without announcements) ended
+    less than `mins` minutes ago — light is often switched back on a little late."""
+    now = now or datetime.datetime.now(KYIV)
+    nm = now.hour * 60 + now.minute
+    q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
+    wins = list(announced(sub)) + ([] if ann_day(now) else [tuple(t) for t in (q or {}).get("times") or []])
+    for a, b in wins:
+        end = _iv(a, b)[1] % 1440
+        if 0 <= (nm - end) % 1440 < mins:
+            return "24:00" if b == "00:00" else b
+    return ""
+
+
 def sched_line(sub, now=None):
     k = sched_now(sub, now)
     if k[0] == "ann":
@@ -1085,10 +1102,14 @@ def nolight_answer(st, msg, chat, uid, text):
         add_report(st, uid, sb, True)
         k = sched_now(sb)
         n = count_off(st, sb)
+        late = ended_recently(sb) if k[0] in ("on", "maybe") else ""
         if k[0] == "ann":
             why = f"ХМВА оголосила відключення з {k[1]} до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>."
         elif k[0] == "sched":
             why = f"Зараз відключення за графіком — до <b>{k[2]}</b>."
+        elif late:
+            why = (f"Відключення закінчилося о <b>{late}</b>. Світло часто вмикають із затримкою 15–40 хвилин — зачекайте трохи. "
+                   "Якщо світла не буде й через годину — телефонуйте в аварійну.")
         elif k[0] == "maybe":
             off_sched = True
             why = (f"ХМВА не оголошувала відключення для {sb}, хоча за графіком воно можливе до <b>{k[2]}</b> — "
@@ -1593,10 +1614,17 @@ def accidents(st, now=None):
             a = None
         n = count_off(st, sub)
         k = sched_now(sub, now)
-        if not (a and a.get("mid")) and n >= ACC_MIN and k[0] in ("on", "maybe"):
-            text = (f"⚠️ <b>{sub}: схоже на аварію</b> — {n} сусідів повідомили, що світла немає, хоча ХМВА відключення не оголошувала.\n\n"
-                    "📞 Аварійна Херсонобленерго: (0552) 48-06-20\n"
-                    "Дізналися, що сталося чи коли дадуть? <b>Відповідайте на це повідомлення</b> — бот покаже всім на табло.")
+        late = ended_recently(sub, now)
+        # within the schedule window ХМВА may announce late: wait until it has run for half an hour
+        early_maybe = k[0] == "maybe" and (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440 < 30
+        if not (a and a.get("mid")) and n >= ACC_MIN and k[0] in ("on", "maybe") and not late and not early_maybe:
+            if k[0] == "maybe":
+                text = (f"⚠️ <b>{sub}: світла немає</b> — {n} сусідів повідомили. За графіком відключення можливе до {k[2]}, "
+                        "але ХМВА його не оголошувала. Можливо, оголосять пізніше або це аварія.\n\n")
+            else:
+                text = f"⚠️ <b>{sub}: схоже на аварію</b> — {n} сусідів повідомили, що світла немає, хоча ХМВА відключення не оголошувала.\n\n"
+            text += ("📞 Аварійна Херсонобленерго: (0552) 48-06-20\n"
+                     "Дізналися, що сталося чи коли дадуть? <b>Відповідайте на це повідомлення</b> — бот покаже всім на табло.")
             a = acc.setdefault(sub, {"t": int(t)})
             a.update(t=int(t), n=n, at=f"{now:%H:%M}")
             if tp.get("light") and chat and not st.get("auto_off"):
@@ -1617,6 +1645,17 @@ def accidents(st, now=None):
                                                                    {"text": "🕯 У мене теж немає", "callback_data": f"off_{sub}"}]]})
                         except Exception:  # noqa: BLE001
                             pass
+            st["lb_dirty"] = 1
+        elif a and a.get("mid") and not a.get("end") and k[0] == "ann":
+            # ХМВА announced it after all: a planned outage, not an accident
+            a["end"] = f"{now:%H:%M}"
+            if tp.get("light") and chat:
+                try:
+                    api("sendMessage", chat_id=chat, message_thread_id=tp["light"], disable_notification=True,
+                        text=f"📢 <b>{sub}</b>: ХМВА оголосила відключення з {k[1]} до {k[2]} — отже, це планове відключення, не аварія.",
+                        reply_parameters={"message_id": a["mid"], "allow_sending_without_reply": True})
+                except Exception as e:  # noqa: BLE001
+                    print("bot: accident explained failed", e)
             st["lb_dirty"] = 1
         elif a and a.get("mid") and not a.get("end"):
             ons = {r["u"] for r in st["reports"] if r["s"] == sub and not r["off"] and r["t"] >= a["t"]}
