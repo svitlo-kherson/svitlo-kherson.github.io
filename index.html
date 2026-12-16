@@ -469,6 +469,14 @@ main .wrap:is(#mine,#nudge,#fw,#ans,#newsw,#cityd,#day,#sosw,#wxw,#trnw,#fxw,#tr
 @media(min-width:1000px){.cols>.colR{padding-top:0!important}}
 main .wrap:is(#newsw,#cityd,#sosw,#wxw,#trnw,#fxw,#trk,#jobsw,#tips,#volt,#pwr,#day)>:first-child:not([hidden]){margin-top:0!important}
 main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:empty))){display:none!important}
+
+/* queue cards on a day of ХМВА announcements: a legend under the bar, and the hours are labelled «possible» */
+.qc .qlg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;line-height:1.3;margin-top:6px}
+.qc .qlg span::before{content:"";display:inline-block;width:16px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.qc .qlg .y::before{background:#fbeaa0}.qc.off .qlg .y::before{background:var(--y,#f6d24a)}
+.qc .qlg .d::before{background:#111}.qc.off .qlg .d::before{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.qc .qlg .p::before{background:repeating-linear-gradient(135deg,#f5a623 0 4px,#f8c46f 4px 8px)}
+.qc:not([open]) .hr2.adh .hr{display:block!important;flex-basis:100%;font-size:15px!important;margin:2px 0 2px!important;opacity:.9}
 /* простіше */
 .phones .pg{display:none}.phones .pg.open{display:block}
 .phj a[aria-expanded=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
@@ -1745,8 +1753,8 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const bar=q.win.map(([a,b])=>`<i${ad?' class="pos"':''} style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+anq.map(([a,b])=>`<i style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+`<b style="left:${(now/14.4).toFixed(2)}%"></b>`;
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
       <span class="st">${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯️ Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
-      <span class="mbar" aria-hidden="true"><span class="mb">${bar}</span><span class="mt"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></span></span>
-      <span class="hr2"><span class="hr">Без світла щодня:</span><span class="pls">${hrs}</span></span>
+      <span class="mbar" aria-hidden="true"><span class="mb">${bar}</span><span class="mt"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></span>${ad?`<span class="qlg"><span class="y">світло є</span>${anq.length?'<span class="d">вимикають (ХМВА)</span>':''}<span class="p">може бути (графік)</span></span>`:''}</span>
+      <span class="hr2${ad?' adh':''}"><span class="hr">${ad?'Можливі відключення за графіком:':'Без світла щодня:'}</span><span class="pls">${hrs}</span></span>
       <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<b class="sbb">${x.id}</b>`).join('')}</span><span class="vb"><span class="o1">Вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
     el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
