@@ -477,6 +477,16 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .qc .qlg .d::before{background:#111}.qc.off .qlg .d::before{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
 .qc .qlg .p::before{background:repeating-linear-gradient(135deg,#f5a623 0 4px,#f8c46f 4px 8px)}
 .qc:not([open]) .hr2.adh .hr{display:block!important;flex-basis:100%;font-size:15px!important;margin:2px 0 2px!important;opacity:.9}
+
+/* computer: «support» and «tell neighbours» side by side, top-aligned; the two Telegram cards in one row under them */
+@media(min-width:1000px){
+ .thxc{align-items:start!important}
+ .thxc .thx-sh{height:auto!important;align-content:start!important}
+ .thxc>.tgcom-slot{grid-column:1/-1;max-width:none!important;margin:26px 0 0!important;padding-top:24px;border-top:2px dashed #14151933}
+ .thxc>.tgcom-slot .tgk2{grid-template-columns:1fr 1fr;gap:24px;width:100%;max-width:960px;margin:0 auto;align-items:stretch}
+ .thxc>.tgcom-slot .tgk2>*{height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+ .thxc>.tgcom-slot .tgk2>*>:last-child{margin-top:auto}
+}
 /* простіше */
 .phones .pg{display:none}.phones .pg.open{display:block}
 .phj a[aria-expanded=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
@@ -2223,6 +2233,11 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
 </script>
 <script>
 /* festive heading for the donate card in the holidays */
+
+/* on a computer the Telegram cards go under both columns of the «support» block (more room, no empty space) */
+(()=>{const mq=window.matchMedia&&matchMedia('(min-width:1000px)');const c=document.querySelector('.thxc'),sh=document.querySelector('.thx-sh'),sl=document.querySelector('.thx-sh .tgcom-slot');
+ if(!mq||!c||!sh||!sl)return;const put=()=>{if(mq.matches){if(sl.parentNode!==c)c.appendChild(sl)}else if(sl.parentNode!==sh)sh.appendChild(sl);try{window.eqTips&&eqTips()}catch(e){}};
+ put();mq.addEventListener?mq.addEventListener('change',put):mq.addListener(put)})();
 if(window.XMAS){const h=document.getElementById('thxh');if(h)h.textContent='🎄 Подаруйте сайту ще рік роботи'}
 </script>
 <script>
