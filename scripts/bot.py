@@ -670,6 +670,40 @@ def prune_city(st, now=None):
                 pass
         gone.append(mid)
     del gone[:-200]
+    prune_chat_copies(st, name, [m for m in gone if m not in fwd])
+
+
+def prune_chat_copies(st, name, mids):
+    """Copies in the chat «Новини» topic made before their ids were kept: look once at today's messages after the
+    morning board — each is forwarded to the owner and at once deleted there — and remove the copies of removed posts."""
+    todo = [m for m in mids if m not in st.setdefault("orph", [])]
+    adm, chat = sorted(admins()), _chat()
+    start = (st.get("board") or {}).get("chat")
+    if not todo or not adm or not chat or not start:
+        return
+    st["orph"] = (st["orph"] + todo)[-200:]
+    left, miss = set(todo), 0
+    for i in range(int(start) + 1, int(start) + 400):
+        if not left or miss > 60:
+            break
+        try:
+            r = api("forwardMessage", chat_id=adm[0], from_chat_id=chat, message_id=i, disable_notification=True)
+        except Exception:  # noqa: BLE001
+            miss += 1
+            continue
+        miss = 0
+        try:
+            api("deleteMessage", chat_id=adm[0], message_id=r["message_id"])
+        except Exception:  # noqa: BLE001
+            pass
+        fo = r.get("forward_origin") or {}
+        if fo.get("type") == "channel" and ((fo.get("chat") or {}).get("username") or "").lower() == name.lower() and fo.get("message_id") in left:
+            try:
+                api("deleteMessage", chat_id=chat, message_id=i)
+                print("bot: removed chat copy", i, "of", fo.get("message_id"))
+            except Exception as e:  # noqa: BLE001
+                print("bot: chat copy remove failed", i, e)
+            left.discard(fo.get("message_id"))
 
 
 def handle_admin(chat, text, st=None, photo=None):
