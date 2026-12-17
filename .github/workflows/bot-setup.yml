@@ -19,6 +19,9 @@ jobs:
         run: |
           python3 - <<'EOF'
           import json, os, time, urllib.error, urllib.parse, urllib.request
+          import sys
+          sys.path.insert(0, "scripts")
+          import bot  # опис, короткий опис і команди беремо з bot.py — там єдине джерело (бот ставить те саме сам)
           tok = os.environ.get("TELEGRAM_TOKEN", "").strip()
           if not tok:
               raise SystemExit("Немає секрету TELEGRAM_TOKEN")
@@ -42,25 +45,11 @@ jobs:
           print("Бот:", "@" + me["username"])
           call("deleteWebhook")
           call("setMyName", name="Світло Херсон 💡")
-          call("setMyDescription", description=(
-              "💡 Бот сайту «Світло Херсон»\n\n"
-              "🕯 Немає світла не за графіком? Оберіть свою підчергу — коли багато сусідів повідомлять, сайт покаже це всім.\n\n"
-              "📅 Графік відключень за вашою адресою — кнопка «Графік» унизу.\n\n"
-              "✉️ Можна просто написати нам повідомлення."))
-          call("setMyShortDescription", short_description="💡 Графік відключень світла в Херсоні за адресою. Повідомте, якщо немає світла не за графіком.")
-          call("setMyCommands", commands=[
-              {"command": "grafik", "description": "📅 Мій графік: /grafik 2.3"},
-              {"command": "zaraz", "description": "🕯 Хто зараз без світла"},
-              {"command": "zavtra", "description": "📆 Оголошення на завтра"},
-              {"command": "pidpys", "description": "🔔 Сповіщення для моєї підчерги"},
-              {"command": "zvuk", "description": "🔕 Сповіщення зі звуком чи без"},
-              {"command": "novyny", "description": "📢 Оголошення ХМВА за сьогодні"},
-              {"command": "telefony", "description": "☎️ Аварійні служби"},
-              {"command": "start", "description": "🕯 Повідомити, що немає світла"},
-              {"command": "invite", "description": "📤 Запросити сусідів"},
-              {"command": "donate", "description": "💛 Підтримати сайт"},
-              {"command": "help", "description": "ℹ️ Що вміє бот"}])
-          call("setChatMenuButton", menu_button={"type": "web_app", "text": "📅 Графік", "web_app": {"url": "https://svitlo-kherson.github.io/"}})
+          call("setMyDescription", description=bot.DESCRIPTION)
+          call("setMyShortDescription", short_description=bot.SHORT_DESCRIPTION)
+          user_cmds = [{"command": c, "description": d} for c, d in bot.COMMANDS]
+          call("setMyCommands", commands=user_cmds)
+          call("setChatMenuButton", menu_button={"type": "commands"})
           # меню команд власника — бачить тільки він
           for line in open("scripts/admins.txt", encoding="utf-8"):
               a = line.split("#")[0].strip()
@@ -74,14 +63,7 @@ jobs:
                       {"command": "auto", "description": "🤖 Автопости ХМВА в канал (on/off)"},
                       {"command": "stats", "description": "📈 Підписники і повідомлення"},
                       {"command": "links", "description": "🔗 Усі посилання"},
-                      {"command": "help", "description": "🛠 Усі команди"},
-                      {"command": "grafik", "description": "📅 Мій графік: /grafik 2.3"},
-                      {"command": "zaraz", "description": "🕯 Хто зараз без світла"},
-                      {"command": "zavtra", "description": "📆 Оголошення на завтра"},
-                      {"command": "pidpys", "description": "🔔 Сповіщення для моєї підчерги"},
-                      {"command": "novyny", "description": "📢 Оголошення ХМВА за сьогодні"},
-                      {"command": "telefony", "description": "☎️ Аварійні служби"},
-                      {"command": "start", "description": "🕯 Повідомити, що немає світла"}])
+                      {"command": "help", "description": "🛠 Усі команди"}] + user_cmds)
           # перевірка каналу і чату: чи бот там адмін і з якими правами
           links = json.load(open("scripts/links.json"))
           for kind, url in links.items():
