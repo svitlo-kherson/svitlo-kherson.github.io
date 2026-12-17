@@ -535,7 +535,8 @@ INVITE_KB = {"inline_keyboard": [[{"text": "📤 Поділитися", "url": "
 
 
 WELCOME = ("👋 <b>Вітаємо! Це бот «Світло Херсон»</b> 💡\n\n"
-           "📍 <b>Напишіть свою адресу</b> — наприклад «Перекопська 146» — і я скажу вашу підчергу та графік на сьогодні.\n\n"
+           "📍 <b>Напишіть свою адресу</b> — наприклад «Перекопська 146» — і я скажу вашу підчергу та графік на сьогодні.\n"
+           "<i>Підчерга — це номер вашої групи будинків, від нього залежить, коли вимикають світло.</i>\n\n"
            "🔔 <b>Сповіщення</b> — тихо напишу, коли оголосять відключення, і нагадаю за 30 хвилин.\n\n"
            "🕯 <b>Немає світла не за графіком?</b> Натисніть «Немає світла» — сусіди побачать.\n\n"
            "Кнопки — внизу ⬇️\n"
@@ -983,7 +984,7 @@ def notsub_answer(st, msg, chat, uid, text):
 
 # ---------- answers to ordinary messages, without the owner ----------
 INTENTS = [
-    ("thanks", re.compile(r"^\W*(?:дуже\s+)?(?:дякую|дякуємо|дяк|спасиб\w*|спасибі|thanks?|thank you|супер|клас|молодц\w*|👍|❤️|💛|🙏)[\s!.,)👍❤️💛🙏]*$", re.I)),
+    ("thanks", re.compile(r"^\W*(?:(?:дуже|щиро|велике|величезне|сердечно)\s+)*(?:дякую|дякуємо|дяк|спасиб\w*|спасибі|thanks?|thank you|супер|клас|молодц\w*|👍|❤️|💛|🙏)(?:\s+(?:вам|тобі|вас|тебе|дуже|велике|величезне|за\s+(?:допомогу|інформацію|відповідь|бот|сайт|швидку\s+відповідь)))*[\s!.,)👍❤️💛🙏]*$", re.I)),
     ("hello", re.compile(r"^\W*(?:привіт|вітаю|добр\w+\s+(?:день|ранок|вечір|ранку|вечора)|доброго\s+\w+|здрав\w*|hello|hi|start)\W*$", re.I)),
     ("wrong", re.compile(r"не\s+співпад|не\s+совпад|не\s+відповіда|неправильн|неверн|помилк|ошибк|не\s+та\s+черг|не\s+моя\s+черг|не\s+знаход|не\s+находит|не\s+працю|не\s+работа|не\s+відкрива", re.I)),
     ("water", re.compile(r"\bвод[аиуі]\b|водопостач|водоканал|воды\b", re.I)),
@@ -1035,6 +1036,18 @@ def auto_reply(st, msg, chat, uid, text):
     kb_sub = {"inline_keyboard": [[{"text": f"🗓 Графік {mine[0]} на сайті", "web_app": {"url": f"{SITE}?q={mine[0]}"}}]]} if mine else MENU
     if kind == "thanks":
         api("sendMessage", chat_id=chat, text="💛 Будь ласка! Радий допомогти. Якщо знадобиться — пишіть адресу або натискайте кнопки внизу.", reply_markup=MENU)
+        dk = st.setdefault("dnk", {})              # a gentle ask for a donation: only at a «thank you», once in 30 days per person
+        me, today = who(uid), datetime.date.today()
+        try:
+            last = datetime.date.fromisoformat(dk.get(me, "2000-01-01"))
+        except ValueError:
+            last = datetime.date(2000, 1, 1)
+        if uid not in admins() and (today - last).days >= 30:
+            dk[me] = str(today)
+            for old in list(dk)[:-400]:
+                dk.pop(old, None)
+            api("sendMessage", chat_id=chat, text="🙏 Якщо сайт і бот допомогли — можна подякувати, скільки не шкода. Навіть 10 гривень допомагають.",
+                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         return True, None
     if kind == "hello":
         api("sendMessage", chat_id=chat, text=WELCOME, reply_markup=MENU)
@@ -1238,6 +1251,10 @@ def addr_answer(chat, text):
         kb["inline_keyboard"][-1] = [{"text": "🗓 Відкрити на сайті", "web_app": {"url": site_q}}]
         fx = r.get("fix")
         note = (f"ℹ️ У файлі Херсонобленерго цей будинок записаний у {fx['file']}, але {html_escape(fx.get('why', ''))}.\n\n" if fx else "")
+        also = r.get("also")
+        if also and not fx:                       # the file lists this house in another підчерга too (by a range of numbers)
+            note += (f"⚠️ <b>Увага:</b> цей будинок може бути ще й у підчерзі <b>{', '.join(also)}</b> — у файлі Херсонобленерго тут неточно. "
+                     "Якщо графік не збігається з вашим — подзвоніть: <b>(0552) 48-06-20</b>.\n\n")
         api("sendMessage", chat_id=chat, text=f"📍 <b>{html_escape(text.strip())}</b> — ваша підчерга <b>{sub}</b>\n\n" + note + status_text(sub),
             reply_markup=kb)
     else:
