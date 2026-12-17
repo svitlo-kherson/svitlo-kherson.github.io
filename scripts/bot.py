@@ -1060,8 +1060,11 @@ def auto_reply(st, msg, chat, uid, text):
             dk[me] = str(today)
             for old in list(dk)[:-400]:
                 dk.pop(old, None)
-            api("sendMessage", chat_id=chat, text="🙏 Якщо сайт і бот допомогли — можна подякувати, скільки не шкода. Навіть 10 гривень допомагають.",
-                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
+            ch = links().get("channel")
+            api("sendMessage", chat_id=chat, text="🙏 Якщо сайт і бот допомогли — можна подякувати, скільки не шкода. Навіть 10 гривень допомагають."
+                                                   + ("\n\n📢 А в нашому каналі — оголошення ХМВА й зміни графіка: коротко і без спаму." if ch else ""),
+                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]
+                                                 + ([[{"text": "📢 Новини в каналі", "url": ch}]] if ch else [])})
         return True, None
     if kind == "hello":
         api("sendMessage", chat_id=chat, text=WELCOME, reply_markup=MENU)
