@@ -344,12 +344,12 @@ def find0(text, data=None):
         return None
     R = rows(data)
     hits = [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
-    if not hits:
-        return None                       # not an exact name: the site's looser search decides
-    for alt in alias_for(street, al):
+    for alt in alias_for(street, al):     # the renamed street too: the file may list it only under the old (or only the new) name
         for r in strict_hits(alt, R):
             if r not in hits:
                 hits.append(r)
+    if not hits:
+        return None                       # not an exact name or alias: the site's looser search decides
     want = re.sub(r"^\d+", "", num)
     sc = [(r, house_score(r["houses"], n, want)) for r in hits]
     sc = [x for x in sc if x[1] > 0]
@@ -365,4 +365,7 @@ def find0(text, data=None):
     ok = [r for r, v in proper if v == top[G[r["d"]]]]
     if len({r["sub"] for r in ok}) != 1:
         return None
-    return {"sub": ok[0]["sub"], "street": street, "num": num}
+    sub = ok[0]["sub"]
+    # the same house is also written (by a range) in another підчерга of the city: the answer stands, but the person is told
+    also = sorted({r["sub"] for r, v in proper if r["sub"] != sub and CITYD.search(r["d"] or "")})
+    return {"sub": sub, "street": street, "num": num, **({"also": also} if also else {})}
