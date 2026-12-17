@@ -8,6 +8,7 @@ import datetime
 import http.server
 import json
 import pathlib
+import re
 import socketserver
 import sys
 import threading
@@ -251,8 +252,32 @@ def alert_check(pw, url):
     ok("термінове повідомлення: червона смуга з'являється і ховається вчасно")
 
 
+def news_parse_check(path=None):
+    """Every підчерга named in a ХМВА announcement («підчерги 2.1; 2.2; 2.3») must be in its parsed hours.
+    A missed one means people of that підчерга are told «no outage» during an announced outage."""
+    try:
+        n = json.loads((path or ROOT / "news.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    posts = list(n.get("posts") or []) + list((n.get("next") or {}).get("posts") or [])
+    miss = []
+    for p in posts:
+        m = re.search(r"підчерг\w*\s*([^)]*)\)", p.get("text") or "")
+        if p.get("cancel") or not m:
+            continue
+        named = set(re.findall(r"(?<!\d)([1-6]\.[1-6])(?!\d)", m.group(1)))
+        got = {x for it in p.get("items") or [] for x in it.get("subs", [])}
+        if named - got:
+            miss.append(f"{p.get('id')} ({p.get('at')}): у тексті {sorted(named)}, на сайті {sorted(got)}")
+    if miss:
+        bad("оголошення ХМВА розібрані не повністю: " + "; ".join(miss))
+    else:
+        ok(f"оголошення ХМВА розібрані повністю ({len(posts)} шт.)")
+
+
 def main():
     url = serve()
+    news_parse_check()
     with sync_playwright() as pw:
         check(pw, url, "телефон", **pw.devices["Pixel 5"])
         check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
