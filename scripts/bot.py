@@ -1800,6 +1800,18 @@ def acc_note(st, sub, text, when):
     a["info"] = [re.sub(r"\s+", " ", text).strip()[:140], when]
 
 
+def tell_subs(st, sub, text):
+    """A quiet message to everyone subscribed to this підчерга (they got the accident alert — they should get its ending too)."""
+    for h, e in list((st.get("sb") or {}).items()):
+        if sub in e.get("s", []):
+            uid = _dec(e.get("c", ""))
+            if uid:
+                try:
+                    api("sendMessage", chat_id=uid, text=text, disable_notification=True)
+                except Exception:  # noqa: BLE001
+                    pass
+
+
 def accidents(st, now=None):
     """Many neighbours of one підчерга report no light while the schedule says there should be: say it once in the
     «Світло» topic (and quietly to that підчерга's subscribers); when they report light again — say that too."""
@@ -1857,6 +1869,8 @@ def accidents(st, now=None):
                         reply_parameters={"message_id": a["mid"], "allow_sending_without_reply": True})
                 except Exception as e:  # noqa: BLE001
                     print("bot: accident explained failed", e)
+            tell_subs(st, sub, f"📢 <b>У вашій підчерзі {sub}</b> ХМВА оголосила відключення з {k[1]} до {k[2]} — це планове відключення, не аварія. "
+                               f"Світло мають дати орієнтовно о <b>{k[2]}</b>.")
             st["lb_dirty"] = 1
         elif a and a.get("mid") and not a.get("end"):
             ons = {r["u"] for r in st["reports"] if r["s"] == sub and not r["off"] and r["t"] >= a["t"]}
@@ -1869,6 +1883,8 @@ def accidents(st, now=None):
                             reply_parameters={"message_id": a["mid"], "allow_sending_without_reply": True})
                     except Exception as e:  # noqa: BLE001
                         print("bot: accident end failed", e)
+                if ons:
+                    tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали ({now:%H:%M}). Дякуємо всім, хто повідомляв!")
                 day = st.get("day") or {}
                 if day.get("d") == now.date().isoformat():
                     day.setdefault("acc", []).append([sub, a.get("at", ""), a["end"], a.get("n", 0)])
