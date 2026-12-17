@@ -1307,7 +1307,7 @@ def handle_private(st, msg):
     chat = msg["chat"]["id"]
     if msg.get("reply_to_message") and (msg.get("from") or {}).get("id") in admins() and owner_reply(st, msg):
         return
-    text = (msg.get("text") or "").strip()
+    text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
     plain = re.fullmatch(r"\s*(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)\s*", text, re.I)
     if plain:                       # a person just wrote «5.2» — that is a report
@@ -1325,6 +1325,20 @@ def handle_private(st, msg):
         api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
         return
     uid = (msg.get("from") or {}).get("id")
+    if not text and uid not in admins() and any(k in msg for k in ("voice", "audio", "video_note", "video", "photo", "sticker", "animation", "document")):
+        bump(st, "media")                    # old people often send a voice message: say plainly what the bot can read, and pass it to the owner
+        api("sendMessage", chat_id=chat, text="🎤 Я читаю тільки <b>текст</b> — голосові, фото й стікери поки що не розумію.\n\n"
+                                              "📍 Напишіть <b>адресу</b> словами, наприклад «Перекопська 146» — я скажу підчергу й графік.\n"
+                                              "🕯 Немає світла — натисніть кнопку внизу.\n\n"
+                                              "✉️ Ваше повідомлення я передав адміністратору сайту: якщо там питання, він відповість сюди 🙏", reply_markup=MENU)
+        for a in admins():
+            try:
+                r = api("forwardMessage", chat_id=a, from_chat_id=chat, message_id=msg["message_id"], disable_notification=True)
+                if isinstance(r, dict) and r.get("message_id"):
+                    st.setdefault("fw", {})[f"{a}:{r['message_id']}"] = _enc(chat)       # the owner can answer it with «Відповісти»
+            except Exception as e:  # noqa: BLE001
+                print("bot: media forward failed", e)
+        return
     if text.startswith("/id"):
         api("sendMessage", chat_id=chat, text=f"🆔 Ваш Telegram ID: <code>{uid}</code>")
         return
