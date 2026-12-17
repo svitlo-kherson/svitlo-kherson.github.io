@@ -146,6 +146,7 @@ def posts(page):
 
 def subs_in(chunk):
     """Sub-queues named nearest before a time: 1.3 -> ["1.3"]; "черга 2" alone -> ["2"]."""
+    chunk = re.sub(r";\s*(?=\d\s*[.,]\s*\d)", ", ", chunk)    # «підчерги 2.1; 2.2; 2.3» is one list, not three sentences
     for seg in reversed([x for x in re.split(r"\n+|(?<=[.!?;])\s+", chunk) if x.strip()]):
         got = subs_one(seg)
         if got:
@@ -302,6 +303,14 @@ def jobs(now):
     return out[:8]
 
 
+def reparsed(p):
+    """A post kept from the earlier file: read its text again, so an improved parser fixes it too (not only fresh posts)."""
+    if p.get("cancel") or not p.get("text"):
+        return p
+    its = parse(p["text"])
+    return dict(p, items=its) if its else p
+
+
 def main():
     try:
         page = fetch()
@@ -375,7 +384,7 @@ def main():
     # within an hour: keep today's posts found earlier
     if old and old.get("date") == today.isoformat():
         seen = {p["id"] for p in keep}
-        keep += [p for p in old.get("posts", []) if p.get("id") not in seen]
+        keep += [reparsed(p) for p in old.get("posts", []) if p.get("id") not in seen]
     if old:
         def fresh_city(p):
             try:
@@ -389,10 +398,10 @@ def main():
     old_next = (old or {}).get("next") or {}
     if old_next.get("date") == today.isoformat():      # yesterday's "завтра" is today now
         seen = {p["id"] for p in keep}
-        keep += [p for p in old_next.get("posts", []) if p.get("id") not in seen]
+        keep += [reparsed(p) for p in old_next.get("posts", []) if p.get("id") not in seen]
     elif old_next.get("date") == tomorrow.isoformat():
         seen = {p["id"] for p in nxt}
-        nxt += [p for p in old_next.get("posts", []) if p.get("id") not in seen]
+        nxt += [reparsed(p) for p in old_next.get("posts", []) if p.get("id") not in seen]
     def dedupe(lst):
         """One announcement per outage: the same підчерги and hours (from any official channel) count once — the earliest."""
         lst.sort(key=lambda p: (p.get("posted", ""), p["at"], p["id"] >= 10_000_000, p["id"]))   # same minute: the main channel wins
