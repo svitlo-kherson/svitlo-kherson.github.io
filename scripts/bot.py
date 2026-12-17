@@ -563,6 +563,8 @@ def add_report(st, uid, sub, off):
     dd = st.get("day") if (st.get("day") or {}).get("d") == day else {"d": day, "n": 0}
     dd["n"] = dd.get("n", 0) + 1
     st["day"] = dd
+    if off:
+        bump(st, "rep")
     return True
 
 
@@ -873,6 +875,14 @@ def forward_to_admins(msg, st=None, note=""):
                 lines.append("🗺 За годину «немає світла» повідомили: " + ", ".join(board) + ("  (⚠️ — не за графіком)" if "⚠️" in "".join(board) else ""))
         if note:
             lines.append(f"🤖 Бот відповів: {note}")
+        tag = ("#незрозуміло" if note.startswith("передав адміністратору") else
+               "#адреса_не_визначена" if ("не знаходить адресу" in note or "адресу не визначив" in note) else
+               "#без_підчерги" if "запитав підчергу" in note else
+               "#немає_світла" if note.startswith("записав «немає світла»") else "")
+        if tag:
+            lines.append(tag)
+        if tag == "#адреса_не_визначена" and st is not None:
+            bump(st, "nf")
     except Exception as e:  # noqa: BLE001
         print("bot: forward context failed", e)
     chat = (msg.get("chat") or {}).get("id")
@@ -1272,6 +1282,7 @@ def addr_answer(chat, text):
         api("sendMessage", chat_id=chat, text="📍 Щоб точно знайти вашу підчергу за цією адресою, відкрийте графік — "
                                               "там видно, якщо будинок записаний у кількох підчергах:",
             reply_markup={"inline_keyboard": [[{"text": f"🗓 {text.strip()[:40]} — графік", "web_app": {"url": site_q}}]]})
+        return "nf"                           # an address, but not found for certain: the owner sees what people write
     return True
 
 
@@ -1422,7 +1433,13 @@ def handle_private(st, msg):
             st["pend"].pop(who(uid), None)
             if nolight_answer(st, msg, chat, uid, f"{r['sub']} немає світла"):
                 return
-    if addr_answer(chat, text):
+    ar = addr_answer(chat, text)
+    if ar:
+        if ar == "nf":
+            if uid not in admins():
+                forward_to_admins(msg, st, "адресу не визначив точно (немає у файлі або кілька підчерг) — показав кнопку сайту")
+        else:
+            bump(st, "ans")
         return
     if text and not text.startswith("/") and NOLIGHT.search(text) and uid not in admins():
         if nolight_answer(st, msg, chat, uid, text):
@@ -1449,6 +1466,7 @@ def handle_private(st, msg):
         return
     if text and not text.startswith("/") and uid not in admins():
         if forward_to_admins(msg, st, "передав адміністратору, запропонував вибрати підчергу"):
+            bump(st, "unk")
             api("sendMessage", chat_id=chat, text="✉️ <b>Дякуємо!</b> Передали ваше повідомлення адміністратору сайту — відповідь прийде сюди 🙏\n\n"
                                                   "А поки що я вмію:\n📍 напишіть <b>адресу</b> — скажу підчергу й графік\n"
                                                   "🕯 немає світла — оберіть свою підчергу нижче\n📞 «Телефони» внизу — аварійні служби міста", reply_markup=sub_keyboard("off"))
@@ -1721,7 +1739,56 @@ def light_reply(st, msg, tp):
         print("bot: light reply failed", e)
     if use and (off or on):
         st["lb_dirty"] = 1
+    bump(st, "grp")
     return True
+
+
+def bump(st, key, n=1):
+    """Counters of the week — numbers only (no texts of people: the repository is public). Used for the owner's Monday summary
+    and for the Sunday post in the channel."""
+    wk = st.setdefault("wk", {})
+    w = datetime.datetime.now(KYIV).strftime("%G-W%V")
+    if wk.get("w") != w:
+        if wk.get("w"):
+            st["wkp"] = dict(wk)                  # the finished week
+        wk.clear()
+        wk["w"] = w
+    wk[key] = wk.get(key, 0) + n
+
+
+def week_counters(st, now, finished):
+    """The counters of the current week (finished=False) or of the last finished one (finished=True)."""
+    cur = now.strftime("%G-W%V")
+    wk, prev = st.get("wk") or {}, st.get("wkp") or {}
+    if finished:
+        return dict(prev if wk.get("w") == cur else wk)
+    return dict(wk) if wk.get("w") == cur else {}
+
+
+def weekly_owner(st, now=None):
+    """Monday 09:00 — to the owner: what the bot did last week, in numbers, and where to look for what it did not understand."""
+    now = now or datetime.datetime.now(KYIV)
+    if now.weekday() != 0 or now.hour < 9 or st.get("wo_d") == now.date().isoformat() or not admins():
+        return
+    st["wo_d"] = now.date().isoformat()
+    c = week_counters(st, now, True)
+    if not c:
+        return
+    text = (f"📊 <b>Тиждень у цифрах</b> ({c.get('w', '')})\n\n"
+            f"🔎 Відповідей за адресою: <b>{c.get('ans', 0)}</b>\n"
+            f"🕯 Повідомлень «немає світла» (бот і чат): <b>{c.get('rep', 0)}</b>\n"
+            f"💬 Відповідей у чаті сусідів: <b>{c.get('grp', 0)}</b>\n"
+            f"⚠️ Виявлено аварій: <b>{c.get('acc', 0)}</b>\n"
+            f"🤔 Не зрозумів і переслав вам: <b>{c.get('unk', 0)}</b>\n"
+            f"🔍 Не визначив адресу (нема у файлі або кілька підчерг): <b>{c.get('nf', 0)}</b>\n"
+            f"🎤 Голосові, фото, стікери: <b>{c.get('media', 0)}</b>\n\n"
+            "Що саме не зрозумів — шукайте в цьому чаті за мітками <b>#незрозуміло</b> і <b>#адреса_не_визначена</b>. "
+            "Надішліть мені ці повідомлення (скріншот) — і я навчу бота розуміти їх.")
+    for a in admins():
+        try:
+            api("sendMessage", chat_id=a, text=text, disable_notification=True)
+        except Exception as e:  # noqa: BLE001
+            print("bot: weekly owner failed", e)
 
 
 ACC_MIN = 4                 # this many neighbours without light against the schedule = «схоже на аварію»
@@ -1760,6 +1827,7 @@ def accidents(st, now=None):
                      "Дізналися, що сталося чи коли дадуть? <b>Відповідайте на це повідомлення</b> — бот покаже всім на табло.")
             a = acc.setdefault(sub, {"t": int(t)})
             a.update(t=int(t), n=n, at=f"{now:%H:%M}")
+            bump(st, "acc")
             if tp.get("light") and chat and not st.get("auto_off"):
                 try:
                     a["mid"] = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, disable_notification=True)["message_id"]
@@ -2630,7 +2698,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, evening_summary):
+            for f in (accidents, evening_summary, weekly_owner):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
