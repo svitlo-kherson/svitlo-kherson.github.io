@@ -1768,6 +1768,27 @@ def week_counters(st, now, finished):
     return dict(wk) if wk.get("w") == cur else {}
 
 
+def weekly_channel(st, now=None):
+    """Sunday evening — one short post in the channel: what the bot and the site did this week (numbers) and a quiet word about donations."""
+    now = now or datetime.datetime.now(KYIV)
+    w = now.strftime("%G-W%V")
+    if now.weekday() != 6 or not 19 <= now.hour < 22 or st.get("wc_w") == w or st.get("auto_off") or not channel_name():
+        return
+    st["wc_w"] = w
+    c = week_counters(st, now, False)
+    if c.get("ans", 0) + c.get("rep", 0) + c.get("grp", 0) < 30:          # too few to be worth a post
+        return
+    rows = [("🔎 Підказок підчерги й графіка за адресою", c.get("ans", 0)),
+            ("🕯 Повідомлень «немає світла» від сусідів — так видно, де аварія", c.get("rep", 0)),
+            ("⚠️ Разом знайшли аварій", c.get("acc", 0))]
+    text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) +
+            "\n\nСайт і бот безкоштовні, без реклами; їх щодня доглядає одна людина. "
+            "Якщо допомогли — можна подякувати 💛 Навіть 10 гривень допомагають.")
+    to_channel(text, silent=True)
+    st["posts"] = (st.get("posts", []) + POSTS)[-20:]
+    POSTS.clear()
+
+
 def weekly_owner(st, now=None):
     """Monday 09:00 — to the owner: what the bot did last week, in numbers, and where to look for what it did not understand."""
     now = now or datetime.datetime.now(KYIV)
@@ -2717,7 +2738,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, evening_summary, weekly_owner):
+            for f in (accidents, evening_summary, weekly_owner, weekly_channel):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
