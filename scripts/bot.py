@@ -553,6 +553,7 @@ MENU_CMD = {"🗓 Мій графік": "/mij", "📅 Мій графік": "/mi
 def add_report(st, uid, sub, off):
     now = time.time()
     h = who(uid)
+    (st.get("pend") or {}).pop(h, None)      # any report (a button, a subчерга, an address) closes «waiting for the address»
     mine = [r for r in st["reports"] if r["u"] == h]
     if sum(1 for r in mine if now - r["t"] < 3600) >= PER_HOUR:
         return False
@@ -911,10 +912,13 @@ def owner_reply(st, msg):
     return True
 
 
-NOLIGHT = re.compile(r"(?:нема\w*|не\s*ма[єе]|нет|відсутн\w*|пропал\w*|зникл\w*|вимкн\w*|вирубил\w*|отключ\w*|відключ\w*|выключ\w*)\s+(?:\w+\s+)?(?:світл|свет|електр|струм)"
-                     r"|(?:світл\w*|свет\w*|електр\w*)\s+(?:\w+\s+)?(?:нема|не\s*ма[єе]|нет|зникл|пропал|відсутн|вимкн|відключ|отключ)"
+NOLIGHT = re.compile(r"(?:нема\w*|не\s*ма[єе]|нет|відсутн\w*|пропал\w*|зникл\w*|вимкн\w*|вирубил\w*|отключ\w*|відключ\w*|выключ\w*|погас\w*|згас\w*)\s+(?:\w+\s+)?(?:світл|свет|електр|струм)"
+                     r"|(?:світл\w*|свет\w*|електр\w*|струм\w*)\s+(?:\w+\s+){0,2}(?:нема|не\s*ма[єе]|нет|зникл|пропал|відсутн|вимкн|відключ|отключ|выключ|погас|згас|вирубил)"
                      r"|(?:світл\w*|свет\w*)\s+(?:\w+\s+)?не\s+(?:дали|дал[аи]|включ\w*|увімкн\w*|ввімкн\w*|з.явил\w*|появил\w*)"
-                     r"|не\s+за\s+графік|без\s+світла|без\s+света|чому\s+(?:\w+\s+)?(?:нема|не\s*ма)", re.I)
+                     r"|не\s+за\s+графік|без\s+світла|без\s+света|чому\s+(?:\w+\s+)?(?:нема|не\s*ма)"
+                     r"|^\W*(?:знову\s+|опять\s+|вже\s+|уже\s+)?(?:вимкнул\w*|відключил\w*|отключил\w*|выключил\w*)\W*$"
+                     r"|^\W*(?:знову|опять|вже|уже|досі|все\s+ще|все\s+еще)\s+(?:нема\w*|нету|нет)\W*$"
+                     r"|(?:у|в)\s+нас\s+темно", re.I)
 
 
 ONLIGHT = re.compile(r"(?:світл\w*|свет\w*|електр\w*)\s+(?:\w+\s+){0,3}?(?:є|есть|дали|дал[аи]|включ\w*|увімкн\w*|ввімкн\w*|з.явил\w*|появил\w*|повернул\w*|горить|горит)(?![\w])"
@@ -1105,8 +1109,13 @@ def nolight_answer(st, msg, chat, uid, text):
     sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
     use = list(dict.fromkeys(sm or mine))[:3]
     if not use:
-        api("sendMessage", chat_id=chat, text="🕯 <b>Яка у вас підчерга?</b> Натисніть свою — ми запишемо, що немає світла, "
-                                              "і скажемо, це за графіком чи ні.\n\nНе знаєте підчергу — напишіть адресу, наприклад «Перекопська 146».",
+        pd = st.setdefault("pend", {})              # «світла нема» without an address: the next address is the report
+        pd[who(uid)] = int(time.time())
+        for k in list(pd)[:-300]:
+            pd.pop(k, None)
+        api("sendMessage", chat_id=chat, text="🕯 <b>Немає світла?</b> Напишіть <b>вулицю і номер будинку</b>, наприклад «Перекопська 146» — "
+                                              "я знайду вашу підчергу, запишу, що світла немає, і скажу, це за графіком чи аварія.\n\n"
+                                              "Знаєте свою підчергу — просто натисніть її:",
             reply_markup=sub_keyboard("off"))
         forward_to_admins(msg, st, "запитав підчергу (людина її не вказала і не підписана)")
         return True
@@ -1130,8 +1139,10 @@ def nolight_answer(st, msg, chat, uid, text):
         else:
             off_sched = True
             why = "За графіком зараз <b>має бути світло</b> і ХМВА нічого не оголошувала — схоже на аварійне відключення."
-        out.append(f"🕯 <b>Підчерга {sb}</b>: записали, що немає світла.\n{why}" +
-                   (f"\n👥 За останню годину так повідомили: <b>{n}</b>." if n > 1 else ""))
+        few = "людини" if 2 <= ACC_MIN <= 4 else "людей"
+        out.append(f"🕯 <b>Підчерга {sb}</b>: записали, що немає світла. Дякуємо — це бачать сусіди на сайті й у боті.\n{why}" +
+                   (f"\n👥 За останню годину так повідомили: <b>{n}</b>." if n > 1 else
+                    (f"\n👥 Поки що ви перший. Розкажіть сусідам: коли повідомлять {ACC_MIN} {few}, ми покажемо, що це аварія." if k[0] in ("on", "maybe") and not late else "")))
     tail = ("\n\n📞 Аварійна служба Херсонобленерго: <b>(0552) 48-06-20</b> — повідомте їм, якщо світла немає не за графіком."
             if off_sched else "")
     rows = [[{"text": "💡 Світло вже є", "callback_data": f"on_{use[0]}"}, {"text": "🔁 Інша підчерга", "callback_data": "pick"}],
@@ -1404,6 +1415,13 @@ def handle_private(st, msg):
         return
     if text and not text.startswith("/") and uid not in admins() and (village_answer(st, msg, chat, text) or noaddr_answer(st, msg, chat, text)):
         return
+    pend = (st.get("pend") or {}).get(who(uid), 0)
+    if pend and time.time() - pend < 900 and text and not text.startswith("/") and uid not in admins() and not NOLIGHT.search(text):
+        r = addr_in(text)                            # they wrote «світла нема», the bot asked for the address, this is it
+        if r:
+            st["pend"].pop(who(uid), None)
+            if nolight_answer(st, msg, chat, uid, f"{r['sub']} немає світла"):
+                return
     if addr_answer(chat, text):
         return
     if text and not text.startswith("/") and NOLIGHT.search(text) and uid not in admins():
@@ -1575,6 +1593,9 @@ def handle_group(msg, st=None):
 # ---------- the «Світло» topic of the neighbours' chat: answers and a live board ----------
 LIGHT_ON = re.compile(r"(?:дали|дал[иа]|з.явил\w*|появил\w*|увімкнул\w*|включил\w*|повернул\w*)\s+(?:\w+\s+)?(?:світл|свет|електр)"
                       r"|(?:світл\w*|свет\w*)\s+(?:\w+\s+)?(?:дали|є\b|есть|з.явил|появил|увімкнул|включил|повернул)|\bє\s+світло|\bсвітло\s+є\b", re.I)
+ONLIGHT = re.compile(ONLIGHT.pattern + "|" + LIGHT_ON.pattern + r"|^\W*(?:ура\W+)?(?:є\W+)?світло\W*$|^\W*(?:ура\W+)?дали(?:\s+вже)?\W*$", re.I)
+
+
 STATE_WORDS = re.compile(r"[\s,.!;:-]+(?:немає|нема|нет|не\s*ма[єе]|без|дали|дал[иа]|є\b|есть|світл|свет|з\s*\d|с\s*\d|від\s*\d|вже|уже|досі|до\s+сих|зник|пропал|вимкн|відключ|отключ|включ|увімк).*$", re.I)
 
 
