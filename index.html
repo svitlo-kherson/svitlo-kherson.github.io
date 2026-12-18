@@ -1167,8 +1167,8 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 <section class="wrap thx">
   <div class="thxc">
     <div class="thx-a">
-    <h2 id="thxh">Сайт вам допоміг?</h2>
-    <p>Сайт безкоштовний, без реклами й cookies — його щодня доглядає одна людина. Якщо він зекономив вам нерви й час, подякуйте, скільки не шкода: навіть 10&nbsp;гривень допомагають.</p>
+    <h2 id="thxh">Сайт стежить за світлом замість вас</h2>
+    <p>Він безкоштовний, сам перевіряє графік і оголошення ХМВА — щоб вам не гортати таблиці й новини. Його щодня доглядає одна людина. Подякуйте, скільки не шкода: навіть 10&nbsp;гривень допомагають йому працювати для вас і ваших сусідів.</p>
     <ul class="tfx"><li>📍 усі адреси з файлу Херсонобленерго</li><li>⏱ графік перевіряємо кожні 15&nbsp;хв</li><li>🚫 без реклами й cookies</li></ul>
     
     <a class="shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a>
@@ -1981,7 +1981,7 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
  if(n<3||now<later||now<done)return;
  const days=n%10===1&&n%100!==11?'день':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'дні':'днів';
  const box=document.createElement('section');box.className='wrap';box.id='thxr';
- box.innerHTML=`<div class="thxr"><p><b>${window.XMAS?'🎄 ':'💛 '}Ви з нами вже ${n} ${days}.</b> ${window.XMAS?'Подаруйте сайту ще рік роботи! ':''}Сайт безкоштовний і без реклами — його у вільний час робить і щодня перевіряє одна людина. Якщо він вам корисний, підтримайте баночкою: навіть 10&nbsp;гривень допомагають.</p>
+ box.innerHTML=`<div class="thxr"><p><b>${window.XMAS?'🎄 ':'💛 '}Ви з нами вже ${n} ${days}.</b> Сайт безкоштовний і без реклами — його у вільний час робить і щодня перевіряє одна людина. Якщо він вам корисний, підтримайте баночкою: навіть 10&nbsp;гривень допомагають.</p>
   <div class="thxr-b"><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener">Підтримати</a><button type="button" class="later">Не зараз</button></div></div>`;
  const ans=document.getElementById('ans');ans.after(box);
  box.querySelector('a').addEventListener('click',()=>{store.set('gpv-thx-done',String(now+60*864e5));setTimeout(()=>box.remove(),400)});
@@ -2259,7 +2259,7 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
 (()=>{const mq=window.matchMedia&&matchMedia('(min-width:1000px)');const c=document.querySelector('.thxc'),sh=document.querySelector('.thx-sh'),sl=document.querySelector('.thx-sh .tgcom-slot');
  if(!mq||!c||!sh||!sl)return;const put=()=>{if(mq.matches){if(sl.parentNode!==c)c.appendChild(sl)}else if(sl.parentNode!==sh)sh.appendChild(sl);try{window.eqTips&&eqTips()}catch(e){}};
  put();mq.addEventListener?mq.addEventListener('change',put):mq.addListener(put)})();
-if(window.XMAS){const h=document.getElementById('thxh');if(h)h.textContent='🎄 Подаруйте сайту ще рік роботи'}
+if(window.XMAS){const h=document.getElementById('thxh');if(h)h.textContent='🎄 Сайт стежить за світлом замість вас'}
 </script>
 <script>
 /* old phones (iPhone on iOS 15–17.4, Chrome before 123 — e.g. Android 7–8) do not know light-dark(): every colour written with it
