@@ -257,6 +257,9 @@ def status_text(sub, now=None):
             lines.append("💡 <b>Зараз світло є</b>" + (
                 (f"\nнаступне можливе за графіком — о {nxt[0][1]}; точний час буде в оголошенні ХМВА" if maybe else
                  f"\nвимкнуть о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})") if nxt else ""))
+    nb = neighbours_back(sub) if lines[1].startswith("🕯") else 0
+    if nb:
+        lines.insert(2, f"👥 Сусіди повідомляють, що світло <b>вже є</b> ({nb}) — можливо, відключення закінчилось раніше.")
     if times or ann:
         lines.append("\n" + emoji_bar(times, ann, nm, maybe))
     if ann:
@@ -459,9 +462,31 @@ def notify_subs(st, fresh, now):
     return sent_n
 
 
+def live_users(st, sub, now=None):
+    """(people without light, people with light) of this підчерга in the report window. When two different neighbours later say
+    «світло є», the earlier «немає» are over: light is back, they no longer count."""
+    now = now or time.time()
+    rows = [r for r in st["reports"] if r["s"] == sub and now - r["t"] < WINDOW]
+    on_last = {}
+    for r in rows:
+        if not r["off"]:
+            on_last[r["u"]] = max(on_last.get(r["u"], 0), r["t"])
+    cut = sorted(on_last.values(), reverse=True)[1] if len(on_last) >= 2 else 0
+    return {r["u"] for r in rows if r["off"] and r["t"] >= cut}, set(on_last)
+
+
 def count_off(st, sub):
-    now = time.time()
-    return len({r["u"] for r in st["reports"] if r["s"] == sub and r["off"] and now - r["t"] < WINDOW})
+    return len(live_users(st, sub)[0])
+
+
+def neighbours_back(sub):
+    """How many neighbours say «світло є» (more than say «немає») — from reports.json, which the bot writes without personal data."""
+    try:
+        x = (json.loads(OUT.read_text(encoding="utf-8")).get("subs") or {}).get(sub) or {}
+    except Exception:  # noqa: BLE001
+        return 0
+    on = x.get("on", 0)
+    return on if on >= 2 and on > x.get("off", 0) else 0
 
 
 def after_report(sub, off, st=None):
@@ -1958,6 +1983,38 @@ def accidents(st, now=None):
                 st["lb_dirty"] = 1
 
 
+def early_back(st, now=None):
+    """The schedule or ХМВА says «no light now», but two neighbours of the підчерга say «світло є» and nobody later says «немає»:
+    tell the chat once per outage, quietly; three or more — the subscribers of this підчерга too."""
+    now = now or datetime.datetime.now(KYIV)
+    tp, chat = topics(), _chat()
+    if not tp.get("light") or not chat or st.get("auto_off"):
+        return
+    seen = st.setdefault("early", {})
+    for sub in subs():
+        k = sched_now(sub, now)
+        if k[0] not in ("ann", "sched"):
+            continue
+        off, on = live_users(st, sub)
+        if len(on) < 2 or len(on) <= len(off):
+            continue
+        key = f"{sub}|{k[1]}|{now.date().isoformat()}"
+        if key in seen:
+            continue
+        seen[key] = 1
+        text = (f"💡 <b>{sub}</b>: сусіди повідомляють, що світло <b>вже є</b> ({len(on)}) — відключення, схоже, закінчилось "
+                f"раніше, ніж за графіком (до {k[2]}).")
+        try:
+            api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, disable_notification=True)
+        except Exception as e:  # noqa: BLE001
+            print("bot: early back failed", e)
+        if len(on) >= 3:
+            tell_subs(st, sub, text)
+        st["lb_dirty"] = 1
+    for k_ in list(seen)[:-80]:
+        seen.pop(k_, None)
+
+
 def light_info(st, msg, tp):
     """A neighbour shares what they learnt («дзвонила, сказали що аварійне»): note it for the board, 👍 the message."""
     if msg.get("message_thread_id") != tp.get("light"):
@@ -2138,8 +2195,9 @@ def write_out(st, me):
         if now - r["t"] >= WINDOW:
             continue
         s = by.setdefault(r["s"], {"off": set(), "on": set(), "last": 0})
-        s["off" if r["off"] else "on"].add(r["u"])
         s["last"] = max(s["last"], r["t"])
+    for sb_, v_ in by.items():
+        v_["off"], v_["on"] = live_users(st, sb_, now)
     out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "subs": {
         k: {"off": len(v["off"]), "on": len(v["on"]),
             "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M")}
@@ -2781,7 +2839,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, evening_summary, weekly_owner, weekly_channel):
+            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
