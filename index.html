@@ -1537,7 +1537,7 @@ function bigAnswer(h){
   <div class="t">ХМВА не оголошувала відключення для ${esc(h.sub||String(q.q))}</div><div class="c">за графіком воно можливе до ${fmt(s.mUntil%1440).replace('00:00','24:00')}</div>`:s.maybe?`<div class="w">Зараз світло є</div>
   <div class="t">Наступне можливе — ${when(s.from,1)}</div><div class="c">за графіком; точний час буде в оголошенні ХМВА</div>`:`<div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
-  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off?`<div class="why">Чому: ${byNews?'так оголосила ХМВА для вашої підчерги':'відключення за графіком — світло дають по черзі, щоб вистачило всім'}.</div>`:''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}`}</div></div>
+  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off?`<div class="why">Чому: ${byNews?'так оголосила ХМВА для вашої підчерги':'відключення за графіком — світло дають по черзі, щоб вистачило всім'}.</div>`:''}${s.off?backLine(h.sub):''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}`}</div></div>
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
     return newsItems().length?'':''})()}
   ${(()=>{const t=nextFor(h.sub,q.q);return t.length&&window.NEXT?`<div class="nb nxt"><b>📅 Завтра (${esc(nxDay(window.NEXT.date))}) оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${t.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА. Час орієнтовний, може змінитися.</small></div>`:''})()}
@@ -2097,6 +2097,8 @@ var REPMIN=10;
 function repOf(sub){const r=window.REP;return r&&r.subs&&sub?r.subs[sub]:null}
 function repLine(sub,offNow){const x=repOf(sub);if(!x||offNow||x.off<REPMIN||x.off<=x.on)return'';
  return `<p class="pwn rep">🕯️ <b>Схоже, у підчерзі ${esc(sub)} немає світла не за графіком.</b> За останню ${(window.REP.window||60)>=60?'годину':(window.REP.window+' хв')} про це повідомили ${x.off} ${x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'людини':'людей'} (востаннє о ${esc(x.last)}).</p>`}
+function backLine(sub){const x=repOf(sub);if(!x||x.on<2||x.on<=x.off)return'';
+ return `<div class="why">💡 <b>Сусіди пишуть, що світло вже є</b> (${x.on}) — можливо, відключення закінчилось раніше.</div>`}
 function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';
  return `<a class="repb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🕯️ У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли багато людей з підчерги ${esc(sub)} повідомлять, тут побачать усі. Не відкривається? Знайдіть у Telegram бота <b>@${esc(b)}</b> і напишіть йому «${esc(sub)}».</small>`}
 async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;try{drawTgLinks()}catch(e){}
