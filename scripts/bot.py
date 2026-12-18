@@ -814,7 +814,32 @@ def handle_admin(chat, text, st=None, photo=None):
     if cmd == "alert":
         if rest.lower() in ("off", "стоп", "прибрати", "0"):
             ALERT.write_text(json.dumps({"text": "", "until": now.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}, ensure_ascii=False) + "\n", encoding="utf-8")
-            api("sendMessage", chat_id=chat, text=f"✅ Червону смугу прибрано. На сайті зникне за 1–3 хв.\n🌐 {SITE}")
+            gone = []
+            aps = (st or {}).get("alert_posts") if st is not None else None
+            for ap in (aps or []):                # the «ТЕРМІНОВО» posts of the alerts: from the channel and the chat «Новини» topic too
+                name = channel_name()
+                try:
+                    api("deleteMessage", chat_id="@" + name, message_id=ap["ch"])
+                    gone.append("з каналу")
+                except Exception as e:  # noqa: BLE001
+                    print("bot: alert post delete failed", e)
+                if ap.get("fw"):
+                    try:
+                        api("deleteMessage", chat_id=ap["fw"][0], message_id=ap["fw"][1])
+                        gone.append("з чату (тема «Новини»)")
+                    except Exception as e:  # noqa: BLE001
+                        print("bot: alert chat copy delete failed", e)
+                st["posts"] = [m for m in st.get("posts", []) if m != ap["ch"]]
+                st["cfw"] = [x for x in st.get("cfw", []) if x[0] != ap["ch"]]
+                CHAT_FW[:] = [x for x in CHAT_FW if x[0] != ap["ch"]]
+                POSTS[:] = [m for m in POSTS if m != ap["ch"]]
+            if aps:
+                st.pop("alert_posts", None)
+            gone = list(dict.fromkeys(gone))
+            api("sendMessage", chat_id=chat, text="✅ Червону смугу прибрано. На сайті зникне за 1–3 хв."
+                                                  + (f"\n🗑 Пост «ТЕРМІНОВО» видалено: {' і '.join(gone)}." if gone else
+                                                     "\nℹ️ Пост у каналі бот не пам'ятає (його зроблено раніше) — видаліть його командою /undo.")
+                                                  + f"\n🌐 {SITE}")
             return
         hm = re.match(r"(\d{1,2})\s+(.+)$", rest, re.S)
         hours, body = (int(hm.group(1)), hm.group(2)) if hm and 1 <= int(hm.group(1)) <= 48 else (3, rest)
@@ -824,7 +849,11 @@ def handle_admin(chat, text, st=None, photo=None):
             return
         until = now + datetime.timedelta(hours=hours)
         ALERT.write_text(json.dumps({"text": body, "until": until.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}, ensure_ascii=False) + "\n", encoding="utf-8")
+        n_posts, n_fw = len(POSTS), len(CHAT_FW)
         ch = to_channel(f"🔴 <b>ТЕРМІНОВО</b>\n\n{html.escape(body)}", photo=photo)
+        if st is not None and len(POSTS) > n_posts:            # remember it: «/alert off» takes this post away too
+            st.setdefault("alert_posts", []).append({"ch": POSTS[-1], "fw": (CHAT_FW[-1][1:] if len(CHAT_FW) > n_fw else None)})
+            st["alert_posts"] = st["alert_posts"][-5:]
         api("sendMessage", chat_id=chat, text=f"✅ Готово. Червона смуга на сайті до {until:%H:%M} (з’явиться за 1–3 хв):\n\n{html.escape(body)}\n\n🌐 На сайті: {SITE}{ch}")
         return
     try:
