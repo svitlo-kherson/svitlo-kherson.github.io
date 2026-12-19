@@ -997,9 +997,7 @@ def onlight_answer(st, msg, chat, uid, text):
     """«Світло є», «світло поки ще є», «дали світло»: record it and say what it means for the person's підчерга."""
     if NOT_ON.search(text) or NOLIGHT.search(text):
         return False
-    mine = ((st.get("sb") or {}).get(who(uid)) or {}).get("s") or []
-    sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
-    use = list(dict.fromkeys(sm or mine))[:3]
+    use = list(dict.fromkeys(known_subs(st, uid, text)))[:3]       # a підчерга in the text, an ADDRESS in the text, or the subscription
     if not use:
         api("sendMessage", chat_id=chat, text="💡 <b>Дякуємо! А яка у вас підчерга?</b> Натисніть свою — запишемо, що світло є.\n\n"
                                               "Не знаєте підчергу — напишіть адресу, наприклад «Перекопська 146».", reply_markup=sub_keyboard("on"))
@@ -1073,7 +1071,7 @@ def known_subs(st, uid, text):
         return list(dict.fromkeys(sm))[:3]
     try:
         import addr
-        r = addr.find(text) if addr.looks_like_address(text) else None
+        r = addr.find_any(text, sentence=True)
         if r:
             return [r["sub"]]
     except Exception:  # noqa: BLE001
@@ -1174,14 +1172,24 @@ def auto_reply(st, msg, chat, uid, text):
 def nolight_answer(st, msg, chat, uid, text):
     """«Світла немає», «чому нема світла», «світла немає не за графіком»: record it for the person's підчерга and say
     plainly whether this is the schedule, a ХМВА announcement or something else (an accident)."""
-    mine = ((st.get("sb") or {}).get(who(uid)) or {}).get("s") or []
-    sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
-    use = list(dict.fromkeys(sm or mine))[:3]
+    use = list(dict.fromkeys(known_subs(st, uid, text)))[:3]       # a підчерга in the text, an ADDRESS in the text, or the subscription
     if not use:
         pd = st.setdefault("pend", {})              # «світла нема» without an address: the next address is the report
         pd[who(uid)] = int(time.time())
         for k in list(pd)[:-300]:
             pd.pop(k, None)
+        try:
+            import addr
+            tried = addr.sentence_candidates(text)          # an address was written, but it is not in the file
+        except Exception:  # noqa: BLE001
+            tried = []
+        if tried:
+            run, house = tried[0]
+            api("sendMessage", chat_id=chat, text=f"🕯 Записати хочу, але не знаходжу вулицю «{html_escape(' '.join(run))} {html_escape(house)}» у файлі Херсонобленерго. "
+                                                  "Перевірте написання і надішліть ще раз (наприклад «Перекопська 146») або просто натисніть свою підчергу:",
+                reply_markup=sub_keyboard("off"))
+            forward_to_admins(msg, st, "адресу не визначив — не знайшов вулицю у файлі (не знаходить адресу)")
+            return True
         api("sendMessage", chat_id=chat, text="🕯 <b>Немає світла?</b> Напишіть <b>вулицю і номер будинку</b>, наприклад «Перекопська 146» — "
                                               "я знайду вашу підчергу, запишу, що світла немає, і скажу, це за графіком чи аварія.\n\n"
                                               "Знаєте свою підчергу — просто натисніть її:",
@@ -1313,6 +1321,8 @@ def noaddr_answer(st, msg, chat, text):
 def addr_answer(chat, text):
     """A person wrote an address («Ушакова 75»): answer with the підчерга and today's schedule, the same as the site.
     If the file is not certain (two підчерги, an unknown spelling) — a button that opens the site with this address."""
+    if NOLIGHT.search(text) or (ONLIGHT.search(text) and not NOT_ON.search(text)):
+        return False                                      # «Кулика 114 немає світла» is a report, not a question about the schedule
     try:
         import addr
         if not addr.looks_like_address(text):
@@ -1320,7 +1330,7 @@ def addr_answer(chat, text):
             if t2 == text.strip() or not addr.looks_like_address(t2):
                 return False
             text = t2
-        r = addr.find(text)
+        r = addr.find_any(text, sentence=True)
     except Exception as e:  # noqa: BLE001
         print("bot: address lookup failed", e)
         return False
@@ -1335,7 +1345,15 @@ def addr_answer(chat, text):
         if also and not fx:                       # the file lists this house in another підчерга too (by a range of numbers)
             note += (f"⚠️ <b>Увага:</b> цей будинок може бути ще й у підчерзі <b>{', '.join(also)}</b> — у файлі Херсонобленерго тут неточно. "
                      "Якщо графік не збігається з вашим — подзвоніть: <b>(0552) 48-06-20</b>.\n\n")
-        api("sendMessage", chat_id=chat, text=f"📍 <b>{html_escape(text.strip())}</b> — ваша підчерга <b>{sub}</b>\n\n" + note + status_text(sub),
+        shown = html_escape(text.strip())
+        if r.get("inside"):                         # the address was found inside a sentence: show just the address
+            shown = html_escape(f"{r['street']} {r['num']}")
+        if r.get("fuzzy"):                          # a typo or a case ending: show how the street was understood
+            shown = html_escape(f"{r['street']} {r['num']}")
+            typed = re.sub(r"^(?:на|по|біля|коло|за|при)\s+(?:вулиці\s+|вулицю\s+)?", "", r["fuzzy"], flags=re.I)
+            if re.sub(r"\W", "", typed.lower()) != re.sub(r"\W", "", r["street"].lower()):
+                note = f"ℹ️ Читаю «{html_escape(typed)}» як «{html_escape(r['street'])}». Якщо це не ваша вулиця — напишіть її ще раз.\n\n" + note
+        api("sendMessage", chat_id=chat, text=f"📍 <b>{shown}</b> — ваша підчерга <b>{sub}</b>\n\n" + note + status_text(sub),
             reply_markup=kb)
     else:
         api("sendMessage", chat_id=chat, text="📍 Щоб точно знайти вашу підчергу за цією адресою, відкрийте графік — "
@@ -1527,6 +1545,15 @@ def handle_private(st, msg):
             if note:
                 forward_to_admins(msg, st, note)
             return
+    if text and not text.startswith("/") and uid not in admins() and len(text) <= 300 and re.search(r"\d", text):
+        try:
+            import addr
+            r2 = addr.find_in_sentence(text)        # «Добрий день, підкажіть Перекопська 146 яка група»
+        except Exception:  # noqa: BLE001
+            r2 = None
+        if r2 and addr_answer(chat, f"{r2['street']} {r2['num']}"):
+            bump(st, "ans")
+            return
     if text and not text.startswith("/") and street_answer(chat, text):
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
@@ -1690,22 +1717,25 @@ ONLIGHT = re.compile(ONLIGHT.pattern + "|" + LIGHT_ON.pattern + r"|^\W*(?:ура
 STATE_WORDS = re.compile(r"[\s,.!;:-]+(?:немає|нема|нет|не\s*ма[єе]|без|дали|дал[иа]|є\b|есть|світл|свет|з\s*\d|с\s*\d|від\s*\d|вже|уже|досі|до\s+сих|зник|пропал|вимкн|відключ|отключ|включ|увімк).*$", re.I)
 
 
-def addr_in(text):
+def addr_in(text, sentence=False):
     """An address inside «Кулика 114Є немає з 10-00» → {'sub','street','num'} or None (a house letter the file lacks: the number alone)."""
     try:
         import addr
     except Exception:  # noqa: BLE001
         return None
     part = STATE_WORDS.sub("", " " + text.strip()).strip(" ,.-")
-    if not part or not addr.looks_like_address(part):
-        return None
-    r = addr.find(part)
-    if not r:
-        m = re.match(r"^(.*?\D)\s*(\d+)\s*[а-яіїєґa-z]$", part, re.I)
-        if m:
-            r = addr.find(f"{m.group(1)} {m.group(2)}")
-            if r:
-                r = dict(r, num=part[len(m.group(1)):].strip())
+    r = None
+    if part and addr.looks_like_address(part):
+        r = addr.find(part)
+        if not r:
+            m = re.match(r"^(.*?\D)\s*(\d+)\s*[а-яіїєґa-z]$", part, re.I)
+            if m:
+                r = addr.find(f"{m.group(1)} {m.group(2)}")
+                if r:
+                    r = dict(r, num=part[len(m.group(1)):].strip())
+        r = r or addr.find_loose(part)                  # «Перекопьска 146», «на Перекопській 146», «Шкільний-2»
+    if not r and sentence:
+        r = addr.find_in_sentence(text)                 # «добрий день, у нас немає світла, Перекопська 146»
     return r
 
 
@@ -1753,7 +1783,7 @@ def light_reply(st, msg, tp):
     if time.time() - g.get("lr", 0) < 90:          # one answer per person in 1.5 minutes
         return False
     sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
-    r = None if sm else addr_in(text)
+    r = None if sm else addr_in(text, sentence=True)
     use = list(dict.fromkeys(sm or ([r["sub"]] if r else [])))[:3]
     site_q = ""
     if not use:

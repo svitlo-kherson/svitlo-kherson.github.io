@@ -292,6 +292,190 @@ def village(text, data=None):
     return None
 
 
+# ---- looser reading of what people type: cases, typos, an address inside a sentence (the same steps as the site's core()) ----
+def lev(a, b):
+    """Typo distance; two swapped letters count as one mistake."""
+    if abs(len(a) - len(b)) > 2:
+        return 9
+    pp, p = None, list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        c = [i]
+        for j in range(1, len(b) + 1):
+            v = min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] != b[j - 1]))
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                v = min(v, pp[j - 2] + 1)
+            c.append(v)
+        pp, p = p, c
+    return p[len(b)]
+
+
+def stem(w):
+    return w[:-2] if len(w) >= 6 else w[:-1] if len(w) >= 5 else w
+
+
+def loose_rows(words, R):
+    """The rows of the street that the typed words reach: a case ending («Перекопській»), a missing vowel ending, the last word,
+    then typos — in the order the site tries them. Empty when nothing is close."""
+    def by(f):
+        return [r for r in R if f(r["tk"])]
+
+    def sw(w):
+        return lambda tk: any(t.startswith(w) for t in tk)
+
+    def close(h, ws, extra):
+        return [r for r in h if all(any(t.startswith(w) and len(t) <= len(w) + extra for t in r["tk"]) for w in ws)]
+    cand = []
+    st = [stem(w) for w in words]
+    h = by(lambda tk: all(sw(w)(tk) for w in st))
+    if h:
+        c = close(h, st, 3)
+        if c:
+            return c
+        cand = h
+    vs = [(lambda r_: r_ if len(r_) >= 3 else w)(re.sub(r"[аеиоуяюь]+$", "", w)) for w in words]
+    h = by(lambda tk: all(sw(w)(tk) for w in vs))
+    if h:
+        c = close(h, vs, 1)
+        if c:
+            return c
+        cand = cand or h
+    if len(words) > 1 and len(words[-1]) >= 4 and not words[-1].startswith("балк"):
+        w = words[-1]
+        h = by(sw(w)) or by(sw(stem(w)))
+        if h:
+            c = close(h, [w], 2)
+            if c:
+                return c
+            cand = cand or h
+    if cand:
+        return cand
+    ws = [w for w in words if len(w) >= 4]
+    if not ws:
+        return []
+
+    def fz(tks):
+        for w in ws:
+            th = 2 if len(w) >= 7 else 1
+            if not any((lev(w, t) <= th or (len(t) > len(w) and lev(w, t[:len(w)]) <= 1)) if len(w) > 4
+                       else (t[0] == w[0] and lev(w, t) <= 1) for t in tks):
+                return False
+        return True
+    ok = {r["ns"] for r in R if fz(r["tk"])}
+    return [r for r in R if r["ns"] in ok]
+
+
+PREP_NS = {"на", "по", "биля", "коло", "за", "при", "вид", "до", "из", "зи", "про", "над", "под", "миж", "через", "вулици", "вулицю", "вулицею",
+           "проспекту", "провулку", "бульвару", "площи"}
+
+
+def best_name(words, hits, fem=False):
+    """ONE street name out of the rows that the typed words reach: simple names («Виноградна»), not the crossings
+    («Перекопська/Матроська»), the closest to what was typed. Two equally close different streets → None (a person must choose)."""
+    names = {}
+    for r in hits:
+        nm = re.sub(r"\s*\(.*?\)", "", r["street"]).strip(" -.,")          # «Піонерська (Купецька)» is the street Піонерська
+        names.setdefault(ns_of(nm), (ns_of(nm).split(" "), nm))
+    if not names:
+        return None
+    simple = {k: v for k, v in names.items() if len(v[0]) == len(words) and "/" not in v[1]}
+    pool = simple or names
+
+    def dist(tk):
+        d = sum(min(min(lev(w, t), lev(w, t[:len(w)])) for t in tk) for w in words)
+        return d + (2 if fem and tk[-1].endswith("и") else 0)     # «на Партизанській»: feminine, not «Партизанський провулок»
+    ranked = sorted((dist(v[0]), v[1]) for v in pool.values())
+    if len(ranked) > 1 and ranked[0][0] == ranked[1][0] and ranked[0][1] != ranked[1][1]:
+        return None
+    return ranked[0][1]
+
+
+def find_loose(text, data=None):
+    """Like find(), but the street may have a case ending, a typo, a dash before the number. The street must be ONE street:
+    two candidates → None (the site shows a list of them). Result carries 'fuzzy' (the name as the file has it)."""
+    text = re.sub(r"(?<=[А-Яа-яІіЇїЄєҐґ'’ʼ])-(?=\d)", " ", text or "")
+    street, num = parse(text)
+    if not num or len(norm(street)) < 3:
+        return None
+    words = [w for w in ns_of(street).split(" ") if len(w) > 1 and w not in PREP_NS]
+    if not words:
+        return None
+    R = rows(data)
+    for r in R:
+        r.setdefault("ns", " ".join(r["tk"]))
+    hits = loose_rows(words, R)
+    raw = [w.lower() for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ]+", street)]
+    canon = best_name(words, hits, fem=any(w.endswith(("ій", "ої", "ою", "ую")) and len(w) >= 6 for w in raw))
+    if not canon:
+        return None
+    r = find(f"{canon} {num}", data)
+    return dict(r, street=canon, fuzzy=street.strip()) if r else None
+
+
+STOPW = set("""добрий день вечір вечора ранку ночі доброго доброї здрастуйте привіт дякую дякуємо прошу будь ласка скажіть підкажіть допоможіть
+коли чому чи нас мене нам нема немає нету світла світло світлом електрики електрика струму струм вже вже ще досі знову сьогодні завтра
+будинок будинку будинки дім дома домі мешкаю живу живемо проживаю адреса адресою адресі по на за біля коло район районі місто місті
+години годину годин хвилин хвилини дні днів доби добу раз рази разів тому більше менше всього тільки доброго
+добрый день вечер утра добрая здравствуйте привет спасибо прошу пожалуйста скажите подскажите помогите когда почему нас меня нет света свет
+электричества дом дома живу живем улица ул проспект переулок вул просп пров""".split())
+UNIT_AFTER = re.compile(r"^(год|хв|дн|дні|доб|раз|рок|рік|тис|грн|шт|осіб|люд|діт|кв|кімн|поверх|пов\b|мін|час|ден|дня|дней|лет|год)", re.I)
+
+
+def sentence_candidates(text):
+    """The (street words, house) pairs that look like an address inside a sentence — whether or not the street exists."""
+    out = []
+    toks = list(re.finditer(r"[А-Яа-яІіЇїЄєҐґA-Za-z][А-Яа-яІіЇїЄєҐґA-Za-z'’ʼ.\-]*|\d+(?:[:.]\d+)?[а-яіїєґ]?", text or ""))
+    for i, t in enumerate(toks):
+        m = re.fullmatch(r"(\d{1,3})([а-яіїєґ]?)", t.group(0), re.I)
+        if not m:
+            continue
+        after = toks[i + 1].group(0) if i + 1 < len(toks) else ""
+        if UNIT_AFTER.match(after) or re.match(r"\s*[:]\d", text[t.end():t.end() + 3]) or re.match(r"\d", text[t.end():t.end() + 1]):
+            continue
+        run = []
+        for j in range(i - 1, max(-1, i - 6), -1):                       # the words stuck to the number, up to a comma or a stop word
+            x = toks[j]
+            if run and "," in text[x.end():toks[j + 1].start()]:
+                break
+            w = x.group(0).lower().strip(".")
+            if w in STOPW or len(w) < 3 or re.fullmatch(r"\d+.*", w):
+                if run:
+                    break
+                continue
+            run.append(x.group(0))
+            if len(run) == 3:
+                break
+        if run:
+            out.append((list(reversed(run)), m.group(1) + m.group(2)))
+    return out
+
+
+def find_in_sentence(text, data=None):
+    """An address inside a sentence: «добрий день, у нас немає світла, Перекопська 146, коли дадуть?» → the result of find()
+    for «Перекопська 146». Looks at the words just before a house number; not at «3 години», «2 рази», «о 15:00»."""
+    for run, house in sentence_candidates(text):
+        for k in range(len(run)):                       # the longest tail of the run that makes an address
+            cand = " ".join(run[k:])
+            for fn in (find, find_loose):
+                try:
+                    r = fn(f"{cand} {house}", data)
+                except Exception:  # noqa: BLE001
+                    r = None
+                if r:
+                    return dict(r, inside=True)
+    return None
+
+
+def find_any(text, data=None, sentence=False):
+    """The one way to read an address that a person typed: exactly, then with a case ending / a typo / a dash,
+    then (sentence=True) inside a sentence. → find()'s result (+ 'fuzzy' when the street was guessed from a typo/case) or None."""
+    t = (text or "").strip()
+    if looks_like_address(t):
+        r = find(t, data) or find_loose(t, data)
+        if r:
+            return r
+    return find_in_sentence(t, data) if sentence and len(t) <= 300 else None
+
+
 def find(text, data=None):
     """→ {'sub', 'street', 'num'} when the address leads to exactly one підчерга, else None."""
     v = village(text, data)

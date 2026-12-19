@@ -1,0 +1,84 @@
+"""Regression test: how the bot reads what people type as an address.  Run:  python scripts/test_addr.py
+The addresses are taken from the CURRENT schedule file (so the test does not go stale when the schedule changes) and are
+«spoiled» the way people spoil them: a letter lost or swapped, a case ending, a dash before the number, a whole sentence.
+Rules: never a WRONG підчерга; enough of them found; ordinary phrases with numbers are never taken for an address."""
+import collections
+import pathlib
+import random
+import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import addr  # noqa: E402
+
+NEG = ["у нас 3 години нема світла", "нас 12 осіб без світла", "з 10:00 до 12:00 немає світла 2 рази", "зателефонуйте 0552 480620", "ціна 250 грн",
+       "о 15 годині дали світло", "з 9 до 12", "5 квартира", "4 поверх", "дякую 100 разів", "в 2 рази більше", "сьогодні 19 грудня", "2026 рік",
+       "світло 2 хвилини було", "хто в 5 під'їзді", "нема світла вже 2 доби", "тест 5", "як справи 3", "ми живемо на 9 поверсі", "потрібно 20 хвилин"]
+ADJ = re.compile(r"(ськ|цьк|зьк|льн|рн|нн|вн|тн|дн)а$")
+
+
+def spoil(kind, nm, h):
+    w = nm.split()
+    x = max(range(len(w)), key=lambda i: len(w[i]))
+    if kind in ("drop", "swap"):
+        s = w[x]
+        if len(s) < 6:
+            return None
+        k = random.randrange(2, len(s) - 2)
+        w[x] = s[:k] + s[k + 1:] if kind == "drop" else s[:k] + s[k + 1] + s[k] + s[k + 2:]
+        return f"{' '.join(w)} {h}"
+    if kind == "case":
+        i = 0 if ADJ.search(w[0]) else (len(w) - 1 if ADJ.search(w[-1]) else None)
+        if i is None:
+            return None
+        w[i] = w[i][:-1] + "ій"
+        return f"на {' '.join(w)} {h}"
+    if kind == "dash":
+        return f"{nm}-{h}"
+    return f"Добрий день, у нас немає світла, {nm} {h}, коли дадуть?"                 # sentence
+
+
+def main():
+    random.seed(5)
+    R = addr.rows(None)
+    base = []
+    for r in R:
+        nm = re.sub(r"\s*\(.*?\)", "", r["street"]).strip()
+        if not re.fullmatch(r"[А-ЯІЇЄҐа-яіїєґ' ʼ’.\-]+", nm) or len(nm) < 7 or "/" in nm or re.search(r"[а-яі][А-ЯІ]", nm):
+            continue
+        for t in re.split(r"\s*,\s*", r["houses"] or ""):
+            m = re.fullmatch(r"(\d{1,3})", t.strip())
+            if m:
+                f = addr.find(f"{nm} {m.group(1)}")
+                if f:
+                    base.append((nm, m.group(1), f["sub"]))
+                    break
+    base = list(dict.fromkeys(base))
+    random.shuffle(base)
+    base = base[:50]
+    need = {"drop": 0.80, "swap": 0.80, "case": 0.60, "dash": 0.95, "sentence": 0.95}
+    bad = []
+    for kind, share in need.items():
+        c = collections.Counter()
+        for nm, h, sub in base:
+            q = spoil(kind, nm, h)
+            if not q:
+                continue
+            r = addr.find_any(q, sentence=True)
+            c["ok" if r and r["sub"] == sub else "WRONG" if r else "none"] += 1
+        n = sum(c.values())
+        if c["WRONG"]:
+            bad.append(f"{kind}: {c['WRONG']} WRONG підчерга(s) out of {n}")
+        if n and c["ok"] / n < share:
+            bad.append(f"{kind}: found only {c['ok']} of {n} (need {share:.0%})")
+    fp = [t for t in NEG if addr.find_any(t, sentence=True)]
+    if fp:
+        bad.append(f"taken for an address: {fp}")
+    for b in bad:
+        print("✗", b)
+    print("addresses:", "all OK" if not bad else f"{len(bad)} problem(s)")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()
