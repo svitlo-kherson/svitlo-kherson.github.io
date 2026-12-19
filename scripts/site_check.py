@@ -275,9 +275,40 @@ def news_parse_check(path=None):
         ok(f"оголошення ХМВА розібрані повністю ({len(posts)} шт.)")
 
 
+def announce_vs_table_check(news_path=None, data_path=None):
+    """Today's ХМВА announcements must agree with the schedule table the site shows: the announced hours lie inside the hours of
+    that підчерга, and the announced підчерги exist in the table. Many disagreements = the table is old or read wrongly."""
+    try:
+        n = json.loads((news_path or ROOT / "news.json").read_text(encoding="utf-8"))
+        d = json.loads((data_path or ROOT / "data.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+
+    def mins(t):
+        h, m = t.split(":")
+        return int(h) * 60 + int(m)
+
+    win = {x["id"]: [(mins(a), mins(b) or 1440) for a, b in q.get("times", [])] for q in d.get("queues", []) for x in q.get("subs", [])}
+    total, off = 0, []
+    for p in list(n.get("posts") or []) + list((n.get("next") or {}).get("posts") or []):
+        if p.get("cancel"):
+            continue
+        for it in p.get("items") or []:
+            a, b = mins(it["from"]), mins(it["to"]) or 1440
+            for sub in it.get("subs", []):
+                total += 1
+                if not any(a >= x and b <= y for x, y in win.get(sub, [])):
+                    off.append(f"{sub} {it['from']}–{it['to']}")
+    if total >= 3 and len(off) / total > 0.4:
+        bad(f"оголошення ХМВА не збігаються з таблицею графіка ({len(off)} з {total}: {', '.join(off[:5])}) — таблиця застаріла або розібрана неправильно")
+    else:
+        ok(f"оголошення ХМВА збігаються з таблицею графіка ({total - len(off)} з {total})")
+
+
 def main():
     url = serve()
     news_parse_check()
+    announce_vs_table_check()
     with sync_playwright() as pw:
         check(pw, url, "телефон", **pw.devices["Pixel 5"])
         check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
