@@ -1378,7 +1378,11 @@ function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let pp=null,p=Array.
   for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
     if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,pp[j-2]+1);c.push(v)}pp=p;p=c}return p[b.length]}
 let APPROX=false;
-function core(raw,loose){const words=nsOf(raw).split(' ').filter(w=>w.length>1||/^\d+$/.test(w));if(!words.length)return[];
+function core(raw,loose){   /* «на Партизанській» is the feminine street «Партизанська», not «Партизанський провулок»: try the feminine form first */
+  const fem=raw.replace(/([а-яіїєґ'’ʼ]{4,})(ій|ої|ою)(?![а-яіїєґ'’ʼ])/gi,'$1а');
+  if(fem!==raw){const h2=core0(fem,loose);if(h2.length)return h2}
+  return core0(raw,loose)}
+function core0(raw,loose){const words=nsOf(raw).split(' ').filter(w=>w.length>1||/^\d+$/.test(w));if(!words.length)return[];
   const sw=w=>tk=>tk.some(t=>t.startsWith(w)),by=f=>ALL.filter(x=>f(x.tk));
   const close=(h,ws,extra)=>h.filter(x=>ws.every(w=>x.tk.some(t=>t.startsWith(w)&&t.length<=w.length+extra)));
   let h=[],cand=[];
@@ -1595,7 +1599,7 @@ const telify=h=>h.replace(/\(0552\)[\s\u00a0]48[\u2011-]06[\u2011-](20|06)/g,(m,
 function note(t1,t2){last=null;ans.innerHTML=`<div class="msg"><h2>${esc(t1)}</h2><p>${telify(esc(t2))}</p></div>`}
 const TYPEW=new Set(['вул','вулиця','вулица','ул','улица','просп','проспект','пр','прт','пр-т','пров','провулок','переулок','пер','бульв','бульвар','б-р','бр','пл','площа','площадь','узвиз','узвіз','туп','тупик','шосе','шоссе','мкр','микрорайон','мікрорайон','м','г','херсон','буд','будинок','дом','д','кв','квартира']);
 function parse(){
-  let v=st.value.trim().replace(/(^|[\s,])\d{5}(?=[\s,]|$)/g,' ').replace(/(^|[\s,])(україна|украина|херсонськ[а-яії]*\s+(?:обл[а-яії]*|р-н|район[а-яії]*)|херсонск[а-яи]*\s+(?:обл[а-яи]*|р-н|район[а-яи]*))\.?(?=[\s,]|$)/gi,' ').replace(/^[\s,]+/,'').replace(CITY,'').replace(/(^|[\s,])(кв|квартира)\.?\s*\d+\S*/gi,' ')
+  let v=st.value.trim().replace(/([а-яіїєґ'’ʼ])-(?=\d)/gi,'$1 ')   /* «Шкільний-2» → «Шкільний 2» (no lookbehind: old phones) */.replace(/(^|[\s,])\d{5}(?=[\s,]|$)/g,' ').replace(/(^|[\s,])(україна|украина|херсонськ[а-яії]*\s+(?:обл[а-яії]*|р-н|район[а-яії]*)|херсонск[а-яи]*\s+(?:обл[а-яи]*|р-н|район[а-яи]*))\.?(?=[\s,]|$)/gi,' ').replace(/^[\s,]+/,'').replace(CITY,'').replace(/(^|[\s,])(кв|квартира)\.?\s*\d+\S*/gi,' ')
     .replace(/(^|[\s,])(корпус|корп|секція|секц|під['’ʼ]?їзд|підїзд|поверх|пов)\.?\s*№?\s*\d+\S*/gi,' ')   /* «75 корпус 2» → 75 */
     .replace(/(\d)\s*[-–]\s*([а-яіїєa-z])\s*$/i,'$1$2').replace(/(\d)\s+([а-яіїєa-z])\s*$/i,'$1$2');   /* «17 д» at the end is house 17Д, not «дом» */   /* «22-А» at the end → 22А (not «49-ї Гвардійської») */
   v=v.replace(/(^|[\s,])(д|б|буд|будинок|дом)\.?\s*(?=\d)/gi,'$1').replace(/([а-яіїєґa-z'’ʼ.])(\d+)\s*([а-яіїєa-z]?)\s*$/i,'$1 $2$3');
