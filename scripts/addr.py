@@ -218,17 +218,26 @@ def street_only(text, data=None):
     t = (text or "").strip()
     if not (3 <= len(t) <= 40) or re.search(r"\d", t) or len(t.split()) > 4 or t.startswith("/") or "?" in t:
         return []
-    street, _ = parse(t)
-    words = [w for w in ns_of(street).split(" ") if len(w) > 1]
-    if not words or len("".join(words)) < 4:
-        return []
     al = aliases()
     R = rows(data)
-    hits = [r for r in R if all(any(t_.startswith(w) for t_ in r["tk"]) for w in words)]
-    for alt in alias_for(street, al or []):
-        for r in strict_hits(alt, R):
-            if r not in hits:
-                hits.append(r)
+
+    def lookup(q):
+        street, _ = parse(q)
+        words = [w for w in ns_of(street).split(" ") if len(w) > 1]
+        if not words or len("".join(words)) < 4:
+            return []
+        hits = [r for r in R if all(any(t_.startswith(w) for t_ in r["tk"]) for w in words)]
+        for alt in alias_for(street, al or []):
+            for r in strict_hits(alt, R):
+                if r not in hits:
+                    hits.append(r)
+        return hits
+
+    hits = lookup(t)
+    if not hits and re.search(r"[а-яё]", t, re.I) and RU_HINT.search(t):
+        alt = from_ru(t)
+        if alt and alt != t.lower():
+            hits = lookup(alt)
     return hits
 
 
@@ -238,7 +247,8 @@ RUW = {"улица": "", "ул": "", "переулок": "провулок", "п
        "железнодорожная": "залізнична", "дорожная": "дорожня", "черноморская": "чорноморська", "молодежная": "молодіжна",
        "северная": "північна", "южная": "південна", "восточная": "східна", "западная": "західна", "светлая": "світла",
        "зеленая": "зелена", "новая": "нова", "старая": "стара", "украинской": "української", "армии": "армії",
-       "днепровская": "дніпровська", "днепровский": "дніпровський", "университетская": "університетська", "лавренева": "лавреньова"}
+       "днепровская": "дніпровська", "днепровский": "дніпровський", "университетская": "університетська", "лавренева": "лавреньова",
+       "октябрьской": "жовтневої", "октябрьская": "жовтнева", "октябрьский": "жовтневий"}
 RU_HINT = re.compile(r"ая\b|ой\b|ое\b|ский\b|ское\b|ый\b|ы|э|ё|улица|ул\.|независим|победы|мира\b|строител|переулок|площадь|шоссе|никола", re.I)
 
 

@@ -1597,6 +1597,10 @@ def handle_private(st, msg):
             return
     if text and not text.startswith("/") and street_answer(chat, text):
         return
+    if text and not text.startswith("/") and re.search(r"монобанк|моно\b|monobank", text, re.I) and re.search(r"нема|нет|не\s+ма[єе]|без\s+карт|не\s+користу|не\s+пользу|інш\w*\s+карт|друг\w*\s+карт|приват|ощад", text, re.I):
+        api("sendMessage", chat_id=chat, text="💛 <b>Це не страшно!</b> На банку monobank можна підтримати <b>будь-якою карткою</b> (Приват, Ощад, Visa, Mastercard) — без реєстрації й застосунку monobank.\n\nА якщо немає змоги — просто надішліть сайт сусідам, це теж велика допомога 🙏",
+            reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
+        return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         if uid not in admins() and not text.startswith("/"):
