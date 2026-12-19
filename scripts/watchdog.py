@@ -18,7 +18,10 @@ def problems(now):
         cj = json.loads((ROOT / "checked.json").read_text())
         chk = datetime.datetime.strptime(cj["checked"], "%Y-%m-%d %H:%M").replace(tzinfo=KYIV)
         if now - chk > datetime.timedelta(minutes=100):
-            if cj.get("fail"):
+            if cj.get("fail") and "PDF" in (cj.get("err") or ""):
+                out.append(f"Новий файл графіка Херсонобленерго не вдалося розібрати (останній вдалий графік — {chk:%d.%m %H:%M}; {cj.get('err')}). "
+                           "Сайт показує попередній графік — треба виправити scripts/gev_parse.py")
+            elif cj.get("fail"):
                 out.append(f"Херсонобленерго не віддає файл графіка з {chk:%d.%m %H:%M} ({cj.get('err') or 'помилка'}). "
                            "Сайт показує останній відомий графік. Якщо файл перейменували — він знайдеться сам, коли з’явиться на ksoe.com.ua")
             else:

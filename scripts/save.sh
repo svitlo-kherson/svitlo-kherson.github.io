@@ -41,7 +41,12 @@ except Exception:
 c = {"checked": c.get("checked", sys.argv[1]), "fail": sys.argv[1], "err": sys.argv[2][:120]}
 open("checked.json", "w").write(json.dumps(c, ensure_ascii=False) + "\n")
 PY
-  [ "$MSG" = "Перевірено $NOW" ] && MSG="Файл графіка недоступний $NOW"
+  if [ "$MSG" = "Перевірено $NOW" ]; then
+    case "${GPVERR:-}" in
+      *PDF*) MSG="Новий файл графіка не розібрано $NOW" ;;      # the file came, but it could not be read
+      *) MSG="Файл графіка недоступний $NOW" ;;
+    esac
+  fi
 fi
 git add data.json index.html checked.json
 [ -f rates.json ] && git add rates.json
