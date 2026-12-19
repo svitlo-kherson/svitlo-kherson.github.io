@@ -16,7 +16,7 @@ Chat moderation (when the bot is an admin of the group with «Delete messages»)
   * messages with links, @mentions of other channels, forwards from channels, or typical spam words
     from people who are not admins are deleted; «joined / left» service messages are deleted too.
 """
-import datetime, hashlib, html, json, os, re, sys, time, urllib.parse, urllib.request
+import datetime, hashlib, html, json, os, re, sys, tempfile, time, urllib.parse, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -606,6 +606,7 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/alert ТЕКСТ — 🔴 червона смуга на сайті (3 год) + «ТЕРМІНОВО» в каналі\n"
               "/alert 12 ТЕКСТ — те саме на 12 год (можна від 1 до 48: 6, 12, 24…)\n"
               "/alert off — прибрати смугу з сайту і пост «ТЕРМІНОВО» з каналу й чату\n"
+              "/miss — що люди писали, а бот не зрозумів (без імен) — скопіюйте й надішліть Claude\n"
               "<i>Приклад:</i> /alert 6 ⚠️ У частині міста немає світла не за графіком. Причину з'ясовують — слідкуйте за оголошеннями ХМВА.\n"
               "/news ТЕКСТ — 📢 новина на сайті (12 год) + у каналі · /news off — прибрати з сайту\n\n"
               "<b>Тільки в канал</b>\n"
@@ -761,6 +762,11 @@ def handle_admin(chat, text, st=None, photo=None):
     if cmd0 == "links":
         api("sendMessage", chat_id=chat, text=links_text())
         return
+    if cmd0 == "miss":                           # what people wrote that the bot did not understand — one message to copy
+        rep_ = miss_report()
+        for i in range(0, len(rep_), 3800):
+            api("sendMessage", chat_id=chat, text=rep_[i:i + 3800])
+        return
     if cmd0 == "post":
         body = re.sub(r"^/post(?:@\w+)?\s*", "", text, flags=re.S).strip()
         if not body and not photo:
@@ -903,6 +909,38 @@ def handle_admin(chat, text, st=None, photo=None):
     api("sendMessage", chat_id=chat, text=msg)
 
 
+MISS_LOG = Path(tempfile.gettempdir()) / "svitlo_miss.log"      # NOT in the repository (it is public): lives as long as this bot run
+
+
+def miss_log(kind, text):
+    """What people wrote and the bot did not understand — without names — for the owner's /miss. Only on the runner's disk."""
+    try:
+        line = f"{datetime.datetime.now(KYIV):%d.%m %H:%M}|{kind}|{re.sub(chr(10), ' ', text.strip())[:160]}"
+        old = MISS_LOG.read_text(encoding="utf-8").splitlines() if MISS_LOG.exists() else []
+        MISS_LOG.write_text("\n".join((old + [line])[-300:]) + "\n", encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print("bot: miss log failed", e)
+
+
+def miss_report(limit=40):
+    rows = []
+    try:
+        rows = [x.split("|", 2) for x in MISS_LOG.read_text(encoding="utf-8").splitlines() if x.count("|") >= 2][-limit:]
+    except Exception:  # noqa: BLE001
+        pass
+    if not rows:
+        return "Поки що порожньо: з моменту останнього перезапуску бота (раз на ~5 годин) нічого незрозумілого не було."
+    names = {"адреса": "🔍 Адреса не визначена", "незрозуміло": "🤔 Не зрозумів", "без_підчерги": "❓ Без підчерги"}
+    out = ["Що люди писали, а бот не зрозумів (без імен, останні " + str(len(rows)) + ").",
+           "Скопіюйте це повідомлення і надішліть Claude — він покращить пошук.", ""]
+    for kind in names:
+        part = [f"• {t} — {x}" for t, k, x in rows if k == kind]
+        if part:
+            out += [names[kind] + ":"] + part + [""]
+    out.append("ℹ️ Список живе лише поки працює цей запуск бота; в репозиторій тексти не потрапляють.")
+    return "\n".join(out)
+
+
 def forward_to_admins(msg, st=None, note=""):
     """A person wrote something to the bot: pass it on to the owner with what matters — their підчерга,
     what the schedule says right now, how many neighbours report the same, and what the bot answered."""
@@ -937,6 +975,9 @@ def forward_to_admins(msg, st=None, note=""):
                "#немає_світла" if note.startswith("записав «немає світла»") else "")
         if tag:
             lines.append(tag)
+        kind = {"#адреса_не_визначена": "адреса", "#незрозуміло": "незрозуміло", "#без_підчерги": "без_підчерги"}.get(tag)
+        if kind:
+            miss_log(kind, text)
         if tag == "#адреса_не_визначена" and st is not None:
             bump(st, "nf")
     except Exception as e:  # noqa: BLE001
@@ -1509,7 +1550,7 @@ def handle_private(st, msg):
     if uid in admins() and msg.get("photo"):
         photo = msg["photo"][-1]["file_id"]
         text = (msg.get("caption") or "").strip() or "/post"
-    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym)\b", text):
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss)\b", text):
         st.setdefault("posts", [])
         handle_admin(chat, text, st, photo)
         st["posts"] = (st["posts"] + POSTS)[-20:]
