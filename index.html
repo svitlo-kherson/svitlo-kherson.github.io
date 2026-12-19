@@ -225,7 +225,7 @@ main>#day{width:100%;box-sizing:border-box}
 .fab{position:fixed;z-index:19;left:max(10px,env(safe-area-inset-left));right:84px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;padding:6px;border-radius:18px;background:light-dark(#fff,#1c222c);box-shadow:0 6px 24px #0004,0 0 0 1.5px var(--line);max-width:480px;animation:fabin .35s ease-out}
 .fab[hidden]{display:none}.fab a{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;min-height:48px;padding:4px 8px;border-radius:13px;font-weight:800;font-size:16px;line-height:1.1;text-align:center;text-decoration:none}
 .fab .fc1{background:#2aabee;color:#fff}.fab .fc2{background:#ffd23f;color:#141519}
-.fab .fx{position:absolute;top:-13px;left:-6px;width:28px;height:28px;border:0!important;box-shadow:0 1px 6px #0003!important;min-height:0!important;padding:0!important;border-radius:50%;background:light-dark(#fff,#2a313d);color:var(--ink);font-size:13px;line-height:28px;cursor:pointer}
+.fab .fx{position:absolute;top:-14px;left:-8px;width:32px;height:32px;border:0!important;box-shadow:0 1px 6px #0003!important;min-height:0!important;padding:0!important;border-radius:50%;background:light-dark(#fff,#2a313d);color:var(--ink);font-size:14px;line-height:32px;cursor:pointer}
 @keyframes fabin{from{transform:translateY(120%);opacity:0}}
 @media(max-width:420px){.fab{right:70px;gap:6px}.fab a{font-size:15px;padding:4px 5px;letter-spacing:-.01em}}
 @media(max-width:440px){body[style*='1.22'] .fab a{flex-direction:column;gap:1px;font-size:14px;min-height:52px}}
@@ -312,6 +312,20 @@ body.has-fab .foot{padding-bottom:90px}
 /* «Для під’їзду» */
 .thx1 .hb.pr{order:2;grid-column:1/-1}
 #poster{display:none}
+#prtd{border:0;padding:0;border-radius:20px;max-width:min(94vw,560px);width:100%;max-height:92vh;background:#fff;color:#141519;overflow:auto}#prtd::backdrop{background:#000000c0}
+#prtd.fb{display:block;position:fixed;z-index:100;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 100vmax #000000c0}
+.prtw{display:grid;gap:12px;padding:18px;text-align:left}.prtw h2{margin:0;font-size:21px;text-align:center;color:#141519}
+.prtb{border:2px solid #141519;border-radius:12px;padding:14px 16px;background:#fff;color:#141519;font-size:15px;line-height:1.35}
+.prtb h1{font-size:20px;margin:0 0 6px;text-align:center;color:#141519}
+.prtb .pa{font-size:16px;font-weight:700;text-align:center;margin:0 0 2px}
+.prtb .ps{font-size:18px;text-align:center;margin:0 0 8px}.prtb .ps span{font-size:14px}
+.prtb .pl{font-size:15px;margin:0 0 4px}
+.prtb ul{list-style:none;padding:0;margin:0 0 8px;font-size:19px;line-height:1.45}.prtb li{border-bottom:1px solid #14151944;padding:2px 0}
+.prtb .pn{font-size:13px;margin:0 0 8px;color:#333}
+.prtb .pq{display:flex;gap:12px;align-items:center;font-size:13px;line-height:1.35}.prtb .pq svg{width:84px;height:84px;flex:none}
+.prtb .pf{font-size:12px;margin:8px 0 0;text-align:center;color:#444}
+.prtact{display:grid;grid-template-columns:1fr 1fr;gap:8px}.prtact .btn{min-height:52px;font-size:17px;color:#141519;border-color:#141519;background:#fff}.prtact .btn.pri{background:#1d7044;color:#fff;border-color:#1d7044}
+@media(max-width:420px){.prtact{grid-template-columns:1fr}.prtb .pq{flex-direction:column;text-align:center}}
 @media print{
  body>*:not(#poster){display:none!important}
  #poster{display:block!important;color:#000;background:#fff;font-family:Arial,sans-serif;padding:10mm 12mm}
@@ -835,7 +849,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .vbody{padding:0 16px 14px}
 .vscale{display:flex;height:26px;border-radius:9px;overflow:hidden;margin-top:6px}
 .vscale i{display:flex;align-items:center;justify-content:center;height:100%;font-style:normal;font-size:14px;font-weight:700;color:#fff;letter-spacing:.02em;white-space:nowrap;overflow:hidden}
-.vscale .g{background:#23824a}.vscale .y{background:#e8b400}.vscale .r{background:#c43a26}
+.vscale .g{background:#23824a}.vscale .y{background:#e8b400;color:#141519}.vscale .r{background:#c43a26}
 .vtk{position:relative;height:20px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .vtk span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}.vtk span:first-child{transform:none}.vtk span:last-child{transform:none}
 @media(max-width:360px){.vtk span:nth-child(4){display:none}}
@@ -1087,7 +1101,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 <section class="wrap" id="jobsw"></section>
 <section class="wrap" id="volt"><details class="tips vt"><summary><i class="ti" aria-hidden="true">⚡</i><span>Напруга і захист техніки<small>чому блимає світло · як вберегти техніку</small></span><svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
   <div class="vbody">
-  <div class="vscale" role="img" aria-label="Норма напруги від 207 до 253 вольт"><i class="r" style="width:30.8%">низька</i><i class="y" style="width:13.1%"></i><i class="g" style="width:35.4%">норма</i><i class="r" style="flex:1">висока</i></div>
+  <div class="vscale" role="img" aria-label="Норма напруги від 207 до 253 вольт"><i class="r" style="width:30.8%">низька</i><i class="y" style="width:13.1%" title="знижена" aria-label="знижена">!</i><i class="g" style="width:35.4%">норма</i><i class="r" style="flex:1">висока</i></div>
   <div class="vtk"><span style="left:0">150</span><span style="left:30.8%">190</span><span style="left:43.8%">207</span><span style="left:61.5%">230</span><span style="left:79.2%">253</span><span style="right:0">280&nbsp;В</span></div>
   <ul class="vz">
     <li class="g"><span class="vi" aria-hidden="true">✓</span><div><b>207–253 В <i>норма</i></b>Можна вмикати все.</div></li>
@@ -2140,7 +2154,12 @@ function printPoster(h,q,label){let p=document.getElementById('poster');if(!p){p
    <div class="pq">${qr?qr.outerHTML:''}<div><b>Актуальний графік і оголошення:</b><br>svitlo-kherson.github.io<br><br>Сповіщення в Telegram:<br>@svitlokherson_bot<br><br>Аварійна Херсонобленерго:<br><b>(0552) 48-06-20</b></div></div>
    <p class="pf">Сайт «Світло Херсон» — безкоштовний, без реклами.</p>`;
   if(window.gcEvent)try{window.gcEvent('Для під’їзду')}catch(e){}
-  setTimeout(()=>window.print(),60)}
+  const d=document.getElementById('prtd');
+  if(d){d.querySelector('.prtb').innerHTML=p.innerHTML;if(d.showModal)d.showModal();else{d.setAttribute('open','');d.classList.add('fb')}}
+  else setTimeout(()=>window.print(),60)}
+document.addEventListener('click',e=>{const d=document.getElementById('prtd');if(!d)return;
+  if(e.target.closest('#prtgo')){if(d.close)d.close();else{d.removeAttribute('open');d.classList.remove('fb')}setTimeout(()=>window.print(),60)}
+  if(e.target.closest('#prtx')||e.target.id==='prtd'){if(d.close)d.close();else{d.removeAttribute('open');d.classList.remove('fb')}}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-pg]');if(!a)return;e.preventDefault();const g=document.getElementById(a.dataset.pg);if(!g)return;
   const was=g.classList.contains('open');document.querySelectorAll('.phones .pg.open').forEach(x=>x.classList.remove('open'));document.querySelectorAll('[data-pg]').forEach(x=>x.setAttribute('aria-expanded','false'));
   if(!was){g.classList.add('open');a.setAttribute('aria-expanded','true');setTimeout(()=>g.scrollIntoView({behavior:'smooth',block:'start'}),30)}});
@@ -2169,7 +2188,7 @@ function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'')
  if(Date.now()<off)return;let near=false;
  const thx=document.querySelector('main>.thx');if(thx&&'IntersectionObserver' in window)new IntersectionObserver(es=>{near=es[0].isIntersecting;upd()}).observe(thx);
  const big=()=>{try{return localStorage.getItem('gpv-big')==='1'}catch(e){return false}};
- const upd=()=>{const show=scrollY>700&&!near&&!big();   /* big font (often older people): no bar over the text */f.hidden=!show;document.body.classList.toggle('has-fab',show)};
+ const upd=()=>{const show=scrollY>1100&&!near&&!big();   /* big font (often older people): no bar over the text */f.hidden=!show;document.body.classList.toggle('has-fab',show)};
  addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
  f.querySelector('.fx').onclick=()=>{f.hidden=true;document.body.classList.remove('has-fab');try{localStorage.setItem('gpv-fab-off',Date.now()+3*864e5)}catch(e){};try{window.gcEvent&&gcEvent('fab-close')}catch(e){}};
  f.querySelector('.fc1').addEventListener('click',()=>{try{window.gcEvent&&gcEvent('fab-chat')}catch(e){}});
@@ -2235,6 +2254,7 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
 }
 </script>
 <dialog id="qrd" aria-labelledby="qrt"><div class="qrw"><h2 id="qrt">Наведіть камеру телефону на цей код</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" class="qrimg" role="img" aria-label="QR-код сайту svitlo-kherson.github.io" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h37v37h-37z"/><path class="qrline" stroke="#000" d="M4 4.5h7m3 0h1m2 0h1m2 0h5m1 0h7m-29 1h1m5 0h1m2 0h2m1 0h4m2 0h1m3 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m3 0h1m2 0h5m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h2m1 0h3m2 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h2m1 0h3m1 0h1m1 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h1m1 0h2m1 0h2m2 0h3m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-19 1h2m2 0h1m2 0h4m-21 1h1m2 0h1m1 0h2m1 0h1m3 0h1m2 0h2m2 0h1m1 0h1m1 0h1m-23 1h1m1 0h2m2 0h1m1 0h1m1 0h2m1 0h2m4 0h3m2 0h1m2 0h1m-29 1h2m1 0h1m2 0h2m1 0h1m2 0h1m5 0h2m1 0h2m1 0h4m-28 1h4m1 0h1m1 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h2m1 0h1m2 0h2m-28 1h2m1 0h2m1 0h1m1 0h2m1 0h1m4 0h2m3 0h3m1 0h1m1 0h2m-27 1h3m3 0h1m6 0h7m-22 1h4m1 0h2m1 0h2m1 0h2m4 0h1m3 0h1m2 0h5m-28 1h2m1 0h1m4 0h1m1 0h4m1 0h2m4 0h4m1 0h1m-24 1h4m1 0h1m3 0h3m1 0h1m1 0h1m7 0h1m-27 1h1m2 0h2m2 0h2m2 0h1m4 0h1m3 0h3m1 0h1m2 0h1m-29 1h1m1 0h2m1 0h3m1 0h1m2 0h2m4 0h1m2 0h1m5 0h2m-25 1h1m4 0h1m1 0h3m3 0h1m2 0h1m1 0h1m4 0h2m-29 1h1m4 0h2m1 0h2m2 0h1m1 0h3m3 0h5m1 0h1m-19 1h1m2 0h3m2 0h5m3 0h1m1 0h3m-29 1h7m2 0h1m1 0h4m1 0h1m3 0h1m1 0h1m1 0h1m2 0h1m-28 1h1m5 0h1m1 0h2m1 0h3m1 0h1m2 0h1m1 0h1m3 0h3m-27 1h1m1 0h3m1 0h1m2 0h1m2 0h1m1 0h4m2 0h5m3 0h1m-29 1h1m1 0h3m1 0h1m1 0h3m3 0h1m2 0h1m4 0h1m1 0h4m-28 1h1m1 0h3m1 0h1m2 0h3m4 0h1m1 0h1m1 0h1m3 0h3m1 0h1m-29 1h1m5 0h1m2 0h4m1 0h1m1 0h2m1 0h4m1 0h1m2 0h1m-28 1h7m1 0h2m1 0h5m1 0h2m1 0h3m1 0h1m2 0h1"/></svg><p><b>svitlo-kherson.github.io</b><br>Графік світла в Херсоні за адресою</p><button type="button" class="btn pri" id="qrx">Закрити</button></div></dialog>
+<dialog id="prtd" aria-labelledby="prtt"><div class="prtw"><h2 id="prtt">Аркуш для під’їзду (A4)</h2><div class="prtb"></div><div class="prtact"><button type="button" class="btn pri" id="prtgo">🖨 Друкувати / PDF</button><button type="button" class="btn" id="prtx">Закрити</button></div></div></dialog>
 <script>
 /* parcel tracking: detect carrier by number format, open the official tracking page with the number filled in */
 (()=>{const f=document.getElementById('trkf');if(!f)return;const inp=document.getElementById('trkn'),m=document.getElementById('trkm'),bx=document.getElementById('trkb');
