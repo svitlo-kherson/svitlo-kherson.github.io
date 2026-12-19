@@ -285,7 +285,7 @@ body.has-fab .foot{padding-bottom:90px}
 .top .wrap{position:relative}
 .fsz{position:absolute;top:0;right:max(0px,calc(4vw - 8px));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 10px;border-radius:999px;border:2px solid #f6f4ec99;background:#ffffff14;color:#f6f4ec;font:inherit;font-weight:700;font-size:17px;line-height:1.1;cursor:pointer;z-index:2}
 .fsz svg{flex:none;color:var(--on)}.fsz[data-on="1"]{background:var(--on);color:#141519;border-color:var(--on)}.fsz[data-on="1"] svg{color:#141519}
-@media(max-width:860px){.fsz{position:static;margin:0 0 4px auto;display:flex;width:fit-content}}
+@media(max-width:999px){.fsz{position:static;margin:0 0 4px auto;display:flex;width:fit-content}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 
@@ -809,7 +809,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .dbar .tks{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
 .dbar .lgd{display:flex;gap:14px;font-size:15px;margin-top:4px}
 .dbar .lgd span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
-.dbar .lgd .y::before{background:var(--on)}.dbar .lgd .d::before{background:var(--off)}
+.dbar .lgd .y::before{background:var(--on)}.dbar .lgd .d::before{background:var(--off);box-shadow:inset 0 0 0 1.5px light-dark(#0003,#ffffff66)}
 .dbar{padding-top:16px}
 .cityc{margin:0;border-radius:16px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
 .cityc h2{font-size:20px;margin:0 0 10px}.cityc .hint{margin:2px 0 8px;font-size:16px;color:var(--mute)}
@@ -1527,7 +1527,7 @@ try{const mg=JSON.parse(store.get('gpv-mig')||'null');
 mine=mine.filter(m=>ALL.some(x=>x.t===m.t&&x.sub===m.sub));
 const bulb=on=>`<svg class="bulb" viewBox="0 0 64 64" aria-hidden="true">${on?'<g stroke="#141519" stroke-width="3.5" stroke-linecap="round"><line x1="32" y1="1" x2="32" y2="7"/><line x1="10" y1="10" x2="15" y2="15"/><line x1="54" y1="10" x2="49" y2="15"/><line x1="2" y1="30" x2="9" y2="30"/><line x1="62" y1="30" x2="55" y2="30"/></g>':''}<path d="M32 12a17 17 0 0 0-10 30.5c2 1.6 3 3.6 3 6V51h14v-2.5c0-2.4 1-4.4 3-6A17 17 0 0 0 32 12z" fill="${on?'#fff':'none'}" stroke="${on?'#141519':'#8b8f98'}" stroke-width="3.5" stroke-linejoin="round"/><rect x="25" y="54" width="14" height="4" rx="2" fill="${on?'#141519':'#8b8f98'}"/><rect x="28" y="60" width="8" height="3" rx="1.5" fill="${on?'#141519':'#8b8f98'}"/></svg>`;
 const phoneIcon='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex:none"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z"/></svg>';
-const pod=a=>{const h=+a.slice(0,2);return h<5?'вночі':h<11?'вранці':h<17?'вдень':h<23?'ввечері':'вночі'};
+const pod=a=>{const h=+a.slice(0,2);return h<5?'вночі':h<11?'вранці':h<16?'вдень':h<23?'ввечері':'вночі'};
 function fixOf(h){if(!h||!h.num||!h.sub)return null;const k=norm(mainOf(h.street||''));
   return FIXES.find(f=>f.file===h.sub&&String(h.num).toUpperCase()===f.n.toUpperCase()&&k&&(k===norm(f.s)||k.startsWith(norm(f.s)+' ')))||null}
 function bigAnswer(h){
