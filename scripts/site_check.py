@@ -305,6 +305,34 @@ def announce_vs_table_check(news_path=None, data_path=None):
         ok(f"оголошення ХМВА збігаються з таблицею графіка ({total - len(off)} з {total})")
 
 
+def spelling_check(pw, url):
+    """The site finds what people searched in the bot (queries.json: street words as people wrote them, no house numbers).
+    Every spelling people used + a sample of the file's street names: the page must never say «немає у списку»."""
+    try:
+        q = json.loads((ROOT / "queries.json").read_text(encoding="utf-8")).get("q", {})
+    except Exception:  # noqa: BLE001
+        ok("пошук написань людей: queries.json ще немає")
+        return
+    ppl = [e.get("t") or e.get("to") for e in q.values() if e.get("src") == "people" and (e.get("t") or e.get("to"))][:250]
+    rest = [e.get("t") or e.get("to") for e in q.values() if e.get("src") != "people" and (e.get("t") or e.get("to"))]
+    probe = list(dict.fromkeys(ppl + rest[::max(1, len(rest) // 60)]))
+    b = pw.chromium.launch()
+    pg = b.new_page()
+    pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1200)
+    miss = []
+    for s in probe:
+        pg.fill("#st", s)
+        pg.click(".go")
+        pg.wait_for_timeout(120)
+        if "немає у списку" in (pg.inner_text("#ans") if pg.locator("#ans").count() else ""):
+            miss.append(s)
+    b.close()
+    (ok if not miss else bad)(f"пошук написань людей і назв з файлу: {len(probe) - len(miss)} з {len(probe)} знаходяться" +
+                              (" · не знайдено: " + ", ".join(miss[:10]) if miss else ""))
+
+
 def main():
     url = serve()
     news_parse_check()
@@ -317,6 +345,7 @@ def main():
         sky_check(pw, url)
         overflow_check(pw, url)
         alert_check(pw, url)
+        spelling_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")

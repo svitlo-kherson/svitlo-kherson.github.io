@@ -1,0 +1,37 @@
+"""Spellings people used must keep finding streets: a good new file loses none, a badly read file is caught.
+Run: python scripts/test_spell.py"""
+import copy
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import spell  # noqa: E402
+
+bad = []
+data = json.loads((spell.ROOT / "data.json").read_text(encoding="utf-8"))
+r = spell.Resolver(data)
+q = spell.load()["q"]
+if len(q) < 300:
+    bad.append(f"queries.json has only {len(q)} spellings")
+nf = [k for k in q if not r.streets(k)]
+if nf:
+    bad.append(f"{len(nf)} spellings do not find a street in data.json: {nf[:8]}")
+for typed in ("Перекопська", "на Перекопській", "Ушакова", "Независимости", "Николаевское шоссе", "Степанівка"):
+    if not r.streets(spell.key_of(typed)):
+        bad.append("not found: " + typed)
+for typed, k in (("на Перекопській 146, кв 5", "перекопски"), ("вул. Ушакова, 75", "ушакова")):
+    if spell.key_of(typed) != k:
+        bad.append(f"key_of({typed!r}) = {spell.key_of(typed)!r}, want {k!r}")
+lost, n = spell.regress(data, data)
+if lost:
+    bad.append(f"the same file loses {len(lost)}")
+half = copy.deepcopy(data)
+for qq in half["queues"][3:]:
+    for s in qq["subs"]:
+        s["blocks"] = []
+lost, n = spell.regress(half, data)
+if len(lost) < max(10, n * 0.03):
+    bad.append(f"a half-read file is not caught: lost {len(lost)} of {n}")
+print("spellings: all OK" if not bad else "spellings: FAIL\n  " + "\n  ".join(bad))
+sys.exit(1 if bad else 0)

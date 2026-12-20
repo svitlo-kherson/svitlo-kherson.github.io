@@ -8,7 +8,7 @@ name: Перевірка сайту
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'sw.js', 'scripts/site_check.py', 'scripts/watchdog.py', '.github/workflows/site-check.yml']
+    paths: ['index.html', 'sw.js', 'scripts/**', '.github/workflows/site-check.yml']
   workflow_dispatch: {}
   schedule:
     - cron: "37 */3 * * *"
@@ -37,6 +37,13 @@ jobs:
       - run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || (sleep 30 && python -m playwright install --with-deps chromium))
       - name: Перевірити сторінку
         run: python scripts/site_check.py
+      - name: Тести бота, адрес і графіка (будь-який формат файлу Херсонобленерго, написання людей)
+        if: always()
+        run: |
+          pip install -q xlrd==2.0.2 pypdf==5.1.0 openpyxl==3.1.5 pdfplumber==0.11.4 xlwt || true
+          fail=0
+          for t in scripts/test_*.py; do echo "== $t"; python "$t" || { fail=1; echo "- тест $t не пройшов" >> site_check_problems.txt; }; done
+          exit $fail
       - name: Чи все оновлюється само (графік, новини, бот)
         if: always()
         run: python scripts/watchdog.py check

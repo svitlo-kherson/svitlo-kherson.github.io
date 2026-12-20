@@ -224,6 +224,31 @@ def download():
     raise SystemExit(f"Файл графіка недоступний: {err}")
 
 
+def spell_check(data, parsed, out):
+    """Every street spelling people used (queries.json) that finds a street with the schedule in use must find one in the new file
+    too. Many lost → the new file was read badly: keep the old schedule and tell the owner. A few lost → only tell (streets can go)."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import spell
+        prev = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+        if not prev or not prev.get("queues"):
+            return
+        lost, n = spell.regress(parsed, prev)
+    except Exception as e:  # noqa: BLE001
+        print("gpv: spelling check skipped", e)
+        return
+    if not lost:
+        print(f"gpv: spelling check ok ({n} spellings)")
+        return
+    names = ", ".join(lost[:15]) + ("…" if len(lost) > 15 else "")
+    if len(lost) >= max(10, n * 0.03):
+        tell_owner_once(data, f"⚠️ Новий файл графіка: {len(lost)} з {n} вулиць, які шукають люди, у ньому не знаходяться ({names}). "
+                              "Схоже, файл розібрано не повністю — сайт і бот лишили попередній графік. Треба перевірити scripts/gev_parse.py.")
+        raise ValueError(f"new file read incompletely: {len(lost)} of {n} street spellings lost")
+    tell_owner_once(data, f"ℹ️ У новому файлі графіка не знайшлися вулиці: {names}. Можливо, Херсонобленерго їх прибрало або перейменувало — "
+                          "варто перевірити (напишіть Claude: «перевір queries.json»).")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file")
@@ -240,6 +265,13 @@ def main():
 
     parsed = parse(data)
     out = Path(a.out)
+    try:
+        same = json.loads(out.read_text(encoding="utf-8")).get("sha") == hashlib.sha256(
+            json.dumps(parsed, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
+    except Exception:  # noqa: BLE001
+        same = False
+    if not same:
+        spell_check(data, parsed, out)
     nxt = out.parent / "next.json"
     if data[:4] == b"%PDF" and not a.file and not use_pdf(parsed, out):
         # keep the new table aside: the page shows «in the new file your підчерга is …» next to the one in use

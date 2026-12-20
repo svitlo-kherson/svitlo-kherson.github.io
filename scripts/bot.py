@@ -706,7 +706,8 @@ def channel_name():
 
 
 POSTS = []        # this run's posts in the channel, for /undo (also kept in bot.json)
-CHAT_FW = []      # [channel message id, chat, its copy in the chat «Новини» topic] — to remove both together
+CHAT_FW = []
+FOUND = {}        # this run's found addresses: typed text → street (only the street words go to queries.json, see spell.py)      # [channel message id, chat, its copy in the chat «Новини» topic] — to remove both together
 
 
 def to_channel(html_text, photo=None, poll=None, silent=False):
@@ -1438,6 +1439,8 @@ def addr_answer(chat, text):
     site_q = SITE + "?q=" + urllib.parse.quote(text.strip())
     if r:
         sub = r["sub"]
+        if r.get("street"):
+            FOUND[addr.parse(text)[0]] = r["street"]  # how people write streets: kept for all time, checked against every new file
         kb = status_kb(sub)
         kb["inline_keyboard"][-1] = [{"text": "🗓 Відкрити на сайті", "web_app": {"url": site_q}}]
         fx = r.get("fix")
@@ -2529,6 +2532,13 @@ def write_out(st, me):
             MISSES.write_text(json.dumps(mo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     except Exception as e:  # noqa: BLE001
         print("bot: misses export failed", e)
+    if FOUND:
+        try:
+            import spell
+            spell.add(dict(FOUND))
+        except Exception as e:  # noqa: BLE001
+            print("bot: spellings export failed", e)
+        FOUND.clear()
     STATE.write_text(json.dumps(st, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
