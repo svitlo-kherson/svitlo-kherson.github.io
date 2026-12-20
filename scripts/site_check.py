@@ -333,6 +333,65 @@ def spelling_check(pw, url):
                               (" · не знайдено: " + ", ".join(miss[:10]) if miss else ""))
 
 
+def typo_check(pw, url):
+    """Every street of the file, as people really type it: exact, small letters, «вул. …, N», a glued number, Russian letters, the old name,
+    and two kinds of typos (a missing letter, two letters swapped). The right підчерга must be in the answer (alone or in a short list)."""
+    import random
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import addr
+    rnd = random.Random(7)
+    seen = {}
+    for r in addr.rows():
+        m = re.match(r"^(\d+(?:/\d+)?[А-ЯІЇЄҐа-яіїєґ]?)", (r["houses"] or "").strip())
+        if m and "усе село" not in r["street"]:
+            seen.setdefault((r["street"], r["d"]), (r["street"], m.group(1), r["sub"], r["d"]))
+    city = re.compile(r"(?i)херсон|центр|район|таврійськ|житлоселищ|забалк|воєнк|шуменськ|зимівник|північн")
+
+    def edit(w, kind):
+        if len(w) < 7 or re.search(r"\d", w):
+            return None
+        i = rnd.randint(2, len(w) - 3)
+        return w[:i] + w[i + 1:] if kind == "del" else w[:i] + w[i + 1] + w[i] + w[i + 2:]
+    cases = []
+    for st, n, sub, d in seen.values():
+        base = re.sub(r"\s*\(([^()]*)\)\s*", " ", st).strip()
+        old = re.search(r"\(([^()]*)\)", st)
+        vil = "" if not d or city.search(d) else d.replace("с. ", "") + ", "
+        first = base.split(" ")[0]
+        ru = base.translate(str.maketrans("іїєІ", "ииеИ", "'’"))
+        v = {"точно": f"{vil}{base} {n}", "малими": f"{vil}{base} {n}".lower(), "вул.": f"{vil}вул. {base}, {n}",
+             "російськими літерами": f"{vil}{ru} {n}" if ru != base else None, "стара назва": f"{vil}{old.group(1)} {n}" if old else None}
+        for kind in ("del", "swap"):
+            e = edit(first, kind)
+            v["пропущена літера" if kind == "del" else "переставлені літери"] = f"{vil}{base.replace(first, e, 1)} {n}" if e else None
+        cases += [{"k": k, "q": q, "sub": sub} for k, q in v.items() if q]
+    js = """(cases)=>{const out=[];const st=document.getElementById('st'),ans=document.getElementById('ans'),f=document.getElementById('sf');
+      for(const c of cases){st.value=c.q;f.requestSubmit();const t=ans.innerText||'',has=new RegExp('(^|[^0-9.])'+c.sub.replace('.','\\\\.')+'(?![0-9])').test(t);
+        out.push([c.k,c.q,ans.querySelector('.msg.nf')&&!ans.querySelector('.vnf .grp,.vnf li')?'nf':has?'ok':ans.querySelector('.big')?'wrong':'other'])}return out}"""
+    b = pw.chromium.launch()
+    pg = b.new_page()
+    pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1200)
+    res = []
+    for i in range(0, len(cases), 300):
+        res += pg.evaluate(js, cases[i:i + 300])
+    b.close()
+    kinds = list(dict.fromkeys(c["k"] for c in cases))
+    worst = []
+    for k in kinds:
+        rr = [x for x in res if x[0] == k]
+        fail = [x for x in rr if x[2] in ("nf", "wrong", "other")]
+        limit = 0.02 if k in ("пропущена літера", "переставлені літери") else 0.005
+        line = f"пошук «{k}»: {len(rr) - len(fail)} з {len(rr)}"
+        if len(fail) > limit * len(rr):
+            worst.append(line + " · не так: " + ", ".join(x[1] for x in fail[:6]))
+        else:
+            ok(line)
+    for w in worst:
+        bad(w)
+
+
 def main():
     url = serve()
     news_parse_check()
@@ -346,6 +405,7 @@ def main():
         overflow_check(pw, url)
         alert_check(pw, url)
         spelling_check(pw, url)
+        typo_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")

@@ -516,6 +516,30 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .thx-sh .hlp-s{display:none}.thx-sh.shon .hlp-s{display:block}
 .thx-sh{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:stretch}.thx-sh>*{grid-column:1/-1}.thx-sh>.sh2,.thx-sh>.qrb{grid-column:auto;width:auto!important;min-height:52px}
 .chgn{position:relative;padding-right:44px!important}.chgn .chx{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;cursor:pointer}
+
+/* cozy touches: status icon, countdown, subqueue buttons, merged street lists, winter garland */
+.qc .st .sti{font-style:normal;margin-right:6px;font-size:.95em}
+.qc .st .cnt{display:inline-block;margin-top:4px;padding:1px 9px;border-radius:999px;font-size:15px;font-weight:600;background:#14151914}
+.qc.off .st .cnt{background:#ffffff1f}
+.qc .sbb{border:0;font:inherit;font-weight:800;font-size:17px;cursor:pointer;min-height:36px;box-shadow:0 2px 0 #0000002e;transition:transform .12s}
+.qc .sbb:active{transform:translateY(2px);box-shadow:none}
+.qc .sbb:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+.qc .sb.flash{animation:sbflash 1.6s ease-out}
+@keyframes sbflash{0%{box-shadow:0 0 0 4px #ffd23f;background:#fff6c9}100%{box-shadow:0 0 0 0 transparent}}
+.fixn{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#fff8d6;color:#141519;font-size:17px;line-height:1.35}
+.qc .stl li{line-height:1.4}.qc .stl li b{font-weight:700}
+.qhint{display:block;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:2px dashed #e0b400;background:#fff8d6;color:#141519;font:inherit;font-size:17px;font-weight:600;text-align:left;cursor:pointer}
+.qhint[hidden]{display:none}
+@media (prefers-color-scheme:dark){.qhint{background:#2a2614;color:#f6f0d6}}
+.garland{display:none;height:46px;margin:-6px 0 -4px;overflow:hidden;white-space:nowrap;text-align:center}
+.winter .garland{display:block}
+.garland i{display:inline-block;position:relative;width:52px;height:40px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='34'%3E%3Cpath d='M0 3 Q26 26 52 3' fill='none' stroke='%23767a83' stroke-width='1.6'/%3E%3C/svg%3E") 0 0/52px 34px no-repeat}
+.garland i::after{content:"";position:absolute;left:21px;top:16px;width:10px;height:16px;border-radius:50% 50% 46% 46%;background:var(--c);box-shadow:0 0 12px 3px color-mix(in srgb,var(--c) 60%,transparent);
+  animation:glow 2.8s ease-in-out infinite;animation-delay:calc(var(--i) * -.41s)}
+.garland i::before{content:"";position:absolute;left:22px;top:12px;width:8px;height:6px;border-radius:2px;background:#6b6f78;z-index:1}
+.garland i:nth-child(4n+1){--c:#ffd23f}.garland i:nth-child(4n+2){--c:#ff8a3d}.garland i:nth-child(4n+3){--c:#ff6b8b}.garland i:nth-child(4n){--c:#6fd39a}
+@keyframes glow{0%,100%{opacity:1}50%{opacity:.4;box-shadow:0 0 3px 0 transparent}}
+@media (prefers-reduced-motion:reduce){.garland i::after{animation:none}}
 </style>
 </head>
 <body>
@@ -836,7 +860,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .hgr .hc b:first-child{left:0}.hgr .hc b:last-child{right:0}
 .qc .hgr{gap:2px;margin:4px 0 2px}.qc .hgr .hl{font-size:12px;margin-top:2px}.qc .hgr .hc{height:24px;font-size:12px;border-radius:4px}
 .qc.on .hgr .hc{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}.qc.on .hgr .hc.s-off{background:#141519;color:#ffd23f;box-shadow:none}
-.qc.off .hgr .hl{color:inherit;opacity:.75}
+.qc.off .hgr .hl{color:inherit;opacity:.75}.qc.on .hgr .hl{color:#141519;opacity:.72}
 .qc .hgr .hc b.s-off{background:#141519}.qc .hgr .hc b.s-on{background:#ffd23f}
 .qc.off .hgr .hc{background:#ffd23f;color:#141519}.qc.off .hgr .hc.sp{background:transparent}
 .qc.off .hgr .hc.s-off,.qc.off .hgr .hc b.s-off{background:#000;color:#ffd23f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
@@ -1195,8 +1219,10 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 </div>
 </div>
 <section class="wrap day" id="day">
+  <div class="garland" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i><i style="--i:13"></i><i style="--i:14"></i><i style="--i:15"></i></div>
   <h2>Усі черги сьогодні <small id="ddate"></small></h2>
   <p class="fresh"></p>
+  <button type="button" class="qhint" id="qhint" hidden onclick="const i=document.getElementById('st');i.scrollIntoView({block:'center'});i.focus({preventScroll:true})">👆 Не знаєте свою чергу? Напишіть вулицю й будинок — покажемо</button>
   <div id="tgd"></div>
   <div class="qs" id="qs"></div>
 </section>
@@ -1392,6 +1418,8 @@ function statusN(q,sub,now){const an=newsFor(sub||'',q.q).map(i=>{const a=hm(i.f
 const tw=s=>(s>=1440?'завтра ':'')+'о ';
 const when=(m,b)=>m%1440===0?(b?'<b>опівночі</b>':'опівночі'):tw(m)+(b?`<b>${fmt(m)}</b>`:fmt(m));
 const pl=(n,f)=>{const a=n%10,b=n%100;return f[(a===1&&b!==11)?0:(a>=2&&a<=4&&(b<10||b>=20))?1:2]};
+try{const _d=new Date(),_m=_d.getMonth(),_dd=_d.getDate();if(_m===11||(_m===0&&_dd<=15))document.documentElement.classList.add('winter')}catch(e){}
+const durS=m=>{const h=Math.floor(m/60),mm=m%60;return (h?h+' год':'')+(h&&mm?' ':'')+(mm||!h?mm+' хв':'')};
 const dur=m=>{const h=Math.floor(m/60),mm=m%60;return [h?`${h} ${pl(h,['годину','години','годин'])}`:'',mm||!h?`${mm} ${pl(mm,['хвилину','хвилини','хвилин'])}`:''].filter(Boolean).join(' ')};
 
 /* matching: forgives Russian spelling, doubled letters, endings */
@@ -1425,7 +1453,7 @@ const STREETS=[...new Set(ALL.map(x=>x.ns))].map(ns=>({ns,tk:ns.split(' ')}));
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let pp=null,p=Array.from({length:b.length+1},(_,i)=>i);
   for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
     if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,pp[j-2]+1);c.push(v)}pp=p;p=c}return p[b.length]}
-let APPROX=false;
+let APPROX=false,REDO=false;
 function core(raw,loose){   /* «на Партизанській» is the feminine street «Партизанська», not «Партизанський провулок»: try the feminine form first */
   const fem=raw.replace(/([а-яіїєґ'’ʼ]{4,})(ій|ої|ою)(?![а-яіїєґ'’ʼ])/gi,'$1а');
   if(fem!==raw){const h2=core0(fem,loose);if(h2.length)return h2}
@@ -1443,7 +1471,7 @@ function core0(raw,loose){const words=nsOf(raw).split(' ').filter(w=>w.length>1|
   if(words.length>1){const w=words[words.length-1];if(w.length>=4&&!/^балк/.test(w)){h=by(sw(w));if(!h.length)h=by(sw(stem(w)));if(h.length){const c=close(h,[w],2);if(c.length)return c;if(!cand.length)cand=h}}}
   APPROX=true;if(cand.length)return cand;
   const ws=words.filter(w=>w.length>=4);
-  const fz=tks=>ws.every(w=>{const th=w.length>=7?2:1;return tks.some(t=>w.length>4?(lev(w,t)<=th||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1)):(t[0]===w[0]&&lev(w,t)<=1))});   /* 4 letters: the whole word only («Мрний» = Мирний, but «Тест» ≠ Театральна) */
+  const fz=tks=>ws.every(w=>{const th=w.length>=6?2:1;return tks.some(t=>w.length>4?(lev(w,t)<=th||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1)):(t[0]===w[0]&&lev(w,t)<=1))});   /* 4 letters: the whole word only («Мрний» = Мирний, but «Тест» ≠ Театральна) */
   if(ws.length){const ok=new Set(STREETS.filter(S=>fz(S.tk)).map(S=>S.ns));
     h=ALL.filter(x=>ok.has(x.ns));
     /* a typo in a new name that the file does not use yet («Гната Хотевича» → Хоткевича → the old name in the file) */
@@ -1712,6 +1740,11 @@ function find0(){
      if(i<0)continue;VIL=d;const rest=ws.filter((_,j)=>j!==i&&ws[j].length>1&&!/^\d/.test(ws[j])).join(' ');if(!hv){const m=st.value.match(/(?<![\p{L}\d])(\d+\s*[а-яіїєґ]?)(?![\p{L}\d])/iu);if(m)hv=m[1].replace(/\s+/g,'').toUpperCase()}const vr=ALL.filter(x=>x.d===d);
      const whole=vr.find(x=>/\(усе село\)/.test(x.street));
      vh=rest?vr.filter(x=>rest.split(' ').every(w=>x.tk.some(t=>t.startsWith(w)))):[];
+     if(rest&&!vh.length){const near=(w,t)=>w.length<4?false:lev(w,t)<=(w.length>=6?2:1)||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1);   /* a typo in a village street: «Визолення» = Визволення */
+       const dist=x=>rest.split(' ').reduce((S,w)=>S+Math.min(...x.tk.map(t=>t.startsWith(w)?0:near(w,t)?Math.min(lev(w,t),lev(w,t.slice(0,w.length))+1):9)),0);
+       let fv=vr.filter(x=>!/\(усе село\)/.test(x.street)&&dist(x)<9);const mn=Math.min(...fv.map(dist));fv=fv.filter(x=>dist(x)===mn);
+       if(new Set(fv.map(x=>x.ns)).size===1)vh=fv;
+       else if(fv.length){const nn=parseInt(hv,10);const wh=nn?fv.filter(h=>hasHouse(h.houses,nn)).map(h=>({...h,num:hv})):[];groups('Можливо, ви мали на увазі:','Натисніть на свою вулицю в селі '+d+':',wh.length?wh:fv,true);return}}
      if(!vh.length){if(whole){bigAnswer({...whole,num:''});return}
        /* a street the file does not have in this village: never answer with a same-named street of the city or another village */
        if(rest){const ss=[...new Set(vr.map(x=>x.sub))].sort();groups('Вулиці села '+d,'Натисніть на свою вулицю:',vr);last=null;ans.insertAdjacentHTML('afterbegin',`<div class="msg nf vnf"><h2>У ${esc(/^с\./.test(d)?d:'с. '+d)} вулиці «${esc(st.value.split(/[\s,]+/).filter(w=>w&&norm(w)!==ws[i]&&!/^(?:с|село|вул|вулиця|пров|провулок)\.?$/i.test(w)).join(' ').replace(/\s*№?\d+\s*[\p{L}]?(?:\/\d+)?\s*$/u,'').trim()||rest)}» у файлі немає</h2>
@@ -1734,6 +1767,10 @@ function find0(){
     <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама черга.</li>
     <li><b>Або зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')}.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;return}
   const num=parseInt(hv,10);
+  if(approx&&!REDO){const c0=hv?hits.filter(h=>hasHouse(h.houses,num)):[],cs=c0.length?c0:hits;
+    if(new Set(cs.map(h=>h.ns)).size===1){const nm=cs[0].street,typed=street.trim(),keep=st.value;REDO=true;st.value=nm+(hv?' '+hv:'');
+      try{find0()}finally{REDO=false}
+      if(ans.querySelector('.msg.nf')&&!ans.querySelector('.vnf')){st.value=keep}else ans.insertAdjacentHTML('afterbegin',`<p class="fixn">🔎 Ви написали «${esc(typed)}» — показуємо <b>${esc(disp(nm))}</b>.</p>`);return}}
   if(approx){let list=hits;if(hv){const ok=hits.filter(h=>hasHouse(h.houses,num)).map(h=>({...h,num:hv}));if(ok.length)list=ok;
     /* a typo, but every matching row gives the same queue — just answer */
     if(ok.length&&new Set(ok.map(h=>h.q)).size===1&&new Set(ok.map(h=>disp(h.street))).size===1){bigAnswer(ok[0]);return}}
@@ -1831,10 +1868,15 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
     const ad=annDay(),anq=[];if(ad)for(const[x,y]of annIv(q.subs.map(z=>z.id),q.q)){if(y>1440){anq.push([x,1440]);anq.push([0,y-1440])}else anq.push([x,y])}
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
-      <span class="st">${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯️ Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
+      <span class="st"><i class="sti" aria-hidden="true">${s.off?'🕯️':'💡'}</i>${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{const m=(s.off?s.until:s.from)-now;return Number.isFinite(m)&&m>0&&m<1440?`<span class="cnt">через ${durS(m)}</span>`:''})()}${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯️ Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
       <span class="mbar">${hourGrid(qSegs(q),anq,now,ad,'Черга '+q.q+', без світла: '+((ad?anq:qSegs(q)).length?(ad?anq:qSegs(q)).map(([x,y])=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')+'–'+String(Math.floor(y/60)%24).padStart(2,'0')+':'+String(y%60).padStart(2,'0')).join(', '):'немає')).replace(/^<div/,'<span').replace(/<\/div>$/,'</span>')}${ad?`<span class="qlg"><span class="y">світло є</span>${anq.length?'<span class="d">вимикають (ХМВА)</span>':''}<span class="p">може бути (графік)</span></span>`:`<span class="qlg"><span class="y">світло є</span><span class="d">світла немає</span></span>`}</span>
       <span class="hr2${ad?' adh':''}"><span class="hr">${ad?'Можливі відключення за графіком:':'Без світла щодня:'}</span><span class="pls">${hrs}</span></span>
-      <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<b class="sbb">${x.id}</b>`).join('')}</span><span class="vb"><span class="o1">Вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
+      <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<button type="button" class="sbb" data-goto="${x.id}" aria-label="Підчерга ${x.id}: показати вулиці">${x.id}</button>`).join('')}</span><span class="vb"><span class="o1">Вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
+  box.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
+    const el=b.closest('details.qc'),id=b.dataset.goto;if(!el.open)el.open=true;fillQ(el,+el.dataset.q);openQ.add(+el.dataset.q);
+    setTimeout(()=>{const t=el.querySelector(`.sb[data-sb="${id}"]`);if(!t)return;t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+      t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');const d=t.querySelector('details.ds2');if(d&&t.querySelectorAll('details.ds2').length===1)d.open=true},60)}));
+  const hint=document.getElementById('qhint');if(hint)hint.hidden=!!myQ;
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
     el.addEventListener('toggle',()=>{if(el.open){openQ.add(n);fillQ(el,n)}else openQ.delete(n)})});
 }
@@ -1849,10 +1891,11 @@ window.subInfo=id=>{const q=qOf(parseInt(id,10));if(!q)return[];const subs=id.in
 window.subStreets=ids=>ids.map(id=>{const q=qOf(parseInt(id,10));if(!q)return'';const subs=id.includes('.')?q.subs.filter(x=>x.id===id):q.subs;
   return subs.map(sb=>`${ids.length>1||subs.length>1?`<p class="sbt">Підчерга ${esc(sb.id)}</p>`:''}${subDistricts(sb).map(([d,list])=>`<details class="ds2"><summary><span>${esc(d)}</span><small>${list.length} ${pl(list.length,['адреса','адреси','адрес'])}</small>${chev}</summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}`).join('')}).join('');
 const chev='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function streetList(list){const m=new Map();for(const x of list){const k=x.match(/^(.*?\D)\s+(\d.*)$/),n=k?k[1].trim():x,h=k?k[2].trim():'';if(!m.has(n))m.set(n,[]);if(h)m.get(n).push(h)}return [...m]}
 function fillQ(el,n){const qb=el.querySelector('.qb');const q=qOf(n);
-  qb.innerHTML=`<p>У черзі ${n} є підчерги. У новинах часто пишуть саме підчергу — наприклад, «${q.subs[0].id}». Знайдіть свою за районом і вулицею:</p>`+q.subs.map(sb=>{const ds=subDistricts(sb),mine=savedQ===sb.id;
-    return `<div class="sb"><div class="sbh"><span class="sbn">${sb.id}</span><span><b>Підчерга ${sb.id}</b><small>${esc([...new Set(ds.map(x=>x[0]))].join('; '))}</small></span></div>
-    ${ds.map(([d,list])=>{const k=sb.id+'|'+d;return `<details class="ds2" data-d="${esc(k)}"${openD.has(k)?' open':''}><summary><span>${esc(d)}</span><small>${list.length} ${pl(list.length,['адреса','адреси','адрес'])}</small>${chev}</summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`}).join('')}
+  qb.innerHTML=`<p>У черзі ${n} є підчерги. У новинах часто пишуть саме підчергу — наприклад, «${q.subs[0].id}». Знайдіть свою вулицю: натисніть на район.</p>`+q.subs.map(sb=>{const ds=subDistricts(sb),mine=savedQ===sb.id;
+    return `<div class="sb" data-sb="${sb.id}"><div class="sbh"><span class="sbn">${sb.id}</span><span><b>Підчерга ${sb.id}</b><small>${esc([...new Set(ds.map(x=>x[0]))].join('; '))}</small></span></div>
+    ${ds.map(([d,list])=>{const k=sb.id+'|'+d;return `<details class="ds2" data-d="${esc(k)}"${openD.has(k)?' open':''}><summary><span>${esc(d)}</span><small>${streetList(list).length} ${pl(streetList(list).length,['вулиця','вулиці','вулиць'])}</small>${chev}</summary><ul class="stl">${streetList(list).map(([n,h])=>`<li><b>${esc(n)}</b>${h.length?' '+esc(h.join('; ')):''}</li>`).join('')}</ul></details>`}).join('')}
     ${mine?`<div class="kept sb-k"><span>✓ Це ваша підчерга</span><button class="btn sm fgt" type="button" data-f>Забути</button></div>`:`<button class="btn pri" type="button" data-s="${sb.id}">Це моя підчерга ${sb.id} — запам’ятати</button>`}</div>`}).join('')+`<button type="button" class="qclose"><span>Сховати чергу ${n}</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>`;
   qb.querySelectorAll('.ds2').forEach(x=>x.addEventListener('toggle',()=>{const k=x.dataset.d.replace(/&amp;/g,'&');x.open?openD.add(k):openD.delete(k)}));
   qb.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;savedQ=id;store.set('gpv-q',id);drawAll();drawMine();
