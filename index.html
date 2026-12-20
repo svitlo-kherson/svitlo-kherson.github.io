@@ -1235,7 +1235,7 @@ const annDay=()=>annAll().length>0;
 const annIv=(subs,q)=>annAll().filter(it=>it.subs.some(x=>subs.includes(x)||x===String(q))).map(it=>{const a=hm(it.from);let b=hm(it.to);if(b<=a)b+=1440;return[a,b]});
 const subLabel=a=>{const g={};a.forEach(x=>{const k=String(x).split('.')[0];(g[k]=g[k]||[]).push(x)});const ks=Object.keys(g);
  if(a.every(x=>String(x).includes('.'))&&ks.every(k=>{const q=window.qOfG&&window.qOfG(+k);return q&&q.subs&&q.subs.length===g[k].length})){
-  return ks.length===1?`Уся черга ${esc(ks[0])} <small class="al">(${a.map(esc).join(', ')})</small>`:`Усі черги ${ks.map(esc).join(', ')}`}
+  return ks.length===1?`Уся черга ${esc(ks[0])} <small class="al">(${a.map(esc).join(', ')})</small>`:`Черги ${ks.map(esc).join(', ').replace(/, (\d+)$/,' і $1')} <small class="al">(усі підчерги: ${a.map(esc).join(', ')})</small>`}
  return subWord(a)+a.map(esc).join(', ')};
 const subWord=a=>a.every(x=>x.includes('.'))?(a.length>1?'Підчерги ':'Підчерга '):(a.length>1?'Черги ':'Черга ');
 window.NEWSOPEN=new Set();
@@ -1252,7 +1252,7 @@ function newsCard(nx){const n=nx?window.NEXT:window.NEWS;if(!n||!n.posts||!n.pos
       return `<details class="nr ${st[0]}${me?' me':''}" data-k="${key}" data-subs="${esc(it.subs.join(','))}"${window.NEWSOPEN.has(key)?' open':''}><summary>
         <span class="l1"><b>${subLabel(it.subs)}</b>${me?'<i class="yo">ваша</i>':''}<span class="tm">з ${esc(it.from)} до ${esc(it.to)}</span></span>
         <span class="l2"><i class="stt">${st[1]}</i></span>
-        ${ds.length?`<span class="l3">${esc([...new Set(ds)].join('; '))}</span>`:''}
+        ${ds.length?`<span class="l3">${esc([...new Set(ds.flatMap(x=>x.split(/\s*,\s*/)))].join(', '))}</span>`:''}
         <span class="mo3"><span class="o1">Які вулиці?</span><span class="o2">Сховати вулиці</span>${chev}</span></summary><div class="nb2"></div></details>`}).join(''):`<div class="nr tx"><span>${esc(p.text.slice(0,220))}${p.text.length>220?'…':''}</span> <a href="${esc(p.url)}" target="_blank" rel="noopener">читати</a></div>`).join('');
   if(!rows)return'';const last=n.posts[n.posts.length-1];
   return nx?`<div class="newsc nxt"><h2>📅 На завтра (${esc(nxDay(n.date))}) оголосили</h2><p class="hint">Натисніть на рядок — побачите вулиці. Завтра цей час з’явиться і у відповіді для вашої адреси.</p>${rows}<small>Джерело: ХМВА, повідомлення ${esc(last.posted||'')} о ${esc(last.at)} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний, може змінитися.</small></div>`
