@@ -219,30 +219,47 @@ def _part(a):
     return "вночі" if h < 6 else "зранку" if h < 12 else "вдень" if h < 18 else "ввечері"
 
 
-def emoji_bar(times, ann, nm, maybe=False):
-    """24 hours in two rows of emoji: 🟨 light, ⬛ no light, 🟧 only possible by the schedule (ХМВА did not announce), 📍 now."""
-    def hit(h, ivs):
-        t = h * 60 + 30
-        return any(_in(t, a, b) for a, b in ivs)
-    # an hour already gone that ХМВА did not announce most likely had light — «possible» is only for what is still ahead
-    cells = ["📍" if h == nm // 60 else "⬛" if hit(h, ann) or (not maybe and hit(h, times)) else "🟧" if hit(h, times) and h > nm // 60 else "🟨"
-             for h in range(24)]
-    legend = "🟨 світло є  ⬛ немає" + ("  🟧 можливо за графіком" if maybe and "🟧" in cells else "") + "  📍 зараз"
-    return f"<code>00</code> {''.join(cells[:12])}\n<code>12</code> {''.join(cells[12:])}\n{legend}"
-
-
-def _plan_rows(times, ann, nm, maybe):
-    """The outages of the day as a list: (start, text). Announced ones are certain; on a day of announcements the
-    schedule windows that ХМВА did not announce are only «possible»; on a day without announcements the schedule is what we have."""
-    b24 = lambda b: "24:00" if b == "00:00" else b  # noqa: E731
+def _windows(times, ann, maybe):
+    """The outage windows of the day: [(from, to, kind)]. Announced ones are certain; on a day of announcements the schedule
+    windows that ХМВА did not announce are only «possible» (and the ones an announcement already covers are dropped);
+    on a day without announcements the schedule is what we have."""
     wins = [(a, b, "ann") for a, b in ann]
     for a, b in times:
         x, y = _iv(a, b)
         if maybe and any(x < _iv(c, d)[1] and _iv(c, d)[0] < y for c, d in ann):
             continue                                  # an announcement already covers this window
         wins.append((a, b, "maybe" if maybe else "sched"))
+    return sorted(wins, key=lambda w: _iv(w[0], w[1])[0])
+
+
+def hour_grid(times, ann, nm, maybe=False):
+    """The day as a grid: four rows of six hours, one emoji = one hour (a hour counts as «no light» when the outage covers its
+    second half; exact minutes are in the list below). 🟨 light, ⬛ no light, 🟧 only possible by the schedule, ▶ the row with now."""
+    wins = _windows(times, ann, maybe)
+    now_h = nm // 60
+
+    def cell(h):
+        t = h * 60 + 30
+        kinds = {k for a, b, k in wins if _in(t, a, b)}
+        if kinds & {"ann", "sched"}:
+            return "⬛"
+        if "maybe" in kinds and h >= now_h:           # an hour already gone that ХМВА did not announce most likely had light
+            return "🟧"
+        return "🟨"
+    rows, seen = [], set()
+    for r in range(4):
+        cells = [cell(h) for h in range(r * 6, r * 6 + 6)]
+        seen.update(cells)
+        rows.append(f"<code>{'▶' if r * 6 <= now_h < r * 6 + 6 else ' '} {r * 6:02d}–{r * 6 + 6:02d}</code> {''.join(cells)}")
+    legend = "🟨 світло є  ⬛ немає" + ("  🟧 можливо" if "🟧" in seen else "") + "  ▶ зараз"
+    return "\n".join(rows) + "\n" + legend
+
+
+def _plan_rows(times, ann, nm, maybe):
+    """The outages of the day as a list: (start, text)."""
+    b24 = lambda b: "24:00" if b == "00:00" else b  # noqa: E731
     rows = []
-    for a, b, kind in sorted(wins, key=lambda w: _iv(w[0], w[1])[0]):
+    for a, b, kind in _windows(times, ann, maybe):
         x = _iv(a, b)[0]
         label = f"{a}–{b24(b)}"
         if _in(nm, a, b):
@@ -288,7 +305,8 @@ def status_text(sub, now=None):
         lines.insert(2, f"👥 Сусіди повідомляють, що світло <b>вже є</b> ({nb}) — можливо, відключення закінчилось раніше.")
     rows = _plan_rows(times, ann, nm, maybe)
     if rows:
-        lines.append(f"\n📋 <b>Відключення сьогодні:</b>\n" + "\n".join(r for _, r in rows))
+        lines.append("\n🕐 <b>Сьогодні по годинах</b> (клітинка = 1 година):\n" + hour_grid(times, ann, nm, maybe))
+        lines.append("\n📋 <b>Точний час:</b>\n" + "\n".join(r for _, r in rows))
         if any("можливо (за графіком)" in r or "зараз, можливо" in r for _, r in rows):
             lines.append("<i>«Можливо» — так буде за графіком, але ХМВА цього відключення не оголошувала. Вірте оголошенню ХМВА.</i>")
     tm = announced(sub, "next")
@@ -296,22 +314,6 @@ def status_text(sub, now=None):
         lines.append("\n📆 <b>На завтра (оголошення ХМВА):</b>\n" + "\n".join(f"📢 <b>{a}–{b24(b)}</b>" for a, b in tm))
     lines.append("\n<i>Час орієнтовний — диспетчер Херсонобленерго може змінити.</i>")
     return "\n".join(lines)
-
-
-def status_parts(sub, now=None):
-    """The answer (is there light, when it changes) and, apart, the details (the hours as squares, the announcements, the schedule).
-    For the people who need only the answer — children, pensioners — the details are folded away."""
-    t = status_text(sub, now)
-    first, _, rest = t.partition("\n")
-    head, _, tail = rest.partition("\n\n")
-    details = (first.replace("🗓", "📋", 1) + "\n<i>Підчерга — це номер групи будинків: від неї залежить, коли вимикають світло.</i>\n\n" + tail).strip()
-    return head, details
-
-
-def status_folded(sub, now=None, line=None):
-    """The same answer everywhere: first the answer, then the подчерга (or the address), the details folded."""
-    head, details = status_parts(sub, now)
-    return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
 META_V = 2
@@ -599,11 +601,11 @@ INVITE_KB = {"inline_keyboard": [[{"text": "📤 Поділитися", "url": "
     [{"text": "💬 Чат сусідів", "url": "https://t.me/svitlo_kherson_chat"}, {"text": "📣 Канал", "url": "https://t.me/svitlokherson"}]]}
 
 
-WELCOME = ("👋 <b>Вітаю! Я бот «Світло Херсон»</b> 💡\n\n"
-           "Я скажу, <b>коли у вас вимикають світло</b>.\n\n"
-           "✍️ Напишіть свою адресу, наприклад: <b>Перекопська 146</b>\n\n"
-           "🕯 Світла немає не за графіком? Натисніть «Немає світла» — сусіди побачать.\n"
-           "🔔 «Сповіщення» — напишу, коли оголосять відключення.\n\n"
+WELCOME = ("👋 <b>Вітаємо! Це бот «Світло Херсон»</b> 💡\n\n"
+           "📍 <b>Напишіть свою адресу</b> — наприклад «Перекопська 146» — і я скажу вашу підчергу та графік на сьогодні.\n"
+           "<i>Підчерга — це номер вашої групи будинків, від нього залежить, коли вимикають світло.</i>\n\n"
+           "🔔 <b>Сповіщення</b> — тихо напишу, коли оголосять відключення, і нагадаю за 30 хвилин.\n\n"
+           "🕯 <b>Немає світла не за графіком?</b> Натисніть «Немає світла» — сусіди побачать.\n\n"
            "Кнопки — внизу ⬇️\n"
            "💬 Чат сусідів: t.me/svitlo_kherson_chat · 📣 Канал: t.me/svitlokherson")
 # big buttons under the input field: easier than /commands for everyone
@@ -1359,7 +1361,7 @@ def village_answer(st, msg, chat, text):
         sub = hits[0]["sub"]
         kb = status_kb(sub)
         kb["inline_keyboard"][-1] = [site]
-        api("sendMessage", chat_id=chat, text=status_folded(sub, line=f"📍 <b>{html_escape(hits[0]['street'])}, с. {html_escape(d)}</b> — підчерга <b>{sub}</b>"),
+        api("sendMessage", chat_id=chat, text=f"📍 <b>{html_escape(hits[0]['street'])}, с. {html_escape(d)}</b> — ваша підчерга <b>{sub}</b>\n\n" + status_text(sub),
             reply_markup=kb)
         forward_to_admins(msg, st, f"відповів: {hits[0]['street']} (с. {d}) — {sub}")
         return True
@@ -1435,10 +1437,8 @@ def addr_answer(chat, text):
             typed = re.sub(r"^(?:на|по|біля|коло|за|при)\s+(?:вулиці\s+|вулицю\s+)?", "", r["fuzzy"], flags=re.I)
             if re.sub(r"\W", "", typed.lower()) != re.sub(r"\W", "", r["street"].lower()):
                 note = f"ℹ️ Читаю «{html_escape(typed)}» як «{html_escape(r['street'])}». Якщо це не ваша вулиця — напишіть її ще раз.\n\n" + note
-        head, details = status_parts(sub)
-        kb["inline_keyboard"].append([{"text": "❤️ Подякувати", "callback_data": "don"}])
-        api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{shown}</b> — підчерга <b>{sub}</b>\n\n" + note +
-            f"<blockquote expandable>{details}</blockquote>", reply_markup=kb)
+        api("sendMessage", chat_id=chat, text=f"📍 <b>{shown}</b> — ваша підчерга <b>{sub}</b>\n\n" + note + status_text(sub),
+            reply_markup=kb)
     else:
         api("sendMessage", chat_id=chat, text="📍 Щоб точно знайти вашу підчергу за цією адресою, відкрийте графік — "
                                               "там видно, якщо будинок записаний у кількох підчергах:",
@@ -1534,7 +1534,7 @@ def handle_private(st, msg):
     sub = f"{sm.group(1)}.{sm.group(2)}" if sm and f"{sm.group(1)}.{sm.group(2)}" in subs() else ""
     if cmd in ("grafik", "g") or re.fullmatch(r"(графік|grafik)\b[\s\d.,]*", text, re.I):   # «графік» / «графік 2.3», not «графік не співпадає»
         if sub:
-            api("sendMessage", chat_id=chat, text=status_folded(sub), reply_markup=status_kb(sub))
+            api("sendMessage", chat_id=chat, text=status_text(sub), reply_markup=status_kb(sub))
         else:
             api("sendMessage", chat_id=chat, text="🗓 <b>Оберіть свою підчергу:</b>", reply_markup=sub_keyboard("g"))
         return
@@ -1543,7 +1543,7 @@ def handle_private(st, msg):
         mine = [x for x in e.get("s", []) if x in subs()]
         if mine:
             for x in mine[:3]:
-                api("sendMessage", chat_id=chat, text=status_folded(x), reply_markup=status_kb(x))
+                api("sendMessage", chat_id=chat, text=status_text(x), reply_markup=status_kb(x))
         else:
             api("sendMessage", chat_id=chat, text="📍 <b>Напишіть свою адресу</b> — наприклад «Перекопська 146» — і я покажу вашу підчергу та графік.",
                 reply_markup=MENU)
@@ -1652,7 +1652,6 @@ def handle_private(st, msg):
             reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]})
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
-        bump(st, "don")
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]})
         if uid not in admins() and not text.startswith("/"):
             forward_to_admins(msg, st, "показав, як підтримати")
@@ -1680,10 +1679,6 @@ def handle_callback(st, cb):
     data = cb.get("data") or ""
     chat = cb["message"]["chat"]["id"]
     api("answerCallbackQuery", callback_query_id=cb["id"])
-    if data == "don":
-        bump(st, "don")
-        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]})
-        return
     if data == "pick":
         api("sendMessage", chat_id=chat, text="🕯 <b>Оберіть підчергу, де немає світла:</b>", reply_markup=sub_keyboard("off"))
         return
@@ -1696,7 +1691,7 @@ def handle_callback(st, cb):
     g = re.match(r"(g|sub)_([\d.]+)$", data)
     if g and g.group(2) in subs():
         if g.group(1) == "g":
-            api("sendMessage", chat_id=chat, text=status_folded(g.group(2)), reply_markup=status_kb(g.group(2)))
+            api("sendMessage", chat_id=chat, text=status_text(g.group(2)), reply_markup=status_kb(g.group(2)))
         else:
             mine = subscribe(st, cb["from"]["id"], g.group(2))
             api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
@@ -2012,8 +2007,7 @@ def weekly_owner(st, now=None):
             f"⚠️ Виявлено аварій: <b>{c.get('acc', 0)}</b>\n"
             f"🤔 Не зрозумів і переслав вам: <b>{c.get('unk', 0)}</b>\n"
             f"🔍 Не визначив адресу (нема у файлі або кілька підчерг): <b>{c.get('nf', 0)}</b>\n"
-            f"🎤 Голосові, фото, стікери: <b>{c.get('media', 0)}</b>\n"
-            f"❤️ Відкрито екран «Підтримати»: <b>{c.get('don', 0)}</b>\n\n"
+            f"🎤 Голосові, фото, стікери: <b>{c.get('media', 0)}</b>\n\n"
             "Що саме не зрозумів — шукайте в цьому чаті за мітками <b>#незрозуміло</b> і <b>#адреса_не_визначена</b>. "
             "Надішліть мені ці повідомлення (скріншот) — і я навчу бота розуміти їх.")
     for a in admins():
