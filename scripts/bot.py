@@ -2476,6 +2476,8 @@ def topic_boards(st, now=None):
     tp, chat = topics(), _chat()
     if st.get("auto_off") or not chat:
         return
+    if st.get("tb_v") != 2:            # the texts of the summaries changed: redraw now
+        st["tb_v"], st["ub_dirty"] = 2, 1
     if not st.pop("ub_dirty", None) and time.time() - st.get("ub_t", 0) < 3600:
         return
     st["ub_t"] = int(time.time())
