@@ -1402,7 +1402,7 @@ def addr_answer(chat, text):
                                               "там видно, якщо будинок записаний у кількох підчергах:",
             reply_markup={"inline_keyboard": [[{"text": f"🗓 {text.strip()[:40]} — графік", "web_app": {"url": site_q}}]]})
         return "nf"                           # an address, but not found for certain: the owner sees what people write
-    return True
+    return r                                  # the found address (truthy): handle_private learns from a corrected spelling
 
 
 NF_A, NF_B = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "abcdefghijklmnopqrstuvwxyzABCDEFG"
@@ -1578,6 +1578,8 @@ def handle_private(st, msg):
                     pass
         else:
             bump(st, "ans")
+            if isinstance(ar, dict):
+                learn_from_fix(st, uid, ar)               # «Бахмутка 10» was not found, then «Бахмутська 10» was: remember
         return
     if text and not text.startswith("/") and NOLIGHT.search(text) and uid not in admins():
         if nolight_answer(st, msg, chat, uid, text):
@@ -2285,6 +2287,59 @@ def members(st):
 MISSES = Path(__file__).resolve().parent.parent / "misses.json"
 
 
+LEARNED = Path(__file__).resolve().parent.parent / "learned.json"
+
+
+def learn_alias(nk, canon):
+    """A new spelling that works for everybody (the site reads learned.json too). False if it was known."""
+    try:
+        d = json.loads(LEARNED.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        d = {}
+    al = d.setdefault("aliases", {})
+    if al.get(nk) == canon:
+        return False
+    al[nk] = canon
+    if len(al) > 400:
+        for k_ in list(al)[:-400]:
+            al.pop(k_, None)
+    d["about"] = "Spellings that the bot learned from people: what was typed (normalized) -> the street as the file has it. No people, no houses."
+    LEARNED.write_text(json.dumps(d, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return True
+
+
+def norm_key(phrase):
+    import addr
+    return " ".join(w for w in addr.ns_of(phrase).split(" ") if len(w) > 1 and w not in addr.PREP_NS)
+
+
+def learn_from_fix(st, uid, r):
+    """A person did not find a street, then wrote it differently and it worked: that is a lesson. It becomes a rule when two
+    different people taught the same one, and only if the two spellings look alike."""
+    lm = (st.get("lastmiss") or {}).get(who(uid))
+    if not lm or time.time() - lm["t"] > 900 or not r or r.get("learned"):
+        return
+    try:
+        import addr
+        nk, canon = lm["nk"], r["street"]
+        ck = norm_key(canon)
+        if not nk or nk == ck or not ck:
+            return
+        if addr.lev(nk, ck) > max(3, len(ck) // 3) and nk[:4] != ck[:4]:
+            return                                              # not the same street written differently
+        cand = st.setdefault("learn", {}).setdefault(nk, {}).setdefault(canon, [])
+        h = who(uid)
+        if h not in cand:
+            cand.append(h)
+        if len(cand) >= 2 and learn_alias(nk, canon):
+            print("bot: learned", nk, "->", canon)
+        st["lastmiss"].pop(h, None)
+        for k_ in list(st["learn"])[:-200]:
+            st["learn"].pop(k_, None)
+    except Exception as e:  # noqa: BLE001
+        print("bot: learn_from_fix failed", e)
+
+
 def note_miss(st, uid, phrase):
     """A street that a person wrote and the bot could not find. Remembered: the words of the street and WHO (hashed) wrote them —
     never the house number, the sentence around it or a name. It goes to misses.json only when two different people wrote it."""
@@ -2297,7 +2352,11 @@ def note_miss(st, uid, phrase):
             return
         m = st.setdefault("missn", {})
         e = m.setdefault(key, {"u": [], "d": ""})
+        e["nk"] = norm_key(key)
         h = who(uid)
+        st.setdefault("lastmiss", {})[h] = {"nk": e["nk"], "t": time.time()}          # the next successful address of this person is a lesson
+        for k_ in list(st["lastmiss"])[:-300]:
+            st["lastmiss"].pop(k_, None)
         if h not in e["u"] and len(e["u"]) < 6:
             e["u"].append(h)
         e["d"] = datetime.datetime.now(KYIV).date().isoformat()
@@ -2317,10 +2376,57 @@ def misses_out(st):
         except Exception:  # noqa: BLE001
             continue
         if len(e["u"]) >= 2 and age <= 14:
-            rows.append({"q": k, "users": len(e["u"]), "last": e["d"]})
+            rows.append({"q": k, "users": len(e["u"]), "last": e["d"], "status": e.get("s", "not checked yet"), **({"fixed_as": e["to"]} if e.get("to") else {})})
     rows.sort(key=lambda r: (-r["users"], r["last"]), reverse=False)
     return {"about": "Streets that people wrote and the bot could not find (two or more different people, last 14 days). No house numbers, no names.",
             "streets": rows[:60]}
+
+
+def triage_misses(st, now=None):
+    """Every 3 hours the bot looks at the streets that people could not find and fixes what needs no knowledge: a typo of a street that
+    exists (two or more people, one clearly closest street). The rest is told to the owner once, to be given to Claude."""
+    now = now or datetime.datetime.now(KYIV)
+    slot = f"{now:%Y-%m-%d}-{now.hour // 3}"
+    if st.get("tri_s") == slot or not st.get("missn"):
+        return
+    st["tri_s"] = slot
+    try:
+        import addr
+    except Exception:  # noqa: BLE001
+        return
+    fixed, open_ = [], []
+    for key, e in list(st["missn"].items())[:120]:
+        if e.get("s") == "learned":
+            continue
+        cands = addr.nearest_streets(key)
+        near = max(2, len(key) // 4)
+        if cands and cands[0][0] <= near and (len(cands) == 1 or cands[1][0] - cands[0][0] >= 2) and len(e["u"]) >= 2:
+            if learn_alias(e.get("nk") or norm_key(key), cands[0][1]):
+                fixed.append(f"«{key}» → {cands[0][1]}")
+            e["s"], e["to"] = "learned", cands[0][1]
+        elif not cands or cands[0][0] > max(3, len(key) // 3):
+            e["s"] = "no close street in the file (a renamed street? not in the file?)"
+            if len(e["u"]) >= 2:
+                open_.append(f"«{key}» — немає схожої вулиці у файлі")
+        else:
+            e["s"] = "needs a look: " + " / ".join(n for _, n in cands[:2])
+            if len(e["u"]) >= 2:
+                open_.append(f"«{key}» — схоже на: " + " або ".join(n for _, n in cands[:2]))
+    seen = st.setdefault("tri_seen", [])
+    new = [x for x in open_ if x not in seen]
+    if (fixed or new) and admins():
+        text = "🤖 <b>Бот переглянув вулиці, яких не знайшли люди</b>\n"
+        if fixed:
+            text += "\n✅ Сам виправив (тепер знаходяться на сайті й у боті):\n" + "\n".join("• " + html.escape(x) for x in fixed[:15]) + "\n"
+        if new:
+            text += "\n❓ Сам не зміг (двоє людей і більше):\n" + "\n".join("• " + html.escape(x) for x in new[:15]) + \
+                    "\n\nНапишіть Claude: «перевір misses.json» — він розбереться (потрібні знання: переіменування, вулиці нема у файлі)."
+        for a in admins():
+            try:
+                api("sendMessage", chat_id=a, text=text, disable_notification=True)
+            except Exception as e:  # noqa: BLE001
+                print("bot: triage note failed", e)
+        st["tri_seen"] = (seen + new)[-100:]
 
 
 def write_out(st, me):
@@ -2986,7 +3092,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel):
+            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, triage_misses):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

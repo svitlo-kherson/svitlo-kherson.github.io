@@ -399,6 +399,33 @@ def best_name(words, hits, fem=False):
     return ranked[0][1]
 
 
+LEARNED = ROOT / "learned.json"          # spellings that the bot has learned from people (see bot.py: learn_from_fix, triage_misses)
+
+
+def learned():
+    try:
+        return json.loads(LEARNED.read_text(encoding="utf-8")).get("aliases", {})
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def nearest_streets(phrase, data=None, limit=3):
+    """The street names of the file that are closest to what was typed — [(distance, name)], best first. Only simple names with as many
+    words as were typed (no crossings «A/B»). Used by the bot to fix typos of streets that exist."""
+    words = [w for w in ns_of(phrase).split(" ") if len(w) > 1 and w not in PREP_NS]
+    if not words:
+        return []
+    seen = {}
+    for r in rows(data):
+        nm = re.sub(r"\s*\(.*?\)", "", r["street"]).strip(" -.,")
+        k = ns_of(nm)
+        if "/" in nm or k in seen or len(k.split(" ")) != len(words):
+            continue
+        tk = k.split(" ")
+        seen[k] = (sum(min(min(lev(w, t), lev(w, t[:len(w)])) for t in tk) for w in words), nm)
+    return sorted(seen.values())[:limit]
+
+
 def find_loose(text, data=None):
     """Like find(), but the street may have a case ending, a typo, a dash before the number. The street must be ONE street:
     two candidates → None (the site shows a list of them). Result carries 'fuzzy' (the name as the file has it)."""
@@ -409,6 +436,11 @@ def find_loose(text, data=None):
     words = [w for w in ns_of(street).split(" ") if len(w) > 1 and w not in PREP_NS]
     if not words:
         return None
+    canon = learned().get(" ".join(words))                     # a spelling that people have taught the bot
+    if canon:
+        r = find(f"{canon} {num}", data)
+        if r:
+            return dict(r, street=canon, fuzzy=street.strip(), learned=True)
     R = rows(data)
     for r in R:
         r.setdefault("ns", " ".join(r["tk"]))
