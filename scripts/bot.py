@@ -231,6 +231,32 @@ def emoji_bar(times, ann, nm, maybe=False):
     return f"<code>00</code> {''.join(cells[:12])}\n<code>12</code> {''.join(cells[12:])}\n{legend}"
 
 
+def _plan_rows(times, ann, nm, maybe):
+    """The outages of the day as a list: (start, text). Announced ones are certain; on a day of announcements the
+    schedule windows that ХМВА did not announce are only «possible»; on a day without announcements the schedule is what we have."""
+    b24 = lambda b: "24:00" if b == "00:00" else b  # noqa: E731
+    wins = [(a, b, "ann") for a, b in ann]
+    for a, b in times:
+        x, y = _iv(a, b)
+        if maybe and any(x < _iv(c, d)[1] and _iv(c, d)[0] < y for c, d in ann):
+            continue                                  # an announcement already covers this window
+        wins.append((a, b, "maybe" if maybe else "sched"))
+    rows = []
+    for a, b, kind in sorted(wins, key=lambda w: _iv(w[0], w[1])[0]):
+        x = _iv(a, b)[0]
+        label = f"{a}–{b24(b)}"
+        if _in(nm, a, b):
+            note = {"ann": "зараз · ХМВА оголосила", "sched": "зараз · за графіком", "maybe": "зараз, можливо · за графіком"}[kind]
+            rows.append((x, f"{'🕯' if kind != 'maybe' else '🟠'} <b>{label}</b> — {note}"))
+        elif x < nm:
+            rows.append((x, f"✔️ {label} — вже минуло"))
+        else:
+            rows.append((x, {"ann": f"📢 <b>{label}</b> — ХМВА оголосила",
+                             "sched": f"🗓 <b>{label}</b> — за графіком",
+                             "maybe": f"🟠 <b>{label}</b> — можливо (за графіком)"}[kind]))
+    return rows
+
+
 def status_text(sub, now=None):
     now = now or datetime.datetime.now(KYIV)
     nm = now.hour * 60 + now.minute
@@ -239,37 +265,35 @@ def status_text(sub, now=None):
     ann = announced(sub)
     maybe = ann_day(now)             # ХМВА announces today: they, not the bare schedule, say who is really without light
     b24 = lambda b: "24:00" if b == "00:00" else b  # noqa: E731
-    lines = [f"🗓 <b>Підчерга {sub}</b> — {_day(now.date())}"]
+    lines = [f"🗓 <b>Підчерга {sub}</b> · {_day(now.date())}"]
     cur = next(((a, b) for a, b in ann if _in(nm, a, b)), None)
     if cur:
-        lines.append(f"🕯 <b>Зараз світла немає</b> (оголошення ХМВА)\nувімкнуть орієнтовно о <b>{cur[1]}</b> ({_left(_iv(*cur)[1] - nm)})")
+        lines.append(f"🕯 <b>Зараз світла немає</b>\nУвімкнуть орієнтовно о <b>{cur[1]}</b> ({_left(_iv(*cur)[1] - nm)}) — за оголошенням ХМВА.")
     else:
         cur = next(((a, b) for a, b in times if _in(nm, a, b)), None)
         nxt_a = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in ann if _iv(a, b)[0] > nm)
         if cur and not maybe:
-            lines.append(f"🕯 <b>Зараз світла немає</b> (за графіком)\nувімкнуть о <b>{b24(cur[1])}</b> ({_left(_iv(*cur)[1] - nm)})")
+            lines.append(f"🕯 <b>Зараз світла немає</b> (за графіком)\nУвімкнуть о <b>{b24(cur[1])}</b> ({_left(_iv(*cur)[1] - nm)}).")
         elif nxt_a:
-            lines.append(f"💡 <b>Зараз світло є</b>\nвимкнуть о <b>{nxt_a[0][1]}</b> ({_left(nxt_a[0][0])}) — оголошення ХМВА")
+            lines.append(f"💡 <b>Зараз світло є</b>\nНаступне відключення — о <b>{nxt_a[0][1]}</b> ({_left(nxt_a[0][0])}), так оголосила ХМВА.")
         elif cur:
-            lines.append(f"💡 <b>Світло, найімовірніше, є</b>\nХМВА не оголошувала відключення для {sub}; за графіком воно можливе до {b24(cur[1])}")
+            lines.append(f"💡 <b>Світло, найімовірніше, є</b>\nХМВА для {sub} цього відключення не оголошувала. За графіком воно можливе до {b24(cur[1])}.")
         else:
             nxt = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in times) if times else []
             lines.append("💡 <b>Зараз світло є</b>" + (
-                (f"\nнаступне можливе за графіком — о {nxt[0][1]}; точний час буде в оголошенні ХМВА" if maybe else
-                 f"\nвимкнуть о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})") if nxt else ""))
+                (f"\nХМВА для {sub} ще нічого не оголошувала. За графіком найближче можливе відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})." if maybe else
+                 f"\nНаступне відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])}).") if nxt else ""))
     nb = neighbours_back(sub) if lines[1].startswith("🕯") else 0
     if nb:
         lines.insert(2, f"👥 Сусіди повідомляють, що світло <b>вже є</b> ({nb}) — можливо, відключення закінчилось раніше.")
-    if times or ann:
-        lines.append("\n" + emoji_bar(times, ann, nm, maybe))
-    if ann:
-        lines.append("\n📢 <b>ХМВА сьогодні:</b> " + ", ".join(f"з {a} до {b}" for a, b in ann))
-    if times:
-        lines.append(("\n" if not ann else "") + ("🗓 <b>Можливі відключення за графіком:</b>\n" if maybe else "🕯 <b>Без світла за графіком:</b>\n") +
-                     "\n".join(f"• {a}–{b24(b)} {_part(a)}" for a, b in sorted(times, key=lambda t: t[0])))
+    rows = _plan_rows(times, ann, nm, maybe)
+    if rows:
+        lines.append(f"\n📋 <b>Відключення сьогодні:</b>\n" + "\n".join(r for _, r in rows))
+        if any("можливо (за графіком)" in r or "зараз, можливо" in r for _, r in rows):
+            lines.append("<i>«Можливо» — так буде за графіком, але ХМВА цього відключення не оголошувала. Вірте оголошенню ХМВА.</i>")
     tm = announced(sub, "next")
     if tm:
-        lines.append("📆 <b>На завтра:</b> " + ", ".join(f"з {a} до {b}" for a, b in tm))
+        lines.append("\n📆 <b>На завтра (оголошення ХМВА):</b>\n" + "\n".join(f"📢 <b>{a}–{b24(b)}</b>" for a, b in tm))
     lines.append("\n<i>Час орієнтовний — диспетчер Херсонобленерго може змінити.</i>")
     return "\n".join(lines)
 
