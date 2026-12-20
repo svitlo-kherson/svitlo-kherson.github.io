@@ -834,6 +834,12 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .hgr .hc.sp{background:transparent}
 .hgr .hc b{position:absolute;top:0;bottom:0;width:50%}
 .hgr .hc b:first-child{left:0}.hgr .hc b:last-child{right:0}
+.qc .hgr{gap:2px;margin:4px 0 2px}.qc .hgr .hl{font-size:12px;margin-top:2px}.qc .hgr .hc{height:24px;font-size:12px;border-radius:4px}
+.qc.on .hgr .hc{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}.qc.on .hgr .hc.s-off{background:#141519;color:#ffd23f;box-shadow:none}
+.qc.off .hgr .hl{color:inherit;opacity:.75}
+.qc .hgr .hc b.s-off{background:#141519}.qc .hgr .hc b.s-on{background:#ffd23f}
+.qc.off .hgr .hc{background:#ffd23f;color:#141519}.qc.off .hgr .hc.sp{background:transparent}
+.qc.off .hgr .hc.s-off,.qc.off .hgr .hc b.s-off{background:#000;color:#ffd23f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
 .hgr .hc b.s-on{background:var(--on)}
 .hgr .hc b.s-off{background:var(--off)}
 .hgr .hc.hnow{outline:3px solid var(--now);outline-offset:-1px;z-index:1}
@@ -1321,6 +1327,7 @@ function drawNews(){try{drawTrn()}catch(e){}try{drawJobs()}catch(e){}const el=do
     d.addEventListener('toggle',()=>{if(d.open){window.NEWSOPEN.add(d.dataset.k);fill()}else window.NEWSOPEN.delete(d.dataset.k)})})}
 /* one strip for 24 hours: yellow = light, dark = no light, a marker for now */
 /* the day as a grid: 24 hour cells in two rows of 12; a cell is split in two when only half of the hour is without light */
+function qSegs(q){const segs=[];for(const[a,b]of q.times){let x=hm(a),y=hm(b);if(y<=x)y+=1440;if(y>1440){segs.push([x,1440]);segs.push([0,y-1440])}else segs.push([x,y])}return segs}
 function hourGrid(segs,an,now,ad,label){
   const cov=(w,m)=>w.some(([x,y])=>x<=m&&m<y);
   const mb=ad?segs.filter(([x,y])=>!an.some(([p,q])=>p<y&&x<q)):[];   /* a schedule window that an announcement already covers is not «possible» any more */
@@ -1823,10 +1830,9 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
     const ad=annDay(),anq=[];if(ad)for(const[x,y]of annIv(q.subs.map(z=>z.id),q.q)){if(y>1440){anq.push([x,1440]);anq.push([0,y-1440])}else anq.push([x,y])}
-    const bar=(ad?q.win.filter(([a,b])=>b>now).map(([a,b])=>[Math.max(a,now),b]):q.win).map(([a,b])=>`<i${ad?' class="pos"':''} style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+anq.map(([a,b])=>`<i style="left:${(a/14.4).toFixed(2)}%;width:${((b-a)/14.4).toFixed(2)}%"></i>`).join('')+`<b style="left:${(now/14.4).toFixed(2)}%"></b>`;
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
       <span class="st">${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯️ Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
-      <span class="mbar" aria-hidden="true"><span class="mb">${bar}</span><span class="mt"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></span>${ad?`<span class="qlg"><span class="y">світло є</span>${anq.length?'<span class="d">вимикають (ХМВА)</span>':''}<span class="p">може бути (графік)</span></span>`:''}</span>
+      <span class="mbar">${hourGrid(qSegs(q),anq,now,ad,'Черга '+q.q+', без світла: '+((ad?anq:qSegs(q)).length?(ad?anq:qSegs(q)).map(([x,y])=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')+'–'+String(Math.floor(y/60)%24).padStart(2,'0')+':'+String(y%60).padStart(2,'0')).join(', '):'немає')).replace(/^<div/,'<span').replace(/<\/div>$/,'</span>')}${ad?`<span class="qlg"><span class="y">світло є</span>${anq.length?'<span class="d">вимикають (ХМВА)</span>':''}<span class="p">може бути (графік)</span></span>`:`<span class="qlg"><span class="y">світло є</span><span class="d">світла немає</span></span>`}</span>
       <span class="hr2${ad?' adh':''}"><span class="hr">${ad?'Можливі відключення за графіком:':'Без світла щодня:'}</span><span class="pls">${hrs}</span></span>
       <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<b class="sbb">${x.id}</b>`).join('')}</span><span class="vb"><span class="o1">Вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
