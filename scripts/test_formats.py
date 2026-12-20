@@ -65,6 +65,20 @@ try:
     compare(gpv_update.parse(buf.getvalue()), "xls")
 except ImportError:
     print("(xlwt not installed: xls skipped)")
+try:
+    import openpyxl
+    # a new layout: an extra «№» column in front, and the address column before the times
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    for i, r in enumerate(rows()):
+        t, qn, sn, a = r
+        ws.append([str(i) if i > 1 else ("№ з/п" if i == 1 else ""), qn, sn, a, t] if i else ["", r[0], "", "", ""])
+    ws.cell(2, 2).value, ws.cell(2, 3).value, ws.cell(2, 4).value, ws.cell(2, 5).value = "№ черги", "№ підчерги", "Адреси", "Час відключення"
+    buf = io.BytesIO()
+    wb.save(buf)
+    compare(gpv_update.parse(buf.getvalue()), "xlsx з іншим порядком колонок")
+except ImportError:
+    pass
 pdf = ROOT / "gev.pdf"
 if pdf.exists() and str(data.get("source", "")).lower().endswith(".pdf"):
     compare(gpv_update.parse(pdf.read_bytes()), "pdf")

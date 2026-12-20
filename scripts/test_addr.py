@@ -72,6 +72,11 @@ def main():
         if n and c["ok"] / n < share:
             bad.append(f"{kind}: found only {c['ok']} of {n} (need {share:.0%})")
     fp = [t for t in NEG if addr.find_any(t, sentence=True)]
+    for typo, right in (("Залізнчина 4", "Залізнична 4"), ("на Перекопській 146", "Перекопська 146"), ("Перекопской 146", "Перекопська 146"),
+                        ("Кутузва 2", "Кутузова 2"), ("вул. Перекопська, 146", "Перекопська 146")):
+        a, b = addr.find_any(typo, sentence=True), addr.find_any(right, sentence=True)
+        if b and (a or {}).get("sub") != b.get("sub"):
+            bad.append(f"«{typo}» → {(a or {}).get('sub')}, but «{right}» → {b.get('sub')}")
     if fp:
         bad.append(f"taken for an address: {fp}")
     for b in bad:

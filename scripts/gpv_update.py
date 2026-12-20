@@ -104,7 +104,14 @@ def parse(data: bytes):
     if hdr is None:
         raise ValueError("header row with 'Адреси' not found")
     c_addr = next(c for c in range(sh.ncols) if "Адрес" in cell(hdr, c))
-    c_time, c_q, c_sub = 0, 1, 2
+    # columns by their titles (a new file may add a column in front or swap them); the old ГПВ layout is the fallback
+    low = [cell(hdr, c).lower() for c in range(sh.ncols)]
+    pick = lambda f, d: next((c for c, v in enumerate(low) if f(v)), d)  # noqa: E731
+    c_sub = pick(lambda v: "підчерг" in v or "підгруп" in v, 2)
+    c_q = pick(lambda v: ("черг" in v or "груп" in v) and "підчерг" not in v and "підгруп" not in v, 1)
+    c_time = pick(lambda v: "час" in v or "годин" in v or "період" in v, 0)
+    if len({c_time, c_q, c_sub, c_addr}) < 4:
+        c_time, c_q, c_sub = 0, 1, 2
 
     queues, notes, q, sub = [], [], None, None
     for r in range(hdr + 1, sh.nrows):

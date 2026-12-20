@@ -471,6 +471,8 @@ def sentence_candidates(text):
         if not m:
             continue
         after = toks[i + 1].group(0) if i + 1 < len(toks) else ""
+        if re.search(r"\d\s*/\s*$", text[max(0, t.start() - 6):t.start()]):
+            continue                                    # «30/1»: the 1 is the corner street's number, not this house
         if UNIT_AFTER.match(after) or re.match(r"\s*[:]\d", text[t.end():t.end() + 3]) or re.match(r"\d", text[t.end():t.end() + 1]):
             continue
         run = []
@@ -513,8 +515,10 @@ def find_any(text, data=None, sentence=False):
     t = (text or "").strip()
     if looks_like_address(t):
         r = find(t, data) or find_loose(t, data)
-        if r:
+        if r and gender_ok(t, r.get("street", "")):
             return r
+        if r:
+            return None
     return find_in_sentence(t, data) if sentence and len(t) <= 300 else None
 
 
@@ -595,3 +599,24 @@ def find0(text, data=None):
     # the same house is also written (by a range) in another підчерга of the city: the answer stands, but the person is told
     also = sorted({r["sub"] for r, v in proper if r["sub"] != sub and CITYD.search(r["d"] or "")})
     return {"sub": sub, "street": street, "num": num, **({"also": also} if also else {})}
+
+
+MASC = re.compile(r"(?:ий|ій|ой)$")
+FEM = re.compile(r"(?:а|я)$")
+
+
+def gender_ok(typed, street):
+    """«Запорізький 13» is a lane (провулок), not «Запорізька» street: when the person wrote a masculine word and the found street has
+    the same word only in the feminine, while the file also has a masculine street of that stem, the answer is not trusted (None)."""
+    words = [w.lower() for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ]{5,}", typed or "")]
+    found = [w.lower() for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ]{5,}", re.sub(r"\(.*?\)", "", street or ""))]
+    for w in words:
+        if not MASC.search(w):
+            continue
+        stem_ = w[:-2]
+        same = [f for f in found if f.startswith(stem_[:max(4, len(stem_) - 1)])]
+        if same and all(FEM.search(f) for f in same):
+            masc = {r["street"] for r in rows() if re.search(r"(?i)(?<![а-яіїєґ])" + re.escape(stem_[:max(4, len(stem_) - 1)]) + r"[а-яіїєґ']*(?:ий|ій)", r["street"])}
+            if masc:
+                return False
+    return True
