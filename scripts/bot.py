@@ -1226,6 +1226,7 @@ def nolight_answer(st, msg, chat, uid, text):
             tried = []
         if tried:
             run, house = tried[0]
+            note_miss(st, uid, " ".join(run))
             api("sendMessage", chat_id=chat, text=f"🕯 Записати хочу, але не знаходжу вулицю «{html_escape(' '.join(run))} {html_escape(house)}» у файлі Херсонобленерго. "
                                                   "Перевірте написання і надішліть ще раз (наприклад «Перекопська 146») або просто натисніть свою підчергу:",
                 reply_markup=sub_keyboard("off"))
@@ -1570,6 +1571,11 @@ def handle_private(st, msg):
         if ar == "nf":
             if uid not in admins():
                 forward_to_admins(msg, st, "адресу не визначив точно (немає у файлі або кілька підчерг) — показав кнопку сайту")
+                try:
+                    import addr
+                    note_miss(st, uid, addr.parse(text)[0])
+                except Exception:  # noqa: BLE001
+                    pass
         else:
             bump(st, "ans")
         return
@@ -1834,6 +1840,13 @@ def light_reply(st, msg, tp):
     if not use:
         if not (off or on) or not in_light:
             return False
+        try:
+            import addr
+            tr_ = addr.sentence_candidates(text)
+            if tr_ and not addr.find_in_sentence(text):                       # an address-like phrase, but not in the file
+                note_miss(st, (msg.get("from") or {}).get("id"), " ".join(tr_[0][0]))
+        except Exception:  # noqa: BLE001
+            pass
         sh = street_hint(text)
         if sh:                                    # only a street: say where it is in the file and ask for the number
             body, site_q = sh
@@ -2269,6 +2282,47 @@ def members(st):
         st["members"] = m
 
 
+MISSES = Path(__file__).resolve().parent.parent / "misses.json"
+
+
+def note_miss(st, uid, phrase):
+    """A street that a person wrote and the bot could not find. Remembered: the words of the street and WHO (hashed) wrote them —
+    never the house number, the sentence around it or a name. It goes to misses.json only when two different people wrote it."""
+    try:
+        import addr
+        ws = [w.lower().replace("’", "'") for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ\-]{3,}", phrase or "")]
+        ws = [w for w in ws if w not in addr.STOPW and addr.ns_of(w) not in addr.PREP_NS][:3]
+        key = " ".join(ws)
+        if not 4 <= len(key) <= 40:
+            return
+        m = st.setdefault("missn", {})
+        e = m.setdefault(key, {"u": [], "d": ""})
+        h = who(uid)
+        if h not in e["u"] and len(e["u"]) < 6:
+            e["u"].append(h)
+        e["d"] = datetime.datetime.now(KYIV).date().isoformat()
+        for k_ in sorted(m, key=lambda x: m[x]["d"])[:-300]:
+            m.pop(k_, None)
+    except Exception as e:  # noqa: BLE001
+        print("bot: note_miss failed", e)
+
+
+def misses_out(st):
+    """What goes to the repository: only the streets that two different people wrote in the last two weeks."""
+    today = datetime.datetime.now(KYIV).date()
+    rows = []
+    for k, e in (st.get("missn") or {}).items():
+        try:
+            age = (today - datetime.date.fromisoformat(e["d"])).days
+        except Exception:  # noqa: BLE001
+            continue
+        if len(e["u"]) >= 2 and age <= 14:
+            rows.append({"q": k, "users": len(e["u"]), "last": e["d"]})
+    rows.sort(key=lambda r: (-r["users"], r["last"]), reverse=False)
+    return {"about": "Streets that people wrote and the bot could not find (two or more different people, last 14 days). No house numbers, no names.",
+            "streets": rows[:60]}
+
+
 def write_out(st, me):
     now = time.time()
     prune_group(st)
@@ -2292,6 +2346,16 @@ def write_out(st, me):
         pass
     if old != out:
         OUT.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
+    try:
+        mo, mold = misses_out(st), None
+        try:
+            mold = json.loads(MISSES.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
+        if mo != mold:
+            MISSES.write_text(json.dumps(mo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print("bot: misses export failed", e)
     STATE.write_text(json.dumps(st, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
