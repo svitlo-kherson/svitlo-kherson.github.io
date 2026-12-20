@@ -285,7 +285,7 @@ body.has-fab .foot{padding-bottom:90px}
 .top .wrap{position:relative}
 .fsz{position:absolute;top:0;right:max(0px,calc(4vw - 8px));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 10px;border-radius:999px;border:2px solid #f6f4ec99;background:#ffffff14;color:#f6f4ec;font:inherit;font-weight:700;font-size:17px;line-height:1.1;cursor:pointer;z-index:2}
 .fsz svg{flex:none;color:var(--on)}.fsz[data-on="1"]{background:var(--on);color:#141519;border-color:var(--on)}.fsz[data-on="1"] svg{color:#141519}
-@media(max-width:999px){.fsz{position:static;margin:0 0 4px auto;display:flex;width:fit-content}}
+@media(max-width:1140px){.fsz{position:static;margin:0 0 4px auto;display:flex;width:fit-content}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 
@@ -324,7 +324,7 @@ body.has-fab .foot{padding-bottom:90px}
 .prtb .pn{font-size:13px;margin:0 0 8px;color:#333}
 .prtb .pq{display:flex;gap:12px;align-items:center;font-size:13px;line-height:1.35}.prtb .pq svg{width:84px;height:84px;flex:none}
 .prtb .pf{font-size:12px;margin:8px 0 0;text-align:center;color:#444}
-.prtact{display:grid;grid-template-columns:1fr 1fr;gap:8px}.prtact .btn{min-height:52px;font-size:17px;color:#141519;border-color:#141519;background:#fff}.prtact .btn.pri{background:#1d7044;color:#fff;border-color:#1d7044}
+.prtact{display:grid;grid-template-columns:1fr 1fr;gap:8px}.prtact .btn{min-height:52px;font-size:17px;color:#141519;border-color:#141519;background:#fff}.prtact .btn.pri{background:#1d7044;color:#fff;border-color:#1d7044}.prtact .btn.cp{grid-column:1/-1;background:#fff8d6;border-style:dashed}
 @media(max-width:420px){.prtact{grid-template-columns:1fr}.prtb .pq{flex-direction:column;text-align:center}}
 @media print{
  body>*:not(#poster){display:none!important}
@@ -821,7 +821,8 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .dbar .nw{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--now);border-radius:2px}
 .dbar .nw span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:14px;font-weight:700;color:light-dark(#b3261e,#ff8a7a);white-space:nowrap}
 .dbar .tks{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
-.dbar .lgd{display:flex;gap:14px;font-size:15px;margin-top:4px}
+.dbar .lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;margin-top:4px}
+.dbar .lgd span{white-space:nowrap}
 .dbar .lgd span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
 .hgr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:6px 0 8px}
 .hgr .hl{font-size:12px;line-height:1.2;text-align:center;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:3px}
@@ -835,7 +836,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .hgr .hc b:first-child{left:0}.hgr .hc b:last-child{right:0}
 .hgr .hc b.s-on{background:var(--on)}
 .hgr .hc b.s-off{background:var(--off)}
-.hgr .hc.now{outline:3px solid var(--now);outline-offset:-1px;z-index:1}
+.hgr .hc.hnow{outline:3px solid var(--now);outline-offset:-1px;z-index:1}
 .dbar .lgd{flex-wrap:wrap;gap:4px 14px}
 .dbar .lgd .n::before{background:var(--bg);box-shadow:inset 0 0 0 3px var(--now)}
 .dbar .lgd .y::before{background:var(--on)}.dbar .lgd .d::before{background:var(--off);box-shadow:inset 0 0 0 1.5px light-dark(#0003,#ffffff66)}
@@ -1250,7 +1251,7 @@ const annDay=()=>annAll().length>0;
 const annIv=(subs,q)=>annAll().filter(it=>it.subs.some(x=>subs.includes(x)||x===String(q))).map(it=>{const a=hm(it.from);let b=hm(it.to);if(b<=a)b+=1440;return[a,b]});
 const subLabel=a=>{const g={};a.forEach(x=>{const k=String(x).split('.')[0];(g[k]=g[k]||[]).push(x)});const ks=Object.keys(g);
  if(a.every(x=>String(x).includes('.'))&&ks.every(k=>{const q=window.qOfG&&window.qOfG(+k);return q&&q.subs&&q.subs.length===g[k].length})){
-  return ks.length===1?`Уся черга ${esc(ks[0])} <small class="al">(${a.map(esc).join(', ')})</small>`:`Усі черги ${ks.map(esc).join(', ')}`}
+  return ks.length===1?`Уся черга ${esc(ks[0])} <small class="al">(${a.map(esc).join(', ')})</small>`:`Черги ${ks.map(esc).join(', ').replace(/, (\d+)$/,' і $1')} <small class="al">(усі підчерги: ${a.map(esc).join(', ')})</small>`}
  return subWord(a)+a.map(esc).join(', ')};
 const subWord=a=>a.every(x=>x.includes('.'))?(a.length>1?'Підчерги ':'Підчерга '):(a.length>1?'Черги ':'Черга ');
 window.NEWSOPEN=new Set();
@@ -1267,7 +1268,7 @@ function newsCard(nx){const n=nx?window.NEXT:window.NEWS;if(!n||!n.posts||!n.pos
       return `<details class="nr ${st[0]}${me?' me':''}" data-k="${key}" data-subs="${esc(it.subs.join(','))}"${window.NEWSOPEN.has(key)?' open':''}><summary>
         <span class="l1"><b>${subLabel(it.subs)}</b>${me?'<i class="yo">ваша</i>':''}<span class="tm">з ${esc(it.from)} до ${esc(it.to)}</span></span>
         <span class="l2"><i class="stt">${st[1]}</i></span>
-        ${ds.length?`<span class="l3">${esc([...new Set(ds)].join('; '))}</span>`:''}
+        ${ds.length?`<span class="l3">${esc([...new Set(ds.flatMap(x=>x.split(/\s*,\s*/)))].join(', '))}</span>`:''}
         <span class="mo3"><span class="o1">Які вулиці?</span><span class="o2">Сховати вулиці</span>${chev}</span></summary><div class="nb2"></div></details>`}).join(''):`<div class="nr tx"><span>${esc(p.text.slice(0,220))}${p.text.length>220?'…':''}</span> <a href="${esc(p.url)}" target="_blank" rel="noopener">читати</a></div>`).join('');
   if(!rows)return'';const last=n.posts[n.posts.length-1];
   return nx?`<div class="newsc nxt"><h2>📅 На завтра (${esc(nxDay(n.date))}) оголосили</h2><p class="hint">Натисніть на рядок — побачите вулиці. Завтра цей час з’явиться і у відповіді для вашої адреси.</p>${rows}<small>Джерело: ХМВА, повідомлення ${esc(last.posted||'')} о ${esc(last.at)} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний, може змінитися.</small></div>`
@@ -1327,7 +1328,7 @@ function hourGrid(segs,an,now,ad,label){
   let h='';
   for(let r=0;r<2;r++){
     for(let i=0;i<12;i++)h+=`<span class="hl">${String(r*12+i).padStart(2,'0')}</span>`;
-    for(let i=0;i<12;i++){const hr=r*12+i,a=st(hr*2),b=st(hr*2+1),nw=Math.floor(now/60)===hr?' now':'';
+    for(let i=0;i<12;i++){const hr=r*12+i,a=st(hr*2),b=st(hr*2+1),nw=Math.floor(now/60)===hr?' hnow':'';
       h+=a===b?`<i class="hc s-${a}${nw}"></i>`:`<i class="hc sp${nw}"><b class="s-${a}"></b><b class="s-${b}"></b></i>`}}
   return `<div class="hgr" role="img" aria-label="${esc(label)}">${h}</div>`}
 function dayBar(q,now,sub){const segs=[];for(const[a,b]of q.times){let x=hm(a),y=hm(b);if(y<=x)y+=1440;if(y>1440){segs.push([x,1440]);segs.push([0,y-1440])}else segs.push([x,y])}
@@ -2182,9 +2183,15 @@ function printPoster(h,q,label){let p=document.getElementById('poster');if(!p){p
    <p class="pf">Сайт «Світло Херсон» — безкоштовний, без реклами.</p>`;
   if(window.gcEvent)try{window.gcEvent('Для під’їзду')}catch(e){}
   const d=document.getElementById('prtd');
-  if(d){d.querySelector('.prtb').innerHTML=p.innerHTML;if(d.showModal)d.showModal();else{d.setAttribute('open','');d.classList.add('fb')}}
+  const txtRows=(q.times||[]).map(([a,b])=>`• з ${a} до ${b==='00:00'?'24:00':b}`).join('\n')||'• без відключень';
+  const copyTxt=`💡 Графік відключень світла\n${label?`📍 ${label}\n`:''}${h.sub?`Підчерга ${h.sub} (черга ${q.q})`:`Черга ${q.q}`}\n\nСвітла немає щодня:\n${txtRows}\n\nЧас орієнтовний. Якщо ХМВА оголошує інший — вірте оголошенню.\nАктуальний графік: ${SITE}?q=${h.sub||q.q}\nБот у Telegram: @svitlokherson_bot\nАварійна Херсонобленерго: (0552) 48-06-20`;
+  if(d){d.dataset.copy=copyTxt;const cb=d.querySelector('#prtcp');if(cb)cb.textContent='📋 Скопіювати текст для чату будинку';d.querySelector('.prtb').innerHTML=p.innerHTML;if(d.showModal)d.showModal();else{d.setAttribute('open','');d.classList.add('fb')}}
   else setTimeout(()=>window.print(),60)}
 document.addEventListener('click',e=>{const d=document.getElementById('prtd');if(!d)return;
+  if(e.target.closest('#prtcp')){const t=d.dataset.copy||'';const cb=d.querySelector('#prtcp');
+    const ok=()=>{if(cb){cb.textContent='✓ Скопійовано — вставляйте у Viber чи Telegram';setTimeout(()=>{cb.textContent='📋 Скопіювати текст для чату будинку'},2600)}try{window.gcEvent&&window.gcEvent('Скопіювали графік для чату')}catch(_){}};
+    const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(_){}document.body.removeChild(a)};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok).catch(fb);else fb();return}
   if(e.target.closest('#prtgo')){if(d.close)d.close();else{d.removeAttribute('open');d.classList.remove('fb')}setTimeout(()=>window.print(),60)}
   if(e.target.closest('#prtx')||e.target.id==='prtd'){if(d.close)d.close();else{d.removeAttribute('open');d.classList.remove('fb')}}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-pg]');if(!a)return;e.preventDefault();const g=document.getElementById(a.dataset.pg);if(!g)return;
@@ -2281,7 +2288,7 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
 }
 </script>
 <dialog id="qrd" aria-labelledby="qrt"><div class="qrw"><h2 id="qrt">Наведіть камеру телефону на цей код</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" class="qrimg" role="img" aria-label="QR-код сайту svitlo-kherson.github.io" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h37v37h-37z"/><path class="qrline" stroke="#000" d="M4 4.5h7m3 0h1m2 0h1m2 0h5m1 0h7m-29 1h1m5 0h1m2 0h2m1 0h4m2 0h1m3 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m3 0h1m2 0h5m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h2m1 0h3m2 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h2m1 0h3m1 0h1m1 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h1m1 0h2m1 0h2m2 0h3m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-19 1h2m2 0h1m2 0h4m-21 1h1m2 0h1m1 0h2m1 0h1m3 0h1m2 0h2m2 0h1m1 0h1m1 0h1m-23 1h1m1 0h2m2 0h1m1 0h1m1 0h2m1 0h2m4 0h3m2 0h1m2 0h1m-29 1h2m1 0h1m2 0h2m1 0h1m2 0h1m5 0h2m1 0h2m1 0h4m-28 1h4m1 0h1m1 0h1m2 0h1m1 0h1m1 0h2m2 0h1m1 0h2m1 0h1m2 0h2m-28 1h2m1 0h2m1 0h1m1 0h2m1 0h1m4 0h2m3 0h3m1 0h1m1 0h2m-27 1h3m3 0h1m6 0h7m-22 1h4m1 0h2m1 0h2m1 0h2m4 0h1m3 0h1m2 0h5m-28 1h2m1 0h1m4 0h1m1 0h4m1 0h2m4 0h4m1 0h1m-24 1h4m1 0h1m3 0h3m1 0h1m1 0h1m7 0h1m-27 1h1m2 0h2m2 0h2m2 0h1m4 0h1m3 0h3m1 0h1m2 0h1m-29 1h1m1 0h2m1 0h3m1 0h1m2 0h2m4 0h1m2 0h1m5 0h2m-25 1h1m4 0h1m1 0h3m3 0h1m2 0h1m1 0h1m4 0h2m-29 1h1m4 0h2m1 0h2m2 0h1m1 0h3m3 0h5m1 0h1m-19 1h1m2 0h3m2 0h5m3 0h1m1 0h3m-29 1h7m2 0h1m1 0h4m1 0h1m3 0h1m1 0h1m1 0h1m2 0h1m-28 1h1m5 0h1m1 0h2m1 0h3m1 0h1m2 0h1m1 0h1m3 0h3m-27 1h1m1 0h3m1 0h1m2 0h1m2 0h1m1 0h4m2 0h5m3 0h1m-29 1h1m1 0h3m1 0h1m1 0h3m3 0h1m2 0h1m4 0h1m1 0h4m-28 1h1m1 0h3m1 0h1m2 0h3m4 0h1m1 0h1m1 0h1m3 0h3m1 0h1m-29 1h1m5 0h1m2 0h4m1 0h1m1 0h2m1 0h4m1 0h1m2 0h1m-28 1h7m1 0h2m1 0h5m1 0h2m1 0h3m1 0h1m2 0h1"/></svg><p><b>svitlo-kherson.github.io</b><br>Графік світла в Херсоні за адресою</p><button type="button" class="btn pri" id="qrx">Закрити</button></div></dialog>
-<dialog id="prtd" aria-labelledby="prtt"><div class="prtw"><h2 id="prtt">Аркуш для під’їзду (A4)</h2><div class="prtb"></div><div class="prtact"><button type="button" class="btn pri" id="prtgo">🖨 Друкувати / PDF</button><button type="button" class="btn" id="prtx">Закрити</button></div></div></dialog>
+<dialog id="prtd" aria-labelledby="prtt"><div class="prtw"><h2 id="prtt">Аркуш для під’їзду (A4)</h2><div class="prtb"></div><div class="prtact"><button type="button" class="btn cp" id="prtcp">📋 Скопіювати текст для чату будинку</button><button type="button" class="btn pri" id="prtgo">🖨 Друкувати / PDF</button><button type="button" class="btn" id="prtx">Закрити</button></div></div></dialog>
 <script>
 /* parcel tracking: detect carrier by number format, open the official tracking page with the number filled in */
 (()=>{const f=document.getElementById('trkf');if(!f)return;const inp=document.getElementById('trkn'),m=document.getElementById('trkm'),bx=document.getElementById('trkb');
