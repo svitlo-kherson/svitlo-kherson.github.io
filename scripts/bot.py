@@ -274,7 +274,7 @@ def status_text(sub, now=None):
     return "\n".join(lines)
 
 
-META_V = 1
+META_V = 2
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: тихо напише, коли ХМВА оголосить відключення, і нагадає за 30 хвилин.\n"
@@ -282,7 +282,7 @@ DESCRIPTION = ("💡 Світло Херсон — графік відключе
                "Безкоштовно і без реклами.")
 SHORT_DESCRIPTION = "Графік відключень світла в Херсоні за вашою адресою: підчерга, години, оголошення ХМВА, сповіщення."
 COMMANDS = [("mij", "🗓 Мій графік"), ("pidpys", "🔔 Сповіщення про відключення"), ("nemae", "🕯 Немає світла — повідомити"),
-            ("zaraz", "⚡ Хто зараз без світла"), ("telefony", "📞 Телефони служб"), ("donate", "💛 Підтримати сайт")]
+            ("zaraz", "⚡ Хто зараз без світла"), ("telefony", "📞 Телефони служб"), ("donate", "❤️ Підтримати сайт")]
 
 
 def set_meta(st):
@@ -373,7 +373,7 @@ HELP = ("ℹ️ <b>Що вміє бот «Світло Херсон»</b>\n\n"
         "🔔 /pidpys 2.3 — оголошення для моєї підчерги і нагадування за 30 хв до відключення (тихо; /zvuk — зі звуком) · /vidpys — вимкнути\n"
         "🕯 Напишіть просто <b>2.3</b> — повідомите, що у вас немає світла\n"
         "☎️ /telefony — аварійні служби\n"
-        "🌐 /site — сайт · 📤 /invite — запросити сусідів · 💛 /donate — підтримати\n\n"
+        "🌐 /site — сайт · 📤 /invite — запросити сусідів · ❤️ /donate — підтримати\n\n"
         "Не знаєте свою підчергу? Просто напишіть свою адресу сюди.")
 
 
@@ -454,7 +454,7 @@ def notify_subs(st, fresh, now):
                 text="🔔 <b>Оголошення ХМВА для вашої підчерги</b>\n\n" + "\n".join(dict.fromkeys(lines)) +
                      "\n\n<i>Час орієнтовний.</i> Вимкнути сповіщення: /vidpys",
                 reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{e['s'][0]}"},
-                                                   {"text": "💛 Підтримати сайт", "url": JAR}]]})
+                                                   {"text": "❤️ Підтримати сайт", "url": JAR}]]})
             sent_n += 1
         except Exception as ex:  # noqa: BLE001
             if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
@@ -519,7 +519,7 @@ def after_report(sub, off, st=None):
         rows.append([{"text": "📤 Попросити сусідів теж повідомити", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
             {"url": "https://t.me/svitlokherson_bot", "text": f"🕯 У підчерзі {sub} немає світла? Напишіть цьому боту «{sub}» — "
                                                                 "коли нас буде багато, сайт «Світло Херсон» покаже це всім:"})}])
-    rows.append([{"text": "💛 Підтримати сайт", "url": JAR}])
+    rows.append([{"text": "❤️ Підтримати сайт", "url": JAR}])
     return head + mid, {"inline_keyboard": rows}
 
 
@@ -569,10 +569,10 @@ WELCOME = ("👋 <b>Вітаємо! Це бот «Світло Херсон»</b
 # big buttons under the input field: easier than /commands for everyone
 MENU = {"keyboard": [[{"text": "🗓 Мій графік"}, {"text": "🔔 Сповіщення"}],
                      [{"text": "🕯 Немає світла"}, {"text": "⚡ Хто зараз без світла"}],
-                     [{"text": "📞 Телефони"}, {"text": "💛 Підтримати"}]],
+                     [{"text": "📞 Телефони"}, {"text": "❤️ Підтримати"}]],
         "resize_keyboard": True, "is_persistent": True, "input_field_placeholder": "Напишіть адресу: Перекопська 146"}
 MENU_CMD = {"🗓 Мій графік": "/mij", "📅 Мій графік": "/mij", "🔔 Сповіщення": "/pidpys", "🕯 Немає світла": "/nemae",
-            "⚡ Хто зараз без світла": "/zaraz", "📞 Телефони": "/telefony", "💛 Підтримати": "/donate"}
+            "⚡ Хто зараз без світла": "/zaraz", "📞 Телефони": "/telefony", "❤️ Підтримати": "/donate", "💛 Підтримати": "/donate"}
 
 
 def add_report(st, uid, sub, off):
@@ -658,7 +658,7 @@ def to_channel(html_text, photo=None, poll=None, silent=False):
     row = [{"text": "🏠 Графік за адресою", "url": SITE}]
     if links()["chat"]:
         row.append({"text": "💬 Чат сусідів", "url": links()["chat"]})
-    kb = {"inline_keyboard": [row, [{"text": "💛 Підтримати сайт", "url": JAR}]]}
+    kb = {"inline_keyboard": [row, [{"text": "❤️ Підтримати сайт", "url": JAR}]]}
     try:
         if poll:
             r = api("sendPoll", chat_id="@" + name, question=poll[0][:300], options=[{"text": o[:100]} for o in poll[1][:10]], is_anonymous=True)
@@ -1158,7 +1158,7 @@ def auto_reply(st, msg, chat, uid, text):
             ch = links().get("channel")
             api("sendMessage", chat_id=chat, text="🙏 Якщо сайт і бот допомогли — можна подякувати, скільки не шкода. Навіть 10 гривень допомагають."
                                                    + ("\n\n📢 А в нашому каналі — оголошення ХМВА й зміни графіка: коротко і без спаму." if ch else ""),
-                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]
+                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]
                                                  + ([[{"text": "📢 Новини в каналі", "url": ch}]] if ch else [])})
         return True, None
     if kind == "hello":
@@ -1607,10 +1607,10 @@ def handle_private(st, msg):
         return
     if text and not text.startswith("/") and re.search(r"монобанк|моно\b|monobank", text, re.I) and re.search(r"нема|нет|не\s+ма[єе]|без\s+карт|не\s+користу|не\s+пользу|інш\w*\s+карт|друг\w*\s+карт|приват|ощад", text, re.I):
         api("sendMessage", chat_id=chat, text="💛 <b>Це не страшно!</b> На банку monobank можна підтримати <b>будь-якою карткою</b> (Приват, Ощад, Visa, Mastercard) — без реєстрації й застосунку monobank.\n\nА якщо немає змоги — просто надішліть сайт сусідам, це теж велика допомога 🙏",
-            reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
+            reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]})
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
-        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
+        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]})
         if uid not in admins() and not text.startswith("/"):
             forward_to_admins(msg, st, "показав, як підтримати")
         return
@@ -2167,7 +2167,7 @@ def evening_summary(st, now=None):
     n = day.get("n", 0)
     if n:
         lines += ["", f"🙏 Сьогодні сусіди надіслали <b>{n}</b> повідомлень про світло — так інші бачать, де аварія. Дякуємо!"]
-    lines += ["", f"💛 Сайт і бот — без реклами, працюють на ваших донатах: <a href=\"{JAR}\">підтримати</a>"]
+    lines += ["", f"❤️ Сайт і бот — без реклами, працюють на ваших донатах: <a href=\"{JAR}\">підтримати</a>"]
     try:
         api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text="\n".join(lines), disable_notification=True)
     except Exception as e:  # noqa: BLE001
@@ -2209,7 +2209,7 @@ def light_board_text(st, now=None):
     lines += ["", "📍 <b>Напишіть тут свою адресу</b>, наприклад «Кулика 114», або «немає світла» / «дали світло» з адресою — "
               "бот відповість, що з вашою підчергою, а сусіди побачать.",
               "<i>Час орієнтовний: графік Херсонобленерго й оголошення ХМВА.</i>",
-              f"💛 Це повідомлення і бот без реклами — тримаються на донатах сусідів: <a href=\"{JAR}\">підтримати</a>"]
+              f"❤️ Це повідомлення і бот без реклами — тримаються на донатах сусідів: <a href=\"{JAR}\">підтримати</a>"]
     return "\n".join(lines)
 
 
@@ -2471,7 +2471,7 @@ def _remind(st, chat, key, text, share_text):
         try_delete(chat, st[key + "_mid"])
     try:
         r = api("sendMessage", chat_id=chat, disable_notification=True, text=text,
-                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR},
+                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR},
                                                    {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
                                                        {"url": SITE, "text": share_text})}]]})
         st[key + "_mid"] = r["message_id"]
@@ -2698,7 +2698,7 @@ def board_text(now, st=None):
 def board_kb():
     return {"inline_keyboard": [[{"text": "🏠 Графік за адресою", "url": SITE},
                                  {"text": "🔔 Мої сповіщення", "url": "https://t.me/svitlokherson_bot?start=pidpys"}],
-                                [{"text": "💬 Чат сусідів", "url": links()["chat"] or SITE}, {"text": "💛 Підтримати", "url": JAR}]]}
+                                [{"text": "💬 Чат сусідів", "url": links()["chat"] or SITE}, {"text": "❤️ Підтримати", "url": JAR}]]}
 
 
 def daily_board(st, now=None):
@@ -2906,7 +2906,7 @@ def morning(st, now=None):
         return
     text = (f"☀️ <b>Доброго ранку! Графік на сьогодні, {_day(now.date())}</b>\n\nСвітла немає:\n" + "\n".join(rows) +
             "\n\nЯкщо ХМВА оголосить зміни — одразу напишемо тут.\n🗓 Свою підчергу дізнайтеся за адресою — кнопка нижче.\n"
-            "💛 Сайт безкоштовний і без реклами — підтримати можна кнопкою нижче.")
+            "❤️ Сайт безкоштовний і без реклами — підтримати можна кнопкою нижче.")
     print("bot: morning", to_channel(text, silent=True).strip())
 
 
