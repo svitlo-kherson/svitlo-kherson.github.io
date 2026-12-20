@@ -1781,7 +1781,7 @@ def handle_group(msg, st=None):
         return
     tp = topics()
     thread = msg.get("message_thread_id")
-    in_market = bool(tp.get("market") or tp.get("open")) and thread in {tp.get(k) for k in ("market", "rent", "ride", "jobs", "masters", "open", "warm", "util") if tp.get(k)}
+    in_market = bool(tp.get("market")) and thread in {tp.get(k) for k in ("market", "rent", "ride", "jobs", "masters", "util") if tp.get(k)}
     text = (msg.get("text") or msg.get("caption") or "")
     ents = msg.get("entities") or msg.get("caption_entities") or []
     kinds = ("url", "text_link") if in_market else ("url", "text_link", "mention", "text_mention")
@@ -1809,7 +1809,7 @@ def handle_group(msg, st=None):
             u["k"].append(int(now))
     if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
         try:
-            if not (ut_reply(st, msg, tp) or tip_note(st, msg, tp) or light_info(st, msg, tp)):
+            if not (ut_reply(st, msg, tp) or light_info(st, msg, tp)):
                 light_reply(st, msg, tp)
             accidents(st)
         except Exception as e:  # noqa: BLE001
@@ -2336,16 +2336,6 @@ UT_KINDS = [  # key, icon, «немає …», what, the service to call
 UT_OFF = re.compile(r"нема\w*|(?<![\w])нет(?![\w])|не\s*ма[єе]|відсутн\w*|пропал\w*|зник\w*|відключ\w*|вимкн\w*|отключ\w*|перекри\w*|не\s+(?:йде|іде|идет|гріють|греют|гріє|топлять|подають)|холодн\w*\s+батар|ледь\s+тепл", re.I)
 UT_ON = re.compile(r"(?<![\w])(?:дали|дал[аи]|з.явил\w*|появил\w*|пішла|пішло|пошла|увімкн\w*|включ\w*|відновил\w*|повернул\w*|подали|гріють|греют|(?:вже|уже)\s+є|є\s+вже)(?![\w])", re.I)
 UT_WINDOW, UT_ACC = 6 * 3600, 3
-WARM_KEYS = re.compile(r"заряд\w*|генератор\w*|обігр\w*|погрі\w*|зігрі\w*|тепло|пункт\w*\s+незламн\w*|незламн\w*|інтернет|старлінк|starlink|wi-?fi|вайфай|розетк\w*|світло\s+є|чай|кава", re.I)
-OPEN_CATS = [  # key, icon, label, words
-    ("pharm", "💊", "Аптеки", re.compile(r"аптек\w*|ліки|лекарств", re.I)),
-    ("shop", "🛒", "Магазини", re.compile(r"магазин\w*|супермаркет\w*|маркет|атб|сільпо|сильпо|фора|наш\s+край|продукт\w*|хліб\w*", re.I)),
-    ("atm", "🏧", "Банкомати й банки", re.compile(r"банкомат\w*|термінал\w*|відділенн\w*\s+банк|ощад\w*|приват\w*|(?<![\w])банк\w*", re.I)),
-    ("fuel", "⛽", "АЗС", re.compile(r"азс|заправк\w*|окко|wog|упг|socar|бензин\w*", re.I)),
-    ("post", "📦", "Пошта", re.compile(r"нова\s+пошта|новая\s+почта|укрпошт\w*|пошт\w*|почт\w*|поштомат\w*", re.I)),
-    ("food", "☕", "Кафе, де є світло", re.compile(r"кафе|кав'?ярн\w*|кофейн\w*|ресторан\w*|піцер\w*|пиццер\w*|їдальн\w*", re.I)),
-]
-
 
 def _excerpt(t, n=110):
     """A short excerpt of a public chat message: no phone numbers, @names or links."""
@@ -2417,7 +2407,7 @@ def ut_reply(st, msg, tp):
     uid, now, chat = (msg.get("from") or {}).get("id"), time.time(), msg["chat"]["id"]
     if not street:
         api("sendMessage", chat_id=chat, message_thread_id=tp["util"], reply_parameters={"message_id": msg["message_id"]},
-            disable_notification=True, text=f"{k[1]} Щоб сусіди бачили, де саме, напишіть ще <b>вулицю</b>: наприклад «Перекопська — немає {k[2]}».\n📞 {k[4]}")
+            disable_notification=True, text=f"{k[1]} Щоб бот зміг порахувати сусідів, напишіть ще <b>вулицю</b> (без номера будинку): наприклад «Перекопська — немає {k[2]}».\n📞 {k[4]}")
         return True
     ut = st.setdefault("ut", {})
     e = ut.setdefault(k[0], {}).setdefault(street, {"off": {}, "on": {}})
@@ -2425,45 +2415,18 @@ def ut_reply(st, msg, tp):
     e["on" if state == "off" else "off"].pop(who(uid), None)
     n = len([t for t in e["off"].values() if now - t < UT_WINDOW])
     if state == "off":
-        txt = f"{k[1]} Записав: <b>немає {k[2]}</b> — {html.escape(street)}" + (f" (повідомили {neigh(n)})" if n > 1 else "") + f".\n📞 {k[4]}"
+        txt = f"{k[1]} Записав: <b>немає {k[2]}</b>" + (f" — з вашої вулиці вже повідомили {neigh(n)}" if n > 1 else "") + f".\n📞 {k[4]}"
     else:
         back = {"hot": "гаряча вода", "water": "вода", "heat": "опалення", "gas": "газ"}[k[0]]
-        txt = f"✅ Записав: {html.escape(street)} — <b>{back} знову є</b>. Дякуємо, що сказали сусідам 💛"
+        txt = f"✅ Записав: <b>{back} знову є</b>. Дякуємо, що сказали сусідам 💛"
     api("sendMessage", chat_id=chat, message_thread_id=tp["util"], reply_parameters={"message_id": msg["message_id"]}, disable_notification=True, text=txt)
     al = st.setdefault("ut_al", {})
     ak = f"{k[0]}|{street}"
     if state == "off" and n >= UT_ACC and now - al.get(ak, 0) > UT_WINDOW:
         al[ak] = int(now)
         api("sendMessage", chat_id=chat, message_thread_id=tp["util"], disable_notification=True,
-            text=f"⚠️ <b>{html.escape(street)}: схоже, немає {k[2]}</b> — повідомили {neigh(n)}.\n📞 {k[4]}\n"
-                 "Дізналися причину чи коли дадуть — напишіть сюди, сусідам допоможе.")
+            text=f"⚠️ <b>Схоже, немає {k[2]}</b> — з однієї вулиці повідомили {neigh(n)}. Якщо у вас так само — телефонуйте:\n📞 {k[4]}")
         bump(st, "acc")
-    st["ub_dirty"] = 1
-    return True
-
-
-def tip_note(st, msg, tp):
-    """«🔋 Де зарядитися й погрітися» and «🏪 Що працює»: a neighbour's tip goes into the pinned summary; 👍 under the message."""
-    th = msg.get("message_thread_id")
-    text = (msg.get("text") or msg.get("caption") or "").strip()
-    if not text or not 8 <= len(text) <= 400 or "?" in text[-3:]:
-        return False
-    now = int(time.time())
-    if tp.get("warm") and th == tp["warm"] and WARM_KEYS.search(text):
-        st.setdefault("warm", []).append({"t": now, "x": _excerpt(text)})
-        st["warm"] = [x for x in st["warm"] if now - x["t"] < 86400][-25:]
-    elif tp.get("open") and th == tp["open"]:
-        cat = next((c for c in OPEN_CATS if c[3].search(text)), None)
-        if not cat:
-            return False
-        st.setdefault("open", []).append({"t": now, "c": cat[0], "x": _excerpt(text)})
-        st["open"] = [x for x in st["open"] if now - x["t"] < 6 * 3600][-40:]
-    else:
-        return False
-    try:
-        api("setMessageReaction", chat_id=msg["chat"]["id"], message_id=msg["message_id"], reaction=[{"type": "emoji", "emoji": "👍"}])
-    except Exception:  # noqa: BLE001
-        pass
     st["ub_dirty"] = 1
     return True
 
@@ -2478,52 +2441,33 @@ def util_board_text(st, now):
         lines.append("📢 <b>Офіційно сьогодні:</b>")
         lines += [f"{icon.get(c['kind'], '•')} {c.get('at', '')} — {html.escape(_excerpt(c.get('text', ''), 150))}" for c in off[-4:]]
         lines.append("")
+    lines.append("👥 <b>Сусіди повідомляють (за 6 годин):</b>")
     rows = []
     for key, ic, what, _, _ in UT_KINDS:
-        for street, e in (st.get("ut") or {}).get(key, {}).items():
-            n_off = len([x for x in e["off"].values() if t - x < UT_WINDOW])
-            n_on = len([x for x in e["on"].values() if t - x < UT_WINDOW])
-            last = max(list(e["off"].values()) + list(e["on"].values()) + [0])
-            if t - last >= UT_WINDOW or not (n_off or n_on):
-                continue
-            st_ = f"немає {what} ({n_off})" if n_off > n_on else f"✅ знову є ({n_on})"
-            rows.append((last, f"{ic} {html.escape(street)} — {st_}, {datetime.datetime.fromtimestamp(last, KYIV):%H:%M}"))
-    lines.append("👥 <b>Сусіди пишуть (за 6 годин):</b>")
-    lines += [r for _, r in sorted(rows, reverse=True)[:15]] or ["поки нічого — і це добре 🙂"]
-    lines += ["", "✍️ Немає води, тепла чи газу? Напишіть сюди: <i>вулиця — що сталося</i>, напр. «Перекопська — немає води».",
+        n_off = n_on = streets = 0
+        for e in (st.get("ut") or {}).get(key, {}).values():
+            a = len([x for x in e["off"].values() if t - x < UT_WINDOW])
+            b = len([x for x in e["on"].values() if t - x < UT_WINDOW])
+            n_off, n_on, streets = n_off + a, n_on + b, streets + (1 if a > b else 0)
+        if n_off or n_on:
+            rows.append(f"{ic} немає {what}: {neigh(n_off)}" + (f" (вулиць: {streets})" if streets > 1 else "") + (f" · ✅ знову є: {neigh(n_on)}" if n_on else ""))
+    lines += rows or ["поки нічого — і це добре 🙂"]
+    lines.append("<i>Адреси не показуємо: ворог читає відкриті чати.</i>")
+    lines += ["", "✍️ Немає води, тепла чи газу? Напишіть сюди: <i>вулиця (без номера будинку) — що сталося</i>, напр. «Перекопська — немає води».",
               "📞 Водоканал 066 040 01 32 · Тепло 067 174 88 42 · Херсонгаз 050 396 75 10 · запах газу 104",
               "❤️ Бот і сайт працюють на добровільні внески — кнопка нижче."]
     return "\n".join(lines)
 
 
 def warm_board_text(st, now):
-    lines = [f"🔋 <b>Де зарядитися й погрітися</b> · станом на {now:%H:%M}", "",
-             "📍 <b>Офіційна мапа пунктів незламності</b> — у застосунку <b>Дія</b> (працює й без інтернету). "
-             "Питання — гаряча лінія Херсонської ОВА <b>0 800 101 102</b>.", ""]
-    tips = sorted(st.get("warm") or [], key=lambda x: -x["t"])[:12]
-    lines.append("👥 <b>Сусіди підказали (за добу):</b>")
-    lines += [f"• {datetime.datetime.fromtimestamp(x['t'], KYIV):%H:%M} — {html.escape(x['x'])}" for x in tips] or ["поки нічого — будьте першим 🙂"]
-    lines += ["", "✍️ Знаєте місце, де є світло, тепло чи можна зарядити телефон? Напишіть: <i>адреса — що там є — до котрої</i>.",
-              "🔦 Порада: павербанк заряджайте, коли світло є; у холод тримайте телефон ближче до тіла — так він довше тримає заряд."]
-    return "\n".join(lines)
-
-
-def open_board_text(st, now):
-    lines = [f"🏪 <b>Що працює зараз</b> · станом на {now:%H:%M}", "<i>За повідомленнями сусідів за 6 годин. Перед виходом краще перевірте.</i>", ""]
-    items = st.get("open") or []
-    any_ = False
-    for key, ic, label, _ in OPEN_CATS:
-        xs = sorted([x for x in items if x["c"] == key], key=lambda x: -x["t"])[:5]
-        if xs:
-            any_ = True
-            lines.append(f"{ic} <b>{label}</b>")
-            lines += [f"• {datetime.datetime.fromtimestamp(x['t'], KYIV):%H:%M} — {html.escape(x['x'])}" for x in xs]
-            lines.append("")
-    if not any_:
-        lines += ["поки нічого — будьте першим 🙂", ""]
-    lines += ["✍️ Бачите, що працює аптека, магазин, банкомат, АЗС чи пошта? Напишіть: <i>що — адреса — до котрої</i>.",
-              "Напр.: «Аптека на Перекопській 10 працює, є генератор, до 19:00»."]
-    return "\n".join(lines)
+    return "\n".join([
+        "🔋 <b>Як зарядитися й зігрітися</b>", "",
+        "📍 <b>Пункти незламності</b> — на офіційній мапі в застосунку <b>Дія</b> (працює й без інтернету).",
+        "☎️ Питання — гаряча лінія Херсонської ОВА <b>0 800 101 102</b>.", "",
+        "🛡 <b>Не публікуйте адреси</b> пунктів незламності, укриттів і місць, де збираються люди, — ворог читає відкриті чати. "
+        "Адресу краще передати знайомим особисто.", "",
+        "🔦 Павербанк заряджайте, коли світло є; у холод тримайте телефон ближче до тіла — так він довше тримає заряд.",
+        "🔥 Не грійтеся газовою плитою чи духовкою, генератор — лише надворі: чадний газ не має запаху."])
 
 
 def topic_boards(st, now=None):
@@ -2536,7 +2480,7 @@ def topic_boards(st, now=None):
         return
     st["ub_t"] = int(time.time())
     kb = {"inline_keyboard": [[{"text": "🏠 Графік світла за адресою", "url": SITE}, {"text": "❤️ Підтримати", "url": JAR}]]}
-    for key, fn in (("util", util_board_text), ("warm", warm_board_text), ("open", open_board_text)):
+    for key, fn in (("util", util_board_text), ("warm", warm_board_text)):
         if not tp.get(key):
             continue
         text = fn(st, now)
@@ -2567,22 +2511,39 @@ def topic_boards(st, now=None):
             print("bot: topic board failed", key, e)
 
 
+def hello_text(link):
+    return ("🆕 <b>У чаті сусідів — нові теми</b>\n\n"
+            f"💧 <a href=\"{link('util')}\">Вода, тепло, газ</a> — напишіть «вулиця — немає води» (без номера будинку). Бот підкаже, куди дзвонити, "
+            "і порахує, скільки сусідів без води, тепла чи газу.\n"
+            f"🔋 <a href=\"{link('warm')}\">Як зарядитися й зігрітися</a> — офіційна мапа пунктів незламності й поради.\n\n"
+            "🛡 Адрес пунктів незламності, укриттів і місць, де збираються люди, у чаті не пишемо — ворог читає відкриті чати.\n\n"
+            "Що більше сусідів пишуть — то точніше для всіх. Запросіть рідних і сусідів 🙏")
+
+
 def new_topics_hello(st):
-    """Once: tell the chat about the new topics (a calm post in the general topic)."""
+    """Once: tell the chat about the new topics (a calm post in the general topic). nt_fix: the first post named a topic that was removed."""
     tp, chat = topics(), _chat()
-    if st.get("nt_hello") or st.get("auto_off") or not chat or not all(tp.get(k) for k in ("util", "warm", "open")):
+    if st.get("auto_off") or not chat or not all(tp.get(k) for k in ("util", "warm")):
         return
-    st["nt_hello"] = 1
     base = links().get("chat", "").rstrip("/")
     link = lambda k: f"{base}/{tp[k]}" if base else ""  # noqa: E731
+    kb = {"inline_keyboard": [[{"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?url=" + urllib.parse.quote(base or SITE)}]]}
+    if st.get("nt_hello") and not st.get("nt_fix"):
+        st["nt_fix"] = 1
+        old = (st.get("tb") or {}).pop("open", None)
+        mid = st.get("nt_mid") or (old["mid"] + 2 if old and old.get("mid") else None)   # board, its «pinned» note, then the hello
+        if mid:
+            try:
+                api("editMessageText", chat_id=chat, message_id=mid, text=hello_text(link), reply_markup=kb)
+                st["nt_mid"] = mid
+            except Exception as e:  # noqa: BLE001
+                print("bot: hello fix failed", e)
+        return
+    if st.get("nt_hello"):
+        return
+    st["nt_hello"] = st["nt_fix"] = 1
     try:
-        api("sendMessage", chat_id=chat, disable_notification=True, text=(
-            "🆕 <b>У чаті сусідів — нові теми</b>\n\n"
-            f"💧 <a href=\"{link('util')}\">Вода, тепло, газ</a> — напишіть «вулиця — немає води», бот запише й підкаже, куди дзвонити; коли пишуть кілька сусідів — побачать усі.\n"
-            f"🔋 <a href=\"{link('warm')}\">Де зарядитися й погрітися</a> — пункти незламності й місця з генератором.\n"
-            f"🏪 <a href=\"{link('open')}\">Що працює зараз</a> — аптеки, магазини, банкомати, АЗС, пошта.\n\n"
-            "Що більше сусідів пишуть — то точніше для всіх. Запросіть рідних і сусідів 🙏"),
-            reply_markup={"inline_keyboard": [[{"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?url=" + urllib.parse.quote(base or SITE)}]]})
+        st["nt_mid"] = api("sendMessage", chat_id=chat, disable_notification=True, text=hello_text(link), reply_markup=kb)["message_id"]
     except Exception as e:  # noqa: BLE001
         print("bot: new topics hello failed", e)
 
