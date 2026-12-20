@@ -1758,6 +1758,73 @@ def topics():
 RISKY_FILE = re.compile(r"\.(apk|exe|bat|cmd|scr|js|vbs|msi|jar|ps1)$", re.I)
 
 
+# ---------- war safety in the neighbours' chat: the enemy reads open chats ----------
+WAR_HARD = re.compile(r"(?<![\w])(?:прил[іеё]т\w*|прильот\w*|прилет[іе]л\w*|прилетит\w*|прилетить|влуча\w*|влучи\w*|влучил\w*|обстр[іе]л\w*|артобстр\w*"
+                      r"|шахед\w*|шахід\w*|ракет(?!к)\w*|м[іи]номет\w*|артилер\w*|арт[иі]лер\w*|ппо|пво|кассет\w*|касет\w*"
+                      r"|виход\w*\s+(?:з|с)\s+лів\w*|ліваки|левобереж\w*\s+(?:б'?є|бьет|стріля\w*|стреля\w*))(?![\w])", re.I)
+WAR_CAPS = re.compile(r"(?<![\w])КАБ(?:и|ів|ом|ами)?(?![\w])")
+WAR_SOFT = re.compile(r"(?<![\w])(?:вибух\w*|взрыв\w*|бахн\w*|бабах\w*|гупн\w*|гупа[єюл]\w*|гуп(?![\w])|грюкн\w*)(?![\w])", re.I)
+ELEC = re.compile(r"трансформ\w*|щит\w*|автомат\w*|підстанц\w*|подстанц\w*|кабел\w*|провод\w*|дріт\w*|лампоч\w*|ламп[аиу]|розетк\w*|акумулятор\w*|котел|котл\w*|бойлер\w*|генератор\w*|інвертор\w*|petard|петард\w*|салют\w*|феєрверк\w*", re.I)
+WAR_DRONE = re.compile(r"(?<![\w])(?:дрон\w*|fpv|фпв|коптер\w*|квадрокоптер\w*|мав[іи]к\w*|ланцет\w*|гербер\w*)(?![\w])", re.I)
+GATHER = re.compile(r"пункт\w*\s+незламн\w*|незламн\w*|укритт\w*|укрыт\w*|бомбосхов\w*|бомбоубеж\w*|сховищ\w*|гуманітар\w*|гуманитар\w*|гумк\w*"
+                    r"|видач\w*|видають|роздач\w*|раздач\w*|роздають|раздают|видаватим\w*|черг\w*\s+за\s|очеред\w*\s+за\s|збираємо?ся|збираються|собираемся", re.I)
+PLACE = re.compile(r"(?<![\w])(?:вул|ул|просп|пр-т|пров|пер|бульв|пл|площ\w*|мкр|мікрорайон\w*|район\w*|школ\w*|садочк\w*|садик\w*|магазин\w*|аптек\w*|церкв\w*|храм\w*|ринк\w*|рынк\w*|АТБ|Сільпо|Епіцентр\w*)(?![\w])"
+                   r"|[А-ЯІЇЄҐ][а-яіїєґ'’ʼ]{3,}\w*\s*,?\s*\d{1,3}(?!\d|[:.]\d)", re.I)
+SAFE_NOTE = {
+    "war": "🛡 Прибрав повідомлення: про прильоти, вибухи й рух дронів у відкритих чатах не пишемо — ворог читає чати й так коригує удари.\n"
+           "🔔 Тривоги — в застосунку «Повітряна тривога». Бережіть себе 💛",
+    "gather": "🛡 Прибрав повідомлення: адрес укриттів, пунктів незламності, видачі допомоги й місць, де збираються люди, у відкритому чаті не пишемо — ворог читає чати.\n"
+              "📍 Офіційна мапа — у застосунку Дія. Адресу краще передати знайомим особисто 💛",
+    "geo": "🛡 Прибрав геолокацію: точне місце у відкритому чаті може побачити ворог. Пишіть просто вулицю без номера будинку 💛",
+}
+
+
+def war_kind(msg, tp):
+    """'war' (strikes, explosions, drones), 'gather' (where people gather + an address), 'geo' (a shared location) or None."""
+    if msg.get("location") or msg.get("venue"):
+        return "geo"
+    text = msg.get("text") or msg.get("caption") or ""
+    if not text:
+        return None
+    thread = msg.get("message_thread_id")
+    selling = thread in {tp.get(k) for k in ("market", "masters", "jobs") if tp.get(k)}
+    if WAR_HARD.search(text) or WAR_CAPS.search(text) or (WAR_SOFT.search(text) and not ELEC.search(text)):
+        return "war"
+    if WAR_DRONE.search(text) and not selling:
+        return "war"
+    if GATHER.search(text) and PLACE.search(text):
+        return "gather"
+    return None
+
+
+def safe_note(st, chat, thread, uid, kind):
+    """A calm note, at most once per person per 6 hours; removed by itself after 3 minutes (tmp_del)."""
+    g = st.setdefault("grp", {}).setdefault(who(uid), {})
+    now = int(time.time())
+    if now - g.get("w", 0) < 6 * 3600:
+        return
+    g["w"] = now
+    try:
+        p = {"chat_id": chat, "disable_notification": True, "text": SAFE_NOTE[kind]}
+        if thread:
+            p["message_thread_id"] = thread
+        mid = api("sendMessage", **p)["message_id"]
+        st.setdefault("tmp_del", []).append([chat, mid, now + 180])
+    except Exception as e:  # noqa: BLE001
+        print("bot: safe note failed", e)
+
+
+def tmp_cleanup(st):
+    now = time.time()
+    keep = []
+    for chat, mid, until in st.get("tmp_del", []):
+        if now >= until:
+            try_delete(chat, mid)
+        else:
+            keep.append([chat, mid, until])
+    st["tmp_del"] = keep[-200:]
+
+
 def handle_group(msg, st=None):
     """Keep the neighbours' chat clean, like good city chats: no ads, links, forwards, floods, repeats."""
     st = st if st is not None else {}
@@ -1781,6 +1848,12 @@ def handle_group(msg, st=None):
         return
     tp = topics()
     thread = msg.get("message_thread_id")
+    danger = war_kind(msg, tp)
+    if danger:
+        try_delete(chat, msg["message_id"])
+        safe_note(st, chat, thread, uid, danger)
+        bump(st, "safe")
+        return
     in_market = bool(tp.get("market")) and thread in {tp.get(k) for k in ("market", "rent", "ride", "jobs", "masters", "util") if tp.get(k)}
     text = (msg.get("text") or msg.get("caption") or "")
     ents = msg.get("entities") or msg.get("caption_entities") or []
@@ -3386,7 +3459,7 @@ def wait(seconds):
         members(st)
     except Exception as e:  # noqa: BLE001
         print("bot: members", e)
-    for f in (autopost, daily_board, accidents, light_board, topic_boards, new_topics_hello, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new, prune_city):
+    for f in (autopost, daily_board, accidents, light_board, topic_boards, new_topics_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new, prune_city):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
