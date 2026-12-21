@@ -554,6 +554,12 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .calp[hidden]{display:none}.calp p{margin:0 0 10px}.calb{display:grid;gap:8px;margin-bottom:8px}.calb .btn{justify-content:center;text-align:center;text-decoration:none}
 .tl2 .hb[aria-expanded="true"]{background:#fff8d6;color:#141519;border-color:#e0b400}.calp small{display:block;font-size:14px;opacity:.8}
 @media (prefers-color-scheme:dark){.tl2 .hb{border-color:#4a4b52}.calp{background:#2a2614;color:#f6f0d6}}
+
+/* variant «спокійний і великий»: a clear question, «зараз у місті», past hours */
+.askq{margin:0 0 6px;font-size:clamp(24px,6.6vw,30px);line-height:1.15;font-weight:800;letter-spacing:-.01em}
+.citynow{margin:2px 0 12px;padding:12px 14px;border-radius:14px;background:var(--card);border:2px solid light-dark(#e0dccd,#3a3b42);font-size:18px;line-height:1.4}
+.citynow[hidden]{display:none}
+.hrs>ul>li.past{opacity:.62}.hrs>ul>li.past>span:first-child{text-decoration:line-through;text-decoration-thickness:2px}
 </style>
 </head>
 <body>
@@ -657,13 +663,14 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 <section class="wrap" id="nudge" hidden></section>
 <section class="wrap formw" id="fw">
   <form class="form" id="sf" autocomplete="off">
+    <h2 class="askq">Коли у вас не буде світла?</h2>
     <div class="step">
       <label for="st">Вулиця і номер будинку</label>
       <div class="inw"><input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="Ушакова 50" enterkeyhint="search"><button type="button" id="stx" aria-label="Стерти адресу"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div>
       <ul class="sug" id="sug" role="listbox" hidden></ul>
-      <small>Можна і стару назву вулиці або номер черги, наприклад 2.3. Потім натисніть «Показати».</small>
+      <small>Можна і стару назву вулиці або номер черги, наприклад 2.3. Потім натисніть «Показати графік».</small>
     </div>
-    <button class="go" type="submit">Показати</button>
+    <button class="go" type="submit">Показати графік</button>
     <button class="gps" type="button" id="gps"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex:none"><path d="M12 22s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg><span>Знайти мою адресу</span></button>
     <p class="gpsm" id="gpsm" aria-live="polite"></p>
   </form>
@@ -1236,6 +1243,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
   <div class="garland" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i><i style="--i:13"></i><i style="--i:14"></i><i style="--i:15"></i></div>
   <h2>Усі черги сьогодні <small id="ddate"></small></h2>
   <p class="fresh"></p>
+  <p class="citynow" id="citynow" hidden></p>
   <button type="button" class="qhint" id="qhint" hidden onclick="const i=document.getElementById('st');i.scrollIntoView({block:'center'});i.focus({preventScroll:true})">👆 Не знаєте свою чергу? Напишіть вулицю й будинок — покажемо</button>
   <div id="tgd"></div>
   <div class="qs" id="qs"></div>
@@ -1690,7 +1698,7 @@ async function sharePic(h,q,btn){try{const cv=picCanvas(h,q),sub=h.sub||String(q
 function bigAnswer(h){
   {const f=fixOf(h);if(f)h={...h,sub:f.sub,q:+f.sub.split('.')[0],fix:f}}
   last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst||window.MYDIST!==(h.d||'');window.MYSTREET=myst;window.MYDIST=h.d||'';if(chg){window.MYSUB=h.sub||'';try{drawNews();drawAll()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
-  const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;return {a,b:b24(b),cur:(now>=x&&now<y)||(now+1440>=x&&now+1440<y)}});
+  const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;const cur=(now>=x&&now<y)||(now+1440>=x&&now+1440<y);return {a,b:b24(b),cur,past:!cur&&y<=now}});
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
   ans.innerHTML=`<div class="big"><div class="hd"><b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
   <div class="qbig"><span class="lbl">${h.isQ?(h.sub?'Підчерга':'Черга'):'Ваша підчерга'}${h.sub?`<small>це черга ${q.q}</small>`:''}</span><span class="num">${h.sub||q.q}</span></div></div>${h.fix?`<p class="nxl gsl">ℹ️ У файлі Херсонобленерго цей будинок записаний у ${esc(h.fix.file)}, але ${esc(h.fix.why)}. Тому показуємо <b>${esc(h.fix.sub)}</b>.</p>`:''}${h.guess?`<p class="nxl gsl">⚠️ Будинку № ${esc(h.num)} немає у файлі Херсонобленерго. Підчергу визначено ${esc(h.guess)} — найімовірніше, вона така сама. Точно — за телефоном (0552) 48\u201106\u201120.</p>`:''}${nextLine(h)}
@@ -1703,7 +1711,7 @@ function bigAnswer(h){
     return newsItems().length?'':''})()}
   ${(()=>{const t=nextFor(h.sub,q.q);return t.length&&window.NEXT?`<div class="nb nxt"><b>📅 Завтра (${esc(nxDay(window.NEXT.date))}) оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${t.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА. Час орієнтовний, може змінитися.</small></div>`:''})()}
   ${dayBar(q,now,h.sub)}
-  <div class="hrs"><h3>${annDay()?'Можливі відключення за графіком:':'Світла немає щодня:'}</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
+  <div class="hrs"><h3>${annDay()?'Можливі відключення за графіком:':'Світла немає щодня:'}</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':i.past?'past':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${i.past?'минуло':pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
   <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
   <ul><li class="y"><span><b>Про вас</b>, якщо є «${h.sub||q.q}»${h.sub?` або написано «черга ${q.q}» без підчерг`:''}.</span></li><li class="n"><span><b>Не про вас</b>, якщо там лише інші номери${(()=>{const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));const sib=all.find(x=>x!==h.sub&&x.startsWith(q.q+'.'));const oth=all.find(x=>!x.startsWith(q.q+'.'));const o=[sib,oth].filter(Boolean);return o.length?`, наприклад ${o.join(' чи ')}`:''})()}.</span></li></ul>
   <p class="sm2">Якщо в новинах інший час — вірте новинам.</p></details>
@@ -1937,7 +1945,7 @@ function qState(q,now){const w=status(q,now);if(!annDay())return w;
   if(offs.length){const u=Math.min(...offs.map(([,t])=>t.until)),rest=ids.filter(i=>!offs.some(o=>o[0]===i));
     return{off:true,part:1,until:u,w:`Без світла: ${offs.map(x=>x[0]).join(', ')}`,t:`до ${fmt(u%1440).replace(/^00:00$/,'24:00')} за оголошенням ХМВА · ${rest.join(', ')} — світло є`}}
   const ns=st.filter(([,t])=>t.news&&!t.off).sort((a,b)=>a[1].from-b[1].from);
-  if(ns.length){const f=ns[0][1].from,who=ns.filter(([,t])=>t.from===f).map(x=>x[0]);return{off:false,w:'Зараз світло є',t:`вимкнуть ${when(f)} — ХМВА: ${who.length===ids.length?'уся черга':who.join(', ')}`}}
+  if(ns.length){const f=ns[0][1].from,who=ns.filter(([,t])=>t.from===f).map(x=>x[0]);return{off:false,from:f,w:'Зараз світло є',t:`вимкнуть ${when(f)} — ХМВА: ${who.length===ids.length?'уся черга':who.join(', ')}`}}
   if(w.off)return{off:false,maybe:1,w:'Світло, найімовірніше, є',t:`ХМВА не оголошувала · за графіком можливе до ${fmt(w.until%1440).replace(/^00:00$/,'24:00')}`};
   return{off:false,maybe:1,w:'Зараз світло є',t:`можливе відключення ${when(w.from)} — за графіком`}}
 function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=qState(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from}};try{window.skyReal&&window.skyReal()}catch(e){}
@@ -1945,6 +1953,12 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
   document.getElementById('ddate').textContent=dd?dd.charAt(0).toUpperCase()+dd.slice(1):'';
   const myQ=last?last.q:savedQn();const box=document.getElementById('qs');
+  try{const cn=document.getElementById('citynow');if(cn){const S=D.queues.map(q=>[q.q,qState(q,now)]);
+    const off=S.filter(([,t])=>t.off).map(([n,t])=>t.part?(t.w.replace(/^Без світла:\s*/,'')):String(n));
+    const nx=S.filter(([,t])=>!t.off&&!t.maybe&&Number.isFinite(t.from)&&t.from>now).sort((a,b)=>a[1].from-b[1].from);
+    const nf=nx.length?nx[0][1].from:null,nq=nf==null?[]:nx.filter(([,t])=>t.from===nf).map(([n])=>n);
+    const mb=S.filter(([,t])=>t.maybe&&/найімовірніше/.test(t.w||'')).map(([n])=>n);
+    cn.innerHTML=`<b>Зараз у місті:</b> ${off.length?`без світла — ${off.length>1&&!off.some(x=>x.includes('.'))?'черги':'черга'} <b>${off.join(', ')}</b>`:(mb.length?'світло є; ХМВА зараз нікого не вимикала':'світло є в усіх чергах 🙂')}${mb.length?` · за графіком могли б вимкнути ${mb.length>1?'черги':'чергу'} <b>${mb.join(', ')}</b>`:''}${nq.length?` · далі ${when(nf)} — ${nq.length>1?'черги':'черга'} <b>${nq.join(', ')}</b>`:''}`;cn.hidden=false}}catch(e){}
   box.innerHTML=D.queues.map(q=>{const s=qState(q,now);const me=q.q===myQ;
     const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
