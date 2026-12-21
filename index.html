@@ -761,8 +761,8 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 <section class="wrap" id="newsw"><div id="chgn"></div><div id="newsd"></div></section>
 <section class="wrap" id="cityd"></section>
 </div><div class="colR">
-<section class="wrap" id="sosw"><div class="foot sosf" id="sosf"></div></section>
-<section class="wrap" id="wxw"><div class="wx" id="wx" hidden></div></section>
+<section class="wrap" id="sosw"><div class="sign"><span class="si" aria-hidden="true">📞</span><span><b>Куди дзвонити</b><small>аварія світла, швидка, поліція, вода, газ — натисніть, і телефон набере</small></span></div><div class="foot sosf" id="sosf"></div></section>
+<section class="wrap" id="wxw"><div class="sign"><span class="si" aria-hidden="true">🧰</span><span><b>Корисне на кожен день</b><small>погода, транспорт, курс валют, посилка, поради</small></span></div><div class="wx" id="wx" hidden></div></section>
 <section class="wrap" id="trnw"><div class="fx trn" id="trn" hidden></div></section>
 <style>
 #fxw{padding-top:12px}
@@ -1241,7 +1241,8 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 </div>
 <section class="wrap day" id="day">
   <div class="garland" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i><i style="--i:13"></i><i style="--i:14"></i><i style="--i:15"></i></div>
-  <h2>Усі черги сьогодні <small id="ddate"></small></h2>
+  <div class="sign"><span class="si" aria-hidden="true">⚡</span><span><b>Усі черги міста</b><small>у кого зараз є світло, а в кого немає — і до котрої</small></span></div>
+  <h2 class="dday"><small id="ddate"></small></h2>
   <p class="fresh"></p>
   <p class="citynow" id="citynow" hidden></p>
   <button type="button" class="qhint" id="qhint" hidden onclick="const i=document.getElementById('st');i.scrollIntoView({block:'center'});i.focus({preventScroll:true})">👆 Не знаєте свою чергу? Напишіть вулицю й будинок — покажемо</button>
@@ -1317,6 +1318,18 @@ section.wrap h2{text-align:center}
 .eve{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:light-dark(#eef1ff,#20243a);color:var(--ink);font-size:18px;line-height:1.4;border:2px solid light-dark(#c9d0f5,#353b60)}
 .eve small{display:block;margin-top:4px;font-size:15px;color:var(--mute)}
 .tfh{margin:10px 0 2px;font-weight:800}
+
+/* ===== preview 21.12 #2: everything stays in view; each part says what it is for ===== */
+.sign{display:flex;align-items:center;gap:12px;margin:6px 0 12px;padding:12px 14px;border-radius:16px;background:#141519;color:#fff;text-align:left}
+.sign .si{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--on);font-size:26px}
+.sign b{display:block;font-size:clamp(21px,5.4vw,25px);line-height:1.2;color:#fff}
+.sign small{display:block;font-size:16px;line-height:1.35;color:#d9dbe0;margin-top:2px}
+#day .dday{margin:0;font-size:18px;text-align:center}#day .dday small{font-size:18px}
+.qlb{font-size:17px!important;gap:6px 18px!important;font-weight:700}
+.qlb span::before{width:22px!important;height:16px!important}
+.vb .o1,.vb .o2{font-size:17px}
+.qc.on .hgr .hc.s-on,.qc.on .hgr .hc b.s-on{background:#ffe680!important;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.45)!important}
+.qc.on .qlb .y::before{background:#ffe680!important;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.45)!important}
 </style>
 <div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
@@ -1420,10 +1433,10 @@ function drawNews(){try{drawTrn()}catch(e){}try{drawJobs()}catch(e){}const el=do
 /* one strip for 24 hours: yellow = light, dark = no light, a marker for now */
 /* the day as a grid: 24 hour cells in two rows of 12; a cell is split in two when only half of the hour is without light */
 function qSegs(q){const segs=[];for(const[a,b]of q.times){let x=hm(a),y=hm(b);if(y<=x)y+=1440;if(y>1440){segs.push([x,1440]);segs.push([0,y-1440])}else segs.push([x,y])}return segs}
-function hourGrid(segs,an,now,ad,label){
+function hourGrid(segs,an,now,ad,label,plain){
   const cov=(w,m)=>w.some(([x,y])=>x<=m&&m<y);
   const mb=ad?segs.filter(([x,y])=>!an.some(([p,q])=>p<y&&x<q)):[];   /* a schedule window that an announcement already covers is not «possible» any more */
-  const st=k=>{const m=k*30+15;return cov(an,m)||(!ad&&cov(segs,m))?'off':(ad&&k*30+30>now&&cov(mb,m))?'mb':'on'};
+  const st=k=>{const m=k*30+15;return cov(an,m)||(!ad&&cov(segs,m))?'off':(!plain&&ad&&k*30+30>now&&cov(mb,m))?'mb':'on'};
   let h='';
   for(let r=0;r<2;r++){
     for(let i=0;i<12;i++)h+=`<span class="hl">${String(r*12+i).padStart(2,'0')}</span>`;
@@ -2024,9 +2037,9 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const ad=annDay(),anq=[];if(ad)for(const[x,y]of annIv(q.subs.map(z=>z.id),q.q)){if(y>1440){anq.push([x,1440]);anq.push([0,y-1440])}else anq.push([x,y])}
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
       <span class="st"><i class="sti" aria-hidden="true">${s.off?'🕯️':'💡'}</i>${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{const m=(s.off?s.until:s.from)-now;return Number.isFinite(m)&&m>0&&m<1440?`<span class="cnt">через ${durS(m)}</span>`:''})()}${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯️ Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
-      <span class="mbar">${hourGrid(qSegs(q),anq,now,ad,'Черга '+q.q+', без світла: '+((ad?anq:qSegs(q)).length?(ad?anq:qSegs(q)).map(([x,y])=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')+'–'+String(Math.floor(y/60)%24).padStart(2,'0')+':'+String(y%60).padStart(2,'0')).join(', '):'немає')).replace(/^<div/,'<span').replace(/<\/div>$/,'</span>')}${ad?`<span class="qlg"><span class="y">світло є</span>${anq.length?'<span class="d">вимикають (ХМВА)</span>':''}<span class="p">може бути (графік)</span></span>`:`<span class="qlg"><span class="y">світло є</span><span class="d">світла немає</span></span>`}</span>
-      <span class="hr2${ad?' adh':''}"><span class="hr">${ad?'Можливі відключення за графіком:':'Без світла щодня:'}</span><span class="pls">${hrs}</span></span>
-      <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<button type="button" class="sbb" data-goto="${x.id}" aria-label="Підчерга ${x.id}: показати вулиці">${x.id}</button>`).join('')}</span><span class="vb"><span class="o1">Вулиці</span><span class="o2">Сховати</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
+      <span class="mbar">${hourGrid(qSegs(q),anq,now,ad,'Черга '+q.q+', без світла: '+((ad?anq:qSegs(q)).length?(ad?anq:qSegs(q)).map(([x,y])=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')+'–'+String(Math.floor(y/60)%24).padStart(2,'0')+':'+String(y%60).padStart(2,'0')).join(', '):'немає'),1).replace(/^<div/,'<span').replace(/<\/div>$/,'</span>')}${ad?`<span class="qlg qlb"><span class="y">світло є</span><span class="d">світла немає</span></span>`:`<span class="qlg"><span class="y">світло є</span><span class="d">світла немає</span></span>`}</span>
+      <span class="hr2${ad?' adh':''}"><span class="hr">${ad?'За графіком можуть вимкнути:':'Без світла щодня:'}</span><span class="pls">${hrs}</span></span>
+      <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<button type="button" class="sbb" data-goto="${x.id}" aria-label="Підчерга ${x.id}: показати вулиці">${x.id}</button>`).join('')}</span><span class="vb"><span class="o1">📍 Показати вулиці</span><span class="o2">Сховати вулиці</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
     const el=b.closest('details.qc'),id=b.dataset.goto;if(!el.open)el.open=true;fillQ(el,+el.dataset.q);openQ.add(+el.dataset.q);
     setTimeout(()=>{const t=el.querySelector(`.sb[data-sb="${id}"]`);if(!t)return;t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
