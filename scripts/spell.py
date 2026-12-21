@@ -108,7 +108,7 @@ class Resolver:
             nk = addr.ns_of(key)
             if any(v == nk or (len(nk) >= 5 and v.startswith(nk)) for v in self.villages):
                 return {"(село) " + key}
-            near = addr.nearest_streets(key, self.data, limit=2)
+            near = addr.nearest_streets(addr.parse(key)[0] or key, self.data, limit=2)    # «берисласке шос»: without «шос»
             if near and near[0][0] <= max(1, len(key) // 6) and (len(near) == 1 or near[1][0] > near[0][0]):
                 hits = {near[0][1]}
         return hits

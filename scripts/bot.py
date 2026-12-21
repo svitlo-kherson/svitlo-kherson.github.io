@@ -378,11 +378,78 @@ def set_meta(st):
 
 
 
+def off_until(sub, now=None):
+    """While the підчерга is without light: when it should come back («18:00»), as the answer says it; else None."""
+    now = now or datetime.datetime.now(KYIV)
+    nm = now.hour * 60 + now.minute
+    cur = next(((a, b) for a, b in announced(sub) if _in(nm, a, b)), None)
+    if not cur and not ann_day(now):
+        q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
+        cur = next(((a, b) for a, b in ((q or {}).get("times") or []) if _in(nm, a, b)), None)
+    return ("24:00" if cur[1] == "00:00" else cur[1]) if cur else None
+
+
 def status_kb(sub):
-    return {"inline_keyboard": [[{"text": "🔔 Сповіщати про відключення", "callback_data": f"sub_{sub}"},
-                                 {"text": "🕯 Немає світла", "callback_data": f"off_{sub}"}],
-                                [{"text": "🖼 Картинка — переслати у Viber", "callback_data": f"pic_{sub}"}],
-                                [{"text": f"🗓 Графік {sub} на сайті", "web_app": {"url": f"{SITE}?q={sub}"}}]]}
+    rows = [[{"text": "🔔 Сповіщати про відключення", "callback_data": f"sub_{sub}"},
+             {"text": "🕯 Немає світла", "callback_data": f"off_{sub}"}]]
+    if off_until(sub):
+        rows.append([{"text": "💡 Написати мені, коли дадуть світло", "callback_data": f"bk_{sub}"}])
+    rows += [[{"text": "🖼 Картинка — переслати у Viber", "callback_data": f"pic_{sub}"}],
+             [{"text": f"🗓 Графік {sub} на сайті", "web_app": {"url": f"{SITE}?q={sub}"}}]]
+    return {"inline_keyboard": rows}
+
+
+# ---------- 💡 «write to me when the light is back»: one message, for anyone (no subscription needed) ----------
+def back_ask(st, uid, chat, sub, now=None):
+    """Remember one «tell me when the light comes back» (the chat id encrypted, like the subscriptions)."""
+    now = now or datetime.datetime.now(KYIV)
+    to = off_until(sub, now)
+    if not to:
+        return "💡 За графіком і оголошеннями світло у вас уже має бути. Якщо його немає — натисніть «🕯 Немає світла», сусіди побачать."
+    h, m = map(int, to.split(":"))
+    at = now.replace(hour=0, minute=0, second=0, microsecond=0) + datetime.timedelta(minutes=h * 60 + m)
+    st.setdefault("bk", {})[who(uid)] = {"c": _enc(chat), "s": sub, "at": int(at.timestamp())}
+    return (f"👌 Добре! Світло для <b>{sub}</b> мають дати орієнтовно о <b>{to}</b>.\n"
+            "Тоді я вам напишу і спитаю, чи воно є. Одне повідомлення — без підписок.")
+
+
+def back_notify(st, now=None):
+    """When the time comes: «the light should be back — is it?». Later announcement (ХМВА extended it) — wait for the new time."""
+    d = st.get("bk") or {}
+    if not d:
+        return 0
+    now = now or datetime.datetime.now(KYIV)
+    t = now.timestamp()
+    n = 0
+    for h, e in list(d.items()):
+        if t < e.get("at", 0) + 60:
+            continue
+        if t > e.get("at", 0) + 4 * 3600:
+            d.pop(h, None)                    # too late to ask (the bot was stopped)
+            continue
+        sub = e.get("s", "")
+        to = off_until(sub, now)
+        if to and to != "24:00":
+            hh, mm = map(int, to.split(":"))
+            nat = int(now.replace(hour=hh, minute=mm, second=0, microsecond=0).timestamp())
+            if nat > e["at"]:
+                e["at"] = nat                 # the outage was extended — ask at the new time
+                continue
+        d.pop(h, None)
+        chat = _dec(e.get("c", ""))
+        if not chat:
+            continue
+        try:
+            api("sendMessage", chat_id=chat,
+                text=f"💡 Для підчерги <b>{sub}</b> світло вже мали дати.\n\nУ вас воно є? Натисніть — сусіди побачать, що відбувається насправді.",
+                reply_markup={"inline_keyboard": [[{"text": "💡 Так, є", "callback_data": f"bkon_{sub}"},
+                                                   {"text": "🕯 Ще немає", "callback_data": f"off_{sub}"}]]})
+            n += 1
+        except Exception as ex:  # noqa: BLE001
+            print("bot: back notify failed", ex)
+    if not d:
+        st.pop("bk", None)
+    return n
 
 
 def now_text(now=None):
@@ -443,20 +510,16 @@ PHONES = ("☎️ <b>Корисні телефони Херсона</b>\n\n"
           "🏛 Херсонська ОВА: 0 800 101 102\n\n"
           "Більше телефонів (банки, пошта, зв’язок, інтернет) — на сайті внизу сторінки.")
 
-HELP = ("ℹ️ <b>Що вміє бот «Світло Херсон»</b>\n\n"
-        "📍 Напишіть адресу, наприклад <b>Перекопська 146</b> — бот скаже вашу підчергу і графік\n"
-        "🗓 /grafik 2.3 — графік вашої підчерги: чи є світло зараз, години, оголошення ХМВА\n"
-        "🕯 /zaraz — які підчерги зараз без світла\n"
-        "📆 /zavtra — оголошення на завтра\n"
-        "📢 /novyny — усі оголошення ХМВА за сьогодні\n"
-        "🔔 /pidpys 2.3 — оголошення для моєї підчерги і нагадування за 30 хв до відключення (тихо; /zvuk — зі звуком) · /vidpys — вимкнути\n"
-        "🗓 Напишіть просто <b>2.3</b> — графік підчерги; <b>2.3 немає світла</b> — повідомите сусідам\n"
-        "🖼 /kartynka — картинка графіка на сьогодні, щоб переслати рідним у Viber\n"
-        "🌅 /ranok — щоранку о 6:30 короткий графік вашої підчерги (увімк./вимк.)\n"
-        "🔎 У будь-якому чаті наберіть <b>@svitlokherson_bot Перекопська 146</b> — і надішліть відповідь сусідам\n"
-        "☎️ /telefony — аварійні служби\n"
-        "🌐 /site — сайт · 📤 /invite — запросити сусідів · ❤️ /donate — підтримати\n\n"
-        "Не знаєте свою підчергу? Просто напишіть свою адресу сюди.")
+HELP = ("ℹ️ <b>Як користуватися ботом</b>\n\n"
+        "📍 <b>Напишіть свою адресу</b>, наприклад <b>Перекопська 146</b> — бот скаже вашу підчергу і коли не буде світла.\n"
+        "🔢 Знаєте підчергу? Напишіть просто <b>2.3</b>.\n"
+        "🕯 Світла немає не за графіком? Напишіть <b>2.3 немає світла</b> — сусіди побачать.\n"
+        "🔔 /pidpys 2.3 — попереджу про відключення і нагадаю за 30 хв (/vidpys — вимкнути).\n\n"
+        "<b>Ще можна:</b>\n"
+        "⚡ /zaraz — хто зараз без світла · 📆 /zavtra — на завтра\n"
+        "🖼 /kartynka — картинка графіка для Viber · 🌅 /ranok — графік щоранку\n"
+        "☎️ /telefony — аварійні служби · ❤️ /donate — підтримати\n"
+        "🔎 У будь-якому чаті: <b>@svitlokherson_bot Перекопська 146</b>")
 
 
 # ---------- subscriptions: who gets a private message about their підчерга ----------
@@ -1608,6 +1671,10 @@ def handle_private(st, msg):
         return
     if re.match(r"/start\s+pidpys$", text):
         text = "/pidpys"
+    bl = re.match(r"/start\s+bk_(\d)_(\d)$", text)     # the site: «💡 Написати мені, коли дадуть світло»
+    if bl and f"{bl.group(1)}.{bl.group(2)}" in subs():
+        api("sendMessage", chat_id=chat, text=back_ask(st, uid, chat, f"{bl.group(1)}.{bl.group(2)}"))
+        return
     dl = re.match(r"/start\s+(sub|g)_(\d)_(\d)$", text)     # links from the site: subscribe / my schedule
     if dl:
         text = ("/pidpys " if dl.group(1) == "sub" else "/grafik ") + f"{dl.group(2)}.{dl.group(3)}"
@@ -1796,6 +1863,22 @@ def handle_callback(st, cb):
         return
     if data == "pick":
         api("sendMessage", chat_id=chat, text="🕯 <b>Оберіть підчергу, де немає світла:</b>", reply_markup=sub_keyboard("off"))
+        return
+    bm = re.match(r"bk_([\d.]+)$", data)
+    if bm and bm.group(1) in subs():
+        api("sendMessage", chat_id=chat, text=back_ask(st, cb["from"]["id"], chat, bm.group(1)))
+        return
+    bm = re.match(r"bkon_([\d.]+)$", data)
+    if bm and bm.group(1) in subs():
+        add_report(st, cb["from"]["id"], bm.group(1), False)
+        h = who(cb["from"]["id"])
+        thx = st.setdefault("bk_thx", {})
+        soft = time.time() - thx.get(h, 0) > 7 * 86400     # a gentle «thank you» button at most once a week
+        if soft:
+            thx[h] = int(time.time())
+        extra = {"reply_markup": {"inline_keyboard": [[{"text": "❤️ Подякувати", "callback_data": "don"}]]}} if soft else {}
+        api("sendMessage", chat_id=chat, text="💡 Чудово, дякую! Сусіди побачать, що світло вже є."
+            + ("\n\nЯкщо бот вам допомагає — можна подякувати, навіть 10 грн 💛" if soft else ""), **extra)
         return
     pm = re.match(r"pic_([\d.]+)$", data)
     if pm and pm.group(1) in subs():
@@ -4329,6 +4412,10 @@ def wait(seconds):
             remind_back(st)
         except Exception as e:  # noqa: BLE001
             print("bot: remind back failed", e)
+        try:
+            back_notify(st)
+        except Exception as e:  # noqa: BLE001
+            print("bot: back notify failed", e)
         if ups:
             write_out(st, me)
     write_out(st, me)

@@ -1312,6 +1312,7 @@ section.wrap h2{text-align:center}
 .trn .trs,.trn .trk,.trn small,.trn .trn-note{text-align:center}
 .trn .trr{justify-content:center}
 #trkm{text-align:center}
+.bkb{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--on);color:#141519!important;font-weight:700;font-size:16px;line-height:1.25;text-decoration:none;box-shadow:0 2px 0 #8a6d00}
 </style>
 <div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
@@ -1431,7 +1432,7 @@ function dayBar(q,now,sub){const segs=[];for(const[a,b]of q.times){let x=hm(a),y
   const offA=an.reduce((t,[x,y])=>t+(y-x),0);
   const T=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   const seg=(x,y,c)=>`<i class="${c}" style="left:${(x/14.4).toFixed(2)}%;width:${((y-x)/14.4).toFixed(2)}%;border-radius:${x===0?'10px':'0'} ${y>=1440?'10px 10px':'0 0'} ${x===0?'10px':'0'}"></i>`;
-  return `<div class="dbar"><p class="dbt">${ad?`Сьогодні ХМВА оголосила для ${esc(sub||'черги '+q.q)}: <b>${offA?'без світла '+H(offA):'відключень немає'}</b>${offA<off?` · за графіком могло б бути до ${H(off)}`:''}`:`Сьогодні за графіком: <b>зі світлом ${H(on)}</b>, без світла ${H(off)}`}</p>
+  return `<div class="dbar"><p class="dbt">${ad?`Сьогодні ${offA?`без світла <b>${H(offA)}</b> — так оголосила ХМВА`:'<b>відключень не оголошували</b>'}`:`Сьогодні за графіком: <b>зі світлом ${H(on)}</b>, без світла ${H(off)}`}</p>
   ${hourGrid(segs,an,now,ad,'Без світла: '+((ad?an:segs).length?(ad?an:segs).map(([x,y])=>T(x)+'–'+T(y)).join(', '):'немає'))}
   <div class="lgd"><span class="y">світло є</span><span class="d">${ad?'немає':'світла немає'}</span>${ad?'<span class="p">може бути (графік)</span>':''}<span class="n">зараз</span></div></div>`}
 
@@ -1745,7 +1746,7 @@ function bigAnswer(h){
   <div class="t">ХМВА не оголошувала відключення для ${esc(h.sub||String(q.q))}</div><div class="c">за графіком воно можливе до ${fmt(s.mUntil%1440).replace('00:00','24:00')}</div>`:s.maybe?`<div class="w">Зараз світло є</div>
   <div class="t">Наступне можливе — ${when(s.from,1)}</div><div class="c">за графіком; точний час буде в оголошенні ХМВА</div>`:`<div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
-  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off?`<div class="why">Чому: ${byNews?'так оголосила ХМВА для вашої підчерги':'відключення за графіком — світло дають по черзі, щоб вистачило всім'}.</div>`:''}${s.off?backLine(h.sub):''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}`}</div></div>
+  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off&&!byNews?`<div class="why">Чому: відключення за графіком — світло дають по черзі, щоб вистачило всім.</div>`:''}${s.off?backLine(h.sub):''}${s.off&&h.sub?bkBtn(h.sub):''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}`}</div></div>
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
     return newsItems().length?'':''})()}
   ${(()=>{const t=nextFor(h.sub,q.q);return t.length&&window.NEXT?`<div class="nb nxt"><b>📅 Завтра (${esc(nxDay(window.NEXT.date))}) оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${t.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА. Час орієнтовний, може змінитися.</small></div>`:''})()}
@@ -1803,7 +1804,7 @@ function groups(title,text,list,forceStreet,both){
 }
 const telify=h=>h.replace(/\(0552\)[\s\u00a0]48[\u2011-]06[\u2011-](20|06)/g,(m,x)=>`<a class="tel" href="tel:+3805524806${x}">${m}</a>`);
 function note(t1,t2){last=null;ans.innerHTML=`<div class="msg"><h2>${esc(t1)}</h2><p>${telify(esc(t2))}</p></div>`}
-const TYPEW=new Set(['вул','вулиця','вулица','ул','улица','просп','проспект','пр','прт','пр-т','пров','провулок','переулок','пер','бульв','бульвар','б-р','бр','пл','площа','площадь','узвиз','узвіз','туп','тупик','шосе','шоссе','мкр','микрорайон','мікрорайон','м','г','херсон','буд','будинок','дом','д','кв','квартира']);
+const TYPEW=new Set(['вул','вулиця','вулица','ул','улица','просп','проспект','пр','прт','пр-т','пров','провулок','переулок','пер','бульв','бульвар','б-р','бр','пл','площа','площадь','узвиз','узвіз','туп','тупик','шосе','шоссе','шос','мкр','микрорайон','мікрорайон','м','г','херсон','буд','будинок','дом','д','кв','квартира']);
 function parse(){
   let v=st.value.trim().replace(/([а-яіїєґ'’ʼ])-(?=\d)/gi,'$1 ')   /* «Шкільний-2» → «Шкільний 2» (no lookbehind: old phones) */.replace(/(^|[\s,])\d{5}(?=[\s,]|$)/g,' ').replace(/(^|[\s,])(україна|украина|херсонськ[а-яії]*\s+(?:обл[а-яії]*|р-н|район[а-яії]*)|херсонск[а-яи]*\s+(?:обл[а-яи]*|р-н|район[а-яи]*))\.?(?=[\s,]|$)/gi,' ').replace(/^[\s,]+/,'').replace(CITY,'').replace(/(^|[\s,])(кв|квартира)\.?\s*\d+\S*/gi,' ')
     .replace(/(^|[\s,])(корпус|корп|секція|секц|під['’ʼ]?їзд|підїзд|поверх|пов)\.?\s*№?\s*\d+\S*/gi,' ')   /* «75 корпус 2» → 75 */
@@ -2339,6 +2340,8 @@ function backLine(sub){const x=repOf(sub);if(!x||x.on<2||x.on<=x.off)return'';
  return `<div class="why">💡 <b>Сусіди пишуть, що світло вже є</b> (${x.on}) — можливо, відключення закінчилось раніше.</div>`}
 function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';
  return `<a class="repb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🕯️ У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли багато людей з підчерги ${esc(sub)} повідомлять, тут побачать усі. Не відкривається? Знайдіть у Telegram бота <b>@${esc(b)}</b> і напишіть йому «${esc(sub)} немає світла».</small>`}
+function bkBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';const k=String(sub).replace('.','_');
+ return `<a class="bkb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=bk_${k}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=bk_${k}" target="_blank" rel="noopener">💡 Написати мені в Telegram, коли дадуть світло</a>`}
 async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;try{drawTgLinks()}catch(e){}
  if(was!==JSON.stringify(j)){try{last&&!ans.contains(document.activeElement)&&bigAnswer(last)}catch(e){}try{drawAll()}catch(e){}}}catch(e){}}
 /* Telegram links: open the app directly (tg://) — works even where the t.me website is blocked; fall back to t.me */
