@@ -392,6 +392,43 @@ def typo_check(pw, url):
         bad(w)
 
 
+def tools_check(pw, url):
+    """📅 the calendar and 🖼 the picture under the answer: the buttons are there, the picture is made, a calendar file exists for every підчерга."""
+    data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    subs = [s["id"] for q in data["queues"] for s in q["subs"]]
+    miss = [x for x in subs if not (ROOT / "ics" / f"{x}.ics").exists()]
+    if miss:
+        bad(f"календар: немає файлів ics для {miss}")
+    else:
+        ok(f"календар: файли для всіх {len(subs)} підчерг")
+    b = pw.chromium.launch()
+    pg = b.new_page(viewport={"width": 390, "height": 900}, accept_downloads=True)
+    pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1000)
+    pg.fill("#st", subs[0])
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(800)
+    if not pg.query_selector("#cal") or not pg.query_selector("#pic"):
+        bad("під відповіддю немає кнопок «У календар» і «Картинка»")
+    else:
+        pg.click("#cal")
+        hrefs = pg.eval_on_selector_all("#calp a", "e=>e.map(a=>a.href)")
+        if not any(h.startswith("webcal://") and h.endswith(f"/ics/{subs[0]}.ics") for h in hrefs):
+            bad(f"календар: неправильне посилання {hrefs}")
+        try:
+            with pg.expect_download(timeout=8000):
+                pg.click("#pic")
+            ok("картинка графіка робиться, календар відкривається")
+        except Exception as e:  # noqa: BLE001
+            bad(f"картинка графіка не зробилась: {str(e)[:80]}")
+    if errs:
+        bad(f"помилки JS: {errs[:2]}")
+    b.close()
+
+
 def main():
     url = serve()
     news_parse_check()
@@ -406,6 +443,7 @@ def main():
         alert_check(pw, url)
         spelling_check(pw, url)
         typo_check(pw, url)
+        tools_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")

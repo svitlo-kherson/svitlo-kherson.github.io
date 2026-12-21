@@ -323,7 +323,18 @@ def status_parts(sub, now=None):
     first, _, rest = t.partition("\n")
     head, _, tail = rest.partition("\n\n")
     details = (first.replace("🗓", "📋", 1) + "\n<i>Підчерга — це номер групи будинків: від неї залежить, коли вимикають світло.</i>\n\n" + tail).strip()
+    fl = fact_line(saved_facts().get(sub))
+    if fl:
+        details += "\n\n" + fl
     return head, details
+
+
+def saved_facts():
+    """The facts as the last loop wrote them to reports.json (the same the site shows)."""
+    try:
+        return json.loads(OUT.read_text(encoding="utf-8")).get("facts") or {}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def status_folded(sub, now=None, line=None):
@@ -2083,12 +2094,44 @@ def weekly_channel(st, now=None):
     rows = [("🔎 Підказок підчерги й графіка за адресою", c.get("ans", 0)),
             ("🕯 Повідомлень «немає світла» від сусідів — так видно, де аварія", c.get("rep", 0)),
             ("⚠️ Разом знайшли аварій", c.get("acc", 0))]
-    text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) +
+    text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) + week_facts_text(st, now) +
             "\n\nСайт і бот безкоштовні, без реклами; їх щодня доглядає одна людина. "
             "Якщо допомогли — можна подякувати 💛 Навіть 10 гривень допомагають.")
     to_channel(text, silent=True)
     st["posts"] = (st.get("posts", []) + POSTS)[-20:]
     POSTS.clear()
+
+
+def week_facts_text(st, now=None):
+    """For the Sunday post: how the schedule came true this week, by черга, from what neighbours wrote."""
+    try:
+        f = facts(st, now)
+    except Exception:  # noqa: BLE001
+        return ""
+    by = {}
+    for sub, e in f.items():
+        q = by.setdefault(sub.split(".")[0], {"n": 0, "ok": 0, "late": 0, "lm": [], "acc": 0})
+        q["n"] += e["n"]
+        q["ok"] += e["on"] + e["early"]
+        q["late"] += e["late"]
+        q["acc"] += e["acc"]
+        if e["lm"]:
+            q["lm"].append(e["lm"])
+    lines = []
+    for qn in sorted(by, key=lambda x: int(x) if x.isdigit() else 99):
+        q = by[qn]
+        if q["n"] < 3 and not q["acc"]:
+            continue
+        bits = [f"вчасно {q['ok']} з {q['n']}"] if q["n"] >= 3 else []
+        if q["late"] and q["lm"]:
+            bits.append(f"запізнювались ≈ на {round(sum(q['lm']) / len(q['lm']) / 5) * 5} хв")
+        if q["acc"]:
+            bits.append(f"аварій {q['acc']}")
+        lines.append(f"• Черга <b>{qn}</b>: " + ", ".join(bits))
+    if not lines:
+        return ""
+    return ("\n\n🕰 <b>Як справджувався графік</b> (коли дали світло — зі слів сусідів у чаті й боті):\n" + "\n".join(lines) +
+            "\n<i>Що більше сусідів пишуть «світло є / немає», то точніше.</i>")
 
 
 def weekly_owner(st, now=None):
@@ -2173,6 +2216,7 @@ def accidents(st, now=None):
             a = acc.setdefault(sub, {"t": int(t)})
             a.update(t=int(t), n=n, at=f"{now:%H:%M}")
             bump(st, "acc")
+            st.setdefault("fx", {}).setdefault("acc", []).append([now.date().isoformat(), sub])
             if tp.get("light") and chat and not st.get("auto_off"):
                 try:
                     a["mid"] = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, disable_notification=True)["message_id"]
@@ -2809,6 +2853,99 @@ def triage_misses(st, now=None):
         st["tri_seen"] = (seen + new)[-100:]
 
 
+# ---------- «Графік і насправді»: how the schedule came true, from what neighbours wrote (no addresses, no people) ----------
+FX_DAYS = 7          # the facts shown are for the last 7 days
+FX_KEEP = 14         # the outcomes are kept 14 days
+FX_EARLY, FX_LATE = 15, 20   # minutes: light came back «вчасно» from 15 min before to 20 min after the end of the outage
+
+
+def fact_track(st, now=None):
+    """For every outage of a підчерга (by the schedule or announced by ХМВА) watch the reports: when two different neighbours say
+    «світло є» after it began, the light came back — the first of them is the moment. After the outage: early / on time / late."""
+    now = now or datetime.datetime.now(KYIV)
+    t = time.time()
+    fx = st.setdefault("fx", {})
+    w = fx.setdefault("w", {})
+    nm = now.hour * 60 + now.minute
+    for sub in subs():
+        k = sched_now(sub, now)
+        if k[0] not in ("sched", "ann"):
+            continue
+        a, b = _iv(k[1], k[2])
+        start_m = a if a <= nm else a - 1440       # minutes from today's midnight (the outage may have begun yesterday evening)
+        midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        st_ts = int((midnight + datetime.timedelta(minutes=start_m)).timestamp())
+        key = f"{sub}|{st_ts}"
+        if key not in w:
+            w[key] = {"s": sub, "st": st_ts, "e": st_ts + (b - a) * 60, "k": k[0]}
+    for key, rec in list(w.items()):
+        sub = rec["s"]
+        rs = [r for r in st.get("reports", []) if r["s"] == sub and r["t"] >= rec["st"]]
+        users = {r["u"] for r in rs}
+        rec["n"] = max(rec.get("n", 0), len(users))
+        if not rec.get("back"):
+            ons = sorted((r["t"], r["u"]) for r in rs if not r["off"] and r["t"] >= rec["st"] + 10 * 60)
+            first = {}
+            for tt, u in ons:
+                first.setdefault(u, tt)
+            if len(first) >= 2:
+                rec["back"] = min(first.values())
+        if rec.get("back") and t > rec["e"] or t > rec["e"] + 3 * 3600:
+            w.pop(key, None)
+            day = datetime.datetime.fromtimestamp(rec["st"], KYIV).date().isoformat()
+            if rec.get("back"):
+                m = round((rec["back"] - rec["e"]) / 60)
+                o = "early" if m < -FX_EARLY else "late" if m > FX_LATE else "on"
+                fx.setdefault("done", []).append([day, sub, o, m])
+            elif rec.get("n", 0) >= 2:
+                offs_after = {r["u"] for r in rs if r["off"] and r["t"] > rec["e"] + FX_LATE * 60}
+                if len(offs_after) >= 2:
+                    fx.setdefault("done", []).append([day, sub, "late", None])
+    cut = (now.date() - datetime.timedelta(days=FX_KEEP)).isoformat()
+    fx["done"] = [x for x in fx.get("done", []) if x[0] >= cut][-3000:]
+    fx["acc"] = [x for x in fx.get("acc", []) if x[0] >= cut][-1000:]
+
+
+def facts(st, now=None):
+    """{підчерга: {n, on, early, late, lm (average minutes late), acc}} for the last FX_DAYS days, only where there is enough to say."""
+    now = now or datetime.datetime.now(KYIV)
+    cut = (now.date() - datetime.timedelta(days=FX_DAYS)).isoformat()
+    fx = st.get("fx") or {}
+    out = {}
+    for d, sub, o, m in fx.get("done", []):
+        if d < cut:
+            continue
+        e = out.setdefault(sub, {"n": 0, "on": 0, "early": 0, "late": 0, "lm": [], "acc": 0})
+        e["n"] += 1
+        e[o] += 1
+        if o == "late" and m:
+            e["lm"].append(m)
+    for d, sub in fx.get("acc", []):
+        if d >= cut:
+            out.setdefault(sub, {"n": 0, "on": 0, "early": 0, "late": 0, "lm": [], "acc": 0})["acc"] += 1
+    for e in out.values():
+        e["lm"] = round(sum(e["lm"]) / len(e["lm"]) / 5) * 5 if e["lm"] else 0
+    return {k: v for k, v in sorted(out.items()) if v["n"] >= 3 or v["acc"]}
+
+
+def fact_line(f):
+    """One plain line: «За тиждень (зі слів сусідів): світло давали вчасно 5 разів з 7, пізніше — 2 (в середньому на 30 хв)»."""
+    if not f:
+        return ""
+    parts = []
+    if f["n"] >= 3:
+        parts.append(f"світло давали вчасно {f['on'] + f['early']} {_times(f['on'] + f['early'])} з {f['n']}")
+        if f["late"]:
+            parts.append(f"пізніше — {f['late']}" + (f" (в середньому на {f['lm']} хв)" if f["lm"] else ""))
+    if f["acc"]:
+        parts.append(f"аварій не за графіком — {f['acc']}")
+    return "📊 За тиждень, зі слів сусідів: " + ", ".join(parts) + "." if parts else ""
+
+
+def _times(n):
+    return "раз" if n % 10 == 1 and n % 100 != 11 else "рази" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "разів"
+
+
 def write_out(st, me):
     now = time.time()
     prune_group(st)
@@ -2821,7 +2958,12 @@ def write_out(st, me):
         s["last"] = max(s["last"], r["t"])
     for sb_, v_ in by.items():
         v_["off"], v_["on"] = live_users(st, sb_, now)
-    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "subs": {
+    try:
+        fct = facts(st)
+    except Exception as e:  # noqa: BLE001
+        print("bot: facts failed", e)
+        fct = {}
+    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "subs": {
         k: {"off": len(v["off"]), "on": len(v["on"]),
             "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M")}
         for k, v in sorted(by.items())}}
@@ -2832,6 +2974,11 @@ def write_out(st, me):
         pass
     if old != out:
         OUT.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
+    try:
+        import ics                                  # calendar files for the phone (ics/<підчерга>.ics)
+        ics.write_all()
+    except Exception as e:  # noqa: BLE001
+        print("bot: ics failed", e)
     try:
         mo, mold = misses_out(st), None
         try:
@@ -3469,7 +3616,7 @@ def wait(seconds):
         members(st)
     except Exception as e:  # noqa: BLE001
         print("bot: members", e)
-    for f in (autopost, daily_board, accidents, light_board, topic_boards, new_topics_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new, prune_city):
+    for f in (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new, prune_city):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
