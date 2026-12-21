@@ -16,7 +16,7 @@ Chat moderation (when the bot is an admin of the group with «Delete messages»)
   * messages with links, @mentions of other channels, forwards from channels, or typical spam words
     from people who are not admins are deleted; «joined / left» service messages are deleted too.
 """
-import datetime, hashlib, html, json, os, re, sys, tempfile, time, urllib.parse, urllib.request
+import datetime, hashlib, html, json, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -47,6 +47,20 @@ def tel_fix(t):
     return t
 
 
+def _tg_open(req):
+    """Send one request to Telegram. On an HTTP error keep Telegram's own reason («message is not modified»,
+    «query is too old», «bot was blocked»…): the callers look for these words, and a bare «HTTP Error 400: Bad Request» hides them."""
+    try:
+        with urllib.request.urlopen(req, timeout=70) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        try:
+            desc = json.loads(e.read().decode()).get("description", "")
+        except Exception:  # noqa: BLE001
+            desc = ""
+        raise RuntimeError(f"HTTP {e.code}: {desc or e.reason}") from None
+
+
 def api(method, **params):
     for k in ("text", "caption"):
         if isinstance(params.get(k), str):
@@ -57,8 +71,7 @@ def api(method, **params):
     data = urllib.parse.urlencode({k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v)
                                    for k, v in params.items()}).encode()
     req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}", data=data)
-    with urllib.request.urlopen(req, timeout=70) as r:
-        res = json.loads(r.read().decode())
+    res = _tg_open(req)
     if not res.get("ok"):
         raise RuntimeError(res)
     return res["result"]
@@ -2942,8 +2955,7 @@ def send_photo(chat, png, caption="", reply_markup=None, name="svitlo.png"):
     parts.append(f"--{b}--\r\n".encode())
     req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/sendPhoto", data=b"".join(parts),
                                  headers={"Content-Type": f"multipart/form-data; boundary={b}"})
-    with urllib.request.urlopen(req, timeout=70) as r:
-        res = json.loads(r.read().decode())
+    res = _tg_open(req)
     if not res.get("ok"):
         raise RuntimeError(res)
     return res["result"]
@@ -3011,6 +3023,8 @@ def handle_inline(st, q):
         st.pop("inl_err", None)
     except Exception as e:  # noqa: BLE001
         print("bot: inline failed", e)
+        if "too old" in str(e) or "query ID is invalid" in str(e):
+            return    # typed while the bot was between its 2-minute rounds: Telegram already gave up, nothing to fix
         st["inl_err"] = [datetime.datetime.now(KYIV).strftime("%d.%m %H:%M"), str(e)[:300]]   # seen in bot.json — to fix quickly
 
 
