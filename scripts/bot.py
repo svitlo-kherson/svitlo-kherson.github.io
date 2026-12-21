@@ -26,6 +26,7 @@ ALERT, OWNER, ADMINS_F = ROOT / "alert.json", ROOT / "owner.json", ROOT / "scrip
 LINKS = ROOT / "scripts" / "links.json"
 KYIV = ZoneInfo("Europe/Kyiv")
 SITE = "https://svitlo-kherson.github.io/"
+BOT_NAME = "svitlokherson_bot"
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
 WINDOW = 60 * 60          # a report counts for 60 minutes
 KEEP = 3 * 3600           # reports are forgotten after 3 hours
@@ -335,14 +336,17 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 2
+META_V = 3
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: тихо напише, коли ХМВА оголосить відключення, і нагадає за 30 хвилин.\n"
-               "🕯 Немає світла не за графіком — натисніть кнопку, і сусіди побачать.\n\n"
+               "🕯 Немає світла не за графіком — натисніть кнопку, і сусіди побачать.\n"
+               "🖼 Картинка графіка — щоб переслати рідним у Viber.\n"
+               "🔎 У будь-якому чаті: @svitlokherson_bot Перекопська 146.\n\n"
                "Безкоштовно і без реклами.")
 SHORT_DESCRIPTION = "Графік відключень світла в Херсоні за вашою адресою: підчерга, години, оголошення ХМВА, сповіщення."
-COMMANDS = [("mij", "🗓 Мій графік"), ("pidpys", "🔔 Сповіщення про відключення"), ("nemae", "🕯 Немає світла — повідомити"),
+COMMANDS = [("mij", "🗓 Мій графік"), ("kartynka", "🖼 Картинка графіка для Viber"), ("pidpys", "🔔 Сповіщення про відключення"),
+            ("ranok", "🌅 Графік щоранку о 6:30"), ("nemae", "🕯 Немає світла — повідомити"),
             ("zaraz", "⚡ Хто зараз без світла"), ("telefony", "📞 Телефони служб"), ("donate", "❤️ Підтримати сайт")]
 
 
@@ -364,6 +368,7 @@ def set_meta(st):
 def status_kb(sub):
     return {"inline_keyboard": [[{"text": "🔔 Сповіщати про відключення", "callback_data": f"sub_{sub}"},
                                  {"text": "🕯 Немає світла", "callback_data": f"off_{sub}"}],
+                                [{"text": "🖼 Картинка — переслати у Viber", "callback_data": f"pic_{sub}"}],
                                 [{"text": f"🗓 Графік {sub} на сайті", "web_app": {"url": f"{SITE}?q={sub}"}}]]}
 
 
@@ -432,7 +437,10 @@ HELP = ("ℹ️ <b>Що вміє бот «Світло Херсон»</b>\n\n"
         "📆 /zavtra — оголошення на завтра\n"
         "📢 /novyny — усі оголошення ХМВА за сьогодні\n"
         "🔔 /pidpys 2.3 — оголошення для моєї підчерги і нагадування за 30 хв до відключення (тихо; /zvuk — зі звуком) · /vidpys — вимкнути\n"
-        "🕯 Напишіть просто <b>2.3</b> — повідомите, що у вас немає світла\n"
+        "🗓 Напишіть просто <b>2.3</b> — графік підчерги; <b>2.3 немає світла</b> — повідомите сусідам\n"
+        "🖼 /kartynka — картинка графіка на сьогодні, щоб переслати рідним у Viber\n"
+        "🌅 /ranok — щоранку о 6:30 короткий графік вашої підчерги (увімк./вимк.)\n"
+        "🔎 У будь-якому чаті наберіть <b>@svitlokherson_bot Перекопська 146</b> — і надішліть відповідь сусідам\n"
         "☎️ /telefony — аварійні служби\n"
         "🌐 /site — сайт · 📤 /invite — запросити сусідів · ❤️ /donate — підтримати\n\n"
         "Не знаєте свою підчергу? Просто напишіть свою адресу сюди.")
@@ -481,6 +489,7 @@ def set_sound(st, uid, on):
 
 SOUND_KB = {"inline_keyboard": [[{"text": "🔔 Хочу зі звуком", "callback_data": "snd_on"},
                                  {"text": "🔕 Без звуку", "callback_data": "snd_off"}]]}
+SUB_KB = {"inline_keyboard": SOUND_KB["inline_keyboard"] + [[{"text": "🌅 І щоранку о 6:30 — графік на день", "callback_data": "mo_on"}]]}
 
 
 def unsubscribe(st, uid):
@@ -578,7 +587,7 @@ def after_report(sub, off, st=None):
                   {"text": f"🗓 Графік {sub}", "web_app": {"url": f"{SITE}?q={sub}"}}]]
     if off:                         # more neighbours report → the site sees it sooner
         rows.append([{"text": "📤 Попросити сусідів теж повідомити", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
-            {"url": "https://t.me/svitlokherson_bot", "text": f"🕯 У підчерзі {sub} немає світла? Напишіть цьому боту «{sub}» — "
+            {"url": "https://t.me/svitlokherson_bot", "text": f"🕯 У підчерзі {sub} немає світла? Напишіть цьому боту «{sub} немає світла» — "
                                                                 "коли нас буде багато, сайт «Світло Херсон» покаже це всім:"})}])
     rows.append([{"text": "❤️ Підтримати сайт", "url": JAR}])
     return head + mid, {"inline_keyboard": rows}
@@ -651,6 +660,7 @@ def add_report(st, uid, sub, off):
     st["day"] = dd
     if off:
         bump(st, "rep")
+    count_reporter(st, uid)
     return True
 
 
@@ -1524,6 +1534,7 @@ def handle_private(st, msg):
             kb = {"inline_keyboard": [[{"text": "🕯 У мене зараз немає світла", "callback_data": f"off_{sub}"},
                                        {"text": "💡 Світло є", "callback_data": f"on_{sub}"}],
                                       [{"text": "🔔 Сповіщати про відключення", "callback_data": f"sub_{sub}"}],
+                                      [{"text": "🖼 Картинка — переслати у Viber", "callback_data": f"pic_{sub}"}],
                                       [{"text": f"🗓 Графік {sub} на сайті", "web_app": {"url": f"{SITE}?q={sub}"}}]]}
             api("sendMessage", chat_id=chat, text=status_folded(sub), reply_markup=kb)
             bump(st, "ans")
@@ -1629,9 +1640,32 @@ def handle_private(st, msg):
         if sub:
             mine = subscribe(st, uid, sub)
             api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
-                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nВимкнути все: /vidpys", reply_markup=SOUND_KB)
+                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nВимкнути все: /vidpys", reply_markup=SUB_KB)
         else:
             api("sendMessage", chat_id=chat, text="🔔 <b>Для якої підчерги присилати оголошення?</b>", reply_markup=sub_keyboard("sub"))
+        return
+    if cmd in ("kartynka", "kartinka", "pic") or re.fullmatch(r"(картинк\w*|kartynka)[\s\d.,]*", text, re.I):
+        if not sub:
+            e = (st.get("sb") or {}).get(who(uid)) or {}
+            sub = next((x for x in e.get("s", []) if x in subs()), "")
+        if sub:
+            send_card(chat, sub)
+        else:
+            api("sendMessage", chat_id=chat, text="🖼 <b>Для якої підчерги зробити картинку?</b>",
+                reply_markup={"inline_keyboard": [[{"text": x, "callback_data": f"pic_{x}"} for x in subs()[i:i + 3]] for i in range(0, len(subs()), 3)]})
+        return
+    if cmd in ("ranok", "tyzhden"):
+        e = (st.get("sb") or {}).get(who(uid))
+        if not e:
+            api("sendMessage", chat_id=chat, text="Спершу увімкніть сповіщення для своєї підчерги: /pidpys 2.3 — тоді зможу писати вам зранку й у неділю.")
+        elif cmd == "ranok":
+            on = bool(e.get("mo"))
+            api("sendMessage", chat_id=chat, text=f"🌅 Ранкове повідомлення (6:30, графік підчерги на день): <b>{'увімкнено' if on else 'вимкнено'}</b>.",
+                reply_markup={"inline_keyboard": [[{"text": "Вимкнути" if on else "🌅 Увімкнути", "callback_data": "mo_off" if on else "mo_on"}]]})
+        else:
+            on = e.get("wk", True)
+            api("sendMessage", chat_id=chat, text=f"🗓 Підсумок тижня в неділю ввечері: <b>{'увімкнено' if on else 'вимкнено'}</b>.",
+                reply_markup={"inline_keyboard": [[{"text": "Вимкнути" if on else "🗓 Увімкнути", "callback_data": "wk_off" if on else "wk_on"}]]})
         return
     if cmd == "zvuk":
         e = (st.get("sb") or {}).get(who(uid))
@@ -1745,6 +1779,23 @@ def handle_callback(st, cb):
     if data == "pick":
         api("sendMessage", chat_id=chat, text="🕯 <b>Оберіть підчергу, де немає світла:</b>", reply_markup=sub_keyboard("off"))
         return
+    pm = re.match(r"pic_([\d.]+)$", data)
+    if pm and pm.group(1) in subs():
+        send_card(chat, pm.group(1))
+        return
+    if data in ("mo_on", "mo_off", "wk_off", "wk_on"):
+        e = (st.get("sb") or {}).get(who(cb["from"]["id"]))
+        if not e:
+            api("sendMessage", chat_id=chat, text="Спершу увімкніть сповіщення для своєї підчерги: /pidpys 2.3")
+            return
+        if data.startswith("mo"):
+            e["mo"] = data == "mo_on"
+            api("sendMessage", chat_id=chat, text="🌅 Добре! Щоранку о 6:30 надсилатиму коротко, коли сьогодні може не бути світла. Вимкнути: /ranok"
+                if e["mo"] else "🌅 Ранкові повідомлення вимкнено. Увімкнути знову: /ranok")
+        else:
+            e["wk"] = data == "wk_on"
+            api("sendMessage", chat_id=chat, text="🗓 Підсумок тижня в неділю " + ("надсилатиму." if e["wk"] else "більше не надсилатиму. Увімкнути: /tyzhden"))
+        return
     if data in ("snd_on", "snd_off"):
         r = set_sound(st, cb["from"]["id"], data == "snd_on")
         api("sendMessage", chat_id=chat, text=("Спершу увімкніть сповіщення: /pidpys 2.3" if r is None else
@@ -1758,7 +1809,7 @@ def handle_callback(st, cb):
         else:
             mine = subscribe(st, cb["from"]["id"], g.group(2))
             api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
-                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nВимкнути все: /vidpys", reply_markup=SOUND_KB)
+                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nВимкнути все: /vidpys", reply_markup=SUB_KB)
         return
     m = re.match(r"(off|on)_([\d.]+)$", data)
     if not m or m.group(2) not in subs():
@@ -2870,6 +2921,288 @@ def chat_question(st, now=None):
         print("bot: chat question failed", e)
 
 
+# ---------- the picture of the day (scripts/card.py) sent as a photo ----------
+def send_photo(chat, png, caption="", reply_markup=None, name="svitlo.png"):
+    """sendPhoto with the PNG bytes (multipart/form-data)."""
+    import uuid
+    b = uuid.uuid4().hex
+    parts = []
+    fields = {"chat_id": str(chat), "caption": tel_fix(caption) if caption else "", "parse_mode": "HTML", "disable_notification": "true"}
+    if reply_markup:
+        fields["reply_markup"] = json.dumps(reply_markup, ensure_ascii=False)
+    for k, v in fields.items():
+        if v != "":
+            parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    parts.append(f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="{name}"\r\nContent-Type: image/png\r\n\r\n'.encode() + png + b"\r\n")
+    parts.append(f"--{b}--\r\n".encode())
+    req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/sendPhoto", data=b"".join(parts),
+                                 headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+    with urllib.request.urlopen(req, timeout=70) as r:
+        res = json.loads(r.read().decode())
+    if not res.get("ok"):
+        raise RuntimeError(res)
+    return res["result"]
+
+
+def send_card(chat, sub, address=""):
+    try:
+        import card
+        png = card.render(sub, address=address)
+        send_photo(chat, png, caption=f"🗓 Підчерга <b>{sub}</b> сьогодні. Перешліть рідним і сусідам 💛\nСвою чергу за адресою — {SITE}",
+                   reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{sub}"}]]}, name=f"svitlo-{sub}.png")
+    except Exception as e:  # noqa: BLE001
+        print("bot: card failed", e)
+        api("sendMessage", chat_id=chat, text="Не вдалося зробити картинку — ось графік текстом:\n\n" + status_folded(sub), reply_markup=status_kb(sub))
+
+
+# ---------- @svitlokherson_bot Перекопська 146 — in any chat (inline mode; switched on once in @BotFather: /setinline) ----------
+def _plain(t):
+    return re.sub(r"<[^>]+>", "", t or "").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+
+
+def inline_results(text):
+    """The answers to show above the keyboard: one for a found address / підчерга, several when the file is not sure, a hint otherwise."""
+    text = (text or "").strip()[:80]
+    out = []
+
+    def art(rid, title, sub, line, desc=None):
+        head, details = status_parts(sub)
+        return {"type": "article", "id": rid[:60], "title": title[:100], "description": (desc or _plain(head).replace("\n", " "))[:200],
+                "input_message_content": {"message_text": tel_fix(f"{head}\n\n{line}\n\n<blockquote expandable>{details}</blockquote>"),
+                                          "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}},
+                "reply_markup": {"inline_keyboard": [[{"text": "🗓 Графік за адресою", "url": f"{SITE}?q={urllib.parse.quote(text or sub)}"},
+                                                      {"text": "🤖 Бот", "url": f"https://t.me/{BOT_NAME}"}]]}}
+    m = re.fullmatch(r"(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)", text, re.I)
+    if m and f"{m.group(1)}.{m.group(2)}" in subs():
+        sub = f"{m.group(1)}.{m.group(2)}"
+        return [art("s" + sub, f"Підчерга {sub}", sub, f"📍 Підчерга <b>{sub}</b>")]
+    if len(text) >= 3:
+        try:
+            import addr
+            r = addr.find_any(text, sentence=True)
+            if r and r.get("sub"):
+                name = addr.pretty(f"{r.get('street') or ''} {r.get('num') or ''}".strip()) or text
+                return [art("a" + hashlib.md5(text.encode()).hexdigest()[:12], f"{name} — підчерга {r['sub']}", r["sub"],
+                            f"📍 <b>{html.escape(name)}</b> — підчерга <b>{r['sub']}</b>")]
+            for i, (st_, d, sb) in enumerate(addr.options(text)[:4]):
+                nm = addr.pretty(st_)
+                out.append(art(f"o{i}{sb}", f"{nm} ({d}) — підчерга {sb}" if d else f"{nm} — підчерга {sb}", sb,
+                               f"📍 <b>{html.escape(nm)}</b>{(' · ' + html.escape(d)) if d else ''} — підчерга <b>{sb}</b>\n"
+                               "<i>У файлі Херсонобленерго цей будинок записаний у кількох місцях — ваша та, чиї години збігаються.</i>"))
+        except Exception as e:  # noqa: BLE001
+            print("bot: inline lookup failed", e)
+    if not out:
+        out.append({"type": "article", "id": "hint", "title": "Напишіть адресу, наприклад: Перекопська 146",
+                    "description": "або підчергу, наприклад 2.3 — і надішліть графік у цей чат",
+                    "input_message_content": {"message_text": f"💡 Графік відключень світла за адресою — {SITE}\nАбо в Telegram: @{BOT_NAME}"},
+                    "reply_markup": {"inline_keyboard": [[{"text": "🗓 Знайти свою чергу", "url": SITE}]]}})
+    return out
+
+
+def handle_inline(st, q):
+    try:
+        api("answerInlineQuery", inline_query_id=q["id"], results=inline_results(q.get("query", "")), cache_time=120, is_personal=False)
+        bump(st, "inl")
+    except Exception as e:  # noqa: BLE001
+        print("bot: inline failed", e)
+
+
+# ---------- a line in the 30-minute reminder: what to do before the light goes ----------
+PREP = [
+    "🔋 Встигніть зарядити телефон і павербанк, набрати воду.",
+    "🔋 Зарядіть телефон і павербанк; ліфтом зараз краще не користуватися.",
+    "💧 Наберіть воду — без світла в багатоповерхівках часто не працюють насоси.",
+    "🔌 Вимкніть із розеток потужну техніку: коли світло дадуть, стрибок напруги може її пошкодити.",
+    "🍲 Встигніть зігріти їжу й чай — у термосі гаряче тримається довго.",
+    "🔦 Покладіть ліхтарик під руку, а павербанк — на зарядку.",
+]
+
+
+# ---------- 🌅 the morning message (opt-in, «mo»): today's hours for the підчерга, at 6:30 ----------
+def day_lines(sub, now):
+    """Plain lines about today for one підчерга: announced by ХМВА and/or possible by the schedule."""
+    ann = announced(sub) if _news().get("date") == now.date().isoformat() else []
+    q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), {})
+    times = [tuple(t) for t in q.get("times") or []]
+    fmt = lambda w: ", ".join(f"{a}–{'24:00' if b == '00:00' else b}" for a, b in w)  # noqa: E731
+    lines = []
+    if ann:
+        lines.append(f"📢 ХМВА оголосила: <b>{fmt(ann)}</b>")
+    if times:
+        lines.append(("За графіком ще можливо: " if ann else "За графіком можливо: ") + f"<b>{fmt(times)}</b>")
+    if not lines:
+        lines.append("За графіком відключень немає 🙂")
+    return lines
+
+
+def morning_digest(st, now=None):
+    now = now or datetime.datetime.now(KYIV)
+    if st.get("auto_off") or not (now.hour == 6 and now.minute >= 30 or now.hour == 7 and now.minute < 30):
+        return
+    today = now.date().isoformat()
+    for h, e in list((st.get("sb") or {}).items()):
+        if not e.get("mo") or e.get("md") == today:
+            continue
+        e["md"] = today
+        uid = _dec(e.get("c", ""))
+        mine = [x for x in e.get("s", []) if x in subs()]
+        if not uid or not mine:
+            continue
+        parts = []
+        for sub in mine[:3]:
+            parts.append(f"<b>Підчерга {sub}</b>\n" + "\n".join(day_lines(sub, now)))
+        text = (f"🌅 <b>Доброго ранку!</b> Сьогодні, {_day(now.date())}:\n\n" + "\n\n".join(parts) +
+                f"\n\n💡 {tip_of_day(now.date())}\n\n<i>Коли ХМВА оголосить точний час — я напишу.</i>")
+        try:
+            api("sendMessage", chat_id=uid, text=text, disable_notification=True,
+                reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{mine[0]}"},
+                                                   {"text": "🖼 Картинка", "callback_data": f"pic_{mine[0]}"}],
+                                                  [{"text": "Не надсилати зранку", "callback_data": "mo_off"}]]})
+        except Exception as ex:  # noqa: BLE001
+            if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
+                st["sb"].pop(h, None)
+
+
+# ---------- 🗓 the personal week (Sunday 18–21, for subscribers; /tyzhden switches it off) ----------
+def hist_record(st, now=None):
+    """From 21:00 the day's hours without light per підчерга (announced by ХМВА, or the schedule on a day without announcements) are
+    written to bot.json → hist (14 days). The schedule is what can be known — the facts from neighbours come separately."""
+    now = now or datetime.datetime.now(KYIV)
+    if now.hour < 21:
+        return
+    today = now.date().isoformat()
+    hist = st.setdefault("hist", {})
+    nj = _news()
+    ad = nj.get("date") == today and any(it.get("subs") for p in nj.get("posts", []) if not p.get("cancel") for it in p.get("items") or [])
+    day = {}
+    for sub in subs():
+        if ad:
+            w = announced(sub)
+        else:
+            q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), {})
+            w = [tuple(t) for t in q.get("times") or []]
+        day[sub] = sum(_iv(a, b)[1] - _iv(a, b)[0] for a, b in w)
+    hist[today] = day
+    for k in sorted(hist)[:-14]:
+        hist.pop(k, None)
+
+
+def week_minutes(st, sub, now):
+    days = [(now.date() - datetime.timedelta(days=i)).isoformat() for i in range(7)]
+    got = [(st.get("hist") or {}).get(d, {}).get(sub) for d in days]
+    got = [g for g in got if g is not None]
+    return (sum(got), len(got)) if got else (None, 0)
+
+
+def weekly_personal(st, now=None):
+    now = now or datetime.datetime.now(KYIV)
+    w = now.strftime("%G-W%V")
+    if st.get("auto_off") or now.weekday() != 6 or not 18 <= now.hour < 21:
+        return
+    fct = saved_facts()
+    for h, e in list((st.get("sb") or {}).items()):
+        if not e.get("wk", True) or e.get("wkd") == w:
+            continue
+        e["wkd"] = w
+        uid = _dec(e.get("c", ""))
+        mine = [x for x in e.get("s", []) if x in subs()]
+        if not uid or not mine:
+            continue
+        lines = []
+        for sub in mine[:3]:
+            mins, nd = week_minutes(st, sub, now)
+            row = f"<b>{sub}</b>: "
+            row += (f"без світла ≈ <b>{round(mins / 60)} год</b> за {nd} {'день' if nd == 1 else 'дні' if 2 <= nd <= 4 else 'днів'} "
+                    "(за оголошеннями ХМВА й графіком)") if mins is not None else "даних ще мало"
+            fl = fact_line(fct.get(sub))
+            if fl:
+                row += "\n" + fl.replace("📊 За тиждень, зі слів сусідів: ", "📊 Зі слів сусідів: ")
+            lines.append(row)
+        try:
+            api("sendMessage", chat_id=uid, disable_notification=True,
+                text="🗓 <b>Ваш тиждень</b>\n\n" + "\n\n".join(lines) + "\n\nДякуємо, що з нами 💛 Сайт і бот безкоштовні — їх доглядає одна людина.",
+                reply_markup={"inline_keyboard": [[{"text": "❤️ Подякувати", "callback_data": "don"}, {"text": "Не надсилати", "callback_data": "wk_off"}]]})
+        except Exception as ex:  # noqa: BLE001
+            if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
+                st["sb"].pop(h, None)
+
+
+# ---------- 💛 «Ви допомогли сусідам»: on the 1st of the month, to those who reported light 3+ times (no names, no ranks) ----------
+def count_reporter(st, uid):
+    if not uid:
+        return
+    m = datetime.datetime.now(KYIV).strftime("%Y-%m")
+    rc = st.setdefault("rc", {})
+    e = rc.setdefault(who(uid), {"c": _enc(uid), "m": m, "n": 0})
+    if e["m"] != m:
+        e["m"], e["n"], e["told"] = m, 0, False
+    e["n"] += 1
+
+
+def monthly_thanks(st, now=None):
+    now = now or datetime.datetime.now(KYIV)
+    if st.get("auto_off") or now.day != 1 or not 11 <= now.hour < 13:
+        return
+    prev = (now.replace(day=1) - datetime.timedelta(days=1)).strftime("%Y-%m")
+    months = ["січні", "лютому", "березні", "квітні", "травні", "червні", "липні", "серпні", "вересні", "жовтні", "листопаді", "грудні"]
+    word = months[int(prev[5:]) - 1]
+    rc = st.get("rc") or {}
+    for h, e in list(rc.items()):
+        if e.get("m") != prev:
+            if e.get("m", "") < prev:
+                rc.pop(h, None)
+            continue
+        if e.get("told") or e.get("n", 0) < 3:
+            continue
+        e["told"] = True
+        uid = _dec(e.get("c", ""))
+        if not uid:
+            continue
+        n = e["n"]
+        try:
+            api("sendMessage", chat_id=uid, disable_notification=True,
+                text=f"💛 <b>Дякуємо!</b> У {word} ви {n} {_times(n)} повідомили, є у вас світло чи ні.\n\n"
+                     "Завдяки таким повідомленням сусіди бачать, де аварія, а графік «як справджується» стає точнішим. Ви допомагаєте всьому місту 🙏")
+        except Exception:  # noqa: BLE001
+            pass
+
+
+# ---------- 🎒 a quiz for children on Saturday 11:00 in «Діти й школа» (Telegram shows the right answer and why) ----------
+QUIZ = [
+    ("Що споживає більше світла?", ["Електрочайник", "Холодильник", "Роутер"], 0,
+     "Чайник — близько 2000 Вт, але кипить лише кілька хвилин. Холодильник — 100–200 Вт, роутер — 5–10 Вт."),
+    ("Скільки приблизно споживає LED-лампочка, що світить як стара на 60 Вт?", ["8–10 Вт", "60 Вт", "200 Вт"], 0,
+     "Світлодіодна лампа світить так само, а бере в 6–7 разів менше. Тому від павербанка краще світити LED."),
+    ("Що з цього можна довго живити від павербанка?", ["Роутер", "Обігрівач", "Праску"], 0,
+     "Роутер бере 5–10 Вт — павербанка вистачить на години. Обігрівач і праска — понад 1000 Вт, павербанк таке не потягне."),
+    ("Коли світло дали, як краще вмикати техніку?", ["По черзі", "Все одразу", "Не важливо"], 0,
+     "Якщо ввімкнути все разом, може вибити автомат. По черзі — безпечніше."),
+    ("Де можна вмикати генератор?", ["Тільки надворі", "У коридорі", "На балконі з зачиненими вікнами"], 0,
+     "Генератор виділяє чадний газ — без запаху і дуже небезпечний. Тільки надворі, подалі від вікон."),
+    ("Скільки холодильник тримає холод без світла, якщо його не відкривати?", ["Близько 4 годин", "10 хвилин", "Тиждень"], 0,
+     "Близько 4 годин, а повна морозилка — до 48 годин. Тому без потреби дверцята не відчиняємо."),
+    ("Що з'їдає більше заряду телефона?", ["Яскравий екран", "Темний екран", "Вимкнений екран"], 0,
+     "Екран — найбільший споживач. Менша яскравість і режим енергозбереження подовжують роботу."),
+    ("Пахне газом. Що робити?", ["Вийти й подзвонити 104", "Увімкнути світло, щоб роздивитися", "Подзвонити з квартири"], 0,
+     "Іскра від вимикача чи телефона може підпалити газ. Спершу вийти, потім дзвонити 104."),
+]
+
+
+def weekly_quiz(st, now=None):
+    now = now or datetime.datetime.now(KYIV)
+    tp, chat = topics(), _chat()
+    w = now.strftime("%G-W%V")
+    if st.get("auto_off") or now.weekday() != 5 or not 11 <= now.hour < 13 or st.get("qz_w") == w or not tp.get("school") or not chat:
+        return
+    st["qz_w"] = w
+    q, opts, right, why = QUIZ[now.isocalendar()[1] % len(QUIZ)]
+    try:
+        api("sendPoll", chat_id=chat, message_thread_id=tp["school"], question="🧠 Вікторина: " + q, options=[{"text": o} for o in opts],
+            type="quiz", correct_option_id=right, explanation=why, is_anonymous=True, disable_notification=True)
+    except Exception as e:  # noqa: BLE001
+        print("bot: quiz failed", e)
+
+
 def prune_group(st):
     now = time.time()
     g = st.get("grp") or {}
@@ -3547,8 +3880,8 @@ def remind_soon(st, now=None):
                 continue
             try:
                 api("sendMessage", chat_id=uid, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
-                    text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{sub}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n"
-                          "🔋 Встигніть зарядити телефон і павербанк, набрати воду."),
+                    text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{sub}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n" +
+                          PREP[(now.date().toordinal() * 3 + now.hour) % len(PREP)]),
                     reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{sub}"}]]})
                 sent_n += 1
             except Exception as ex:  # noqa: BLE001
@@ -3790,7 +4123,7 @@ def wait(seconds):
         members(st)
     except Exception as e:  # noqa: BLE001
         print("bot: members", e)
-    for f in (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, jobs_digest, greet_new, prune_city):
+    for f in (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, morning_digest, hist_record, weekly_personal, monthly_thanks, weekly_quiz, jobs_digest, greet_new, prune_city):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
@@ -3806,7 +4139,7 @@ def wait(seconds):
             break
         try:
             ups = api("getUpdates", offset=st["offset"], timeout=min(50, left),
-                      allowed_updates=["message", "callback_query"])
+                      allowed_updates=["message", "callback_query", "inline_query"])
         except Exception as e:  # noqa: BLE001
             print("bot:", e)
             time.sleep(min(10, max(0, end - time.time())))
@@ -3816,6 +4149,8 @@ def wait(seconds):
             try:
                 if "callback_query" in u:
                     handle_callback(st, u["callback_query"])
+                elif "inline_query" in u:
+                    handle_inline(st, u["inline_query"])
                 elif "message" in u:
                     msg = u["message"]
                     if msg["chat"]["type"] == "private":
