@@ -40,8 +40,10 @@ jobs:
       - name: Тести бота, адрес і графіка (будь-який формат файлу Херсонобленерго, написання людей)
         if: always()
         run: |
-          pip install -q xlrd==2.0.2 pypdf==5.1.0 openpyxl==3.1.5 pdfplumber==0.11.4 xlwt || true
+          pip install -q xlrd==2.0.2 pypdf==5.1.0 openpyxl==3.1.5 pdfplumber==0.11.4 xlwt pyflakes==3.2.0 || true
           fail=0
+          # a misspelt name in the bot fails only when that code runs (silently, in the loop) — catch it here
+          python -m pyflakes scripts/*.py | grep -E "undefined name|unable to detect undefined|redefinition of unused" && { fail=1; echo "- у коді скриптів невизначене ім'я (pyflakes)" >> site_check_problems.txt; }
           for t in scripts/test_*.py; do echo "== $t"; python "$t" || { fail=1; echo "- тест $t не пройшов" >> site_check_problems.txt; }; done
           exit $fail
       - name: Чи все оновлюється само (графік, новини, бот)

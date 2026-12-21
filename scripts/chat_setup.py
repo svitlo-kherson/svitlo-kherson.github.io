@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Create the topics of the neighbours' chat and pin a short, friendly rule in each (run from GitHub Actions)."""
-import json, os, re, sys, urllib.error, urllib.parse, urllib.request
+import json, os, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -113,10 +113,6 @@ def _in(now_m, a, b):
     return x <= now_m < y or x <= now_m + 1440 < y
 
 
-def _hm(m):
-    m %= 1440
-    return f"{m // 60:02d}:{m % 60:02d}"
-
 
 def _news():
     try:
@@ -213,10 +209,6 @@ def _left(m):
     h, mm = divmod(m, 60)
     return "через " + (f"{h} год" if h else "") + (" " if h and mm else "") + (f"{mm} хв" if mm or not h else "")
 
-
-def _part(a):
-    h = int(a[:2])
-    return "вночі" if h < 6 else "зранку" if h < 12 else "вдень" if h < 18 else "ввечері"
 
 
 def _windows(times, ann, maybe):
@@ -370,7 +362,6 @@ def set_meta(st):
 
 
 def status_kb(sub):
-    subbed = False
     return {"inline_keyboard": [[{"text": "🔔 Сповіщати про відключення", "callback_data": f"sub_{sub}"},
                                  {"text": "🕯 Немає світла", "callback_data": f"off_{sub}"}],
                                 [{"text": f"🗓 Графік {sub} на сайті", "web_app": {"url": f"{SITE}?q={sub}"}}]]}
@@ -1213,7 +1204,6 @@ def auto_reply(st, msg, chat, uid, text):
     if not kind:
         return False, None
     mine = known_subs(st, uid, text)
-    kb_sub = {"inline_keyboard": [[{"text": f"🗓 Графік {mine[0]} на сайті", "web_app": {"url": f"{SITE}?q={mine[0]}"}}]]} if mine else MENU
     if kind == "thanks":
         api("sendMessage", chat_id=chat, text="💛 Будь ласка! Радий допомогти. Якщо знадобиться — пишіть адресу або натискайте кнопки внизу.", reply_markup=MENU)
         dk = st.setdefault("dnk", {})              # a gentle ask for a donation: only at a «thank you», once in 30 days per person
@@ -3057,14 +3047,6 @@ def _clean(text, n=350):
     return html.escape(t)
 
 
-def _items(p):
-    out = []
-    for it in p.get("items") or []:
-        subs = ", ".join(it.get("subs") or [])
-        if subs and it.get("from") and it.get("to"):
-            out.append(f"🔌 <b>{subs}</b> — з {it['from']} до {it['to']}")
-    return out
-
 
 def autopost(st, now=None):
     """New ХМВА announcements (outages by підчерга, city news about light, water, gas, heat) → one post in the channel.
@@ -3449,27 +3431,6 @@ def jobs_digest(st, now=None):
         print("bot: jobs digest failed", e)
     st["jobs_seen"] = sorted(seen | {j.get("id") for j in jobs if j.get("id")})[-200:]
 
-
-def morning(st, now=None):
-    """Once a day at 6–7 in the morning: today's schedule for every черга, silently."""
-    now = now or datetime.datetime.now(KYIV)
-    if st.get("auto_off") or not 6 <= now.hour < 7 or st.get("morning") == now.date().isoformat() or not channel_name():
-        return
-    st["morning"] = now.date().isoformat()
-    try:
-        qs = json.loads((ROOT / "data.json").read_text(encoding="utf-8")).get("queues", [])
-    except Exception:  # noqa: BLE001
-        return
-    rows = []
-    for q in qs:
-        t = ", ".join(f"{a}–{'24:00' if b == '00:00' else b}" for a, b in q.get("times") or [])
-        rows.append(f"<b>{q.get('q')} черга</b>: {t or 'без відключень'}")
-    if not rows:
-        return
-    text = (f"☀️ <b>Доброго ранку! Графік на сьогодні, {_day(now.date())}</b>\n\nСвітла немає:\n" + "\n".join(rows) +
-            "\n\nЯкщо ХМВА оголосить зміни — одразу напишемо тут.\n🗓 Свою підчергу дізнайтеся за адресою — кнопка нижче.\n"
-            "❤️ Сайт безкоштовний і без реклами — підтримати можна кнопкою нижче.")
-    print("bot: morning", to_channel(text, silent=True).strip())
 
 
 PROMPTS = {   # weekday → (topic, question); Sunday is for the «thank you» reminder

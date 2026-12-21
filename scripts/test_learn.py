@@ -1,9 +1,7 @@
 """Regression test: the bot learns spellings from people and fixes typos of existing streets by itself.  Run:  python scripts/test_learn.py"""
-import json
 import pathlib
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import addr  # noqa: E402
