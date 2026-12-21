@@ -1253,9 +1253,8 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
   <div class="thxc">
     <div class="thx-a">
     <h2 id="thxh">Допоможіть сайту стежити за світлом</h2>
-    <p>Він безкоштовний, сам перевіряє графік і оголошення ХМВА — щоб вам не гортати таблиці й новини. Його щодня доглядає одна людина. Подякуйте, скільки не шкода: навіть 10&nbsp;гривень допомагають йому працювати для вас і ваших сусідів.</p>
-    <p class="tfh">✨ Завдяки вашій підтримці вже є:</p>
-    <ul class="tfx"><li>📍 усі адреси з файлу Херсонобленерго</li><li>⏱ графік перевіряємо кожні 15&nbsp;хв, цілодобово</li><li>🔔 бот нагадує за 30&nbsp;хв і пише, коли дали світло</li><li>🖼 картинка графіка для Viber і календар</li><li>🚫 без реклами й cookies</li></ul>
+    <p>Сайт безкоштовний і без реклами. Ваша підтримка йде на те, щоб графік перевірявся цілодобово, а бот вчасно нагадував про відключення. Навіть 10&nbsp;гривень допомагають.</p>
+    <p class="tfl">✨ Завдяки вам уже є: «напишу, коли дадуть світло», картинка графіка для Viber і календар у телефоні.</p>
     
     <a class="shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a>
     <div class="dnq dnq-b" role="group" aria-label="Швидко обрати суму"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener"><i aria-hidden="true">☕</i><b>20&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener"><i aria-hidden="true">🍔</i><b>50&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🍍</i><b>100&nbsp;₴</b></a></div>
@@ -1330,6 +1329,7 @@ section.wrap h2{text-align:center}
 .vb .o1,.vb .o2{font-size:17px}
 .qc.on .hgr .hc.s-on,.qc.on .hgr .hc b.s-on{background:#ffe680!important;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.45)!important}
 .qc.on .qlb .y::before{background:#ffe680!important;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.45)!important}
+.tfl{margin:10px auto 16px;max-width:30em;padding:10px 14px;border-radius:14px;background:#fff6;font-weight:700;font-size:17px;line-height:1.4}
 </style>
 <div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
@@ -2246,7 +2246,7 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
  if(n<3||now<later||now<done)return;
  const days=n%10===1&&n%100!==11?'день':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'дні':'днів';
  const box=document.createElement('section');box.className='wrap';box.id='thxr';
- box.innerHTML=`<div class="thxr"><p><b>${window.XMAS?'🎄 ':'💛 '}Ви з нами вже ${n} ${days}.</b> Сайт безкоштовний і без реклами — його у вільний час робить і щодня перевіряє одна людина. Якщо він вам корисний, підтримайте баночкою: навіть 10&nbsp;гривень допомагають.</p>
+ box.innerHTML=`<div class="thxr"><p><b>${window.XMAS?'🎄 ':'💛 '}Ви з нами вже ${n} ${days}.</b> Сайт безкоштовний і без реклами. Якщо він вам корисний, підтримайте баночкою: навіть 10&nbsp;гривень допомагають.</p>
   <div class="thxr-b"><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener">Підтримати</a><button type="button" class="later">Не зараз</button></div></div>`;
  const ans=document.getElementById('ans');ans.after(box);
  box.querySelector('a').addEventListener('click',()=>{store.set('gpv-thx-done',String(now+60*864e5));setTimeout(()=>box.remove(),400)});
@@ -2394,7 +2394,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href*="send.mo
   if(!v.includes(d))v=[...v,d].slice(-60);store.set('vdays',JSON.stringify(v));dndMark();
   const n=document.getElementById('nudge');if(!n||v.length<5||Date.now()-(+store.get('don-t')||0)<14*864e5||Date.now()-(+store.get('nudge-t')||0)<30*864e5)return;
   const J='https://send.monobank.ua/jar/57vSCo5spS';
-  n.innerHTML=`<div class="ndg"><button type="button" class="ndx" aria-label="Не зараз">✕</button><p><b>💛 Ви з нами вже ${v.length} ${v.length%10>=2&&v.length%10<=4&&(v.length%100<10||v.length%100>20)?'дні':'днів'}.</b> Сайт без реклами, його доглядає одна людина у вільний час. Якщо він вам допомагає — кава для сайту:</p>
+  n.innerHTML=`<div class="ndg"><button type="button" class="ndx" aria-label="Не зараз">✕</button><p><b>💛 Ви з нами вже ${v.length} ${v.length%10>=2&&v.length%10<=4&&(v.length%100<10||v.length%100>20)?'дні':'днів'}.</b> Сайт безкоштовний і без реклами. Якщо він вам допомагає — кава для сайту:</p>
    <div class="dnq" role="group" aria-label="Швидко обрати суму"><a href="${J}?a=20" target="_blank" rel="noopener"><i aria-hidden="true">☕</i><b>20&nbsp;₴</b></a><a href="${J}?a=50" target="_blank" rel="noopener"><i aria-hidden="true">🍔</i><b>50&nbsp;₴</b></a><a href="${J}?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🍍</i><b>100&nbsp;₴</b></a></div>
    <button type="button" class="ndl">Не зараз</button></div>`;
   n.hidden=false;const off=()=>{store.set('nudge-t',String(Date.now()));n.hidden=true};n.querySelector('.ndx').onclick=off;n.querySelector('.ndl').onclick=off})();
