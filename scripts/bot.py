@@ -89,6 +89,11 @@ def who(uid):
     return hashlib.sha256(f"{TOKEN[-12:]}:{uid}".encode()).hexdigest()[:16]
 
 
+def who_in(uid, salt):
+    """A different code for the same person in each place (a house's votes): nobody can link a house to the person's other records."""
+    return hashlib.sha256(f"{TOKEN[-12:]}:{salt}:{uid}".encode()).hexdigest()[:12]
+
+
 def load():
     try:
         st = json.loads(STATE.read_text(encoding="utf-8"))
@@ -322,6 +327,22 @@ def status_text(sub, now=None):
     return "\n".join(lines)
 
 
+def evening_line(sub, now=None):
+    """From 20:00: tomorrow in one line, at the top of the answer — in the evening people plan the morning."""
+    now = now or datetime.datetime.now(KYIV)
+    if now.hour < 20:
+        return ""
+    b24 = lambda b: "24:00" if b == "00:00" else b  # noqa: E731
+    tm = announced(sub, "next")
+    if tm:
+        return "🌙 <b>Завтра</b> ХМВА оголосила: без світла " + ", ".join(f"<b>{a}–{b24(b)}</b>" for a, b in tm) + "."
+    q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
+    times = (q or {}).get("times") or []
+    if not times:
+        return ""
+    return "🌙 <b>Завтра</b> за графіком можливо без світла: " + ", ".join(f"{a}–{b24(b)}" for a, b in times) + "."
+
+
 def status_parts(sub, now=None):
     """The answer (is there light, when it changes) and, apart, the details (the hours as squares, the announcements, the schedule).
     For the people who need only the answer — children, pensioners — the details are folded away."""
@@ -332,6 +353,9 @@ def status_parts(sub, now=None):
     fl = fact_line(saved_facts().get(sub))
     if fl:
         details += "\n\n" + fl
+    ev = evening_line(sub, now)
+    if ev:
+        head += "\n" + ev
     return head, details
 
 
@@ -409,6 +433,7 @@ def back_ask(st, uid, chat, sub, now=None):
     h, m = map(int, to.split(":"))
     at = now.replace(hour=0, minute=0, second=0, microsecond=0) + datetime.timedelta(minutes=h * 60 + m)
     st.setdefault("bk", {})[who(uid)] = {"c": _enc(chat), "s": sub, "at": int(at.timestamp())}
+    bump(st, "bk")
     return (f"👌 Добре! Світло для <b>{sub}</b> мають дати орієнтовно о <b>{to}</b>.\n"
             "Тоді я вам напишу і спитаю, чи воно є. Одне повідомлення — без підписок.")
 
@@ -704,6 +729,11 @@ def dn_amounts():
 DONATE = ("💛 <b>Дякуємо, що хочете підтримати!</b>\n\n"
           "Сайт «Світло Херсон» безкоштовний і без реклами — його у вільний час робить і щодня перевіряє одна людина. "
           "Донати йдуть на роботу сайту й бота.\n\n"
+          "✨ <b>Завдяки вашій підтримці вже є:</b>\n"
+          "• бот і сайт працюють цілодобово й самі перевіряють графік кожні 15 хв\n"
+          "• нагадування за 30 хв до відключення і «напишу, коли дадуть світло»\n"
+          "• картинка графіка для Viber і календар у телефоні\n"
+          "• захист чату сусідів від спаму й небезпечних повідомлень\n\n"
           "Оберіть суму кнопкою нижче — відкриється банка monobank, сума вже буде вписана. Можна будь-якою карткою, без реєстрації. Навіть 10 гривень допомагають 🙏")
 
 INVITE = ("💛 <b>Запросіть сусідів і рідних</b>\n\n"
@@ -1446,6 +1476,52 @@ def nolight_answer(st, msg, chat, uid, text):
     return True
 
 
+# ---------- 👥 houses missing from the file: neighbours tell their підчерга ----------
+HV_MIN = 3        # different people needed before the bot answers others with it
+
+
+def house_key(hits, num):
+    """«бериславське|2Б»: the street as the file writes it (plain names before corners «А/Б»), the house number. Same on the site."""
+    names = [re.sub(r"\s*\(.*?\)", "", r["street"]) for r in hits]
+    plain = [n for n in names if "/" not in n] or names
+    name = max(sorted(set(plain)), key=plain.count) if plain else ""
+    k = re.sub(r"[^a-zа-яіїєґ0-9]", "", name.lower())
+    return f"{k}|{num.upper()}" if k and num else ""
+
+
+def house_hint(st, k):
+    """The підчерга neighbours agreed on for this house: (sub, people) — at least HV_MIN, and at most a third as many say otherwise."""
+    v = (st.get("hv") or {}).get(k) or {}
+    if not v:
+        return None
+    top = max(v, key=lambda x: len(v[x]))
+    n, rest = len(v[top]), sum(len(x) for s_, x in v.items() if s_ != top)
+    return (top, n) if n >= HV_MIN and rest * 3 <= n else None
+
+
+def house_vote(st, uid, sub):
+    """«✋ У мене 6.2» under the «no such house in the file» answer: one vote per person and house (a new one replaces the old)."""
+    p = (st.get("hsp") or {}).get(who_in(uid, "hsp"))
+    if not p or time.time() - p.get("t", 0) > 86400:
+        return "Напишіть адресу ще раз — і натисніть свою підчергу під відповіддю 🙏"
+    k = p["k"]
+    h = who_in(uid, k)
+    v = st.setdefault("hv", {}).setdefault(k, {})
+    for s_ in list(v):
+        v[s_] = [x for x in v[s_] if x != h]
+        if not v[s_]:
+            v.pop(s_)
+    v.setdefault(sub, []).append(h)
+    v[sub] = v[sub][-20:]
+    bump(st, "hv")
+    hint = house_hint(st, k)
+    if hint and hint[0] == sub:
+        return f"🙏 Дякую! Тепер сусідам з вашого будинку бот відповідатиме: підчерга <b>{sub}</b>."
+    need = max(1, HV_MIN - len(v[sub]))
+    return (f"🙏 Дякую, записав: у вашому будинку підчерга <b>{sub}</b>.\n"
+            f"Коли це підтвердять ще {need} {'сусід' if need == 1 else 'сусіди'} з будинку — бот відповідатиме так усім. Розкажіть їм про бота 💛")
+
+
 def street_lines(hits, limit=8):
     """The file's rows of one street, plainly: «• будинки 4-10Д — підчерга 3.1» (the street name too when the rows differ)."""
     import addr
@@ -1549,7 +1625,7 @@ def noaddr_answer(st, msg, chat, text):
     return True
 
 
-def addr_answer(chat, text):
+def addr_answer(chat, text, st=None):
     """A person wrote an address («Ушакова 75»): answer with the підчерга and today's schedule, the same as the site.
     If the file is not certain (two підчерги, an unknown spelling) — a button that opens the site with this address."""
     if NOLIGHT.search(text) or (ONLIGHT.search(text) and not NOT_ON.search(text)):
@@ -1618,16 +1694,36 @@ def addr_answer(chat, text):
             hits = addr.street_only(st_) if num_ else []
         except Exception:  # noqa: BLE001
             hits = []
+        k = house_key(hits, num_) if hits else ""
+        hint = house_hint(st, k) if (k and st is not None) else None
+        if hint:                              # neighbours from this very house told their підчерга
+            sub, n = hint
+            head, details = status_parts(sub)
+            kb = status_kb(sub)
+            kb["inline_keyboard"][-1] = [{"text": "🗓 Відкрити на сайті", "web_app": {"url": site_q}}]
+            st.setdefault("hsp", {})[who_in(chat, "hsp")] = {"k": k, "t": int(time.time())}
+            kb["inline_keyboard"].insert(-1, [{"text": "✋ У мене інша підчерга", "callback_data": "hvx"}])
+            api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{html_escape(text.strip()[:60])}</b> — підчерга <b>{sub}</b>\n\n"
+                                                  f"👥 Цього будинку немає у файлі Херсонобленерго — підчергу підказали сусіди з нього ({n}).\n\n"
+                                                  f"<blockquote expandable>{details}</blockquote>", reply_markup=kb)
+            return {"sub": sub, "street": text.strip(), "num": num_}
         if hits:
             name, lines = street_lines(hits)
             subs_ = list(dict.fromkeys(r["sub"] for r in hits))
             rows = [[{"text": f"🗓 {x}", "callback_data": f"g_{x}"} for x in subs_[:4]]] if len(subs_) <= 4 else []
+            if k and st is not None:          # who knows their підчерга helps the next neighbour
+                hsp = st.setdefault("hsp", {})
+                hsp[who_in(chat, "hsp")] = {"k": k, "t": int(time.time())}
+                for h_ in [h_ for h_, v_ in hsp.items() if time.time() - v_.get("t", 0) > 86400]:
+                    hsp.pop(h_, None)
+                rows.append([{"text": f"✋ У мене {x}", "callback_data": f"hv_{x}"} for x in subs_[:4]])
             rows.append([{"text": "🔎 Відкрити на сайті", "web_app": {"url": site_q}}])
             api("sendMessage", chat_id=chat,
                 text=(f"📍 Вулицю <b>{html_escape(name or st_)}</b> знайшов, але будинку <b>{html_escape(num_)}</b> у файлі Херсонобленерго немає.\n\n"
                       "На цій вулиці записані:\n" + "\n".join(lines) +
                       "\n\nЯкщо ваш будинок поруч із якимось із них — найімовірніше, у вас та сама підчерга. "
-                      "Точно скаже Херсонобленерго: <b>(0552) 48-06-20</b>."),
+                      "Точно скаже Херсонобленерго: <b>(0552) 48-06-20</b>." +
+                      ("\n\n✋ <b>Знаєте свою підчергу?</b> Натисніть «У мене …» — так бот підкаже сусідам з вашого будинку." if k and st is not None else "")),
                 reply_markup={"inline_keyboard": rows})
             return "nf"
         api("sendMessage", chat_id=chat, text="📍 Не знайшов цю адресу точно. Перевірте назву вулиці (можна стару назву) і номер будинку — "
@@ -1687,6 +1783,7 @@ def handle_private(st, msg):
         api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
         return
     uid = (msg.get("from") or {}).get("id")
+    seen_person(st, uid)
     fwd = bool(msg.get("forward_origin") or msg.get("forward_from") or msg.get("forward_from_chat"))
     media = any(k in msg for k in ("voice", "audio", "video_note", "video", "photo", "sticker", "animation", "document"))
     if uid not in admins() and ((media and not text) or fwd):
@@ -1835,7 +1932,7 @@ def handle_private(st, msg):
             st["pend"].pop(who(uid), None)
             if nolight_answer(st, msg, chat, uid, f"{r['sub']} немає світла"):
                 return
-    ar = addr_answer(chat, text)
+    ar = addr_answer(chat, text, st)
     if ar:
         if ar == "nf":
             if uid not in admins():
@@ -1869,7 +1966,7 @@ def handle_private(st, msg):
             r2 = addr.find_in_sentence(text)        # «Добрий день, підкажіть Перекопська 146 яка група»
         except Exception:  # noqa: BLE001
             r2 = None
-        if r2 and addr_answer(chat, f"{r2['street']} {r2['num']}"):
+        if r2 and addr_answer(chat, f"{r2['street']} {r2['num']}", st):
             bump(st, "ans")
             return
     if text and not text.startswith("/") and street_answer(chat, text):
@@ -1918,6 +2015,15 @@ def handle_callback(st, cb):
         return
     if data == "pick":
         api("sendMessage", chat_id=chat, text="🕯 <b>Оберіть підчергу, де немає світла:</b>", reply_markup=sub_keyboard("off"))
+        return
+    hm = re.match(r"hv_([\d.]+)$", data)
+    if hm and hm.group(1) in subs():
+        api("sendMessage", chat_id=chat, text=house_vote(st, cb["from"]["id"], hm.group(1)))
+        return
+    if data == "hvx":
+        api("sendMessage", chat_id=chat, text="Яка у вас підчерга? Натисніть:",
+            reply_markup={"inline_keyboard": [[{"text": f"✋ {x}", "callback_data": f"hv_{x}"} for x in subs()[i:i + 6]]
+                                              for i in range(0, len(subs()), 6)]})
         return
     bm = re.match(r"bk_([\d.]+)$", data)
     if bm and bm.group(1) in subs():
@@ -2377,32 +2483,52 @@ def week_facts_text(st, now=None):
             "\n<i>Що більше сусідів пишуть «світло є / немає», то точніше.</i>")
 
 
+def seen_person(st, uid, now=None):
+    """How many different people wrote to the bot this week — a number only: the code changes every week, nothing to link."""
+    if not uid or uid in admins():
+        return
+    w = (now or datetime.datetime.now(KYIV)).strftime("%G-W%V")
+    u = st.get("wku") or {}
+    if u.get("w") != w:
+        if u.get("w"):
+            st["wkup"] = {"w": u["w"], "n": len(u.get("h", []))}      # the finished week: just the number
+        u = st["wku"] = {"w": w, "h": []}
+    h = who_in(uid, "wk" + w)
+    if h not in u["h"] and len(u["h"]) < 5000:
+        u["h"].append(h)
+
+
 def weekly_owner(st, now=None):
-    """Monday 09:00 — to the owner: what the bot did last week, in numbers, and where to look for what it did not understand."""
+    """Sunday from 20:00 — to the owner, quietly: the week in numbers (people, answers, not found, «Подякувати», problems)."""
     now = now or datetime.datetime.now(KYIV)
-    if now.weekday() != 0 or now.hour < 9 or st.get("wo_d") == now.date().isoformat() or not admins():
+    w = now.strftime("%G-W%V")
+    if now.weekday() != 6 or now.hour < 20 or st.get("wo_w") == w or not admins():
         return
-    st["wo_d"] = now.date().isoformat()
-    c = week_counters(st, now, True)
-    if not c:
-        return
-    text = (f"📊 <b>Тиждень у цифрах</b> ({c.get('w', '')})\n\n"
-            f"🔎 Відповідей за адресою: <b>{c.get('ans', 0)}</b>\n"
-            f"🕯 Повідомлень «немає світла» (бот і чат): <b>{c.get('rep', 0)}</b>\n"
-            f"💬 Відповідей у чаті сусідів: <b>{c.get('grp', 0)}</b>\n"
-            f"⚠️ Виявлено аварій: <b>{c.get('acc', 0)}</b>\n"
-            f"🤔 Не зрозумів і переслав вам: <b>{c.get('unk', 0)}</b>\n"
-            f"🔍 Не визначив адресу (нема у файлі або кілька підчерг): <b>{c.get('nf', 0)}</b>\n"
-            f"🎤 Голосові, фото, стікери: <b>{c.get('media', 0)}</b>\n"
-            f"❤️ Відкрито екран «Підтримати»: <b>{c.get('don', 0)}</b>\n\n"
-            "Що саме не зрозумів — шукайте в цьому чаті за мітками <b>#незрозуміло</b> і <b>#адреса_не_визначена</b>. "
-            "Надішліть мені ці повідомлення (скріншот) — і я навчу бота розуміти їх.")
+    st["wo_w"] = w
+    c = week_counters(st, now, False)
+    ppl = len((st.get("wku") or {}).get("h", [])) if (st.get("wku") or {}).get("w") == w else 0
+    mem = st.get("members") or {}
+    houses = sum(1 for k in (st.get("hv") or {}) if house_hint(st, k))
+    probs = []
+    if st.get("inl_err"):
+        probs.append("пошук у чатах через @бота — " + str(st["inl_err"])[:80])
+    rows = [("👥 Людей писали боту", ppl), ("🔎 Відповідей за адресою", c.get("ans", 0)),
+            ("🕯 Повідомлень «немає світла»", c.get("rep", 0)), ("⚠️ Виявлено аварій", c.get("acc", 0)),
+            ("💬 Відповідей у чаті сусідів", c.get("grp", 0)), ("💡 «Напишіть, коли дадуть світло»", c.get("bk", 0)),
+            ("✋ Сусіди підказали підчергу будинку", c.get("hv", 0)), ("🛡 Прибрано в чаті (небезпечне, аудіо)", c.get("safe", 0)),
+            ("🎤 Голосові й файли боту (не пересилались)", c.get("media", 0)), ("❤️ Натиснули «Подякувати»", c.get("don", 0))]
+    text = ("📊 <b>Тиждень у цифрах</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) +
+            (f"\n\n🔔 Підписаних на сповіщення: <b>{len(st.get('sb') or {})}</b>" if st.get("sb") else "") +
+            (f"\n📣 Канал: <b>{mem['channel']}</b> · 💬 чат: <b>{mem['chat']}</b>" if mem.get("channel") and mem.get("chat") else "") +
+            (f"\n🏠 Будинків, яких немає у файлі, але сусіди підказали підчергу: <b>{houses}</b>" if houses else "") +
+            (f"\n\n🔍 Адрес не знайшов: <b>{c['nf']}</b> — вони в цьому чаті з міткою #адреса_не_визначена." if c.get("nf") else "") +
+            (f"\n🤔 Не зрозумів: <b>{c['unk']}</b> — мітка #незрозуміло." if c.get("unk") else "") +
+            ("\n\n⚙️ <b>Збої:</b> " + "; ".join(probs) if probs else "\n\n⚙️ Збоїв не було — сайт і бот працюють самі."))
     for a in admins():
         try:
             api("sendMessage", chat_id=a, text=text, disable_notification=True)
         except Exception as e:  # noqa: BLE001
             print("bot: weekly owner failed", e)
-
 
 ACC_MIN = 4                 # this many neighbours without light against the schedule = «схоже на аварію»
 INFO = re.compile(r"аварі|ремонт|бригад|обіця|дадуть|дали\s+о|кабел|трансформатор|підстанц|сказали|сказал|кажуть|пошкодж|обрив|авари|обещ|ремонт", re.I)
@@ -3782,7 +3908,12 @@ def write_out(st, me):
     except Exception as e:  # noqa: BLE001
         print("bot: facts failed", e)
         fct = {}
-    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "subs": {
+    houses = {}
+    for k in (st.get("hv") or {}):
+        h_ = house_hint(st, k)
+        if h_:
+            houses[k] = list(h_)
+    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, "subs": {
         k: {"off": len(v["off"]), "on": len(v["on"]),
             "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M")}
         for k, v in sorted(by.items())}}

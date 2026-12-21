@@ -1253,7 +1253,8 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
     <div class="thx-a">
     <h2 id="thxh">Допоможіть сайту стежити за світлом</h2>
     <p>Він безкоштовний, сам перевіряє графік і оголошення ХМВА — щоб вам не гортати таблиці й новини. Його щодня доглядає одна людина. Подякуйте, скільки не шкода: навіть 10&nbsp;гривень допомагають йому працювати для вас і ваших сусідів.</p>
-    <ul class="tfx"><li>📍 усі адреси з файлу Херсонобленерго</li><li>⏱ графік перевіряємо кожні 15&nbsp;хв</li><li>🚫 без реклами й cookies</li></ul>
+    <p class="tfh">✨ Завдяки вашій підтримці вже є:</p>
+    <ul class="tfx"><li>📍 усі адреси з файлу Херсонобленерго</li><li>⏱ графік перевіряємо кожні 15&nbsp;хв, цілодобово</li><li>🔔 бот нагадує за 30&nbsp;хв і пише, коли дали світло</li><li>🖼 картинка графіка для Viber і календар</li><li>🚫 без реклами й cookies</li></ul>
     
     <a class="shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Подякувати</span></a>
     <div class="dnq dnq-b" role="group" aria-label="Швидко обрати суму"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener"><i aria-hidden="true">☕</i><b>20&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener"><i aria-hidden="true">🍔</i><b>50&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🍍</i><b>100&nbsp;₴</b></a></div>
@@ -1313,6 +1314,9 @@ section.wrap h2{text-align:center}
 .trn .trr{justify-content:center}
 #trkm{text-align:center}
 .bkb{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--on);color:#141519!important;font-weight:700;font-size:16px;line-height:1.25;text-decoration:none;box-shadow:0 2px 0 #8a6d00}
+.eve{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:light-dark(#eef1ff,#20243a);color:var(--ink);font-size:18px;line-height:1.4;border:2px solid light-dark(#c9d0f5,#353b60)}
+.eve small{display:block;margin-top:4px;font-size:15px;color:var(--mute)}
+.tfh{margin:10px 0 2px;font-weight:800}
 </style>
 <div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
@@ -1735,6 +1739,11 @@ async function sharePic(h,q,btn){try{const cv=picCanvas(h,q),sub=h.sub||String(q
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   const o=btn.innerHTML;btn.innerHTML='<span aria-hidden="true">✓</span><span>Картинку збережено<small>надішліть її з галереї у Viber</small></span>';setTimeout(()=>{btn.innerHTML=o},5000)}
  catch(e){try{console.warn('pic',e)}catch(_){}btn.querySelector('small')&&(btn.querySelector('small').textContent='не вдалося — спробуйте «Поділитися»')}}
+function eveLine(sub,q){/* from 20:00 — tomorrow in one line, near the top: in the evening people plan the morning */
+  if(kyivNow()<1200)return'';const b24=b=>b==='00:00'?'24:00':b;const t=nextFor(sub,q.q);
+  if(t.length)return `<p class="eve">🌙 <b>Завтра</b> ХМВА оголосила для ${esc(sub||String(q.q))}: без світла ${t.map(i=>`з <b>${esc(i.from)}</b> до <b>${esc(b24(i.to))}</b>`).join(', ')}.</p>`;
+  if(!q.times||!q.times.length)return'';
+  return `<p class="eve">🌙 <b>Завтра</b> за графіком можливо без світла: ${q.times.map(([a,b])=>`${a}–${b24(b)}`).join(', ')}.<small>Точний час ХМВА оголосить увечері або зранку.</small></p>`}
 function bigAnswer(h){
   {const f=fixOf(h);if(f)h={...h,sub:f.sub,q:+f.sub.split('.')[0],fix:f}}
   last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst||window.MYDIST!==(h.d||'');window.MYSTREET=myst;window.MYDIST=h.d||'';if(chg){window.MYSUB=h.sub||'';try{drawNews();drawAll()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
@@ -1749,7 +1758,8 @@ function bigAnswer(h){
   <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off&&!byNews?`<div class="why">Чому: відключення за графіком — світло дають по черзі, щоб вистачило всім.</div>`:''}${s.off?backLine(h.sub):''}${s.off&&h.sub?bkBtn(h.sub):''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}`}</div></div>
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
     return newsItems().length?'':''})()}
-  ${(()=>{const t=nextFor(h.sub,q.q);return t.length&&window.NEXT?`<div class="nb nxt"><b>📅 Завтра (${esc(nxDay(window.NEXT.date))}) оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${t.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА. Час орієнтовний, може змінитися.</small></div>`:''})()}
+  ${eveLine(h.sub,q)}
+  ${(()=>{const t=nextFor(h.sub,q.q);return t.length&&window.NEXT&&kyivNow()<1200?`<div class="nb nxt"><b>📅 Завтра (${esc(nxDay(window.NEXT.date))}) оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${t.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА. Час орієнтовний, може змінитися.</small></div>`:''})()}
   ${dayBar(q,now,h.sub)}
   <div class="hrs"><h3>${annDay()?'Можливі відключення за графіком:':'Світла немає щодня:'}</h3><ul>${items.map(i=>`<li class="${i.cur?'cur':i.past?'past':''}"><span>з ${i.a} до ${i.b}</span><span class="pod">${i.past?'минуло':pod(i.a)}</span>${i.cur?'<em>зараз</em>':''}</li>`).join('')}</ul>
   <details class="news"><summary><span>Як читати новини про світло? <b>Ваш номер — ${h.sub||q.q}</b></span>${'<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</summary>
@@ -1937,8 +1947,17 @@ function find0(){
   const near=[lo,hi,...[-1,1].map(d=>{const r=at(num+d);return r?{n:num+d,r}:null})].filter(Boolean).sort((a,b)=>a.n-b.n);
   const nearH=near.length?`<p class="nearl">Поруч у файлі: ${[...new Map(near.map(x=>[x.n,x])).values()].map(x=>`№\u00a0${x.n}\u00a0— <b>${sOf(x).map(esc).join(' або ')}</b>`).join(' · ')}</p>`:'';
   const gH=guess?`<div class="guess"><p>${esc(guess.lead)} <b>${esc(guess.sub)}</b>. <b>Найімовірніше, у вас теж ${esc(guess.sub)}.</b></p><button type="button" class="btn gbt">Показати графік ${esc(guess.sub)} ›</button>${nearH}</div>`:nearH;
-  if(gH){msg.querySelector('h2').insertAdjacentHTML('afterend',gH);const b=msg.querySelector('.gbt');if(b)b.onclick=()=>{bigAnswer({...guess.row,num:hv,guess:guess.why});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
+  const nh=window.REP&&REP.houses&&REP.houses[houseKey(hits,hv)];   /* neighbours' answer first: then no second guess to confuse */
+  if(gH&&!nh){msg.querySelector('h2').insertAdjacentHTML('afterend',gH);const b=msg.querySelector('.gbt');if(b)b.onclick=()=>{bigAnswer({...guess.row,num:hv,guess:guess.why});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
+  /* 👥 neighbours from this very house told the bot their підчерга (3+ people) */
+  if(nh){const [nsub,nn]=nh,row=hits.find(x=>x.sub===nsub)||hits[0];
+    msg.querySelector('h2').insertAdjacentHTML('afterend',`<div class="guess"><p>👥 Сусіди з цього будинку підказали: <b>підчерга ${esc(nsub)}</b> (${+nn} ${+nn<5?'людини':'людей'}).</p><button type="button" class="btn gbt gbn">Показати графік ${esc(nsub)} ›</button></div>`);
+    msg.querySelector('.gbn').onclick=()=>{bigAnswer({...row,sub:nsub,q:+nsub.split('.')[0],num:hv,guess:'за підказкою сусідів з вашого будинку'});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
 }
+/* the same key as the bot's house_key(): «бериславське|2Б» — the street as the file writes it (plain names before corners) */
+function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace(/\s*\(.*?\)/g,''));const plain=names.filter(n=>!n.includes('/'));const pool=plain.length?plain:names;
+  const cnt={};for(const n of pool)cnt[n]=(cnt[n]||0)+1;let best='',bn=0;for(const n of Object.keys(cnt).sort())if(cnt[n]>bn){best=n;bn=cnt[n]}
+  const k=best.toLowerCase().replace(/[^a-zа-яіїєґ0-9]/g,'');return k&&num?k+'|'+String(num).toUpperCase():''}
 /* "I'm at home": GPS -> street and house via OpenStreetMap */
 {const gb=document.getElementById('gps'),gm=document.getElementById('gpsm'),lab=gb.querySelector('span'),L0=lab.textContent;
  const msg=(t,err)=>{gm.textContent=t;gm.classList.toggle('err',!!err)};
