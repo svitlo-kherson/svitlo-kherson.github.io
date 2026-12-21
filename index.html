@@ -1639,7 +1639,7 @@ function wireTools(h,q){const c=document.getElementById('cal'),p=document.getEle
   const pc=document.getElementById('pic');if(pc)pc.onclick=()=>sharePic(h,q,pc)}
 function picCanvas(h,q){const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   const now=kyivNow(),sub=h.sub||String(q.q),s=statusN(q,h.sub,now),F=(w,sz)=>`${w} ${sz}px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif`;
-  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#fff6d2');g.addColorStop(1,'#ffe48a');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#fff3c4');x.fillStyle=g;x.fillRect(0,0,W,H);
   const rr=(X,Y,w,hh,r,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+hh,r);x.arcTo(X+w,Y+hh,X,Y+hh,r);x.arcTo(X,Y+hh,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();x.fill()};
   x.fillStyle='#141519';x.font=F(800,46);x.fillText('💡 Світло Херсон',64,100);
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
@@ -1647,25 +1647,26 @@ function picCanvas(h,q){const W=1080,H=1350,cv=document.createElement('canvas');
   rr(64,196,W-128,250,36,'#141519');x.fillStyle='#ffd23f';x.font=F(700,40);x.fillText(h.isQ||!h.street?(h.sub?'Підчерга':'Черга'):'Підчерга для адреси',104,262);
   if(!h.isQ&&h.street){x.font=F(500,34);x.fillStyle='#e9e6da';const t=nice(h);x.fillText(t.length>34?t.slice(0,33)+'…':t,104,312)}
   x.font=F(900,150);x.fillStyle='#ffd23f';x.textAlign='right';x.fillText(sub,W-104,402);x.textAlign='left';
-  rr(64,480,W-128,150,30,s.off?'#2a2c33':'#ffffff');x.fillStyle=s.off?'#ffd23f':'#141519';x.font=F(800,52);
+  rr(64,480,W-128,150,30,s.off?'#2a2c33':'#ffd23f');x.fillStyle=s.off?'#ffd23f':'#141519';x.font=F(800,52);
   x.fillText(s.off?'🕯 Зараз світла немає':'💡 Зараз світло є',104,548);x.font=F(500,38);x.fillStyle=s.off?'#f2efe4':'#3b3d44';
   x.fillText(s.maybe&&!s.off?`наступне можливе — ${when(s.from)}`:s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`,104,604);
   /* the 24 hours */
   const segs=[];for(const[a,b]of q.times){let m=hm(a),n=hm(b);if(n<=m)n+=1440;if(n>1440){segs.push([m,1440]);segs.push([0,n-1440])}else segs.push([m,n])}
   const ad=annDay(),an=[];if(ad)for(const[m,n]of annIv(h.sub?[h.sub]:q.subs.map(z=>z.id),q.q)){if(n>1440){an.push([m,1440]);an.push([0,n-1440])}else an.push([m,n])}
   const cov=(w,m)=>w.some(([a,b])=>a<=m&&m<b),mb=ad?segs.filter(([a,b])=>!an.some(([p,r])=>p<b&&a<r)):[];
-  const stt=k=>{const m=k*30+15;return cov(an,m)||(!ad&&cov(segs,m))?'off':(ad&&cov(mb,m))?'mb':'on'};
+  const stt=k=>{const m=k*30+15;return cov(an,m)||(!ad&&cov(segs,m))?'off':(ad&&k*30+30>now&&cov(mb,m))?'mb':'on'};
   x.font=F(700,36);x.fillStyle='#141519';x.fillText('Години сьогодні',64,700);
   const cw=(W-128-11*10)/12,ch=92;
   for(let r=0;r<2;r++)for(let i=0;i<12;i++){const hr=r*12+i,X=64+i*(cw+10),Y=730+r*(ch+64);
     x.font=F(600,26);x.fillStyle='#3b3d44';x.textAlign='center';x.fillText(String(hr).padStart(2,'0'),X+cw/2,Y+ch+34);
-    const col=v=>v==='off'?'#141519':v==='mb'?'#c9c3a8':'#ffffff',h1=stt(hr*2),h2=stt(hr*2+1);
+    const col=v=>v==='off'?'#141519':v==='mb'?'#f2a541':'#ffd23f',h1=stt(hr*2),h2=stt(hr*2+1);
     if(h1===h2)rr(X,Y,cw,ch,14,col(h1));else{rr(X,Y,cw/2-2,ch,10,col(h1));rr(X+cw/2+2,Y,cw/2-2,ch,10,col(h2))}
     if(h1==='off'&&h2==='off'){x.fillStyle='#ffd23f';x.font=F(800,40);x.fillText('✕',X+cw/2,Y+ch/2+14)}
+    else if(h1==='mb'&&h2==='mb'){x.fillStyle='#141519';x.font=F(800,40);x.fillText('?',X+cw/2,Y+ch/2+14)}
     if(Math.floor(now/60)===hr){x.strokeStyle='#d9480f';x.lineWidth=6;x.beginPath();x.roundRect?x.roundRect(X-3,Y-3,cw+6,ch+6,16):x.rect(X-3,Y-3,cw+6,ch+6);x.stroke()}
     x.textAlign='left'}
   /* legend + the hours in words */
-  let y=1080;const lg=[['#ffffff','світло є'],['#141519','немає']].concat(ad?[['#c9c3a8','може бути (графік)']]:[]);let lx=64;
+  let y=1080;const lg=[['#ffd23f','світло є'],['#141519','немає']].concat(ad?[['#f2a541','може бути (графік)']]:[]);let lx=64;
   x.font=F(500,30);for(const[c,t]of lg){rr(lx,y-26,34,34,8,c);x.fillStyle='#3b3d44';x.fillText(t,lx+46,y);lx+=x.measureText(t).width+110}
   const T=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   const list=(ad?an:segs).map(([a,b])=>T(a)+'–'+(b>=1440?'24:00':T(b)));
