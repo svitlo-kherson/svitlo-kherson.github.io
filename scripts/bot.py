@@ -625,6 +625,19 @@ def count_off(st, sub):
     return len(live_users(st, sub)[0])
 
 
+def back_early(st, sub, start, now=None):
+    """How many different neighbours said «світло є» after this outage began (it is still on by the time) — light came back early.
+    0 unless at least two say so and more than say «немає» after them."""
+    now = now or datetime.datetime.now(KYIV)
+    h, m = map(int, start.split(":"))
+    t0 = now.replace(hour=h, minute=m, second=0, microsecond=0).timestamp()
+    if t0 > now.timestamp():
+        t0 -= 86400                       # began yesterday evening
+    off_u, _ = live_users(st, sub, now.timestamp())
+    on_u = {r["u"] for r in st.get("reports", []) if r["s"] == sub and not r["off"] and r["t"] >= t0 and now.timestamp() - r["t"] < WINDOW}
+    return len(on_u) if len(on_u) >= 2 and len(on_u) > len(off_u - on_u) else 0
+
+
 def neighbours_back(sub):
     """How many neighbours say «світло є» (more than say «немає») — from reports.json, which the bot writes without personal data."""
     try:
@@ -736,6 +749,7 @@ def add_report(st, uid, sub, off):
     st["day"] = dd
     if off:
         bump(st, "rep")
+    st["lb_dirty"] = 1                         # the pinned «Світло зараз» in the chat changes soon, not in 5 minutes
     count_reporter(st, uid)
     return True
 
@@ -2555,7 +2569,10 @@ def light_board_text(st, now=None):
     for sb in subs():
         k = sched_now(sb, now)
         n = count_off(st, sb)
-        if k[0] == "ann":
+        early = back_early(st, sb, k[1], now) if k[0] in ("ann", "sched") else 0
+        if early:
+            key = f"💡 світло вже дали — пишуть сусіди ({early}) · мали дати о {k[2]}"
+        elif k[0] == "ann":
             key = f"🕯 немає до {k[2]} (ХМВА)"
         elif k[0] == "sched":
             key = f"🕯 немає до {k[2]} (графік)"
