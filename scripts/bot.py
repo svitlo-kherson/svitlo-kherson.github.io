@@ -1767,6 +1767,10 @@ WAR_CAPS = re.compile(r"(?<![\w])КАБ(?:и|ів|ом|ами)?(?![\w])")
 WAR_SOFT = re.compile(r"(?<![\w])(?:вибух\w*|взрыв\w*|бахн\w*|бабах\w*|гупн\w*|гупа[єюл]\w*|гуп(?![\w])|грюкн\w*)(?![\w])", re.I)
 ELEC = re.compile(r"трансформ\w*|щит\w*|автомат\w*|підстанц\w*|подстанц\w*|кабел\w*|провод\w*|дріт\w*|лампоч\w*|ламп[аиу]|розетк\w*|акумулятор\w*|котел|котл\w*|бойлер\w*|генератор\w*|інвертор\w*|petard|петард\w*|салют\w*|феєрверк\w*", re.I)
 WAR_DRONE = re.compile(r"(?<![\w])(?:дрон\w*|fpv|фпв|коптер\w*|квадрокоптер\w*|мав[іи]к\w*|ланцет\w*|гербер\w*)(?![\w])", re.I)
+TCK = re.compile(r"(?<![\w])(?:тцк|ТЦК|воєнком\w*|военком\w*|повістк\w*|повестк\w*|людолов\w*|бусифік\w*)(?![\w])", re.I)
+TCK_WHERE = re.compile(r"(?<![\w])(?:стоять|стоїть|стоит|стоят|стоїть|ловлять|ловить|ловят|пакують|пакуют|пакував\w*|роздають|раздают|вручають|вручают|перевіряють|проверяют|"
+                       r"катаються|катаются|їздять|ездят|бус\w*|автобус\w*|машин\w*|біля|возле|коло|на\s+(?:вул|ул|просп|пл|[А-ЯІЇЄҐ][а-яіїєґ']+)|зараз|сейчас|обережно|осторожно)(?![\w])", re.I)
+TCK_OK = re.compile(r"облік\w*|учет\w*|відстрочк\w*|отсрочк\w*|документ\w*|довідк\w*|справк\w*|військово-облік\w*|ВОД|Резерв\+|графік\s+роботи|години\s+прийому|прийом\w*", re.I)
 GATHER = re.compile(r"пункт\w*\s+незламн\w*|незламн\w*|укритт\w*|укрыт\w*|бомбосхов\w*|бомбоубеж\w*|сховищ\w*|гуманітар\w*|гуманитар\w*|гумк\w*"
                     r"|видач\w*|видають|роздач\w*|раздач\w*|роздають|раздают|видаватим\w*|черг\w*\s+за\s|очеред\w*\s+за\s|збираємо?ся|збираються|собираемся", re.I)
 PLACE = re.compile(r"(?<![\w])(?:вул|ул|просп|пр-т|пров|пер|бульв|пл|площ\w*|мкр|мікрорайон\w*|район\w*|школ\w*|садочк\w*|садик\w*|магазин\w*|аптек\w*|церкв\w*|храм\w*|ринк\w*|рынк\w*|АТБ|Сільпо|Епіцентр\w*)(?![\w])"
@@ -1776,6 +1780,8 @@ SAFE_NOTE = {
            "🔔 Тривоги — в застосунку «Повітряна тривога». Бережіть себе 💛",
     "gather": "🛡 Прибрав повідомлення: адрес укриттів, пунктів незламності, видачі допомоги й місць, де збираються люди, у відкритому чаті не пишемо — ворог читає чати.\n"
               "📍 Офіційна мапа — у застосунку Дія. Адресу краще передати знайомим особисто 💛",
+    "tck": "🛡 Прибрав повідомлення: де стоять ТЦК чи блокпости, у відкритому чаті не пишемо — через таке в чату можуть бути проблеми із законом, "
+           "а ворог так дізнається про рух людей. Питання про облік і документи — у «📄 Пенсії, виплати, документи» 💛",
     "geo": "🛡 Прибрав геолокацію: точне місце у відкритому чаті може побачити ворог. Пишіть просто вулицю без номера будинку 💛",
 }
 
@@ -1795,6 +1801,8 @@ def war_kind(msg, tp):
         return "war"
     if GATHER.search(text) and PLACE.search(text):
         return "gather"
+    if TCK.search(text) and TCK_WHERE.search(text) and not TCK_OK.search(text):
+        return "tck"
     return None
 
 
@@ -1883,7 +1891,7 @@ def handle_group(msg, st=None):
             u["k"].append(int(now))
     if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
         try:
-            if not (ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or light_info(st, msg, tp)):
+            if not (ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)):
                 light_reply(st, msg, tp)
             accidents(st)
         except Exception as e:  # noqa: BLE001
@@ -2702,6 +2710,129 @@ def auto_tip(st, msg, tp):
                 print("bot: auto tip failed", e)
             return True
     return False
+
+
+# ---------- «📄 Пенсії, виплати, документи»: where to call, under the question ----------
+DOCS = [   # (what the question is about, the line to answer with) — numbers as on the site («Корисні телефони», checked)
+    (re.compile(r"пенсі\w*|субсиді\w*|ВПО|переселен\w*|виплат\w*|допомог\w*\s+на\s+прожив", re.I),
+     "👵 <b>Пенсійний фонд</b> (пенсія, субсидія, виплати ВПО): <b>0 800 503 753</b>"),
+    (re.compile(r"пенсі\w*\s+(?:на|по)\s+пошт|листонош\w*|укрпошт\w*", re.I),
+     "✉️ <b>Укрпошта</b> (пенсія на пошті, перекази): <b>0 800 300 545</b>"),
+    (re.compile(r"паспорт\w*|ID[- ]?карт\w*|айді|прописк\w*|реєстрац\w*\s+(?:місця|проживан)|довідк\w*|ЦНАП", re.I),
+     "📄 <b>ЦНАП Херсон</b> (паспорт, ID-картка, реєстрація місця проживання, довідки): <b>063 267 95 26</b>"),
+    (re.compile(r"безробіт\w*|центр\w*\s+зайнят\w*|стати\s+на\s+облік\s+.{0,20}робот", re.I),
+     "💼 <b>Центр зайнятості</b> (пошук роботи, допомога по безробіттю): <b>0 800 219 730</b>"),
+    (re.compile(r"юрист\w*|адвокат\w*|спадщин\w*|наслідств\w*|суд\w*\b|позов\w*", re.I),
+     "⚖️ <b>Безоплатна правова допомога</b> (юрист безплатно): <b>0 800 213 103</b>"),
+    (re.compile(r"податк\w*|ІПН|ФОП|декларац\w*", re.I),
+     "🧾 <b>Податкова</b> (ІПН, ФОП, декларації): <b>0 800 501 007</b>"),
+]
+
+
+def docs_tip(st, msg, tp):
+    """In «📄 Пенсії, виплати, документи» a question gets the right phone numbers under it (the same question kind — once an hour)."""
+    if not tp.get("docs") or msg.get("message_thread_id") != tp["docs"]:
+        return False
+    text = msg.get("text") or msg.get("caption") or ""
+    if not text or len(text) > 800:
+        return False
+    lines = list(dict.fromkeys(line for rx, line in DOCS if rx.search(text)))[:3]
+    if not lines:
+        return False
+    key = "|".join(lines)
+    seen = st.setdefault("dtip", {})
+    now = time.time()
+    if now - seen.get(key, 0) < 3600:
+        return False
+    seen[key] = now
+    for k in [k for k, v in seen.items() if now - v > 86400]:
+        seen.pop(k, None)
+    try:
+        api("sendMessage", chat_id=msg["chat"]["id"], message_thread_id=tp["docs"], disable_notification=True,
+            text="📞 <b>Куди звернутися:</b>\n" + "\n".join(lines) +
+                 "\n\n☎️ Не знаєте, куди саме? Урядова гаряча лінія — <b>1545</b>.\n<i>Відповідь сусідів теж допоможе — пишіть, як вирішили 💛</i>",
+            reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
+    except Exception as e:  # noqa: BLE001
+        print("bot: docs tip failed", e)
+    return True
+
+
+# ---------- «🐾 Тварини»: a lost/found post without a photo or a district — a kind reminder of what helps to find ----------
+PET_POST = re.compile(r"загуб\w*|загубил\w*|пропа\w*|зник\w*|втік|втекл\w*|убіг\w*|потерял\w*|сбежал\w*|знайш\w*|знайден\w*|найден\w*|прибил\w*|прибився|бігає\s+(?:пес|соба|кіт|кіш)", re.I)
+PLACE_HINT = re.compile(r"район\w*|мкр|мікрорайон\w*|(?<![\w])вул\w*|(?<![\w])ул\.|біля|возле|коло|площ\w*|парк\w*|ринк\w*|школ\w*|\d{1,3}\b|Шуменськ\w*|Таврійськ\w*|Корабел\w*|Острів\w*|Житлоселищ\w*|Центр\w*|Північн\w*|Забалк\w*|ХБК|Зимівник\w*|Східн\w*", re.I)
+
+
+def pets_help(st, msg, tp):
+    if not tp.get("pets") or msg.get("message_thread_id") != tp["pets"]:
+        return False
+    text = msg.get("text") or msg.get("caption") or ""
+    if not PET_POST.search(text):
+        return False
+    miss = []
+    if not (msg.get("photo") or msg.get("video") or msg.get("document")):
+        miss.append("📷 фото")
+    if not PLACE_HINT.search(text):
+        miss.append("📍 район або вулицю, де бачили востаннє")
+    if not re.search(r"(?i)коли|сьогодні|вчора|зранку|ввечері|\d{1,2}[:.]\d{2}|\d{1,2}\s*(?:грудня|січня|лютого)", text):
+        miss.append("🕰 коли це було")
+    if not miss:
+        try:
+            api("setMessageReaction", chat_id=msg["chat"]["id"], message_id=msg["message_id"], reaction=[{"type": "emoji", "emoji": "🙏"}])
+        except Exception:  # noqa: BLE001
+            pass
+        return True
+    try:
+        api("sendMessage", chat_id=msg["chat"]["id"], message_thread_id=tp["pets"], disable_notification=True,
+            text="🐾 Щоб знайшли швидше, додайте, будь ласка: " + ", ".join(miss) + ".\n"
+                 "І поділіться цим повідомленням із сусідами — так тварин знаходять найчастіше 💛",
+            reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
+    except Exception as e:  # noqa: BLE001
+        print("bot: pets help failed", e)
+    return True
+
+
+# ---------- «💬 Балачки»: a calm question of the day at 19–21 (not on the day daily_prompt already asks there); yesterday's is removed ----------
+QUESTIONS = [
+    "☕ Що вас сьогодні порадувало? Навіть дрібниця 🙂",
+    "🍲 Що найсмачніше можна приготувати, коли немає світла? Поділіться рецептом.",
+    "🔦 Який ліхтарик чи лампа найкраще служать вам у відключення?",
+    "📚 Яку книжку чи фільм порадите на довгий вечір без світла?",
+    "🧤 Як ви зігріваєтесь удома вечорами? Що найкраще допомагає?",
+    "🌱 Хто що вирощує на підвіконні чи на дачі? Що вже планує на весну?",
+    "🐶 Покажіть, хто вас удома зустрічає 🙂",
+    "🎲 У які ігри граєте з дітьми чи онуками, коли немає світла?",
+    "🔋 Скільки разів можна зарядити телефон від вашого павербанка? Порадьте хороший.",
+    "🧶 Хто що робить руками — в’яже, майструє, ремонтує? Похваліться!",
+    "🏙 Яке ваше улюблене місце в Херсоні — за що ви його любите?",
+    "🎵 Яку пісню ви наспівуєте, коли вимикають світло? 🙂",
+    "🍞 Де в Херсоні найсмачніший хліб чи випічка?",
+    "🫖 Чай чи кава? І як ви їх заварюєте без світла?",
+    "💡 Яка ваша найкорисніша порада для сусідів на цю зиму?",
+    "📸 Покажіть гарне фото Херсона, яке вам подобається.",
+    "🧒 Чим займаються ваші діти чи онуки вечорами? Ідеї для інших батьків 🙂",
+    "🍎 Що смачного можна зробити із сезонних продуктів?",
+    "🛠 Що ви навчилися лагодити самі за останній рік?",
+    "🌙 Як ви засинаєте, коли довго немає світла? Що заспокоює?",
+]
+
+
+def chat_question(st, now=None):
+    now = now or datetime.datetime.now(KYIV)
+    tp, chat = topics(), _chat()
+    if st.get("auto_off") or not tp.get("talk") or not chat or not 19 <= now.hour < 21:
+        return
+    today = now.date().isoformat()
+    if st.get("cq_d") == today or (PROMPTS.get(now.weekday()) or ("",))[0] == "talk":
+        return
+    st["cq_d"] = today
+    if st.get("cq_mid"):
+        try_delete(chat, st["cq_mid"])
+    q = QUESTIONS[now.date().toordinal() % len(QUESTIONS)]
+    try:
+        st["cq_mid"] = api("sendMessage", chat_id=chat, message_thread_id=tp["talk"], disable_notification=True,
+                           text=f"💬 <b>Питання дня</b>\n\n{q}")["message_id"]
+    except Exception as e:  # noqa: BLE001
+        print("bot: chat question failed", e)
 
 
 def prune_group(st):
@@ -3624,7 +3755,7 @@ def wait(seconds):
         members(st)
     except Exception as e:  # noqa: BLE001
         print("bot: members", e)
-    for f in (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, jobs_digest, greet_new, prune_city):
+    for f in (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, jobs_digest, greet_new, prune_city):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
