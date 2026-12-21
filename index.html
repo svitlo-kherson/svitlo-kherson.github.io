@@ -1266,7 +1266,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
     <p class="shp">Одне повідомлення в чат будинку чи родини — і рідні теж знатимуть, коли буде світло.</p>
     <div class="hlp-s" id="shr-site-slot"></div>
     <div class="shx"><button type="button" class="hb sh2" data-sh="shr-site" aria-expanded="false" aria-label="Інші способи поділитися"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex:none"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="shl"><b class="shon2">Інші програми</b><small class="shon2">SMS, WhatsApp, пошта</small><b class="shcp">Скопіювати посилання</b><small class="shcp">щоб вставити в повідомлення</small></span></button><button type="button" class="hb qrb" data-qr><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg><span class="shl"><b>Показати QR-код</b><small>сусід наведе камеру телефону</small></span></button></div>
-    <small>Немає змоги задонатити — поділитися теж велика допомога 💛</small><div class="tgcom-slot"></div></div>
+    <small>Немає змоги задонатити — поділитися теж велика допомога 💛</small><div class="shqr" aria-hidden="true"></div><div class="tgcom-slot"></div></div>
   </div>
 </section>
 </main>
@@ -1354,6 +1354,43 @@ section.wrap h2{text-align:center}
 
 .thxc .thx-a .dnA{display:grid!important;gap:12px!important;padding:22px 18px 20px!important;border-radius:22px!important;justify-items:center!important;box-sizing:border-box}
 .thxc .thx-a .dnA>*{margin-top:0;margin-bottom:0}
+
+/* ===== streets of a черга (21.12): each підчерга its own card, districts as big rows, streets as a clean list ===== */
+.qb{padding:12px!important;background:light-dark(#f6f4ec,#17181c)!important;border-radius:16px!important}
+.qb .qbi{display:flex;gap:10px;align-items:flex-start;margin:2px 2px 12px!important;font-size:17px;line-height:1.4}
+.qb .qbi>span:first-child{font-size:22px;line-height:1.1}
+.qb .sb{border:0!important;margin:0 0 12px!important;padding:12px!important;border-radius:16px;background:light-dark(#fff,#23252b);box-shadow:0 1px 0 #0000000f,inset 0 0 0 1.5px light-dark(#e6e1cf,#34363c)}
+.qb .sbh{margin-bottom:10px}
+.qb .sbn{background:var(--on)!important;color:#141519!important;border-radius:12px;min-width:60px;height:48px;font-size:23px;font-weight:800}
+.qb .sbh b{font-size:21px}
+.qb .ds2{border:0!important;margin-top:8px;border-radius:12px;background:light-dark(#f3f1e8,#2c2e35);overflow:hidden}
+.qb .ds2>summary{padding:12px 14px!important;min-height:56px}
+.qb .ds2>summary span{font-weight:700}
+.qb .ds2>summary small{font-size:15px}
+.qb .ds2[open]>summary{background:light-dark(#ffe9a3,#3a3418)}
+.qb .stl{columns:1!important;margin:0!important;padding:4px 14px 10px!important;background:light-dark(#fff,#23252b)}
+.qb .stl li{display:flex;flex-direction:column;gap:1px;padding:9px 0!important;border-bottom:1px solid light-dark(#eee9da,#34363c)!important}
+.qb .stl li:last-child{border-bottom:0!important}
+.qb .stl li b{font-size:18px}
+.qb .stl li span{font-size:15px;color:var(--mute);line-height:1.35}
+@media(min-width:700px){.qb .stl{columns:2 260px!important;column-gap:24px}.qb .stl li{break-inside:avoid}}
+.qb .btn.sbsave{width:100%;margin:12px 0 0;min-height:52px;font-size:17px;font-weight:800;border-radius:12px;background:light-dark(#e6f4ea,#173322);color:light-dark(#1b5e20,#bfe8c8);border:2px solid light-dark(#2e7d32,#2e7d32)}
+.qb .kept.sb-k{margin-top:12px}
+.qb .qclose{justify-content:center!important;border-top:0!important;margin-top:4px!important}
+/* share on a computer: the QR code right there */
+.shqr{display:none}
+@media(min-width:1000px){.thxc .thx-sh{align-self:center!important}
+ .shqr{display:flex;align-items:center;gap:14px;margin-top:6px;padding:12px 14px;border-radius:16px;background:#fff;color:#141519;text-align:left}
+ .shqr{width:min(100%,460px);box-sizing:border-box;justify-self:center;margin-inline:auto}.shqr svg,.shqr .qrimg{width:120px!important;height:120px!important;flex:none}.shqr p{margin:0;font-size:16px;line-height:1.4}}
+
+/* ===== «Корисне» tiles (21.12): lower, bigger titles, even gaps — one calm list ===== */
+.jobs>summary,#tips .tips>summary,#volt .tips>summary,#pwr .tips>summary,#trnw .tips>summary,#trk .tips>summary{min-height:76px!important;padding:12px 14px!important}
+.jobs>summary b,.jobs>summary span,.tips>summary>span{font-size:18px!important;line-height:1.25}
+.jobs>summary small,.tips>summary>span small{font-size:14.5px!important;margin-top:2px}
+.jobs>summary .ti,.tips>summary .ti,.jobs>summary>i{width:44px!important;height:44px!important;font-size:22px!important}
+main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
+#fxw .fx,#trk .fx{padding:16px!important}
+.qb .qbi>span:first-child{margin-right:2px}
 </style>
 <div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
@@ -2087,10 +2124,10 @@ function splitSt(x){const re=/\s(?=\d)/g;let r;while((r=re.exec(x))){const h=x.s
   const ln=hh.match(/^(\d{1,2})\s+(?=\d)/);if(ln){n+=' '+ln[1];hh=hh.slice(ln[0].length)}return[n,hh]}}return[x.trim(),'']}
 function streetList(list){const m=new Map();for(const x of list){const[n,h]=splitSt(x);if(!m.has(n))m.set(n,[]);if(h)m.get(n).push(h)}return [...m]}
 function fillQ(el,n){const qb=el.querySelector('.qb');const q=qOf(n);
-  qb.innerHTML=`<p>У черзі ${n} є підчерги. У новинах часто пишуть саме підчергу — наприклад, «${q.subs[0].id}». Знайдіть свою вулицю: натисніть на район.</p>`+q.subs.map(sb=>{const ds=subDistricts(sb),mine=savedQ===sb.id;
+  qb.innerHTML=`<p class="qbi"><span aria-hidden="true">📍</span><span>Черга ${n} поділена на <b>${q.subs.length} ${pl(q.subs.length,['підчергу','підчерги','підчерг'])}</b>. Знайдіть свою вулицю — <b>натисніть на район</b>.</span></p>`+q.subs.map(sb=>{const ds=subDistricts(sb),mine=savedQ===sb.id;
     return `<div class="sb" data-sb="${sb.id}"><div class="sbh"><span class="sbn">${sb.id}</span><span><b>Підчерга ${sb.id}</b><small>${esc([...new Set(ds.map(x=>x[0]))].join('; '))}</small></span></div>${factLine(sb.id)?`<p class="fct">${factLine(sb.id)}</p>`:''}
-    ${ds.map(([d,list])=>{const k=sb.id+'|'+d;return `<details class="ds2" data-d="${esc(k)}"${openD.has(k)?' open':''}><summary><span>${esc(d)}</span><small>${streetList(list).length} ${pl(streetList(list).length,['вулиця','вулиці','вулиць'])}</small>${chev}</summary><ul class="stl">${streetList(list).map(([n,h])=>`<li><b>${esc(n)}</b>${h.length?' '+esc(h.join('; ')):''}</li>`).join('')}</ul></details>`}).join('')}
-    ${mine?`<div class="kept sb-k"><span>✓ Це ваша підчерга</span><button class="btn sm fgt" type="button" data-f>Забути</button></div>`:`<button class="btn pri" type="button" data-s="${sb.id}">Це моя підчерга ${sb.id} — запам’ятати</button>`}</div>`}).join('')+`<button type="button" class="qclose"><span>Сховати чергу ${n}</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>`;
+    ${ds.map(([d,list])=>{const k=sb.id+'|'+d;return `<details class="ds2" data-d="${esc(k)}"${openD.has(k)?' open':''}><summary><span>🏘️ ${esc(d)}</span><small>${streetList(list).length} ${pl(streetList(list).length,['вулиця','вулиці','вулиць'])}</small>${chev}</summary><ul class="stl">${streetList(list).map(([n,h])=>`<li><b>${esc(n)}</b>${h.length?`<span>${esc(h.join('; '))}</span>`:''}</li>`).join('')}</ul></details>`}).join('')}
+    ${mine?`<div class="kept sb-k"><span>✓ Це ваша підчерга</span><button class="btn sm fgt" type="button" data-f>Забути</button></div>`:`<button class="btn sbsave" type="button" data-s="${sb.id}">⭐ Моя підчерга ${sb.id} — запам’ятати</button>`}</div>`}).join('')+`<button type="button" class="qclose"><span>Сховати вулиці черги ${n}</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>`;
   qb.querySelectorAll('.ds2').forEach(x=>x.addEventListener('toggle',()=>{const k=x.dataset.d.replace(/&amp;/g,'&');x.open?openD.add(k):openD.delete(k)}));
   qb.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;savedQ=id;store.set('gpv-q',id);drawAll();drawMine();
     const c=document.querySelector(`details.qc[data-q="${n}"] [data-f]`);if(c)c.focus({preventScroll:true})});
@@ -2585,5 +2622,6 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
  run();if(mq){if(mq.addEventListener)mq.addEventListener('change',run);else if(mq.addListener)mq.addListener(run)}
 })();
 </script>
+<script>(function(){const q=document.querySelector('#qrd .qrimg'),b=document.querySelector('.shqr');if(q&&b)b.innerHTML=q.outerHTML+'<p><b>📱 Відкрийте на телефоні</b><br>наведіть камеру на цей код — і сайт буде завжди під рукою</p>'})()</script>
 </body>
 </html>
