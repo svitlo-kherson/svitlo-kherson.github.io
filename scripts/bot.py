@@ -1762,7 +1762,7 @@ RISKY_FILE = re.compile(r"\.(apk|exe|bat|cmd|scr|js|vbs|msi|jar|ps1)$", re.I)
 # ---------- war safety in the neighbours' chat: the enemy reads open chats ----------
 WAR_HARD = re.compile(r"(?<![\w])(?:прил[іеё]т\w*|прильот\w*|прилет[іе]л\w*|прилетит\w*|прилетить|влуча\w*|влучи\w*|влучил\w*|обстр[іе]л\w*|артобстр\w*"
                       r"|шахед\w*|шахід\w*|ракет(?!к)\w*|м[іи]номет\w*|артилер\w*|арт[иі]лер\w*|ппо|пво|кассет\w*|касет\w*"
-                      r"|виход\w*\s+(?:з|с)\s+лів\w*|ліваки|левобереж\w*\s+(?:б'?є|бьет|стріля\w*|стреля\w*))(?![\w])", re.I)
+                      r"|виход\w*\s+(?:з|с)\s+лів\w*|ліваки|блок-?пост\w*|блокпост\w*|левобереж\w*\s+(?:б'?є|бьет|стріля\w*|стреля\w*))(?![\w])", re.I)
 WAR_CAPS = re.compile(r"(?<![\w])КАБ(?:и|ів|ом|ами)?(?![\w])")
 WAR_SOFT = re.compile(r"(?<![\w])(?:вибух\w*|взрыв\w*|бахн\w*|бабах\w*|гупн\w*|гупа[єюл]\w*|гуп(?![\w])|грюкн\w*)(?![\w])", re.I)
 ELEC = re.compile(r"трансформ\w*|щит\w*|автомат\w*|підстанц\w*|подстанц\w*|кабел\w*|провод\w*|дріт\w*|лампоч\w*|ламп[аиу]|розетк\w*|акумулятор\w*|котел|котл\w*|бойлер\w*|генератор\w*|інвертор\w*|petard|петард\w*|салют\w*|феєрверк\w*", re.I)
@@ -1788,7 +1788,7 @@ def war_kind(msg, tp):
     if not text:
         return None
     thread = msg.get("message_thread_id")
-    selling = thread in {tp.get(k) for k in ("market", "masters", "jobs") if tp.get(k)}
+    selling = thread in {tp.get(k) for k in ("market", "masters", "jobs", "auto") if tp.get(k)}
     if WAR_HARD.search(text) or WAR_CAPS.search(text) or (WAR_SOFT.search(text) and not ELEC.search(text)):
         return "war"
     if WAR_DRONE.search(text) and not selling:
@@ -1855,7 +1855,7 @@ def handle_group(msg, st=None):
         safe_note(st, chat, thread, uid, danger)
         bump(st, "safe")
         return
-    in_market = bool(tp.get("market")) and thread in {tp.get(k) for k in ("market", "rent", "ride", "jobs", "masters", "util") if tp.get(k)}
+    in_market = bool(tp.get("market")) and thread in {tp.get(k) for k in ("market", "rent", "ride", "jobs", "masters", "util", "auto") if tp.get(k)}
     text = (msg.get("text") or msg.get("caption") or "")
     ents = msg.get("entities") or msg.get("caption_entities") or []
     kinds = ("url", "text_link") if in_market else ("url", "text_link", "mention", "text_mention")
@@ -1883,7 +1883,7 @@ def handle_group(msg, st=None):
             u["k"].append(int(now))
     if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
         try:
-            if not (ut_reply(st, msg, tp) or light_info(st, msg, tp)):
+            if not (ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or light_info(st, msg, tp)):
                 light_reply(st, msg, tp)
             accidents(st)
         except Exception as e:  # noqa: BLE001
@@ -2655,6 +2655,53 @@ def new_topics_hello(st):
         st["nt_mid"] = api("sendMessage", chat_id=chat, disable_notification=True, text=hello_text(link), reply_markup=kb)["message_id"]
     except Exception as e:  # noqa: BLE001
         print("bot: new topics hello failed", e)
+
+
+# ---------- «🚙 Авто»: a short memo from an auto electrician, under the question (once per kind per 2 hours in the topic) ----------
+AUTO_TIPS = [
+    ("bat", re.compile(r"акум\w*|аккум\w*|батаре\w*\s+(?:в|у)\s+(?:авто|машин)|сів\w*\s+акум|не\s+(?:заводит\w*|заводиц\w*|завод\w*|крутить|крутит)|стартер\w*\s+(?:ледь|ледве|еле|не)", re.I),
+     "🔋 <b>Не заводиться / сів акумулятор — що перевірити</b>\n"
+     "• Напруга акумулятора у спокої (мультиметр, мотор не працює): <b>12,6 В</b> — заряджений, <b>12,4</b> — ~75%, <b>12,2</b> — ~50%, нижче <b>12,0</b> — розряджений.\n"
+     "• Клеми: чисті й щільно затягнуті; біла «сіль» на клемах — зачистити.\n"
+     "• Крутіть стартер не довше <b>10 секунд</b>, потім пауза 30–60 секунд.\n"
+     "• Мотор працює, а на клемах менше <b>13,5 В</b> — варто перевірити генератор (у нових авто з «розумною» зарядкою буває трохи нижче)."),
+    ("jump", re.compile(r"прикур\w*|від\s+іншої\s+машин|от\s+другой\s+машин|бустер\w*|пусков\w*\s+пристр", re.I),
+     "⚡ <b>Як правильно прикурити</b>\n"
+     "1. Обидві машини вимкнені. 2. <b>Червоний</b>: «+» розрядженого → «+» донора.\n"
+     "3. <b>Чорний</b>: «−» донора → <b>голий метал двигуна</b> машини, яку заводите (не на «−» акумулятора).\n"
+     "4. Заведіть донора, 2–3 хвилини, потім заводьте свою.\n"
+     "5. Знімайте у зворотному порядку: чорний, потім червоний. Клеми не торкаються одна одної."),
+    ("inv", re.compile(r"інвертор\w*|инвертор\w*|(?:живит\w*|запит\w*|заряд\w*|підключ\w*)\s+.{0,25}(?:від|от)\s+(?:машин|авто|акум)|роутер\w*\s+від\s+машин|12\s*в(?:ольт)?\s+роутер", re.I),
+     "🔌 <b>Живлення від машини, коли немає світла</b>\n"
+     "• Телефон, роутер (через перехідник на 12 В) — без проблем; ноутбук — краще через інвертор.\n"
+     "• Через прикурювач — інвертор до <b>120–150 Вт</b> (там запобіжник 10–15 А). Більше — лише напряму до акумулятора.\n"
+     "• З вимкненим мотором не розряджайте акумулятор нижче <b>12,2 В</b>, інакше вранці машина не заведеться.\n"
+     "• Мотор працює — <b>тільки надворі</b>, ніколи в закритому гаражі: чадний газ без запаху."),
+]
+
+
+def auto_tip(st, msg, tp):
+    """In «🚙 Авто» a question about the battery, jump-starting or power from the car gets a short memo under it."""
+    if not tp.get("auto") or msg.get("message_thread_id") != tp["auto"]:
+        return False
+    text = msg.get("text") or msg.get("caption") or ""
+    if not text or len(text) > 600 or re.search(r"(?i)продам|продаю|куплю|ціна|цена|\d+\s*(?:грн|₴)", text):
+        return False
+    now = time.time()
+    seen = st.setdefault("atip", {})
+    for key, rx, tip in AUTO_TIPS:
+        if rx.search(text):
+            if now - seen.get(key, 0) < 2 * 3600:
+                return False
+            seen[key] = now
+            try:
+                api("sendMessage", chat_id=msg["chat"]["id"], message_thread_id=tp["auto"], disable_notification=True, text=tip +
+                    "\n\n<i>Це загальні поради. Якщо пахне горілим чи гріються дроти — не експериментуйте, до автоелектрика.</i>",
+                    reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
+            except Exception as e:  # noqa: BLE001
+                print("bot: auto tip failed", e)
+            return True
+    return False
 
 
 def prune_group(st):
