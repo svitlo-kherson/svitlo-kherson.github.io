@@ -1754,7 +1754,10 @@ function showSug(){if(queueOf(st.value)){hideSug();return}const pr=parse(),raw=p
   sug.hidden=false;st.setAttribute('aria-expanded','true');
   sug.querySelectorAll('button').forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(+b.dataset.i)})}
 /* phone: when typing, lift the field to the very top of the screen so the suggestions fit above the keyboard */
-const lift=()=>{if(innerWidth>700||document.activeElement!==st)return;const r=st.getBoundingClientRect();if(Math.abs(r.top-8)>4)scrollBy({top:r.top-8,behavior:'smooth'})};
+/* the target is where the field sits in the page (not «how far from here»): calling it again while the page is still moving
+   (the keyboard opening fires it twice) lands in the same place instead of scrolling twice as far and hiding the field */
+const lift=()=>{if(innerWidth>700||document.activeElement!==st)return;const card=document.getElementById('fw');const lab=card&&card.querySelector('label[for="st"]');
+  const r=(lab||st).getBoundingClientRect(),y=Math.max(0,Math.round(scrollY+r.top-8));if(Math.abs(scrollY-y)>4)scrollTo({top:y,behavior:'auto'})};
 st.addEventListener('focus',()=>{if(innerWidth>700)return;const t0=Date.now();setTimeout(()=>{if((window.LASTSUBMIT||0)>=t0)return;lift()},350)});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(document.activeElement===st)setTimeout(lift,60)});
 function hideSug(){sug.hidden=true;st.setAttribute('aria-expanded','false');act=-1}
