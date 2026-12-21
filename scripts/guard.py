@@ -24,9 +24,12 @@ def gh(*a):
 
 def last_bot_commit():
     """Unix time of the newest commit of the bot on origin/main (any kind: messages, checks, schedule)."""
-    subprocess.run(["git", "fetch", "-q", "origin", "main"], check=False)     # guard.yml checks out with fetch-depth 300
-    out = subprocess.run(["git", "log", "-1", f"--author={BOT}", "--format=%ct", "origin/main"], capture_output=True, text=True).stdout.strip()
-    return int(out) if out.isdigit() else 0
+    for depth in ("--depth=50", "--depth=400"):     # a shallow checkout (site-check.yml) may hold no commit of the bot: fetch more
+        subprocess.run(["git", "fetch", "-q", depth, "origin", "main"], check=False)
+        out = subprocess.run(["git", "log", "-1", f"--author={BOT}", "--format=%ct", "origin/main"], capture_output=True, text=True).stdout.strip()
+        if out.isdigit():
+            return int(out)
+    return 0
 
 
 def runs(repo):
@@ -59,7 +62,10 @@ def main():
     repo = os.environ.get("GITHUB_REPOSITORY", "svitlo-kherson/svitlo-kherson.github.io")
     now = time.time()
     last = last_bot_commit()
-    age = (now - last) / 60 if last else 10 ** 6
+    if not last:
+        print("guard: не знайшов жодного коміту бота в історії — нічого не роблю")
+        return
+    age = (now - last) / 60
     active = runs(repo)
     what, r = decide(age, active, now)
     print(f"guard: останній коміт бота {age:.0f} хв тому; активних запусків {len(active)} → {what}")

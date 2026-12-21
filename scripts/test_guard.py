@@ -25,8 +25,7 @@ for name, age, active, want in (
         ("silent 60 min, the run started 10 min ago: give it time", 60, [run("in_progress", 10)], "wait"),
         ("silent 35 min, no run at all: the chain broke", 35, [], "start"),
         ("silent 35 min, a run is queued", 35, [run("queued", 1)], "wait"),
-        ("silent 2 h, a run is queued but never starts", 120, [run("pending", 100)], "start"),
-        ("no bot commit found at all", 10 ** 6, [], "start")):
+        ("silent 2 h, a run is queued but never starts", 120, [run("pending", 100)], "start")):
     got = guard.decide(age, active, NOW)[0]
     if got != want:
         bad.append(f"{name}: {got}, want {want}")

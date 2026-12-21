@@ -16,6 +16,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: write
 
 concurrency:
   group: site-check
@@ -46,6 +47,9 @@ jobs:
           python -m pyflakes scripts/*.py | grep -E "undefined name|unable to detect undefined|redefinition of unused" && { fail=1; echo "- у коді скриптів невизначене ім'я (pyflakes)" >> site_check_problems.txt; }
           for t in scripts/test_*.py; do echo "== $t"; python "$t" || { fail=1; echo "- тест $t не пройшов" >> site_check_problems.txt; }; done
           exit $fail
+      - name: Сторож головного циклу (запасний виклик; основний — guard.yml кожні 10 хв)
+        if: always()
+        run: python scripts/guard.py || true
       - name: Чи все оновлюється само (графік, новини, бот)
         if: always()
         run: python scripts/watchdog.py check
