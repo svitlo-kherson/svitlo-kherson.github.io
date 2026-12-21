@@ -620,3 +620,42 @@ def gender_ok(typed, street):
             if masc:
                 return False
     return True
+
+
+def options(text, data=None):
+    """When find() can not decide: the (street as in the file, district, підчерга) where this house is written, if there are 2–4 of them.
+    «Ушакова 30» may be in two підчерги by the file — the person sees both and picks the one whose hours match. [] when nothing or too many."""
+    try:
+        street, num = parse(text)
+        n = int(re.match(r"\d+", num).group(0)) if num else 0
+        if not n or len(norm(street)) < 3:
+            return []
+        words = [w for w in ns_of(street).split(" ") if len(w) > 1 or w.isdigit()]
+        R = rows(data)
+        hits = [r for r in R if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+        for alt in alias_for(street, aliases() or {}):
+            for r in strict_hits(alt, R):
+                if r not in hits:
+                    hits.append(r)
+        if not hits and len(words) == 2:      # «Івана Вазова»: the file writes the first name as an initial («ВазоваІ»)
+            for i in (0, 1):
+                name, first = words[1 - i], words[i]
+                hh = [r for r in R if any(t.startswith(name) for t in r["tk"]) and first[:1] in [t for t in r["tk"] if len(t) == 1]]
+                if hh:
+                    hits = hh
+                    break
+        if not hits and len(words) == 1 and len(words[0]) >= 5:    # a typo («Ушаква»): one clearly closest street
+            near = nearest_streets(words[0])
+            if near and near[0][0] <= max(1, len(words[0]) // 5) and (len(near) == 1 or near[1][0] - near[0][0] >= 2):
+                return options(near[0][1] + " " + num, data)
+        want = re.sub(r"^\d+", "", num)
+        ok = [r for r in hits if house_score(r["houses"], n, want) in (3, 1)]
+        out = list(dict.fromkeys((re.sub(r"\s*\(.*?\)", "", r["street"]).strip(), r["d"] or "", r["sub"]) for r in ok))
+        return out if 1 <= len({x[2] for x in out}) <= 4 and len(out) <= 6 else []
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def pretty(name):
+    """«ВазоваІ» → «Вазова І.», «ШевченкаТГ» → «Шевченка Т.Г.» (the file glues the initials to the name)."""
+    return re.sub(r"([а-яіїєґ'’])([А-ЯІЇЄҐ]{1,2})(?=$|[\s(,])", lambda m: m.group(1) + " " + ".".join(m.group(2)) + ".", name or "")

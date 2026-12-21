@@ -1463,9 +1463,31 @@ def addr_answer(chat, text):
         api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{shown}</b> — підчерга <b>{sub}</b>\n\n" + note +
             f"<blockquote expandable>{details}</blockquote>", reply_markup=kb)
     else:
-        api("sendMessage", chat_id=chat, text="📍 Щоб точно знайти вашу підчергу за цією адресою, відкрийте графік — "
-                                              "там видно, якщо будинок записаний у кількох підчергах:",
-            reply_markup={"inline_keyboard": [[{"text": f"🗓 {text.strip()[:40]} — графік", "web_app": {"url": site_q}}]]})
+        try:
+            opts = addr.options(text)
+        except Exception:  # noqa: BLE001
+            opts = []
+        subs_ = list(dict.fromkeys(o[2] for o in opts))
+        if len(subs_) == 1:                   # one підчерга after all (a typo, an initial): answer as found
+            r = {"sub": subs_[0], "street": addr.pretty(opts[0][0]), "num": addr.parse(text)[1], "fuzzy": addr.parse(text)[0]}
+            head, details = status_parts(r["sub"])
+            kb = status_kb(r["sub"])
+            kb["inline_keyboard"][-1] = [{"text": "🗓 Відкрити на сайті", "web_app": {"url": site_q}}]
+            api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{html_escape(r['street'] + ' ' + r['num'])}</b> — підчерга <b>{r['sub']}</b>\n\n"
+                                                  f"ℹ️ Читаю «{html_escape(r['fuzzy'])}» як «{html_escape(r['street'])}». Якщо це не ваша вулиця — напишіть її ще раз.\n\n"
+                                                  f"<blockquote expandable>{details}</blockquote>", reply_markup=kb)
+            return r
+        if opts:                              # the file writes this house in several підчерги: show them, the person picks by the hours
+            rows_ = "\n".join(f"• {html_escape(addr.pretty(st_))}{(' · ' + html_escape(d)) if d else ''} — підчерга <b>{sb}</b>" for st_, d, sb in opts)
+            api("sendMessage", chat_id=chat,
+                text=f"📍 <b>{html_escape(text.strip()[:60])}</b> у файлі Херсонобленерго записано в кількох місцях:\n{rows_}\n\n"
+                     "Ваша — та, чиї години збігаються з тим, коли у вас вимикають світло. Натисніть, щоб побачити графік:",
+                reply_markup={"inline_keyboard": [[{"text": f"🗓 {x}", "callback_data": f"g_{x}"} for x in subs_[:4]],
+                                                  [{"text": "🔎 Відкрити на сайті", "web_app": {"url": site_q}}]]})
+            return "nf"
+        api("sendMessage", chat_id=chat, text="📍 Не знайшов цю адресу точно. Перевірте назву вулиці (можна стару назву) і номер будинку — "
+                                              "або відкрийте сайт: там пошук підкаже схожі вулиці.",
+            reply_markup={"inline_keyboard": [[{"text": f"🗓 {text.strip()[:40]} — на сайті", "web_app": {"url": site_q}}]]})
         return "nf"                           # an address, but not found for certain: the owner sees what people write
     return r                                  # the found address (truthy): handle_private learns from a corrected spelling
 
@@ -1491,8 +1513,21 @@ def handle_private(st, msg):
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
     plain = re.fullmatch(r"\s*(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)\s*", text, re.I)
-    if plain:                       # a person just wrote «5.2» — that is a report
-        text = f"/start off_{plain.group(1)}_{plain.group(2)}"
+    if plain:
+        pend = (st.get("pend") or {}).get(who((msg.get("from") or {}).get("id")))
+        if isinstance(pend, (int, float)) and time.time() - pend < 15 * 60:
+            text = f"/start off_{plain.group(1)}_{plain.group(2)}"      # the bot asked «which підчерга has no light?» — this is the answer
+        elif f"{plain.group(1)}.{plain.group(2)}" in subs():
+            # just «5.2»: most often the person wants the schedule — show it; the report is one tap away (a false «no light» would
+            # mislead the neighbours and the «Графік і насправді» numbers)
+            sub = f"{plain.group(1)}.{plain.group(2)}"
+            kb = {"inline_keyboard": [[{"text": "🕯 У мене зараз немає світла", "callback_data": f"off_{sub}"},
+                                       {"text": "💡 Світло є", "callback_data": f"on_{sub}"}],
+                                      [{"text": "🔔 Сповіщати про відключення", "callback_data": f"sub_{sub}"}],
+                                      [{"text": f"🗓 Графік {sub} на сайті", "web_app": {"url": f"{SITE}?q={sub}"}}]]}
+            api("sendMessage", chat_id=chat, text=status_folded(sub), reply_markup=kb)
+            bump(st, "ans")
+            return
     m = re.match(r"/start\s+(off|on)_(\d)(?:_(\d))?$", text)
     if m:
         sub = m.group(2) + (f".{m.group(3)}" if m.group(3) else "")
