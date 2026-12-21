@@ -253,7 +253,7 @@ def spell_check(data, parsed, out):
                               "Схоже, файл розібрано не повністю — сайт і бот лишили попередній графік. Треба перевірити scripts/gev_parse.py.")
         raise ValueError(f"new file read incompletely: {len(lost)} of {n} street spellings lost")
     tell_owner_once(data, f"ℹ️ У новому файлі графіка не знайшлися вулиці: {names}. Можливо, Херсонобленерго їх прибрало або перейменувало — "
-                          "варто перевірити (напишіть Claude: «перевір queries.json»).")
+                          "робити нічого не треба: якщо люди почнуть писати нову назву, бот вивчить її сам і покаже вам з кнопкою «Скасувати».")
 
 
 def main():

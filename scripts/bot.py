@@ -677,7 +677,7 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/alert ТЕКСТ — 🔴 червона смуга на сайті (3 год) + «ТЕРМІНОВО» в каналі\n"
               "/alert 12 ТЕКСТ — те саме на 12 год (можна від 1 до 48: 6, 12, 24…)\n"
               "/alert off — прибрати смугу з сайту і пост «ТЕРМІНОВО» з каналу й чату\n"
-              "/miss — що люди писали, а бот не зрозумів (без імен) — скопіюйте й надішліть Claude\n"
+              "/miss — що люди писали, а бот не зрозумів (без імен) — просто подивитися\n"
               "<i>Приклад:</i> /alert 6 ⚠️ У частині міста немає світла не за графіком. Причину з'ясовують — слідкуйте за оголошеннями ХМВА.\n"
               "/news ТЕКСТ — 📢 новина на сайті (12 год) + у каналі · /news off — прибрати з сайту\n\n"
               "<b>Тільки в канал</b>\n"
@@ -1004,7 +1004,7 @@ def miss_report(limit=40):
         return "Поки що порожньо: з моменту останнього перезапуску бота (раз на ~5 годин) нічого незрозумілого не було."
     names = {"адреса": "🔍 Адреса не визначена", "незрозуміло": "🤔 Не зрозумів", "без_підчерги": "❓ Без підчерги"}
     out = ["Що люди писали, а бот не зрозумів (без імен, останні " + str(len(rows)) + ").",
-           "Скопіюйте це повідомлення і надішліть Claude — він покращить пошук.", ""]
+           "Робити нічого не треба: опечатки й нові назви вулиць бот вивчає сам, а що не зможе — покаже з кнопками.", ""]
     for kind in names:
         part = [f"• {t} — {x}" for t, k, x in rows if k == kind]
         if part:
@@ -1297,7 +1297,7 @@ def nolight_answer(st, msg, chat, uid, text):
             tried = []
         if tried:
             run, house = tried[0]
-            note_miss(st, uid, " ".join(run))
+            note_miss(st, uid, " ".join(run), text)
             api("sendMessage", chat_id=chat, text=f"🕯 Записати хочу, але не знаходжу вулицю «{html_escape(' '.join(run))} {html_escape(house)}» у файлі Херсонобленерго. "
                                                   "Перевірте написання і надішліть ще раз (наприклад «Перекопська 146») або просто натисніть свою підчергу:",
                 reply_markup=sub_keyboard("off"))
@@ -1707,7 +1707,7 @@ def handle_private(st, msg):
                 forward_to_admins(msg, st, "адресу не визначив точно (немає у файлі або кілька підчерг) — показав кнопку сайту")
                 try:
                     import addr
-                    note_miss(st, uid, addr.parse(text)[0])
+                    note_miss(st, uid, addr.parse(text)[0], text)
                 except Exception:  # noqa: BLE001
                     pass
         else:
@@ -1775,6 +1775,11 @@ def handle_callback(st, cb):
     if data == "don":
         bump(st, "don")
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]})
+        return
+    om = re.match(r"(la|ln|lx):(\d+)(?::(\d+))?$", data)
+    if om:
+        if cb["from"]["id"] in admins():
+            owner_fix(st, chat, om.group(1), int(om.group(2)), int(om.group(3) or 0))
         return
     if data == "pick":
         api("sendMessage", chat_id=chat, text="🕯 <b>Оберіть підчергу, де немає світла:</b>", reply_markup=sub_keyboard("off"))
@@ -2083,7 +2088,7 @@ def light_reply(st, msg, tp):
             import addr
             tr_ = addr.sentence_candidates(text)
             if tr_ and not addr.find_in_sentence(text):                       # an address-like phrase, but not in the file
-                note_miss(st, (msg.get("from") or {}).get("id"), " ".join(tr_[0][0]))
+                note_miss(st, (msg.get("from") or {}).get("id"), " ".join(tr_[0][0]), text)
         except Exception:  # noqa: BLE001
             pass
         sh = street_hint(text)
@@ -3277,10 +3282,12 @@ def learn_from_fix(st, uid, r):
         ck = norm_key(canon)
         if not nk or nk == ck or not ck:
             return
-        if addr.lev(nk, ck) > max(3, len(ck) // 3) and nk[:4] != ck[:4]:
-            return                                              # not the same street written differently
-        cand = st.setdefault("learn", {}).setdefault(nk, {}).setdefault(canon, [])
         h = who(uid)
+        if addr.lev(nk, ck) > max(3, len(ck) // 3) and nk[:4] != ck[:4]:
+            rename_lesson(st, h, nk, canon, lm.get("ln"))      # not a spelling: maybe an old name → the new one (needs more people)
+            st["lastmiss"].pop(h, None)
+            return
+        cand = st.setdefault("learn", {}).setdefault(nk, {}).setdefault(canon, [])
         if h not in cand:
             cand.append(h)
         if len(cand) >= 2 and learn_alias(nk, canon):
@@ -3292,7 +3299,110 @@ def learn_from_fix(st, uid, r):
         print("bot: learn_from_fix failed", e)
 
 
-def note_miss(st, uid, phrase):
+RENAME_MIN = 3        # different people who wrote an unknown name and then, within 15 min, one and the same found street
+LANE_W = re.compile(r"(?i)(?<![а-яіїєґ])(пров(?:ул|\.|(?![а-яіїєґ]))|переул|пер\.|тупик|проїзд|проезд|узвіз|спуск)")
+
+
+def rename_lesson(st, h, nk, canon, lane=False):
+    """An old (renamed) name is not a typo: «Комкова 5» not found, then «Олександра Ковальова 5» found. It becomes a rule by itself
+    only when RENAME_MIN different people did the same, nearly all of them went to that one street, the typed name is not a street of
+    the file (nor a typo of one) and it is not a lane (a lane missing from the file must not get the subqueue of its big street).
+    The owner is told and can undo it with one button."""
+    try:
+        import addr
+        if len(nk) < 5 or lane or addr.street_only(nk):
+            return
+        if nk.split(" ")[-1].endswith("и") and not any(w.endswith("и") for w in norm_key(canon).split(" ")):
+            return                                              # «Садовий 5» is a lane written without the word «провулок»
+        near = addr.nearest_streets(nk)
+        if near and near[0][0] <= max(2, len(nk) // 4):
+            return                                              # a typo of a street that exists — the spelling rules decide
+        ren = st.setdefault("ren", {})
+        c = ren.setdefault(nk, {})
+        if c.get("_no"):
+            return                                              # the owner said this one is wrong
+        u = c.setdefault(canon, [])
+        if h not in u and len(u) < 12:
+            u.append(h)
+        c["_d"] = datetime.datetime.now(KYIV).date().isoformat()
+        for k_ in sorted(ren, key=lambda x: ren[x].get("_d", ""))[:-200]:
+            ren.pop(k_, None)
+        allu = {x for k_, v in c.items() if not k_.startswith("_") for x in v}
+        if len(u) >= RENAME_MIN and len(u) >= 0.75 * len(allu) and learn_alias(nk, canon):
+            print("bot: learned a rename", nk, "->", canon)
+            for e in (st.get("missn") or {}).values():
+                if e.get("nk") == nk:
+                    e["s"], e["to"] = f"learned (rename, {len(u)} people)", canon
+            tell_learned(st, nk, canon, f"🤖 Бот сам вивчив нову назву: <b>«{html.escape(nk)}» → {html.escape(canon)}</b>\n"
+                                        f"{len(u)} різних людей написали «{html.escape(nk)}», не знайшли, а потім написали «{html.escape(canon)}». "
+                                        "Тепер це знаходиться на сайті й у боті. Якщо це помилка — натисніть кнопку, нічого іншого робити не треба.")
+    except Exception as e:  # noqa: BLE001
+        print("bot: rename_lesson failed", e)
+
+
+def qpush(st, name, item):
+    """Keep an item for an owner's button under a stable number (old buttons never point to another item). The last 60 are kept."""
+    st[name + "_n"] = n = st.get(name + "_n", 0) + 1
+    q = st.setdefault(name, {})
+    if not isinstance(q, dict):
+        q = st[name] = {}
+    q[str(n)] = item
+    for k_ in sorted(q, key=int)[:-60]:
+        q.pop(k_, None)
+    return n
+
+
+def tell_learned(st, nk, canon, text):
+    """Tell the owner(s) about a rule the bot learned by itself, with one «undo» button. Nothing is needed from them."""
+    n = qpush(st, "lrn_q", [nk, canon])
+    for a in admins():
+        try:
+            api("sendMessage", chat_id=a, text=text, disable_notification=True,
+                reply_markup={"inline_keyboard": [[{"text": f"❌ Скасувати «{nk}» → {canon}"[:60], "callback_data": f"lx:{n}"}]]})
+        except Exception as e:  # noqa: BLE001
+            print("bot: tell_learned failed", e)
+
+
+def unlearn_alias(nk, canon):
+    try:
+        d = json.loads(LEARNED.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return False
+    if (d.get("aliases") or {}).get(nk) != canon:
+        return False
+    d["aliases"].pop(nk)
+    LEARNED.write_text(json.dumps(d, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return True
+
+
+def owner_fix(st, chat, kind, n, j=0):
+    """The owner's buttons under the bot's notes about streets: lx = undo a learned rule, la = «this is street X», ln = «not in the file»."""
+    try:
+        if kind == "lx":
+            nk, canon = st["lrn_q"][str(n)]
+            unlearn_alias(nk, canon)
+            st.setdefault("ren", {}).setdefault(nk, {})["_no"] = True
+            for e in (st.get("missn") or {}).values():
+                if e.get("nk") == nk:
+                    e["s"], e["to"] = "owner: not this street", None
+            api("sendMessage", chat_id=chat, text=f"↩️ Скасовано: «{html.escape(nk)}» більше не веде до {html.escape(canon)}. Бот цього не вивчатиме знову.")
+            return
+        key, nk, cands = st["tri_q"][str(n)]
+        e = (st.get("missn") or {}).get(key) or {}
+        if kind == "la":
+            canon = cands[j]
+            learn_alias(nk, canon)
+            e["s"], e["to"] = "learned (owner)", canon
+            api("sendMessage", chat_id=chat, text=f"✅ Тепер «{html.escape(key)}» знаходиться як {html.escape(canon)} — на сайті й у боті.")
+        else:
+            e["s"] = "owner: not in the file"
+            api("sendMessage", chat_id=chat, text=f"👌 «{html.escape(key)}» — не чіпаю. Сайт і далі чесно скаже «немає у списку Херсонобленерго».")
+    except Exception as e:  # noqa: BLE001
+        print("bot: owner_fix failed", e)
+        api("sendMessage", chat_id=chat, text="Ця кнопка вже застаріла — нічого не змінено.")
+
+
+def note_miss(st, uid, phrase, raw=None):
     """A street that a person wrote and the bot could not find. Remembered: the words of the street and WHO (hashed) wrote them —
     never the house number, the sentence around it or a name. It goes to misses.json only when two different people wrote it."""
     try:
@@ -3306,7 +3416,8 @@ def note_miss(st, uid, phrase):
         e = m.setdefault(key, {"u": [], "d": ""})
         e["nk"] = norm_key(key)
         h = who(uid)
-        st.setdefault("lastmiss", {})[h] = {"nk": e["nk"], "t": time.time()}          # the next successful address of this person is a lesson
+        st.setdefault("lastmiss", {})[h] = {"nk": e["nk"], "t": time.time(),          # the next successful address of this person is a lesson
+                                            **({"ln": 1} if LANE_W.search(raw or phrase or "") else {})}
         for k_ in list(st["lastmiss"])[:-300]:
             st["lastmiss"].pop(k_, None)
         if h not in e["u"] and len(e["u"]) < 6:
@@ -3344,7 +3455,8 @@ def known_street(addr, key):
 
 def triage_misses(st, now=None):
     """Every 3 hours the bot looks at the streets that people could not find and fixes what needs no knowledge: a typo of a street that
-    exists (two or more people, one clearly closest street). The rest is told to the owner once; Claude's scheduled check (three times a day) works on misses.json."""
+    exists (two or more people, one clearly closest street). Renamed streets are learned from people (rename_lesson). The rest is told to
+    the owner once, with buttons («this is street X» / «not in the file») — optional: nothing has to be done by hand."""
     now = now or datetime.datetime.now(KYIV)
     slot = f"{now:%Y-%m-%d}-{now.hour // 3}"
     if st.get("tri_s") == slot or not st.get("missn"):
@@ -3356,39 +3468,50 @@ def triage_misses(st, now=None):
         return
     fixed, open_ = [], []
     for key, e in list(st["missn"].items())[:120]:
-        if e.get("s") == "learned":
+        if str(e.get("s", "")).startswith(("learned", "owner")):
             continue
         cands = addr.nearest_streets(key)
         near = max(2, len(key) // 4)
         if cands and cands[0][0] <= near and (len(cands) == 1 or cands[1][0] - cands[0][0] >= 2) and len(e["u"]) >= 2:
             if learn_alias(e.get("nk") or norm_key(key), cands[0][1]):
-                fixed.append(f"«{key}» → {cands[0][1]}")
+                fixed.append((f"«{key}» → {cands[0][1]}", e.get("nk") or norm_key(key), cands[0][1]))
             e["s"], e["to"] = "learned", cands[0][1]
         elif known_street(addr, key):              # the street is in the file — only the house or the choice between streets was unclear
             e["s"] = "in the file: " + " / ".join(known_street(addr, key))
         elif not cands or cands[0][0] > max(3, len(key) // 3):
             e["s"] = "no close street in the file (a renamed street? not in the file?)"
-            if len(e["u"]) >= 2:
-                open_.append(f"«{key}» — немає схожої вулиці у файлі")
+            after = sorted(((len(v), k_) for k_, v in ((st.get("ren") or {}).get(e.get("nk") or norm_key(key)) or {}).items()
+                            if not k_.startswith("_")), reverse=True)
+            if len(e["u"]) >= 2:                    # what people wrote next (an old name → the new one?) — the owner may confirm it
+                open_.append((f"«{key}» — немає схожої вулиці у файлі" + (f"; після неї писали: {', '.join(k_ for _, k_ in after[:2])}" if after else ""),
+                              key, e.get("nk") or norm_key(key), [k_ for _, k_ in after[:2]]))
         else:
             e["s"] = "needs a look: " + " / ".join(n for _, n in cands[:2])
             if len(e["u"]) >= 2:
-                open_.append(f"«{key}» — схоже на: " + " або ".join(n for _, n in cands[:2]))
+                open_.append((f"«{key}» — схоже на: " + " або ".join(n for _, n in cands[:2]), key, e.get("nk") or norm_key(key), [n for _, n in cands[:2]]))
     seen = st.setdefault("tri_seen", [])
-    new = [x for x in open_ if x not in seen]
+    new = [x for x in open_ if x[0] not in seen]
     if (fixed or new) and admins():
         text = "🤖 <b>Бот переглянув вулиці, яких не знайшли люди</b>\n"
+        kb = []
         if fixed:
-            text += "\n✅ Сам виправив (тепер знаходяться на сайті й у боті):\n" + "\n".join("• " + html.escape(x) for x in fixed[:15]) + "\n"
+            text += "\n✅ Сам виправив (тепер знаходяться на сайті й у боті):\n" + "\n".join("• " + html.escape(x[0]) for x in fixed[:15]) + "\n"
+            for _, nk, canon in fixed[:4]:
+                kb.append([{"text": f"❌ Скасувати «{nk}» → {canon}"[:60], "callback_data": f"lx:{qpush(st, 'lrn_q', [nk, canon])}"}])
         if new:
-            text += "\n❓ Сам не зміг (двоє людей і більше):\n" + "\n".join("• " + html.escape(x) for x in new[:15]) + \
-                    "\n\nClaude перевіряє це сам тричі на день (перейменування, вулиці, яких нема у файлі) — писати йому не треба."
+            text += "\n❓ Сам не зміг (двоє людей і більше):\n" + "\n".join("• " + html.escape(x[0]) for x in new[:15]) + \
+                    "\n\nРобити нічого не треба: бот вивчить нову назву сам, коли троє різних людей після неї напишуть ту саму знайдену вулицю. " \
+                    "Якщо знаєте відповідь — натисніть кнопку."
+            for _, key, nk, cands in new[:6]:
+                n = qpush(st, "tri_q", [key, nk, cands])
+                kb += [[{"text": f"✅ «{key}» = {c}"[:60], "callback_data": f"la:{n}:{j}"}] for j, c in enumerate(cands[:2])]
+                kb.append([{"text": f"✖ «{key}» — немає у файлі"[:60], "callback_data": f"ln:{n}"}])
         for a in admins():
             try:
-                api("sendMessage", chat_id=a, text=text, disable_notification=True)
+                api("sendMessage", chat_id=a, text=text, disable_notification=True, **({"reply_markup": {"inline_keyboard": kb}} if kb else {}))
             except Exception as e:  # noqa: BLE001
                 print("bot: triage note failed", e)
-        st["tri_seen"] = (seen + new)[-100:]
+        st["tri_seen"] = (seen + [x[0] for x in new])[-100:]
 
 
 # ---------- «Графік і насправді»: how the schedule came true, from what neighbours wrote (no addresses, no people) ----------

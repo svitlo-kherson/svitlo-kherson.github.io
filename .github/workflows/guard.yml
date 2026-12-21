@@ -1,0 +1,30 @@
+name: Сторож головного циклу
+
+# Кожні 10 хвилин: чи бот і графік живі (коміти gpv-bot не старші 30 хв).
+# Обірвався ланцюжок — запускає «Оновлення графіка» заново; завис — зупиняє і запускає заново.
+# Власнику пише лише якщо сам не впорався. Логіка — scripts/guard.py, тест — scripts/test_guard.py.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: guard
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 300
+      - run: python3 scripts/guard.py
