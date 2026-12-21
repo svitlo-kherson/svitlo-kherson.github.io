@@ -4112,10 +4112,18 @@ def wait(seconds):
         time.sleep(max(0, seconds))
         return
     st = load()
-    try:
-        me = api("getMe").get("username", "")
-    except Exception as e:  # noqa: BLE001
-        print("bot: getMe failed", e)
+    me, err = "", None
+    for attempt in range(4):        # a short network hiccup must not mark the bot «down» for two minutes
+        try:
+            me = api("getMe").get("username", "")
+            break
+        except Exception as e:  # noqa: BLE001
+            err = e
+            if "401" in str(e) or "Unauthorized" in str(e):
+                break                   # a wrong token: retrying will not help
+            time.sleep(3 + attempt * 4)
+    if not me:
+        print("bot: getMe failed", err)
         write_out(st, "")          # the site hides the «повідомити» button while the bot is down
         time.sleep(max(0, end - time.time()))
         return
