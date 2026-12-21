@@ -1443,6 +1443,10 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 @media (prefers-reduced-motion:reduce){.dnmk span{animation:none}}
 .dnam a small{white-space:normal}
 @media(max-width:360px){.dnam a small{font-size:11.5px}.dnam a b{font-size:18px}}
+
+/* the chat bubbles over the city must stay on top of the cranes and lamps, and readable */
+.top .cranes{z-index:1!important}
+.skyb{z-index:6!important;box-shadow:0 3px 14px rgba(0,0,0,.4)!important;border:1.5px solid #00000014}
 </style>
 <div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
@@ -2269,7 +2273,15 @@ function skyChat(el){const T=[
  ['Завтра о котрій вимикають?','Глянь на сайті — там за адресою 😉'],
  ['Сусіде, позич цукру 🙂','Заходь, чайник якраз закипів!'],
  ['Кіт знову у вас на балконі? 🐈','Бо в нас тепліше 😄'],
- ['Хто цей сайт робить?','Люди, на донатах 💛','Скину їм на каву ☕'],
+ ['Хто цей сайт робить?','Херсонець, для своїх 💛','Пригощу його кавуном 🍉'],
+ ['Підемо ввечері на набережну?','Якщо дадуть світло — гуляємо до Дніпра 🌊'],
+ ['Чайки сьогодні галасують 🐦','Мабуть, графік обговорюють 😄'],
+ ['Херсонські помідори — найсмачніші!','Це навіть не обговорюється 🍅'],
+ ['Скоро кавуни? 🍉','Ще не сезон, але я вже чекаю 😄'],
+ ['Холодильник загудів!','Найкращий звук у світі 😄'],
+ ['Бабусю, світло дали!','То ставлю пиріжки в духовку 🥧'],
+ ['Хто перший дізнався, що дали світло?','Бот! Він завжди перший 🤖'],
+ ['Зарядиш мені павербанк?','Звісно, неси 🔋'],
  ['Ліфт працює?','Працює, але я пішки — для здоровʼя 💪'],
  ['Хліб свіжий привезли 🥖','Дякую! Зараз спущуся'],
  ['Як ви там?','Тримаємось! Херсон — це сила 💛']],
