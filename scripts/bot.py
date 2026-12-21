@@ -1110,6 +1110,20 @@ def forward_to_admins(msg, st=None, note=""):
     if not text or not admins():
         return False
     u = msg.get("from") or {}
+    if SPAM.search(text) or len(text) > 600:
+        return False                          # links, @channels, long ads: never to the owner
+    if st is not None:
+        lim = st.setdefault("fwn", {})
+        h = who(u.get("id"))
+        day = datetime.datetime.now(KYIV).date().isoformat()
+        e = lim.get(h) if (lim.get(h) or {}).get("d") == day else {"d": day, "n": 0}
+        if e["n"] >= 5:
+            lim[h] = e
+            return False                      # the same person again and again: the bot answers them, the owner is not flooded
+        e["n"] += 1
+        lim[h] = e
+        for k in [k for k, v in lim.items() if v.get("d") != day]:
+            lim.pop(k, None)
     who_ = (u.get("first_name") or "") + (f" @{u['username']}" if u.get("username") else "")
     lines = [f"✉️ <b>Повідомлення в бот</b> від {html.escape(who_.strip() or 'людини')}:", "", f"«{html.escape(text[:1500])}»"]
     try:
@@ -1642,19 +1656,15 @@ def handle_private(st, msg):
         api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
         return
     uid = (msg.get("from") or {}).get("id")
-    if not text and uid not in admins() and any(k in msg for k in ("voice", "audio", "video_note", "video", "photo", "sticker", "animation", "document")):
-        bump(st, "media")                    # old people often send a voice message: say plainly what the bot can read, and pass it to the owner
-        api("sendMessage", chat_id=chat, text="🎤 Я читаю тільки <b>текст</b> — голосові, фото й стікери поки що не розумію.\n\n"
+    fwd = bool(msg.get("forward_origin") or msg.get("forward_from") or msg.get("forward_from_chat"))
+    media = any(k in msg for k in ("voice", "audio", "video_note", "video", "photo", "sticker", "animation", "document"))
+    if uid not in admins() and ((media and not text) or fwd):
+        # voice messages, audio, files and forwards from others are not passed to the owner (spam, other people's recordings —
+        # nobody should be able to fill the owner's chat with them); the person gets a plain answer what the bot reads
+        bump(st, "media")
+        api("sendMessage", chat_id=chat, text="🎤 Я читаю тільки <b>текст, який ви написали самі</b> — голосові, аудіо, файли й переслані повідомлення не приймаю.\n\n"
                                               "📍 Напишіть <b>адресу</b> словами, наприклад «Перекопська 146» — я скажу підчергу й графік.\n"
-                                              "🕯 Немає світла — натисніть кнопку внизу.\n\n"
-                                              "✉️ Ваше повідомлення я передав адміністратору сайту: якщо там питання, він відповість сюди 🙏", reply_markup=MENU)
-        for a in admins():
-            try:
-                r = api("forwardMessage", chat_id=a, from_chat_id=chat, message_id=msg["message_id"], disable_notification=True)
-                if isinstance(r, dict) and r.get("message_id"):
-                    st.setdefault("fw", {})[f"{a}:{r['message_id']}"] = _enc(chat)       # the owner can answer it with «Відповісти»
-            except Exception as e:  # noqa: BLE001
-                print("bot: media forward failed", e)
+                                              "🕯 Немає світла — натисніть кнопку внизу.", reply_markup=MENU)
         return
     if text.startswith("/id"):
         api("sendMessage", chat_id=chat, text=f"🆔 Ваш Telegram ID: <code>{uid}</code>")
@@ -1983,6 +1993,7 @@ SAFE_NOTE = {
               "📍 Офіційна мапа — у застосунку Дія. Адресу краще передати знайомим особисто 💛",
     "tck": "🛡 Прибрав повідомлення: де стоять ТЦК чи блокпости, у відкритому чаті не пишемо — через таке в чату можуть бути проблеми із законом, "
            "а ворог так дізнається про рух людей. Питання про облік і документи — у «📄 Пенсії, виплати, документи» 💛",
+    "audio": "🎤 Голосові, аудіо, кружечки й файли в чаті вимкнені — так у чаті немає спаму й чужих записів. Напишіть, будь ласка, текстом 💛",
     "geo": "🛡 Прибрав геолокацію: точне місце у відкритому чаті може побачити ворог. Пишіть просто вулицю без номера будинку 💛",
 }
 
@@ -2059,6 +2070,8 @@ def handle_group(msg, st=None):
     tp = topics()
     thread = msg.get("message_thread_id")
     danger = war_kind(msg, tp)
+    if not danger and any(k in msg for k in ("voice", "audio", "video_note", "document")):
+        danger = "audio"         # voice, audio, round videos and files are off in the chat (the permissions forbid them too)
     if danger:
         try_delete(chat, msg["message_id"])
         safe_note(st, chat, thread, uid, danger)

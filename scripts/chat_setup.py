@@ -195,10 +195,11 @@ def main():
         if r.get("ok") or "not modified" in str(r.get("description")):
             done["general_h"] = gh
             save()
-    # members: may write, send photos/voice, invite; may NOT create topics, pin, change the chat, send polls or link previews
+    # members: may write, send photos and videos, invite; may NOT send voice/audio/round videos/files (spam, other people's
+    # recordings, wartime safety), create topics, pin, change the chat, send polls or link previews
     call("setChatPermissions", chat_id=chat, use_independent_chat_permissions=True, permissions={
-        "can_send_messages": True, "can_send_audios": True, "can_send_documents": True, "can_send_photos": True,
-        "can_send_videos": True, "can_send_video_notes": True, "can_send_voice_notes": True, "can_send_polls": False,
+        "can_send_messages": True, "can_send_audios": False, "can_send_documents": False, "can_send_photos": True,
+        "can_send_videos": True, "can_send_video_notes": False, "can_send_voice_notes": False, "can_send_polls": False,
         "can_send_other_messages": True, "can_add_web_page_previews": False, "can_change_info": False,
         "can_invite_users": True, "can_pin_messages": False, "can_manage_topics": False})
     TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
