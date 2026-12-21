@@ -29,8 +29,31 @@ DISTRICT = re.compile(
     r")[\s,]*"
 )
 SPLIT = re.compile(r";\s*|,\s+(?=[А-ЯІЇЄҐ][а-яіїєґ’'])")
-TIME = re.compile(r"(\d{1,2}:\d\d)\s*-\s*(\d{1,2}:\d\d)")
-SUB = re.compile(r"^\d+\.\d+$")
+# «00:00-03:00», «0:00 – 3:00», «з 00:00 до 03:00», «00.00-03.00» — any way the hours may be written
+TIME = re.compile(r"(\d{1,2})[:.](\d\d)\s*(?:-|–|—|до|по)\s*(\d{1,2})[:.](\d\d)")
+SUB = re.compile(r"(\d+)\s*[.,]\s*(\d+)")
+LATIN = str.maketrans("aeiopcxyABEHIKMOPCTX", "аеіорсхуАВЕНІКМОРСТХ")   # Latin letters that look Cyrillic
+
+
+def times_in(t):
+    return [(f"{int(a):02d}:{b}", f"{int(c):02d}:{d}") for a, b, c, d in TIME.findall(t or "")]
+
+
+def tidy(x):
+    """One address item as people search it: Latin look-alike letters inside Ukrainian words made Cyrillic,
+    «вул.»/«вулиця» dropped, spaces (also NBSP and line breaks) collapsed, the first letter capital."""
+    x = re.sub(r"\S+", lambda m: m.group(0).translate(LATIN) if re.search(r"[а-яіїєґА-ЯІЇЄҐ]", m.group(0)) else m.group(0), x)
+    x = re.sub(r"\s+", " ", x.replace("\u00a0", " ")).strip(" ,;")
+    y = re.sub(r"^(?:вул\.?|вулиця|ул\.?|улица)\s+", "", x, flags=re.I)
+    return y[:1].upper() + y[1:] if y != x and y[:1].islower() else y
+
+
+def tidy_all(parsed):
+    for q in parsed.get("queues", []):
+        for sb in q.get("subs", []):
+            for bl in sb.get("blocks", []):
+                bl["items"] = [y for y in (tidy(x) for x in bl.get("items", [])) if y]
+    return parsed
 
 
 def pretty_district(raw):
@@ -91,7 +114,7 @@ def parse(data: bytes):
             msg = "; ".join(f"{k}: загублено {a}, зайвих {b}" for k, (a, b) in bad.items())
             tell_owner_once(data, "⚠️ Новий файл графіка розібрався не повністю — сайт лишив попередній графік. " + msg)
             raise ValueError("PDF read incompletely: " + msg)
-        return parsed
+        return tidy_all(parsed)
     if data[:2] == b"PK":                       # .xlsx (if Khersonoblenergo switches the format)
         sh = XlsxSheet(data)
     else:
@@ -99,11 +122,12 @@ def parse(data: bytes):
     cell = lambda r, c: str(sh.cell_value(r, c)).strip() if c < sh.ncols else ""
 
     # find the header row ("Час" | "№ черги" | ... | "Адреси") to locate columns
+    is_addr = lambda v: "адрес" in v.lower() or "вулиц" in v.lower() or "населен" in v.lower()  # noqa: E731
     hdr = next((r for r in range(min(sh.nrows, 15))
-                if any("Адрес" in cell(r, c) for c in range(sh.ncols))), None)
+                if any(is_addr(cell(r, c)) for c in range(sh.ncols))), None)
     if hdr is None:
         raise ValueError("header row with 'Адреси' not found")
-    c_addr = next(c for c in range(sh.ncols) if "Адрес" in cell(hdr, c))
+    c_addr = next(c for c in range(sh.ncols) if is_addr(cell(hdr, c)))
     # columns by their titles (a new file may add a column in front or swap them); the old ГПВ layout is the fallback
     low = [cell(hdr, c).lower() for c in range(sh.ncols)]
     pick = lambda f, d: next((c for c, v in enumerate(low) if f(v)), d)  # noqa: E731
@@ -122,11 +146,11 @@ def parse(data: bytes):
             notes.append(re.sub(r"\s+", " ", txt))
             continue
         if qn:
-            try:
-                n = int(float(qn))
-            except ValueError:
+            mq = re.fullmatch(r"\D*?(\d{1,2})(?:[.,]0+)?\D*", qn)        # «1», «1.0», «Черга 1», «1 черга»
+            if not mq or SUB.search(qn) and not re.fullmatch(r"\d+[.,]0+", qn.strip()):
                 continue
-            times = [(a.zfill(5), b.zfill(5)) for a, b in TIME.findall(t)]
+            n = int(mq.group(1))
+            times = times_in(t)
             if not times:
                 raise ValueError(f"row {r+1}: queue {qn} has no times")
             q = {"q": n, "times": times, "star": "(*)" in t, "subs": []}
@@ -134,8 +158,9 @@ def parse(data: bytes):
             sub = None
         if q is None:
             continue
-        if sn and SUB.match(sn.replace(",", ".")):
-            sub = {"id": sn.replace(",", "."), "blocks": []}
+        ms = SUB.search(sn) if sn else None                              # «1.1», «1,1», «1.1.», «Підчерга 1.1»
+        if ms:
+            sub = {"id": f"{int(ms.group(1))}.{int(ms.group(2))}", "blocks": []}
             q["subs"].append(sub)
         if not txt:
             continue
@@ -154,7 +179,7 @@ def parse(data: bytes):
 
     if len(queues) < 2 or not all(qq["subs"] for qq in queues):
         raise ValueError(f"parsed only {len(queues)} queues — format changed?")
-    return {"queues": queues, "note": notes}
+    return tidy_all({"queues": queues, "note": notes})
 
 
 def use_pdf(parsed, out):
@@ -241,6 +266,12 @@ def spell_check(data, parsed, out):
         if not prev or not prev.get("queues"):
             return
         lost, n = spell.regress(parsed, prev)
+        rn = spell.learn_renames(parsed, prev) if lost else {}
+        if rn:                                   # streets renamed in the file: old spellings now lead to the new names
+            lost, n = spell.regress(parsed, prev)
+            tell_owner_once(data, "ℹ️ У новому файлі графіка перейменовано вулиці: " +
+                            "; ".join(f"{o} → {nn}" for o, nn in list(rn.items())[:10]) +
+                            ". Сайт і бот уже знаходять їх і за старими назвами — нічого робити не треба.")
     except Exception as e:  # noqa: BLE001
         print("gpv: spelling check skipped", e)
         return

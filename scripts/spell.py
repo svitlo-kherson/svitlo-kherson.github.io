@@ -87,6 +87,7 @@ class Resolver:
         self.al = addr.aliases() or []
         self.learned = addr.learned()
         self.villages = {addr.ns_of(re.sub(r"^с\.\s*", "", r["d"])) for r in self.R if r["d"] and not addr.CITYD.search(r["d"])}
+        self.raw = {k: v.get("t") for k, v in load()["q"].items() if v.get("t")}     # what people actually typed («Строителей»)
 
     def _lookup(self, q):
         street, _ = addr.parse(q)
@@ -102,6 +103,8 @@ class Resolver:
         hits = self._lookup(key)
         if not hits and addr.RU_HINT.search(key):
             hits = self._lookup(addr.from_ru(key))
+        if not hits and self.raw.get(key) and addr.RU_HINT.search(self.raw[key]):
+            hits = self._lookup(addr.from_ru(self.raw[key]))      # the key lost «й» («строителеи»); the Russian word as typed has it
         if not hits and self.learned.get(key):
             hits = self._lookup(self.learned[key])
         if not hits:
@@ -127,6 +130,59 @@ def regress(new_data, old_data=None, keys=None):
         if not new.streets(k):
             lost.append(k)
     return lost, n
+
+
+def renames(new_data, old_data):
+    """Streets the new file writes under another name: the same houses, district and підчерга, but a name the old file did not have.
+    → {old name: new name}, only where it is clear (every row of the old street points to the same one new name)."""
+    clean = lambda n: re.sub(r"\s*\(.*?\)", "", n).strip()  # noqa: E731
+    old_r, new_r = addr.rows(old_data), addr.rows(new_data)
+    old_n, new_n = {clean(r["street"]) for r in old_r}, {clean(r["street"]) for r in new_r}
+    by_sig = {}
+    for r in new_r:
+        if clean(r["street"]) not in old_n and r["houses"]:
+            by_sig.setdefault((r["sub"], r["d"], r["houses"]), set()).add(clean(r["street"]))
+    out, bad = {}, set()
+    for r in old_r:
+        o = clean(r["street"])
+        if o in new_n or "/" in o or not r["houses"]:
+            continue
+        c = by_sig.get((r["sub"], r["d"], r["houses"]))
+        if not c:
+            continue
+        if len(c) != 1 or out.get(o, next(iter(c))) != next(iter(c)):
+            bad.add(o)
+            continue
+        out[o] = next(iter(c))
+    return {o: n for o, n in out.items() if o not in bad}
+
+
+def learn_renames(new_data, old_data, keys=None):
+    """Teach the renamed streets: every spelling people used for the old name now finds the new one (learned.json — the bot and
+    the site both read it). → {old name: new name} that were taught."""
+    rn = renames(new_data, old_data)
+    if not rn:
+        return {}
+    old = Resolver(old_data)
+    keys = keys or list(load()["q"])
+    try:
+        d = json.loads(addr.LEARNED.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        d = {}
+    al = d.setdefault("aliases", {})
+    taught = {}
+    for k in keys:
+        hit = old.streets(k)
+        if hit and all(re.sub(r"\s*\(.*?\)", "", h).strip() in rn for h in hit):
+            new = {rn[re.sub(r"\s*\(.*?\)", "", h).strip()] for h in hit}
+            if len(new) == 1:
+                al[k] = new.pop()
+                taught.update({re.sub(r"\s*\(.*?\)", "", h).strip(): al[k] for h in hit})
+    for o, n in rn.items():                     # the old name itself, as people type it
+        al[addr.ns_of(o)] = n
+    d["about"] = "Spellings that the bot learned from people: what was typed (normalized) -> the street as the file has it. No people, no houses."
+    addr.LEARNED.write_text(json.dumps(d, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return rn
 
 
 def seed(data=None):

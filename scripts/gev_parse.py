@@ -11,7 +11,7 @@ must equal the number of підчерги, otherwise nothing is used (the site k
 """
 import io, re, sys
 
-TIME = re.compile(r"(\d{1,2}:\d\d)\s*-\s*(\d{1,2}:\d\d)")
+TIME = re.compile(r"(\d{1,2}:\d\d)\s*(?:-|–|—)\s*(\d{1,2}:\d\d)")      # «00:00-03:00», also with a long dash
 STEP = 5.4875           # line step of the address cells (font 4.9 pt)
 
 
@@ -86,7 +86,7 @@ def parse_pdf(data: bytes):
     groups, cur = [], []
     for l in text.split("\n"):
         tm = TIME.findall(l)
-        if tm and re.fullmatch(r"[\d:\-\s]+", l.strip()):
+        if tm and re.fullmatch(r"[\d:\-–—\s]+", l.strip()):
             cur += tm
         elif cur:
             groups.append(cur)
