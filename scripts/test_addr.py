@@ -77,6 +77,27 @@ def main():
         a, b = addr.find_any(typo, sentence=True), addr.find_any(right, sentence=True)
         if b and (a or {}).get("sub") != b.get("sub"):
             bad.append(f"«{typo}» → {(a or {}).get('sub')}, but «{right}» → {b.get('sub')}")
+    # two streets with one surname: Івана Вазова («ВазоваІ» in the file) and Георгія Вазова (old name Вахтангова).
+    # The old name, typed as the file writes it, must lead only to its own street — never to «ВазоваІ» through the alias.
+    for old, new in (("Вахтангова", "Георгія Вазова"),):
+        so = {r["street"] for r in addr.street_only(old)}
+        sn = {r["street"] for r in addr.street_only(new)}
+        if so and so != sn:
+            bad.append(f"«{old}» → {sorted(so)}, but «{new}» → {sorted(sn)}")
+        for r in addr.street_only(old):
+            for t in re.split(r"\s*,\s*", r["houses"] or ""):
+                m = re.fullmatch(r"(\d{1,3})", t.strip()) or re.fullmatch(r"(\d{1,3})-\d+", t.strip())
+                if not m:
+                    continue
+                a, b = addr.find_any(f"{old} {m.group(1)}"), addr.find_any(f"{new} {m.group(1)}")
+                if b and (a or {}).get("sub") != b.get("sub"):
+                    bad.append(f"«{old} {m.group(1)}» → {(a or {}).get('sub')}, but «{new} {m.group(1)}» → {b.get('sub')}")
+                if {x[0] for x in addr.options(f"{old} {m.group(1)}")} - so:
+                    bad.append(f"«{old} {m.group(1)}»: options {addr.options(f'{old} {m.group(1)}')} name another street")
+    # «Івана Вазова» without a number: the file writes the first name as an initial
+    iv = {r["street"] for r in R if r["street"] == "ВазоваІ"}
+    if iv and {r["street"] for r in addr.street_only("Івана Вазова")} != iv:
+        bad.append(f"«Івана Вазова» → {sorted({r['street'] for r in addr.street_only('Івана Вазова')})}, not «ВазоваІ»")
     if fp:
         bad.append(f"taken for an address: {fp}")
     for b in bad:

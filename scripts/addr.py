@@ -129,10 +129,12 @@ def alias_for(raw, al):
     return out
 
 
-def strict_hits(n, R):
+def strict_hits(n, R, last=True):
+    """last=False: no «last word only» fallback. Used when the typed name is itself in the file: «Вахтангова 5» must not
+    pick up «ВазоваІ» (Івана Вазова) through the alias «Вахтангова → Георгія Вазова» — like the site, only Вахтангова."""
     words = [w for w in n.split(" ") if len(w) > 1 or w.isdigit()]
     h = [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
-    if not h and len(words) > 1 and len(words[-1]) >= 5:
+    if last and not h and len(words) > 1 and len(words[-1]) >= 5:
         h = [r for r in R if any(t.startswith(words[-1]) for t in r["tk"])]
     return h
 
@@ -227,10 +229,17 @@ def street_only(text, data=None):
         if not words or len("".join(words)) < 4:
             return []
         hits = [r for r in R if all(any(t_.startswith(w) for t_ in r["tk"]) for w in words)]
+        direct = bool(hits)
         for alt in alias_for(street, al or []):
-            for r in strict_hits(alt, R):
+            for r in strict_hits(alt, R, last=not direct):
                 if r not in hits:
                     hits.append(r)
+        if not hits and len(words) == 2:      # «Івана Вазова»: the file writes the first name as an initial («ВазоваІ»)
+            for i in (0, 1):
+                name, first = words[1 - i], words[i]
+                hh = [r for r in R if any(t_.startswith(name) for t_ in r["tk"]) and first[:1] in [t_ for t_ in r["tk"] if len(t_) == 1]]
+                if hh:
+                    return hh
         return hits
 
     hits = lookup(t)
@@ -574,8 +583,9 @@ def find0(text, data=None):
         return None
     R = rows(data)
     hits = [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+    direct = bool(hits)
     for alt in alias_for(street, al):     # the renamed street too: the file may list it only under the old (or only the new) name
-        for r in strict_hits(alt, R):
+        for r in strict_hits(alt, R, last=not direct):
             if r not in hits:
                 hits.append(r)
     if not hits:
@@ -633,8 +643,9 @@ def options(text, data=None):
         words = [w for w in ns_of(street).split(" ") if len(w) > 1 or w.isdigit()]
         R = rows(data)
         hits = [r for r in R if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+        direct = bool(hits)
         for alt in alias_for(street, aliases() or {}):
-            for r in strict_hits(alt, R):
+            for r in strict_hits(alt, R, last=not direct):
                 if r not in hits:
                     hits.append(r)
         if not hits and len(words) == 2:      # «Івана Вазова»: the file writes the first name as an initial («ВазоваІ»)
