@@ -3003,8 +3003,10 @@ def handle_inline(st, q):
     try:
         api("answerInlineQuery", inline_query_id=q["id"], results=inline_results(q.get("query", "")), cache_time=120, is_personal=False)
         bump(st, "inl")
+        st.pop("inl_err", None)
     except Exception as e:  # noqa: BLE001
         print("bot: inline failed", e)
+        st["inl_err"] = [datetime.datetime.now(KYIV).strftime("%d.%m %H:%M"), str(e)[:300]]   # seen in bot.json — to fix quickly
 
 
 # ---------- a line in the 30-minute reminder: what to do before the light goes ----------
