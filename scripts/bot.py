@@ -1446,27 +1446,41 @@ def nolight_answer(st, msg, chat, uid, text):
     return True
 
 
+def street_lines(hits, limit=8):
+    """The file's rows of one street, plainly: «• будинки 4-10Д — підчерга 3.1» (the street name too when the rows differ)."""
+    import addr
+    clean = lambda r: addr.pretty(re.sub(r"\s*\(.*?\)", "", r["street"]).strip())  # noqa: E731
+    one = len({clean(r) for r in hits}) == 1
+    out = []
+    for r in hits:
+        dist = r["d"] or ""
+        place = f" ({dist})" if dist and not re.fullmatch(r"(м\.?\s*)?херсон", dist, re.I) else ""
+        hs = r["houses"] if len(r["houses"]) <= 45 else r["houses"][:43].rsplit(",", 1)[0] + ", …"
+        ln = ("" if one else f"{clean(r)} · ") + f"будинки {hs}{place} — підчерга <b>{r['sub']}</b>"
+        if ln not in out:
+            out.append(ln)
+    more = len(out) > limit
+    return (clean(hits[0]) if one else ""), ["• " + x for x in out[:limit]] + (["…"] if more else [])
+
+
 def street_answer(chat, text):
-    """Only a street, no house number («Вишнева»): say where it is in the file and ask for the number."""
+    """Only a street, no house number («Вишнева»): say where it is in the file (which houses — which підчерга) and ask for the number."""
     try:
         import addr
         hits = addr.street_only(text)
+        name, lines = street_lines(hits) if hits else ("", [])
     except Exception as e:  # noqa: BLE001
         print("bot: street lookup failed", e)
         return False
     if not hits:
         return False
-    places = []
-    for r in hits:
-        place = ("Херсон" if addr.CITYD.search(r["d"] or "Херсон") else r["d"]) + (f" ({r['d']})" if addr.CITYD.search(r["d"] or "") and not re.fullmatch(r"(м\.?\s*)?херсон", r["d"] or "", re.I) else "")
-        k = f"{place} — {r['sub']}"
-        if k not in places:
-            places.append(k)
-    head = f"📍 <b>{html_escape(text.strip())}</b> — напишіть ще <b>номер будинку</b>, наприклад «{html_escape(text.strip())} 5», і я скажу вашу підчергу точно."
-    body = ("\n\nУ файлі Херсонобленерго ця вулиця є тут:\n" + "\n".join("• " + html_escape(x) for x in places[:6]) +
-            ("\n…" if len(places) > 6 else "")) if places else ""
-    api("sendMessage", chat_id=chat, text=head + body,
-        reply_markup={"inline_keyboard": [[{"text": f"🗓 {text.strip()[:30]} — на сайті", "web_app": {"url": SITE + "?q=" + urllib.parse.quote(text.strip())}}]]})
+    nm = name or text.strip()
+    head = (f"📍 <b>{html_escape(nm)}</b> — напишіть ще <b>номер будинку</b>, наприклад «{html_escape(nm)} 5», і я скажу вашу підчергу точно.")
+    body = "\n\nЗа файлом Херсонобленерго:\n" + "\n".join(lines)
+    subs_ = list(dict.fromkeys(r["sub"] for r in hits))
+    rows = [[{"text": f"🗓 {x}", "callback_data": f"g_{x}"} for x in subs_[:4]]] if len(subs_) <= 4 else []
+    rows.append([{"text": f"🗓 {nm[:30]} — на сайті", "web_app": {"url": SITE + "?q=" + urllib.parse.quote(nm)}}])
+    api("sendMessage", chat_id=chat, text=head + body, reply_markup={"inline_keyboard": rows})
     return True
 
 
@@ -1598,6 +1612,23 @@ def addr_answer(chat, text):
                      "Ваша — та, чиї години збігаються з тим, коли у вас вимикають світло. Натисніть, щоб побачити графік:",
                 reply_markup={"inline_keyboard": [[{"text": f"🗓 {x}", "callback_data": f"g_{x}"} for x in subs_[:4]],
                                                   [{"text": "🔎 Відкрити на сайті", "web_app": {"url": site_q}}]]})
+            return "nf"
+        try:                                  # the street is there, the house number is not: show which houses are where
+            st_, num_ = addr.parse(text)
+            hits = addr.street_only(st_) if num_ else []
+        except Exception:  # noqa: BLE001
+            hits = []
+        if hits:
+            name, lines = street_lines(hits)
+            subs_ = list(dict.fromkeys(r["sub"] for r in hits))
+            rows = [[{"text": f"🗓 {x}", "callback_data": f"g_{x}"} for x in subs_[:4]]] if len(subs_) <= 4 else []
+            rows.append([{"text": "🔎 Відкрити на сайті", "web_app": {"url": site_q}}])
+            api("sendMessage", chat_id=chat,
+                text=(f"📍 Вулицю <b>{html_escape(name or st_)}</b> знайшов, але будинку <b>{html_escape(num_)}</b> у файлі Херсонобленерго немає.\n\n"
+                      "На цій вулиці записані:\n" + "\n".join(lines) +
+                      "\n\nЯкщо ваш будинок поруч із якимось із них — найімовірніше, у вас та сама підчерга. "
+                      "Точно скаже Херсонобленерго: <b>(0552) 48-06-20</b>."),
+                reply_markup={"inline_keyboard": rows})
             return "nf"
         api("sendMessage", chat_id=chat, text="📍 Не знайшов цю адресу точно. Перевірте назву вулиці (можна стару назву) і номер будинку — "
                                               "або відкрийте сайт: там пошук підкаже схожі вулиці.",
