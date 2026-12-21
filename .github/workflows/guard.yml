@@ -6,6 +6,10 @@ name: Сторож головного циклу
 on:
   schedule:
     - cron: "*/10 * * * *"
+  # GitHub often skips the 10-minute schedule for hours, so the guard also wakes up the moment any run of the main loop ends
+  workflow_run:
+    workflows: ["Оновлення графіка відключень (ГПВ)"]
+    types: [completed]
   workflow_dispatch: {}
 
 permissions:

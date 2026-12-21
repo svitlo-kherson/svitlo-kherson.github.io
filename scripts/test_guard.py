@@ -24,6 +24,8 @@ for name, age, active, want in (
         ("silent 60 min, the run started 3 h ago: stuck", 60, [run("in_progress", 180)], "restart"),
         ("silent 60 min, the run started 10 min ago: give it time", 60, [run("in_progress", 10)], "wait"),
         ("silent 35 min, no run at all: the chain broke", 35, [], "start"),
+        ("the loop ended 5 min ago and nothing runs: start at once", 5, [], "start"),
+        ("the bot wrote 1 min ago, but no run at all (crashed): start", 1, [], "start"),
         ("silent 35 min, a run is queued", 35, [run("queued", 1)], "wait"),
         ("silent 2 h, a run is queued but never starts", 120, [run("pending", 100)], "start")):
     got = guard.decide(age, active, NOW)[0]

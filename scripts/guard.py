@@ -43,6 +43,8 @@ def ts(iso):
 
 def decide(age_min, active, now):
     """→ ('ok' | 'start' | 'restart' | 'wait', run to cancel or None). Pure: tested in test_guard.py."""
+    if not active:
+        return "start", None                     # the loop always runs (each run queues the next): none at all → the chain broke
     if age_min <= STALE:
         return "ok", None
     running = [r for r in active if r.get("status") == "in_progress"]
