@@ -354,8 +354,10 @@ def status_parts(sub, now=None):
     if fl:
         details += "\n\n" + fl
     ev = evening_line(sub, now)
-    if ev:
+    if ev and len(head) + len(ev) < 255 and head.count("\n") < 3:
         head += "\n" + ev
+    elif ev:
+        details = ev + "\n\n" + details          # the short answer is full already: tomorrow goes first in the details
     return head, details
 
 
