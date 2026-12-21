@@ -95,5 +95,9 @@ jobs:
             bash scripts/save.sh light || true
           done
       - name: Запустити наступний
-        if: steps.busy.outputs.mode == 'loop'
-        run: gh workflow run gpv-update.yml -R "$GITHUB_REPOSITORY" --ref main
+        # always(): і після збою чи зупинки ланцюжок не обривається (сторож через workflow_run цього не бачить —
+        # запуски, створені самим ланцюжком через GITHUB_TOKEN, не будять інші workflow)
+        if: always() && steps.busy.outputs.mode == 'loop'
+        run: |
+          [ "${{ job.status }}" = "success" ] || sleep 60     # після збою — хвилина паузи, щоб не крутитись вхолосту
+          gh workflow run gpv-update.yml -R "$GITHUB_REPOSITORY" --ref main
