@@ -1261,7 +1261,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
       <h2 id="thxh">Сайт зробив херсонець — для своїх сусідів</h2>
       <p class="dnt">Без реклами й безкоштовно — щоб кожен у Херсоні знав, коли буде світло. Пригостіть чимось херсонським, і сайт з ботом працюватимуть далі 💛</p>
       <a class="dnbtn" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a>
-      <div class="dnam dark" role="group" aria-label="Швидко обрати суму"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener"><i aria-hidden="true">🍅</i><b>20&nbsp;₴</b><small>помідорчик</small></a><a class="pop" href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener"><i aria-hidden="true">🍒</i><b>50&nbsp;₴</b><small>кульок черешні</small></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🍉</i><b>100&nbsp;₴</b><small>цілий кавун</small></a></div>
+      <div class="dnam dark" role="group" aria-label="Швидко обрати суму"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener"><i aria-hidden="true">🍅</i><b>20&nbsp;₴</b><small>помідор</small></a><a class="pop" href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener"><i aria-hidden="true">🍒</i><b>50&nbsp;₴</b><small>кульок черешні</small></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🍉</i><b>100&nbsp;₴</b><small>цілий кавун</small></a></div>
       <p class="dnf">monobank · будь-яка картка · без реєстрації</p>
       <p class="dnthx">Дякуємо кожному, хто вже пригостив — смакує по-херсонськи 🍉</p>
     </div>
@@ -1442,7 +1442,7 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnmk .t1{font-size:38px;animation-delay:.4s}.dnmk .t2{font-size:66px}.dnmk .t3{font-size:38px;animation-delay:.9s}
 @keyframes dnbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.dnmk span{animation:none}}
-.dnam a small{white-space:normal}
+.dnam a small{white-space:normal}.dnam a{min-width:0;container-type:inline-size}.dnam a b{font-size:min(20px,25cqi)!important;white-space:nowrap}.dnam a small{font-size:min(13px,18cqi)!important;overflow-wrap:break-word}.dnam a i{font-size:min(22px,30cqi)}
 @media(max-width:360px){.dnam a small{font-size:11.5px}.dnam a b{font-size:18px}}
 
 /* the chat bubbles over the city must stay on top of the cranes and lamps, and readable */
@@ -1473,6 +1473,18 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 #fw .gps{background:light-dark(#e8f3ff,#14263d)!important;color:light-dark(#0b4fa8,#9cc8ff)!important;border:2px solid light-dark(#5aa0ef,#2f6fb8)!important;border-radius:16px!important}
 #fw .gps svg{color:light-dark(#1f6fd1,#7fb6ff)}
 #fw .step>small{color:light-dark(#6b5c2e,#c9bf9a)}
+/* phones (22.12): the address field and the button must fit on the first screen, also with the bigger font */
+@media(max-width:700px){.top>.wrap>p:not([class]){display:none}
+ .top .fsz{min-height:40px;padding:2px 12px 2px 8px;font-size:15px;margin-bottom:0}.top .fsz svg{width:28px;height:16px}
+ .top h1{margin-top:0}.top p.wish{font-size:15px;line-height:1.3;margin-top:2px}
+ .hchips{flex-wrap:nowrap;margin:8px auto 0;max-width:440px}
+ .hchips a{flex:1 1 0;justify-content:center;min-width:0;padding:8px 6px!important;font-size:15px!important;white-space:nowrap}
+ .top .sky{height:60px}
+ #fw .askq::before{display:inline;font-size:1em;margin:0 4px 0 0;vertical-align:-2px}
+ .askq{font-size:clamp(22px,6.2vw,27px)!important}
+ #fw .step>small{font-size:15px;line-height:1.3}
+ #fw .step{display:contents}#fw .step>small{order:1;text-align:center}#fw .gps,#fw #gpsm{order:2}
+ .top h1 .bulb0{margin-right:8px}.hchips a{gap:6px!important}}
 </style>
 <div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
