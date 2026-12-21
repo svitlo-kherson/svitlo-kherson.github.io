@@ -1,4 +1,11 @@
 {
  "about": "Streets that people wrote and the bot could not find (two or more different people, last 14 days). No house numbers, no names.",
- "streets": []
+ "streets": [
+  {
+   "q": "вазова",
+   "users": 2,
+   "last": "2026-12-21",
+   "status": "needs a look: Газова / Садова"
+  }
+ ]
 }
