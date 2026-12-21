@@ -2752,9 +2752,17 @@ def misses_out(st):
             "streets": rows[:60]}
 
 
+def known_street(addr, key):
+    try:
+        kw = [w for w in addr.ns_of(key).split(" ") if len(w) > 1]
+        return sorted({h["street"] for h in addr.street_only(key) if kw and all(w in h["tk"] for w in kw)})[:3]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def triage_misses(st, now=None):
     """Every 3 hours the bot looks at the streets that people could not find and fixes what needs no knowledge: a typo of a street that
-    exists (two or more people, one clearly closest street). The rest is told to the owner once, to be given to Claude."""
+    exists (two or more people, one clearly closest street). The rest is told to the owner once; Claude's scheduled check (three times a day) works on misses.json."""
     now = now or datetime.datetime.now(KYIV)
     slot = f"{now:%Y-%m-%d}-{now.hour // 3}"
     if st.get("tri_s") == slot or not st.get("missn"):
@@ -2774,6 +2782,8 @@ def triage_misses(st, now=None):
             if learn_alias(e.get("nk") or norm_key(key), cands[0][1]):
                 fixed.append(f"«{key}» → {cands[0][1]}")
             e["s"], e["to"] = "learned", cands[0][1]
+        elif known_street(addr, key):              # the street is in the file — only the house or the choice between streets was unclear
+            e["s"] = "in the file: " + " / ".join(known_street(addr, key))
         elif not cands or cands[0][0] > max(3, len(key) // 3):
             e["s"] = "no close street in the file (a renamed street? not in the file?)"
             if len(e["u"]) >= 2:
@@ -2790,7 +2800,7 @@ def triage_misses(st, now=None):
             text += "\n✅ Сам виправив (тепер знаходяться на сайті й у боті):\n" + "\n".join("• " + html.escape(x) for x in fixed[:15]) + "\n"
         if new:
             text += "\n❓ Сам не зміг (двоє людей і більше):\n" + "\n".join("• " + html.escape(x) for x in new[:15]) + \
-                    "\n\nНапишіть Claude: «перевір misses.json» — він розбереться (потрібні знання: переіменування, вулиці нема у файлі)."
+                    "\n\nClaude перевіряє це сам тричі на день (перейменування, вулиці, яких нема у файлі) — писати йому не треба."
         for a in admins():
             try:
                 api("sendMessage", chat_id=a, text=text, disable_notification=True)

@@ -1498,6 +1498,10 @@ function matchStreet(raw,loose){const h0=matchStreet0(raw,loose);if(h0.length&&!
 function matchStreet0(raw,loose){APPROX=false;let h=core(raw,loose);const ap=APPROX;
   const al=[];for(const alt of aliasFor(raw))for(const x of strictHits(alt))al.push(x);
   if(ap&&al.length){h=al;APPROX=false}else{const seen=new Set(h);for(const x of al)if(!seen.has(x)){seen.add(x);h.push(x)}APPROX=ap}
+  /* «Івана Вазова» — the file's «ВазоваІ» (initial І), not «Георгія Вазова»: keep the streets that match more of the typed words */
+  const tw=norm(raw).split(' ').filter(w=>w&&!/\d/.test(w));
+  if(tw.length>=2&&tw.some(w=>w.length>=3)&&h.length>1){const sc=x=>tw.filter(w=>x.tk.some(t=>t===w||(t.length===1&&w.length>1&&w[0]===t)||(t.length>=4&&w.length>=4&&w.slice(0,4)===t.slice(0,4)))).length;
+    const mx=Math.max(...h.map(sc)),f=h.filter(x=>sc(x)===mx);if(f.length&&f.length<h.length)h=f}
   return h}
 /* how well a house list matches: 3 exact (22А = 22А), 1.5 same number other letter, 1 inside a range, 0.5 only a lettered house (22А) when 22 was asked */
 const LAT={a:'а',b:'б',v:'в',g:'г',d:'д',e:'е',c:'с'};
