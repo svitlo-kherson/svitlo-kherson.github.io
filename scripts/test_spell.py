@@ -15,6 +15,12 @@ q = spell.load()["q"]
 if len(q) < 300:
     bad.append(f"queries.json has only {len(q)} spellings")
 nf = [k for k in q if not r.streets(k)]
+# a spelling one person typed once today is only reported (the daily review and the bot's triage look at it);
+# the build fails for the spellings that already worked for several people or come from the file / aliases
+one_off = [k for k in nf if q[k].get("src") == "people" and q[k].get("n", 0) < 2]
+if one_off:
+    print(f"note: {len(one_off)} new one-off spellings do not find a street yet: {one_off[:8]}")
+nf = [k for k in nf if k not in one_off]
 if nf:
     bad.append(f"{len(nf)} spellings do not find a street in data.json: {nf[:8]}")
 for typed in ("Перекопська", "на Перекопській", "Ушакова", "Независимости", "Николаевское шоссе", "Степанівка"):
