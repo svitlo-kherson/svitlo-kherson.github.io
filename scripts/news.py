@@ -89,12 +89,24 @@ NOT_NEWS = re.compile(r"зустріл|зустріч|делегаці|парт�
                       r"звітува|підсумк\w*\s+(?:тижня|року|місяця|роботи)|відзнач\w*\s+(?:працівник|нагород)|нагородил", re.I)
 
 
+# equipment, gifts, aid received — useful to know, but nothing happened to the light, water or gas today
+GOT = re.compile(r"(?:громад\w*|місто|херсон\w*|комунальник\w*|водоканал\w*)\s+(?:отримал|отримав|отримує)|отримал\w*\s+(?:\d+\s+)?(?:генератор|зарядн|станці|обладнан|котельн)"
+                 r"|обладнанн\w*\s+(?:буде\s+)?передан|передал\w*\s+(?:\d+\s+)?(?:генератор|зарядн|обладнан)|зарядн\w*\s+станці|гуманітарн\w*\s+організац|від\s+міжнародн|донор\w*|придбал|закупил", re.I)
+# «during long outages», «in case of an outage»: outages in general, not light gone now
+GENERIC = re.compile(r"(?:під\s+час|у\s+разі|в\s+разі|в\s+умовах|у\s+випадку|на\s+випадок|для|навіть\s+під\s+час|після)\s+(?:\w+\s+){0,2}$", re.I)
+
+
+def power_now(text):
+    """Light gone (or back) now: a POWER phrase that is not «during long outages» and the like."""
+    return any(not GENERIC.search(text[max(0, m.start() - 40):m.start()]) for m in POWER.finditer(text))
+
+
 def city_kind(text):
-    if NOT_NEWS.search(text[:500]):
+    if NOT_NEWS.search(text[:500]) or GOT.search(text[:600]):
         return None
     if routes(text):             # the daily «на маршрутах курсують…» post: shown in «Транспорт сьогодні», not as news
         return None
-    if POWER.search(text) and not QUEUE.search(text) and not ADVICE.search(text) and not re.search(r"графік\w* погодинн", text, re.I):
+    if power_now(text) and not QUEUE.search(text) and not ADVICE.search(text) and not re.search(r"графік\w* погодинн", text, re.I):
         return "power"
     # the service and what happened to it must be in the same sentence
     for sent in re.split(r"(?<=[.!?…])\s+|\n+", text):
