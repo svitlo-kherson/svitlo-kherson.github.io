@@ -1510,6 +1510,16 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* tablets (600–980px): the info cards were as narrow as their text and stood like a pyramid — all of them now take the full row */
+main section.wrap:is(#jobsw,#tips,#volt,#pwr){width:100%;align-self:stretch;justify-self:stretch;box-sizing:border-box}
+@media(max-width:400px){html body[style*='1.22'] .vtk span{font-size:11px!important}html body[style*='1.22'] .vtk span:last-child{display:none!important}html body[style*='1.22'] .tdq{gap:4px!important}html body[style*='1.22'] .tdn .tdq a{padding:3px 6px!important;font-size:13px!important}}
+@media(max-width:360px){html body[style*='1.22'] .vscale i{font-size:10px!important;letter-spacing:0!important;padding:0 1px!important;overflow:visible!important}}
+/* opened info cards: one inner edge for everything (16px), the donate strip no longer sits on the card's bottom border */
+html body .tips>.tdn,html body .jobs>.tdn{margin:14px 16px 0!important}
+html body .tips[open],html body .jobs[open]{padding-bottom:16px!important}
+html body .tips .nzl{margin-left:16px!important;margin-right:16px!important}
+html body .pwb .brk{margin-left:0!important;margin-right:0!important;padding-bottom:2px!important}html body .pwb{padding-bottom:0!important}
+.fend .fcopy{margin:16px auto 14px!important}
 /* the smallest phones with the big font: the two header buttons keep their words whole */
 @media(max-width:360px){html body[style*='1.22'] .hchips{gap:6px!important}html body[style*='1.22'] .hchips a{font-size:13.5px!important;padding:8px 4px!important;gap:3px!important}html body[style*='1.22'] .hchips a i{font-size:15px!important}}
 /* «Чим захистити техніку»: colour drawings of the real devices instead of black icons */
