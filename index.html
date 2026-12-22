@@ -1505,6 +1505,16 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* footer (22.12): a calm dark band — the name, four even centred lines, «Нагору» */
+.foot .fend{margin:26px -16px 0;padding:26px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#1b2033,#10131d);color:#e9e6dc;text-align:center;border-radius:26px 26px 0 0}
+@media(min-width:700px){.foot .fend{margin:26px 0 0;border-radius:26px 26px 0 0}}
+.fz>.fend{grid-column:1/-1}footer.foot{padding-bottom:0!important}body.has-fab .foot .fend{padding-bottom:calc(90px + env(safe-area-inset-bottom))}.fend .fbrand{display:grid;gap:4px;margin:0 0 16px}
+.fend .fbrand b{font-size:22px;color:#fff}
+.fend .fbrand span{font-size:15px;color:#ffd23f;font-weight:700}
+.fend .finfo{list-style:none;margin:0 auto 18px;padding:0;max-width:560px;display:grid;gap:8px}
+.fend .finfo li{background:#ffffff0d;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.45;color:#d6d2c5;text-wrap:balance}
+.fend .finfo a{color:#ffd23f;font-weight:700;text-underline-offset:3px;white-space:nowrap}
+.fend .up2{display:inline-flex!important;align-items:center;justify-content:center;min-height:52px;padding:0 22px!important;border-radius:14px!important;background:#ffd23f!important;color:#141519!important;border:0!important;font-size:18px!important;font-weight:800!important;margin:0 auto!important}
 /* «Підтримати» in the donate cards: the site's donate colour (pink), white text — stands out from the yellow page */
 .dnC a.dnbtn,.thx1 .dnmini a.dnbtn{background:linear-gradient(135deg,#e8457a,#b0124f)!important;color:#fff!important;box-shadow:0 4px 0 #7a0c37,0 0 22px #e8457a66!important;--wv:#e8457acc}
 .dnC a.dnbtn span,.thx1 .dnmini a.dnbtn span,.thx1 .dnmini a.dnbtn svg{color:#fff!important}.dnC .dnf{text-wrap:balance}.dnC h2{text-wrap:balance}.dnmini h3 .dhh,.dnC h2 .dhh{display:block;font-size:40px;line-height:1;margin:0 0 8px}.dnC .dfacts li{display:block!important;text-align:center!important;font-size:17px!important;padding:11px 10px!important;text-wrap:balance}
@@ -2504,7 +2514,8 @@ function skyChat(el){const T=[
  if(document.readyState==='complete')setTimeout(start,0);else addEventListener('load',()=>setTimeout(start,0))})();
 /* the "up" button steps aside while the bottom of the footer is on screen */
 (function(){const tt=document.getElementById('totop'),f=document.querySelector('.foot');if(!tt||!f||!window.IntersectionObserver)return;
- new IntersectionObserver(es=>{for(const e of es)tt.classList.toggle('away',e.isIntersecting)},{rootMargin:'0px 0px -40px 0px'}).observe(f.querySelector('.sm')||f)})();
+ const io=new IntersectionObserver(es=>{for(const e of es)tt.classList.toggle('away',e.isIntersecting)},{rootMargin:'0px 0px -40px 0px'});
+ const watch=()=>{const t=document.querySelector('.fend .up2');if(t){io.observe(t)}else setTimeout(watch,400)};watch()})();   /* the footer has its own «Нагору»: the round one steps aside */
 /* visit counter: GoatCounter (no cookies, no personal data). Loads after the page, only on the real site.
    Stats: https://svitlo-kherson.goatcounter.com — visits plus clicks on the main buttons (events, no addresses) */
 window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{gc.count({path:'event-'+title.toLowerCase().replace(/[^a-zа-яіїєґ0-9]+/gi,'-').replace(/^-|-$/g,''),title,event:true})}catch(e){}};
@@ -2582,7 +2593,7 @@ document.getElementById('foot').innerHTML=`<div class="fz">
    ['Укртелеком','0800506800','0 800 506 800','безкоштовно','У','#6a1b9a','#fff']
   ].map(TILE).join('')}</div></div>
   </div></section>
-  <p class="sm"><span class="l">Неофіційний сайт. Місцезнаходження не зберігається, рахуємо лише кількість відвідувань — без cookies.</span><span class="l" id="chk"></span>${D.updated?`<span class="l">Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}.</span>`:''}Офіційний файл: <a href="${esc(D.source||'https://ksoe.com.ua/disconnection/')}">графік (${/\.pdf$/i.test(D.source||'')?'PDF':'Excel'})</a>, <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div>`;
+  <div class="fend"><div class="fbrand"><b>💡 Світло Херсон</b><span>Херсонець — для херсонців</span></div><ul class="finfo"><li>🔄 <span id="chk">Графік перевіряємо кожні 15 хвилин</span></li>${D.updated?`<li>📄 <span>Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}</span></li>`:''}<li>🔗 <span>Офіційно: <a href="${esc(D.source||'https://ksoe.com.ua/disconnection/')}">графік (${/\.pdf$/i.test(D.source||'')?'PDF':'Excel'})</a> · <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></span></li><li>🔒 <span>Неофіційний сайт. Без cookies, місцезнаходження не зберігаємо</span></li></ul><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw);document.body.classList.add('ret')}
@@ -2757,7 +2768,7 @@ async function fresh(){loadNews();loadAlert();loadReports();loadOwner();
       stale=nowM+(v===kd(1)?1440:0)-(+m[4]*60+ +m[5])>180}
     const at=m[4]?` о ${m[4]}:${m[5]}`:'';
     window.FRESH={txt:stale?(c.fail?(/incomplete/i.test(c.err||'')?`Херсонобленерго виклало новий файл графіка, але його не вдалося прочитати повністю. Показуємо попередній графік (${w}${at}) — уточнюйте за телефоном (0552) 48‑06‑20.`:`Херсонобленерго зараз не віддає файл графіка (востаннє отримали ${w}${at}). Показуємо останній відомий графік — уточнюйте за телефоном (0552) 48‑06‑20.`):`Графік давно не перевіряли (${w}${at}). Він міг змінитися — уточніть за телефоном (0552) 48‑06‑20.`):`Графік перевірено ${w}${at}.`,stale};
-    const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряємо кожні 15 хв, востаннє — ${w}${at}.`;
+    const el=document.getElementById('chk');if(el)el.textContent=`Графік перевіряємо кожні 15 хв, востаннє — ${w}${at}`;
     document.querySelectorAll('.fresh').forEach(e=>{e.textContent=window.FRESH.txt;e.classList.toggle('stale',stale)})}catch(e){}}
 fresh();setInterval(()=>{if(!document.hidden)fresh()},2*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
