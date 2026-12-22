@@ -2824,11 +2824,13 @@ def light_board(st, now=None):
     core = hashlib.sha256(re.sub(r"станом на \d\d:\d\d", "", text).encode()).hexdigest()[:12]
     b = st.get("lb") or {}
     today = now.date().isoformat()
-    if b.get("d") == today and b.get("h") == core:
+    night = not 7 <= now.hour < 22          # a new day's board comes at 7, not right after midnight: at night only quiet edits
+    keep = b.get("d") == today or (night and b.get("mid"))
+    if keep and b.get("h") == core:
         return
     kb = {"inline_keyboard": [[{"text": "🏠 Графік за адресою", "url": SITE},
                                {"text": "🔔 Мої сповіщення", "url": "https://t.me/svitlokherson_bot?start=pidpys"}]]}
-    if b.get("d") == today and b.get("mid"):
+    if keep and b.get("mid"):
         try:
             api("editMessageText", chat_id=chat, message_id=b["mid"], text=text, reply_markup=kb)
             b["h"] = core
@@ -2840,6 +2842,8 @@ def light_board(st, now=None):
                 st["lb"] = b
                 return
             print("bot: light board edit failed", e)
+    if night and b.get("mid"):
+        return
     if b.get("mid"):
         try_delete(chat, b["mid"])
     try:
@@ -3020,9 +3024,11 @@ def topic_boards(st, now=None):
         core = hashlib.sha256(re.sub(r"станом на \d\d:\d\d", "", text).encode()).hexdigest()[:12]
         b = (st.setdefault("tb", {})).get(key) or {}
         today = now.date().isoformat()
-        if b.get("d") == today and b.get("h") == core:
+        night = not 7 <= now.hour < 22      # a new day's summary comes at 7, not right after midnight: at night only quiet edits
+        keep = b.get("d") == today or (night and b.get("mid"))
+        if keep and b.get("h") == core:
             continue
-        if b.get("d") == today and b.get("mid"):
+        if keep and b.get("mid"):
             try:
                 api("editMessageText", chat_id=chat, message_id=b["mid"], text=text, reply_markup=kb)
                 st["tb"][key] = dict(b, h=core)
@@ -3031,6 +3037,8 @@ def topic_boards(st, now=None):
                 if "not modified" in str(e):
                     st["tb"][key] = dict(b, h=core)
                     continue
+        if night and b.get("mid"):
+            continue
         if b.get("mid"):
             try_delete(chat, b["mid"])
         try:

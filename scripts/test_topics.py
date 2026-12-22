@@ -71,5 +71,26 @@ bot.new_topics_hello(st2)
 bot.new_topics_hello(st2)
 if [(m, k.get("message_id")) for m, k in sent] != [("editMessageText", 1828)] or "open" in st2["tb"]:
     bad.append(("hello fix", sent))
+# a new day after midnight: the pinned summaries are only edited quietly at night; the new message comes at 7
+K = bot.KYIV
+day1 = datetime.datetime(2026, 12, 22, 21, 0, tzinfo=K)
+stn = {"reports": [], "sb": {}, "grp": {}}
+sent.clear()
+bot.topic_boards(stn, day1)
+bot.light_board(stn, day1)
+sent.clear()
+stn["ub_dirty"] = 1
+night = datetime.datetime(2026, 12, 23, 0, 42, tzinfo=K)
+bot.topic_boards(stn, night)
+bot.light_board(stn, night)
+if any(m in ("sendMessage", "pinChatMessage", "deleteMessage") for m, k in sent):
+    bad.append(("night: new board posted", [m for m, k in sent]))
+sent.clear()
+stn["ub_dirty"] = 1
+morning = datetime.datetime(2026, 12, 23, 7, 5, tzinfo=K)
+bot.topic_boards(stn, morning)
+bot.light_board(stn, morning)
+if len([1 for m, k in sent if m == "sendMessage"]) != 3:
+    bad.append(("morning: new boards", [m for m, k in sent]))
 print("topics: all OK" if not bad else "topics: FAIL\n  " + "\n  ".join(map(str, bad)))
 sys.exit(1 if bad else 0)
