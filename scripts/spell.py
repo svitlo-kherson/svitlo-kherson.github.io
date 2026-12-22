@@ -107,6 +107,11 @@ class Resolver:
             hits = self._lookup(addr.from_ru(self.raw[key]))      # the key lost «й» («строителеи»); the Russian word as typed has it
         if not hits and self.learned.get(key):
             hits = self._lookup(self.learned[key])
+        if not hits:                                   # the bot's own street-only reading («или кулика» → «КуликаІ»: first name as an initial)
+            try:
+                hits = {h["street"] for h in addr.street_only(key, self.data)}
+            except Exception:  # noqa: BLE001
+                hits = set()
         if not hits:
             nk = addr.ns_of(key)
             if any(v == nk or (len(nk) >= 5 and v.startswith(nk)) for v in self.villages):

@@ -590,6 +590,14 @@ def find0(text, data=None):
         return None
     R = rows(data)
     hits = [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+    if not hits and len(words) == 2:      # «Іллі Кулика 100»: the file writes the first name as an initial («КуликаІ»)
+        for i in (0, 1):
+            name, first = words[1 - i], words[i]
+            ini = {first[:1], "і" if first[:1] == "и" else first[:1]}
+            hh = [r for r in R if len(name) >= 4 and any(t.startswith(name) for t in r["tk"]) and ini & {t for t in r["tk"] if len(t) == 1}]
+            if hh:
+                hits = hh
+                break
     direct = bool(hits)
     for alt in alias_for(street, al):     # the renamed street too: the file may list it only under the old (or only the new) name
         for r in strict_hits(alt, R, last=not direct):

@@ -125,7 +125,7 @@ body{zoom:var(--uz,1)}
 .foot details.more>summary::-webkit-details-marker{display:none}
 .foot details.more>summary .cv{transition:transform .2s}.foot details.more[open]>summary .cv{transform:rotate(180deg)}
 .foot details.more>.svc{padding:0 8px 8px}
-@media(min-width:1000px){.fz>details.more{grid-column:1/-1;width:100%;max-width:none}.fz>details.more>.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px}}
+@media(min-width:1000px){.fz>details.more{grid-column:1/-1;width:100%;max-width:none}.fz>details.more>.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:6px}}
 
 #thxr{order:3}.ret #thxr{order:2}
 .thxr{margin:12px 0 4px;border-radius:16px;padding:14px 16px;background:light-dark(#fff6cf,#2e2810);box-shadow:inset 0 0 0 2px var(--on);display:grid;gap:12px}
@@ -477,7 +477,7 @@ body.has-fab footer.foot{padding-bottom:calc(clamp(24px,4vw,36px) + 72px)}
 .foot .fz>.up2{margin-top:18px}
 @media(min-width:760px){.phj{grid-template-columns:repeat(3,1fr)!important;max-width:720px!important}
  .phones .pg.open{grid-column:1/-1;width:100%;max-width:980px;justify-self:center;margin-inline:auto}
- .phones .pg.open:not(.pgw)>.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:8px;grid-auto-rows:1fr}}
+ .phones .pg.open:not(.pgw)>.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:8px;grid-auto-rows:1fr}}
 
 /* one even step between the blocks of the page (phone and computer); empty blocks take no space */
 main .wrap:is(#mine,#nudge,#fw,#ans,#newsw,#cityd,#day,#sosw,#wxw,#trnw,#fxw,#trk,#jobsw,#tips,#volt,#pwr){padding-top:16px!important;padding-bottom:0!important}
@@ -793,7 +793,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 <section class="wrap" id="trk"><div class="fx trk">
   <h2>📦 Де моя посилка?</h2>
   <form id="trkf" autocomplete="off"><label for="trkn" class="sr">Номер посилки</label>
-    <div class="trkr"><div class="inw"><input id="trkn" placeholder="Номер посилки (ТТН)" enterkeyhint="go" spellcheck="false"><button type="button" class="clrx" id="trkx" aria-label="Стерти номер"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div><button class="btn pri" type="submit">Знайти</button></div></form>
+    <div class="trkr"><div class="inw"><input id="trkn" placeholder="Номер ТТН" enterkeyhint="go" spellcheck="false"><button type="button" class="clrx" id="trkx" aria-label="Стерти номер"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div><button class="btn pri" type="submit">Знайти</button></div></form>
   <p class="trkm" id="trkm">Нова пошта — 14 цифр, Укрпошта — 13 знаків. Відкриється офіційна сторінка пошти з вашим номером.</p>
   <div class="trkb" id="trkb" hidden><button type="button" class="btn" data-c="np">📦 Це Нова пошта</button><button type="button" class="btn" data-c="up">✉️ Це Укрпошта</button></div>
 </div></section>
@@ -1500,6 +1500,9 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .top p.unof{display:block!important;margin:2px auto 0;font-size:13px;line-height:1.3;color:light-dark(#5b5030,#cfc39a);font-weight:500}
 .top p.unof b{font-weight:700}
 .srcn{font-size:14px;line-height:1.35;color:var(--mute);margin:6px 0 0}.srcn a{color:inherit;font-weight:700;white-space:nowrap}
+main>*,main .ucol>*,main .usef>*,#volt{min-width:0;max-width:100%}.tips .vz{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}#volt .vbody,#volt .vscale,#volt .vtk,#volt .vz>*,#volt .vcards>*{min-width:0}
+#ans h2{overflow-wrap:anywhere}.qc .hgr .hc.s-mb,.qc .hgr .hc b.s-mb{background:repeating-linear-gradient(135deg,#f5a623 0 5px,#f8c46f 5px 10px)!important;color:#141519!important}
+@media(max-width:360px){.dnbtn{font-size:20px!important;gap:8px!important;padding:0 10px}}@media(max-width:340px){.dnbtn{font-size:18px!important}}
 .thx-a .dnof,.dnof{margin:-4px auto 10px!important;font-size:14px!important;line-height:1.35!important;font-weight:700;color:#ffd23f!important;opacity:.9}@media(max-width:700px){.skyb{font-size:13px;padding:5px 9px;bottom:24%}}
 /* «Підтримати» (22.12): a heartbeat and a ring that spreads out — noticed at once, wants a tap */
 @keyframes dnheart{0%,56%,100%{transform:scale(1)}62%{transform:scale(1.09)}68%{transform:scale(1)}74%{transform:scale(1.06)}82%{transform:scale(1)}}
@@ -1620,7 +1623,7 @@ function qSegs(q){const segs=[];for(const[a,b]of q.times){let x=hm(a),y=hm(b);if
 function hourGrid(segs,an,now,ad,label,plain){
   const cov=(w,m)=>w.some(([x,y])=>x<=m&&m<y);
   const mb=ad?segs.filter(([x,y])=>!an.some(([p,q])=>p<y&&x<q)):[];   /* a schedule window that an announcement already covers is not «possible» any more */
-  const st=k=>{const m=k*30+15;return cov(an,m)||(!ad&&cov(segs,m))?'off':(!plain&&ad&&k*30+30>now&&cov(mb,m))?'mb':'on'};
+  const st=k=>{const m=k*30+15;return cov(an,m)||(!ad&&cov(segs,m))?'off':(ad&&k*30+30>now&&cov(mb,m))?'mb':'on'};
   let h='';
   for(let r=0;r<2;r++){
     for(let i=0;i<12;i++)h+=`<span class="hl">${String(r*12+i).padStart(2,'0')}</span>`;
@@ -2224,7 +2227,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const ad=annDay(),anq=[];if(ad)for(const[x,y]of annIv(q.subs.map(z=>z.id),q.q)){if(y>1440){anq.push([x,1440]);anq.push([0,y-1440])}else anq.push([x,y])}
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
       <span class="st"><i class="sti" aria-hidden="true">${s.off?'🕯️':'💡'}</i>${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{const m=(s.off?s.until:s.from)-now;return Number.isFinite(m)&&m>0&&m<1440?`<span class="cnt">через ${durS(m)}</span>`:''})()}${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯️ Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
-      <span class="mbar">${hourGrid(qSegs(q),anq,now,ad,'Черга '+q.q+', без світла: '+((ad?anq:qSegs(q)).length?(ad?anq:qSegs(q)).map(([x,y])=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')+'–'+String(Math.floor(y/60)%24).padStart(2,'0')+':'+String(y%60).padStart(2,'0')).join(', '):'немає'),1).replace(/^<div/,'<span').replace(/<\/div>$/,'</span>')}${ad?`<span class="qlg qlb"><span class="y">світло є</span><span class="d">світла немає</span></span>`:`<span class="qlg"><span class="y">світло є</span><span class="d">світла немає</span></span>`}</span>
+      <span class="mbar">${(()=>{const g=hourGrid(qSegs(q),anq,now,ad,'Черга '+q.q+', без світла: '+((ad?anq:qSegs(q)).length?(ad?anq:qSegs(q)).map(([x,y])=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')+'–'+String(Math.floor(y/60)%24).padStart(2,'0')+':'+String(y%60).padStart(2,'0')).join(', '):'немає'),1).replace(/^<div/,'<span').replace(/<\/div>$/,'</span>'),m=g.includes('s-mb');return g+(ad?`<span class="qlg qlb"><span class="y">світло є</span><span class="d">світла немає</span>${m?'<span class="p">може бути (графік)</span>':''}</span>`:`<span class="qlg"><span class="y">світло є</span><span class="d">світла немає</span></span>`)})()}</span>
       <span class="hr2${ad?' adh':''}"><span class="hr">${ad?'За графіком можуть вимкнути:':'Без світла щодня:'}</span><span class="pls">${hrs}</span></span>
       <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<button type="button" class="sbb" data-goto="${x.id}" aria-label="Підчерга ${x.id}: показати вулиці">${x.id}</button>`).join('')}</span><span class="vb"><span class="o1">📍 Показати вулиці</span><span class="o2">Сховати вулиці</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
   box.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
@@ -2635,11 +2638,11 @@ function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'')
    <span class="tgk-h"><span class="tgk-i" aria-hidden="true">💬</span><span><b>Чат сусідів Херсона</b><small>${mb.chat?`${mb.chat} ${pl3(mb.chat,['сусід','сусіди','сусідів'])} уже тут`:'сусіди з усього міста'}</small></span></span>
    <span class="tgk-t">Напишіть, де немає світла, — бот одразу скаже, це графік чи аварія. А ще: продам, віддам, підвезу, допоможу.</span>
    ${hot.length?`<span class="tgk-live"><i aria-hidden="true"></i>Зараз пишуть: немає світла у ${hot.join(', ')}</span>`:''}
-   <span class="tgk-b">Приєднатися до чату <span aria-hidden="true">→</span></span></a>`:'';
+   <span class="tgk-b">Приєднатися до&nbsp;чату&nbsp;<span aria-hidden="true">→</span></span></a>`:'';
  const chan=ch?`<a class="tgl tgk tgk-ch" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener">
    <span class="tgk-h"><span class="tgk-i" aria-hidden="true">📣</span><span><b>Наш Telegram-канал</b><small>${mb.channel?`${mb.channel} ${pl3(mb.channel,['підписник','підписники','підписників'])}`:'новини без спаму'}</small></span></span>
    <span class="tgk-t">🔔 Першими дізнавайтеся, <b>коли не буде світла</b>: оголошення ХМВА, зміни графіка, вода, тепло й транспорт. Коротко і без спаму.</span>
-   <span class="tgk-b">Отримувати новини <span aria-hidden="true">→</span></span></a>`:'';
+   <span class="tgk-b">Отримувати новини&nbsp;<span aria-hidden="true">→</span></span></a>`:'';
  const html=(ch||ct)?`<div class="tgk2">${chat}${chan}</div>`:'';
  document.querySelectorAll('.tgcom-slot').forEach(el=>{if(el.innerHTML!==html)el.innerHTML=html})}
 /* bottom bar «Чат сусідів · Підтримати»: appears after some scrolling, hides near the big donate block, ✕ hides it for 3 days */
