@@ -668,7 +668,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 <section class="wrap" id="nudge" hidden></section>
 <section class="wrap formw" id="fw">
   <form class="form" id="sf" autocomplete="off">
-    <h2 class="askq">Коли у вас не буде світла?</h2>
+    <h2 class="askq">Світло за вашою адресою</h2>
     <div class="step">
       <label for="st">Вулиця і номер будинку</label>
       <div class="inw"><input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="Ушакова 50" enterkeyhint="search"><button type="button" id="stx" aria-label="Стерти адресу"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div>
@@ -1510,6 +1510,8 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* the smallest phones with the big font: the two header buttons keep their words whole */
+@media(max-width:360px){html body[style*='1.22'] .hchips{gap:6px!important}html body[style*='1.22'] .hchips a{font-size:13.5px!important;padding:8px 4px!important;gap:3px!important}html body[style*='1.22'] .hchips a i{font-size:15px!important}}
 /* «Чим захистити техніку»: colour drawings of the real devices instead of black icons */
 html body .vcards svg{width:60px!important;height:60px!important;filter:drop-shadow(0 2px 3px #0002)}html body .vcards div{grid-template-columns:60px 1fr!important}
 /* the river (22.12): no more yellow squares — soft lamp reflections under every lamp and gentle waves drifting along the Dnipro */
