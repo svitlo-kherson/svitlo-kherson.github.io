@@ -29,6 +29,11 @@ def on(t):
 
 def main():
     bad = [("off", t) for t in OFF if not off(t)] + [("on", t) for t in ON if not on(t)] + [("noise", t) for t in NEITHER if off(t) or on(t)]
+    import bot as _b                               # Telegram refuses longer texts: «Що вміє цей бот?» ≤ 512, the short one ≤ 120
+    if len(_b.DESCRIPTION) > 512 or len(_b.SHORT_DESCRIPTION) > 120:
+        bad.append(("bot description too long", f"{len(_b.DESCRIPTION)}/512, {len(_b.SHORT_DESCRIPTION)}/120"))
+    if "Неофіційн" not in _b.DESCRIPTION + _b.WELCOME:
+        bad.append(("unofficial", "the bot must say it is unofficial"))
     for kind, t in bad:
         print("✗", kind, "—", t)
     print("bot phrases:", "all OK" if not bad else f"{len(bad)} failed")
