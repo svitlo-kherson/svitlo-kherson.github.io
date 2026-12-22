@@ -1433,8 +1433,8 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .lamps{height:22px!important;margin-top:-22px!important;background-size:60px 22px!important}
 .river .boat{height:88%!important;top:3px!important}
 /* the old Kherson river boats: the hydrofoil «Ракета» runs fast to the right, the motor ship «Донбас» slowly back */
-.river .boat.raketa{height:115%!important;top:-6px!important;animation:boat 34s linear infinite}
-.river .boat.donbas{left:auto;right:-90px;height:100%!important;top:-3px!important;animation:boatb 88s linear infinite;animation-delay:-30s}
+.river .boat.raketa{height:115%!important;top:-4px!important;z-index:3!important;animation:boat 34s linear infinite}
+.river .boat.donbas{left:auto;right:-90px;height:78%!important;top:-7px!important;z-index:1!important;opacity:.92;animation:boatb 88s linear infinite;animation-delay:-30s}
 @keyframes boatb{from{transform:translateX(0)}to{transform:translateX(calc(-100vw - 180px))}}
 @media (prefers-reduced-motion:reduce){.river .boat.raketa{animation:none;left:18%}.river .boat.donbas{animation:none;right:16%}}
 .river .reeds{height:150%!important}
@@ -2494,7 +2494,7 @@ function skyChat(el){const T=[
   const sp=W>700?.22:.06;b.style[right?'right':'left']=Math.round((.02+Math.random()*sp)*W)+'px';b.style.setProperty('--tx',(14+Math.round(Math.random()*30))+'px');
   el.appendChild(b);b.style.transform='none';const er=el.getBoundingClientRect(),k=(er.width/el.offsetWidth)||1,W2=el.offsetWidth;if(W2<560)b.style.maxWidth=Math.round(W2*.62)+'px';
    {const hc=document.querySelector('.hchips');if(hc&&!hc.hidden){const d=hc.getBoundingClientRect().bottom+8-b.getBoundingClientRect().top;if(d>0){b.style.bottom=Math.max(-8,Math.round(parseFloat(getComputedStyle(b).bottom)-d/k))+'px';if(hc.getBoundingClientRect().bottom+6>b.getBoundingClientRect().top){b.remove();return}}}}/* never over the buttons: a long phrase on a tiny screen is skipped */
-   {const obs=[...document.querySelectorAll('.top .kflag2,.top .ksign,.top .kcol')].map(o=>o.getBoundingClientRect()).filter(r=>r.width),br=b.getBoundingClientRect(),bw=br.width/k,L0=(br.left-er.left)/k;
+   {const obs=[...document.querySelectorAll('.top .kflag2,.top .ksign,.top .kcol,.top .klm')].map(o=>o.getBoundingClientRect()).filter(r=>r.width),br=b.getBoundingClientRect(),bw=br.width/k,L0=(br.left-er.left)/k;
     const hit=L=>{const x1=er.left+L*k,x2=x1+br.width;return obs.some(r=>x1<r.right+4&&x2>r.left-4&&br.top<r.bottom+2&&br.bottom>r.top-2)};
     if(hit(L0)){let best=null;for(let L=4;L<=W2-bw-4;L+=6)if(!hit(L)&&(best===null||Math.abs(L-L0)<Math.abs(best-L0)))best=L;
      if(best===null){b.remove();return}b.style.right='auto';b.style.left=Math.round(best)+'px';b.classList.remove('r')}}/* never over the Kherson flag or the «ХЕРСОН» sign */
@@ -2551,7 +2551,7 @@ function skyChat(el){const T=[
   const lm=LM.replace('<circle cx="886" cy="8" r="16" fill="url(#gl)"/><circle cx="886" cy="7.5" r="3.2" fill="#ffe680"/>','<g class="lamp"><circle class="lglow" cx="886" cy="8" r="16" fill="url(#gl)"/><circle cx="886" cy="7.5" r="3.2" fill="#ffe680"/><rect x="862" y="-6" width="48" height="76" fill="transparent"/></g>');
   el.innerHTML=`<svg viewBox="0 0 ${vw} 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${DEFS}<rect x="0" y="${B}" width="${vw}" height="8" fill="#1a2533"/><path d="${wave}" fill="none" stroke="#3c5a7a" stroke-width="1.5" opacity=".8"/>`+
    g.map((o,k)=>`<g class="hz${keep.includes(String(k+1))?' off':''}" data-g="${k+1}"><path class="bd" d="${o.b}"/><path class="wd" d="${o.d}"/><path class="w" d="${o.w}"/></g>`).join('')+snow+extra+
-   (()=>{let lx=L0,o='';for(const k of set){o+=`<g transform="translate(${lx.toFixed(1)} ${B}) scale(${SK})">${KL[k][0]}</g>`;lx+=KL[k][1]*SK+GAP}return o})()+`</svg>`};
+   (()=>{let lx=L0,o='';for(const k of set){o+=`<g class="klm" transform="translate(${lx.toFixed(1)} ${B}) scale(${SK})">${KL[k][0]}</g>`;lx+=KL[k][1]*SK+GAP}return o})()+`</svg>`};
  let lastW=0;const go=()=>{if(el.clientWidth!==lastW){lastW=el.clientWidth;draw()}};
  const start=()=>{go();skyPlay(el);try{skyChat(el)}catch(e){}if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(el._t);el._t=setTimeout(go,150)}).observe(el)};
  if(document.readyState==='complete')setTimeout(start,0);else addEventListener('load',()=>setTimeout(start,0))})();
