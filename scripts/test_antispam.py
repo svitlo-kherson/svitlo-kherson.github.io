@@ -1,6 +1,7 @@
 """No spam and no recordings: in the bot's private chat voice/audio/files/forwards get a plain answer and are NOT passed to the owner;
 the owner gets at most 5 messages a day from one person and nothing with links; in the neighbours' chat voice/audio/round videos/files
 are removed without a strike. Run: python scripts/test_antispam.py"""
+import re
 import sys
 from pathlib import Path
 
@@ -49,7 +50,7 @@ if not bot.forward_to_admins(dict(msg, **{"from": {"id": 8, "first_name": "B"}})
     bad.append("another person still reaches the owner")
 
 # the neighbours' chat: recordings and files removed, no read-only strike for that
-for kind in ("voice", "audio", "video_note", "document"):
+for kind in ("voice", "audio", "video_note", "video", "document"):
     sent.clear()
     bot.handle_group({"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 42, "first_name": "N"}, "message_id": 11,
                       "date": 0, kind: {"file_id": "x"}}, st)
@@ -63,9 +64,13 @@ if any(m == "deleteMessage" for m, k in sent):
     bad.append("the owner may still send a voice message")
 
 src = (Path(__file__).resolve().parent / "chat_setup.py").read_text(encoding="utf-8")
-for p in ("can_send_audios", "can_send_voice_notes", "can_send_video_notes", "can_send_documents"):
+for p in ("can_send_audios", "can_send_voice_notes", "can_send_video_notes", "can_send_videos", "can_send_documents"):
     if f'"{p}": False' not in src:
         bad.append(f"chat permissions: {p} must be off")
+
+import bot as _b  # noqa: E402
+if any(re.search(r"пісн", q, re.I) for q in _b.QUESTIONS):
+    bad.append("no song questions in «Балачки»")
 
 if bad:
     for b in bad:
