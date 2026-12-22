@@ -2039,9 +2039,11 @@ def handle_callback(st, cb):
         soft = time.time() - thx.get(h, 0) > 7 * 86400     # a gentle «thank you» button at most once a week
         if soft:
             thx[h] = int(time.time())
-        extra = {"reply_markup": {"inline_keyboard": [[{"text": "❤️ Подякувати", "callback_data": "don"}]]}} if soft else {}
-        api("sendMessage", chat_id=chat, text="💡 Чудово, дякую! Сусіди побачать, що світло вже є."
-            + ("\n\nЯкщо бот вам допомагає — можна подякувати, навіть 10 грн 💛" if soft else ""), **extra)
+        extra = {"reply_markup": {"inline_keyboard": [dn_amounts()]}} if soft else {}      # the moment of joy: one tap, the sum is filled in
+        if soft:
+            bump(st, "joy")
+        api("sendMessage", chat_id=chat, text="💡 Ура, світло є! Дякую — сусіди вже бачать 💛"
+            + ("\n\nБот допоміг дочекатися? Пригостіть херсонця чимось смачним 🍉" if soft else ""), **extra)
         return
     pm = re.match(r"pic_([\d.]+)$", data)
     if pm and pm.group(1) in subs():
@@ -2518,7 +2520,7 @@ def weekly_owner(st, now=None):
             ("🕯 Повідомлень «немає світла»", c.get("rep", 0)), ("⚠️ Виявлено аварій", c.get("acc", 0)),
             ("💬 Відповідей у чаті сусідів", c.get("grp", 0)), ("💡 «Напишіть, коли дадуть світло»", c.get("bk", 0)),
             ("✋ Сусіди підказали підчергу будинку", c.get("hv", 0)), ("🛡 Прибрано в чаті (небезпечне, аудіо)", c.get("safe", 0)),
-            ("🎤 Голосові й файли боту (не пересилались)", c.get("media", 0)), ("❤️ Натиснули «Подякувати»", c.get("don", 0))]
+            ("🎤 Голосові й файли боту (не пересилались)", c.get("media", 0)), ("❤️ Натиснули «Подякувати»", c.get("don", 0)), ("🍉 Запропонували пригостити, коли дали світло", c.get("joy", 0))]
     text = ("📊 <b>Тиждень у цифрах</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) +
             (f"\n\n🔔 Підписаних на сповіщення: <b>{len(st.get('sb') or {})}</b>" if st.get("sb") else "") +
             (f"\n📣 Канал: <b>{mem['channel']}</b> · 💬 чат: <b>{mem['chat']}</b>" if mem.get("channel") and mem.get("chat") else "") +
