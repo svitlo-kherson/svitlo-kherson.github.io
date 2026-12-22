@@ -109,7 +109,8 @@ class Resolver:
             hits = self._lookup(self.learned[key])
         if not hits:                                   # the bot's own street-only reading («или кулика» → «КуликаІ»: first name as an initial)
             try:
-                hits = {h["street"] for h in addr.street_only(key, self.data)}
+                hits = {h["street"] for h in addr.street_only(key, self.data)} or \
+                    ({h["street"] for h in addr.street_only(self.raw[key], self.data)} if self.raw.get(key) else set())
             except Exception:  # noqa: BLE001
                 hits = set()
         if not hits:                                   # «чорнобаивка закопна»: a village, then its street
