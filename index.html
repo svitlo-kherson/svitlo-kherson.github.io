@@ -1510,6 +1510,13 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* the river (22.12): no more yellow squares — soft lamp reflections under every lamp and gentle waves drifting along the Dnipro */
+html body .river i{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%2230%22%20viewBox%3D%220%200%20120%2030%22%3E%3Cpath%20d%3D%22M0%209q15-4%2030%200t30%200t30%200t30%200%22%20fill%3D%22none%22%20stroke%3D%22%239cc3ea%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%221.3%22/%3E%3Cpath%20d%3D%22M-15%2019q15-3%2030%200t30%200t30%200t30%200t30%200%22%20fill%3D%22none%22%20stroke%3D%22%239cc3ea%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M8%2026q10-2%2020%200M68%2026q10-2%2020%200%22%20fill%3D%22none%22%20stroke%3D%22%239cc3ea%22%20stroke-opacity%3D%22.22%22%20stroke-width%3D%221%22/%3E%3C/svg%3E"),radial-gradient(ellipse 3.5px 46% at 30px 52%,#ffe68099,#ffd23f33 55%,#0000 72%)!important;
+ background-size:120px 100%,60px 100%!important;background-repeat:repeat-x,repeat-x!important;-webkit-mask:none!important;mask:none!important;opacity:1!important;animation:rvw 14s linear infinite!important}
+@keyframes rvw{from{background-position:0 0,0 0}to{background-position:120px 0,0 0}}
+html body .river i::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 2px 30% at 30px 50%,#fff8d0cc,#0000 75%) repeat-x 0 0/60px 100%;animation:rvs 3.2s ease-in-out infinite alternate}
+@keyframes rvs{from{opacity:.35}to{opacity:.9}}
+@media (prefers-reduced-motion:reduce){html body .river i,html body .river i::after{animation:none!important}}
 .fend .fcopy{margin:14px auto 0;font-size:14px;color:#e9e6dcaa;text-align:center}
 /* the info cards: a clear yellow «👆 Відкрити…» under the title — people did not see that they open; the black ▾ circle goes */
 html body .jobs>summary::after,html body #tips .tips>summary::after,html body #volt .tips>summary::after,html body #pwr .tips>summary::after{content:none!important;display:none!important}
