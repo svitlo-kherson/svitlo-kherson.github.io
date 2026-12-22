@@ -2517,7 +2517,7 @@ function skyChat(el){const T=[
   const Lw=LW(),L0=Math.max(cx-Lw/2,CU);
   const keep=[...el.querySelectorAll('.hz.off')].map(g=>g.dataset.g);
   const g=[...Array(6)].map(()=>({b:'',w:'',d:'',s:''}));
-  const cand=[];const add=(i,side,left,w)=>{const idx=2*i+side,o=g[idx%6],house=R(idx,2)<.32;let wi=0;
+  const cand=[];let HN=0;const add=(i,side,left,w)=>{const idx=2*i+side,o=g[(HN++)%6],house=R(idx,2)<.32;let wi=0;
    if(house){const h=16+Math.round(R(idx,3)*8),t=B-h;o.b+=`M${left} ${B}V${t}h${w}V${B}z`;o.b+=`M${left-2} ${t}l${w/2+2} -12l${w/2+2} 12z`;
     o.s+=`M${left-2} ${t}l${w/2+2} -12l${w/2+2} 12l-3 0l-${w/2-1} -9l-${w/2-1} 9z`;
     for(const fx of[.28,.62]){const lit=R(idx*31+wi++,5)<.78;const d=`M${Math.round(left+w*fx)} ${t+5}h5v6h-5z`;if(lit)o.w+=d;else o.d+=d}}
@@ -2525,8 +2525,8 @@ function skyChat(el){const T=[
     if(R(idx,6)<.3)o.b+=`M${left+w*.7} ${t}v-8h1.4v8z`;
     const n=Math.floor((w-6)/8),x0=left+(w-(n*8-4))/2;
     for(let y=t+6;y<B-7;y+=9)for(let c=0;c<n;c++){const d=`M${(x0+c*8).toFixed(1)} ${y}h4v5h-4z`;if(R(idx*97+wi++,5)<.74)o.w+=d;else o.d+=d}}};
-  let x=L0-4,i=0;while(x>-60){const w=26+Math.round(R(2*i,1)*30);add(i,0,x-w,w);x-=w+1+Math.round(R(2*i,4)*4);i++}
-  x=L0+Lw+4;i=0;while(x<vw+60){const w=26+Math.round(R(2*i+1,1)*30);add(i,1,x,w);x+=w+1+Math.round(R(2*i+1,4)*4);i++}
+  const HW=W<700?[18,16]:[26,30];let x=L0-4,i=0;while(x>-60){const w=HW[0]+Math.round(R(2*i,1)*HW[1]);add(i,0,x-w,w);x-=w+1+Math.round(R(2*i,4)*4);i++}
+  x=L0+Lw+4;i=0;while(x<vw+60){const w=HW[0]+Math.round(R(2*i+1,1)*HW[1]);add(i,1,x,w);x+=w+1+Math.round(R(2*i+1,4)*4);i++}
   /* «ХЕРСОН» on a rooftop sign, the city flag on a pole on another roof — both near the middle, seen on a phone too */
   const near=sd=>cand.filter(c=>c.side===sd&&c.i<4);
   const sb=near(1).filter(c=>c.t>=30&&c.i<2).sort((a,b)=>b.w-a.w)[0]||near(0).filter(c=>c.t>=30&&c.i<2).sort((a,b)=>b.w-a.w)[0];
