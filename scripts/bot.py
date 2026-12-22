@@ -727,15 +727,14 @@ JAR = "https://send.monobank.ua/jar/57vSCo5spS"
 
 def dn_amounts():
     """Ready amounts: the jar link fills the sum in by itself (?a=)."""
-    return [{"text": "🍅 20 ₴", "url": JAR + "?a=20"}, {"text": "🍒 50 ₴", "url": JAR + "?a=50"},
-            {"text": "🍉 100 ₴", "url": JAR + "?a=100"}]
-DONATE = ("💛 <b>Підтримати «Світло Херсон»</b>\n\n"
-          "Сайт і бот «Світло Херсон» зробив херсонець для своїх сусідів: без реклами й безкоштовно, "
-          "щоб кожен знав, коли буде світло. Пригостіть чимось херсонським — і вони працюватимуть далі:\n\n"
-          "🍅 <b>20 ₴</b> — помідорчик\n"
-          "🍒 <b>50 ₴</b> — кульок черешні\n"
-          "🍉 <b>100 ₴</b> — цілий херсонський кавун\n\n"
-          "Натисніть суму — відкриється банка monobank, сума вже вписана. Будь-якою карткою, без реєстрації 🙏")
+    return [{"text": "☕ 20 ₴", "url": JAR + "?a=20"}, {"text": "🥤 50 ₴", "url": JAR + "?a=50"},
+            {"text": "🥐 100 ₴", "url": JAR + "?a=100"}]
+DONATE = ("☕ <b>Пригостіть сусіда кавою</b>\n\n"
+          "Бот і сайт робить херсонець і щодня перевіряє графік за вас. Без реклами й безкоштовно.\n\n"
+          "☕ <b>20 ₴</b> — еспресо\n"
+          "🥤 <b>50 ₴</b> — великий стакан кави\n"
+          "🥐 <b>100 ₴</b> — кава з круасаном\n\n"
+          "Натисніть суму — відкриється monobank, сума вже вписана. Будь-яка картка 🙏")
 
 INVITE = ("💛 <b>Запросіть сусідів і рідних</b>\n\n"
           "Перешліть їм це повідомлення або натисніть «Поділитися»:\n\n"
@@ -1365,7 +1364,7 @@ def auto_reply(st, msg, chat, uid, text):
             ch = links().get("channel")
             api("sendMessage", chat_id=chat, text="🙏 Якщо сайт і бот допомогли — можна подякувати, скільки не шкода. Навіть 10 гривень допомагають."
                                                    + ("\n\n📢 А в нашому каналі — оголошення ХМВА й зміни графіка: коротко і без спаму." if ch else ""),
-                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]
+                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]
                                                  + ([[{"text": "📢 Новини в каналі", "url": ch}]] if ch else [])})
         return True, None
     if kind == "hello":
@@ -2014,11 +2013,11 @@ def handle_private(st, msg):
         return
     if text and not text.startswith("/") and re.search(r"монобанк|моно\b|monobank", text, re.I) and re.search(r"нема|нет|не\s+ма[єе]|без\s+карт|не\s+користу|не\s+пользу|інш\w*\s+карт|друг\w*\s+карт|приват|ощад", text, re.I):
         api("sendMessage", chat_id=chat, text="💛 <b>Це не страшно!</b> На банку monobank можна підтримати <b>будь-якою карткою</b> (Приват, Ощад, Visa, Mastercard) — без реєстрації й застосунку monobank.\n\nА якщо немає змоги — просто надішліть сайт сусідам, це теж велика допомога 🙏",
-            reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]})
+            reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
         bump(st, "don")
-        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]})
+        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         if uid not in admins() and not text.startswith("/"):
             forward_to_admins(msg, st, "показав, як підтримати")
         return
@@ -2047,7 +2046,7 @@ def handle_callback(st, cb):
     api("answerCallbackQuery", callback_query_id=cb["id"])
     if data == "don":
         bump(st, "don")
-        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR}]]})
+        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         return
     om = re.match(r"(la|ln|lx):(\d+)(?::(\d+))?$", data)
     if om:
@@ -2082,7 +2081,7 @@ def handle_callback(st, cb):
         if soft:
             bump(st, "joy")
         api("sendMessage", chat_id=chat, text="💡 Ура, світло є! Дякую — сусіди вже бачать 💛"
-            + ("\n\nБот допоміг дочекатися? Пригостіть херсонця чимось смачним 🍉" if soft else ""), **extra)
+            + ("\n\nБот допоміг дочекатися? Пригостіть сусіда кавою ☕" if soft else ""), **extra)
         return
     pm = re.match(r"pic_([\d.]+)$", data)
     if pm and pm.group(1) in subs():
@@ -2488,7 +2487,7 @@ def weekly_channel(st, now=None):
             ("⚠️ Разом знайшли аварій", c.get("acc", 0))]
     text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) + week_facts_text(st, now) +
             "\n\nСайт і бот безкоштовні й без реклами. "
-            "Сайт робить херсонець для херсонців — якщо допоміг, пригостіть кавуном 🍉")
+            "Сайт робить херсонець і щодня перевіряє графік за вас — якщо допоміг, пригостіть його кавою ☕")
     to_channel(text, silent=True)
     st["posts"] = (st.get("posts", []) + POSTS)[-20:]
     POSTS.clear()
@@ -2559,7 +2558,7 @@ def weekly_owner(st, now=None):
             ("🕯 Повідомлень «немає світла»", c.get("rep", 0)), ("⚠️ Виявлено аварій", c.get("acc", 0)),
             ("💬 Відповідей у чаті сусідів", c.get("grp", 0)), ("💡 «Напишіть, коли дадуть світло»", c.get("bk", 0)),
             ("✋ Сусіди підказали підчергу будинку", c.get("hv", 0)), ("🛡 Прибрано в чаті (небезпечне, аудіо)", c.get("safe", 0)),
-            ("🎤 Голосові й файли боту (не пересилались)", c.get("media", 0)), ("❤️ Натиснули «Подякувати»", c.get("don", 0)), ("🍉 Запропонували пригостити, коли дали світло", c.get("joy", 0))]
+            ("🎤 Голосові й файли боту (не пересилались)", c.get("media", 0)), ("❤️ Натиснули «Подякувати»", c.get("don", 0)), ("☕ Запропонували пригостити кавою, коли дали світло", c.get("joy", 0))]
     text = ("📊 <b>Тиждень у цифрах</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) +
             (f"\n\n🔔 Підписаних на сповіщення: <b>{len(st.get('sb') or {})}</b>" if st.get("sb") else "") +
             (f"\n📣 Канал: <b>{mem['channel']}</b> · 💬 чат: <b>{mem['chat']}</b>" if mem.get("channel") and mem.get("chat") else "") +
@@ -3997,7 +3996,7 @@ def _remind(st, chat, key, text, share_text):
         try_delete(chat, st[key + "_mid"])
     try:
         r = api("sendMessage", chat_id=chat, disable_notification=True, text=text,
-                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "❤️ Інша сума", "url": JAR},
+                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR},
                                                    {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
                                                        {"url": SITE, "text": share_text})}]]})
         st[key + "_mid"] = r["message_id"]
@@ -4018,7 +4017,7 @@ def remind_donate(st):
         _remind(st, "@" + m.group(1), "don",
                 ("💛 <b>Дякуємо, що ви тут і допомагаєте сусідам!</b>\n\n"
                  "Сайт, бот і цей чат безкоштовні й без реклами. "
-                 "Сайт і бот зробив херсонець для херсонців — якщо вони вам допомагають, пригостіть чимось херсонським 🍉 Навіть 10 гривень радують 😄"),
+                 "Сайт і бот робить херсонець і щодня перевіряє графік за вас — якщо вони вам допомагають, пригостіть його кавою ☕"),
                 "💡 Графік світла в Херсоні + чат сусідів t.me/" + m.group(1))
     name = channel_name()
     if now.weekday() == 6 and name and time.time() - st.get("dch_t", 0) > 5 * 86400:
@@ -4027,7 +4026,7 @@ def remind_donate(st):
                 ("💛 <b>Тиждень зі світлом і без нього — разом</b>\n\n"
                  "Щодня ми перевіряємо графіки ХМВА й оновлюємо сайт, щоб ви знали про світло за своєю адресою. "
                  "Без реклами і безкоштовно.\n\n"
-                 "Сайт робить херсонець для херсонців — якщо він вам допомагає, пригостіть кавуном 🍉 і перешліть сайт сусідам 🙏"),
+                 "Сайт робить херсонець — якщо він вам допомагає, пригостіть його кавою ☕ і перешліть сайт сусідам 🙏"),
                 "💡 Графік світла в Херсоні за адресою: " + SITE)
 
 
