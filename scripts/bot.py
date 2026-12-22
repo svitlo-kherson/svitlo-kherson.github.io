@@ -4089,6 +4089,9 @@ def autopost(st, now=None):
         pid = p.get("id")
         if pid in done:
             continue
+        night = not 7 <= now.hour < 23
+        if kind != "q" and night and not first and not st.get("auto_off"):
+            continue                             # city news found at night is posted at 7 (not remembered yet)
         done.add(pid)
         # the same announcement re-posted by another official channel is not news again
         sig = f"{day}|{p.get('cancel')}|" + json.dumps(p.get("items"), sort_keys=True, ensure_ascii=False) if kind == "q" else \
@@ -4096,7 +4099,9 @@ def autopost(st, now=None):
         if sig in sigs:
             continue
         sigs.add(sig)
-        if first or st.get("auto_off") or not pub or not 0 <= (now - pub).total_seconds() <= AUTO_AGE:
+        age = (now - pub).total_seconds() if pub else -1
+        held = kind != "q" and now.hour < 9 and (pub and not 7 <= pub.hour < 23) and 0 <= age <= 10 * 3600     # waited for the morning
+        if first or st.get("auto_off") or not pub or not (0 <= age <= AUTO_AGE or held):
             continue
         fresh.append((kind, day, p, pub))
     st["auto"] = sorted(done)[-400:]
@@ -4465,10 +4470,12 @@ def greet_new(st, now=None):
     chat = _chat()
     if not names or not chat or t - st.get("greet_t", 0) < 15 * 60:
         return
+    if not 8 <= datetime.datetime.fromtimestamp(t, KYIV).hour < 22:
+        return                                   # whoever joined at night is greeted in the morning, together
     st["greet"], st["greet_t"] = [], int(t)
     if st.get("greet_mid"):
         try_delete(chat, st["greet_mid"])
-    who_ = ", ".join(html.escape(n) for n in names)
+    who_ = ", ".join(html.escape(n) for n in names[:15]) + (f" та ще {len(names) - 15}" if len(names) > 15 else "")
     text = (f"👋 <b>Вітаємо нових сусідів: {who_}!</b>\n\n"
             "Розкажіть, з якого ви району 🙂\n\n"
             "💡 Немає світла? Напишіть у темі «Світло» адресу — бот одразу скаже, це за графіком чи аварія\n"
@@ -4512,6 +4519,8 @@ def daily_prompt(st, now=None):
 def gpv_changed(st, now=None):
     """Khersonoblenergo published a new schedule file (the site picks it up by itself) → tell the channel once."""
     now = now or datetime.datetime.now(KYIV)
+    if not 7 <= now.hour < 23:
+        return                                   # the site updates at once; the post waits for the morning (nothing is remembered yet)
     try:
         d = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
