@@ -13,7 +13,11 @@
   var r=document.documentElement,mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',t==='dark'?'#14172a':'#fbf8ef');
   if(r.getAttribute('data-theme')===t)return;r.setAttribute('data-theme',t);
   try{window.dispatchEvent(new Event('themechange'))}catch(e){}}
- window.themeSet=set;set();setInterval(set,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)set()});
+ window.themeSet=set;
+ /* «to the search»: the whole yellow card with its title comes into view (not cut at the top), then the field gets the cursor */
+ window.toSearch=function(){var f=document.getElementById('fw'),i=document.getElementById('st');if(!f||!i)return;
+  var y=f.getBoundingClientRect().top+scrollY-10;try{scrollTo({top:Math.max(0,y),behavior:'smooth'})}catch(e){scrollTo(0,y)}
+  setTimeout(function(){try{i.focus({preventScroll:true})}catch(e){i.focus()}},380)};set();setInterval(set,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)set()});
  document.addEventListener('DOMContentLoaded',set)})();</script>
 <meta name="google-site-verification" content="RXXN6zaDAt8M_EhaNpIn0XgIDI3w9Jv32cMagxb4sV8">
 <meta name="google-site-verification" content="3cVxBP_3eBDKeHb9QMEKbVvJG57_Hcr-qwc71x1SFxg">
@@ -1264,7 +1268,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
   <h2 class="dday"><small id="ddate"></small></h2>
   <p class="fresh"></p>
   <p class="citynow" id="citynow" hidden></p>
-  <button type="button" class="qhint" id="qhint" hidden onclick="const i=document.getElementById('st');i.scrollIntoView({block:'center'});i.focus({preventScroll:true})">👆 Не знаєте свою чергу? Напишіть вулицю й будинок — покажемо</button>
+  <button type="button" class="qhint" id="qhint" hidden onclick="window.toSearch()">👆 Не знаєте свою чергу? Напишіть вулицю й будинок — покажемо</button>
   <div id="tgd"></div>
   <div class="qs" id="qs"></div>
 </section>
@@ -1523,6 +1527,7 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+#fw{scroll-margin-top:10px}
 /* «Де ваш будинок?» choice cards: calm, a «підчерга 4.1» pill, small time chips, and one clear button instead of a dashed line + «Це моя ›» */
 html body .opts{display:grid;gap:12px}
 html body .opt{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:16px!important;border-radius:18px!important;border:2px solid var(--line)!important}
@@ -1954,8 +1959,10 @@ function showSug(){if(queueOf(st.value)){hideSug();return}const pr=parse(),raw=p
 /* phone: when typing, lift the field to the very top of the screen so the suggestions fit above the keyboard */
 /* the target is where the field sits in the page (not «how far from here»): calling it again while the page is still moving
    (the keyboard opening fires it twice) lands in the same place instead of scrolling twice as far and hiding the field */
+/* the whole card with its title is shown when the field and ~3 suggestions still fit above the keyboard; on short screens the label goes to the top */
 const lift=()=>{if(innerWidth>700||document.activeElement!==st)return;const card=document.getElementById('fw');const lab=card&&card.querySelector('label[for="st"]');
-  const r=(lab||st).getBoundingClientRect(),y=Math.max(0,Math.round(scrollY+r.top-8));if(Math.abs(scrollY-y)>4)scrollTo({top:y,behavior:'auto'})};
+  const vh=(window.visualViewport&&visualViewport.height)||innerHeight,ct=card?card.getBoundingClientRect().top:0,ib=st.getBoundingClientRect().bottom;
+  const r=(card&&ib-ct+8<=vh-150?card:(lab||st)).getBoundingClientRect(),y=Math.max(0,Math.round(scrollY+r.top-8));if(Math.abs(scrollY-y)>4)scrollTo({top:y,behavior:'auto'})};
 st.addEventListener('focus',()=>{if(innerWidth>700)return;const t0=Date.now();setTimeout(()=>{if((window.LASTSUBMIT||0)>=t0)return;lift()},350)});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(document.activeElement===st)setTimeout(lift,60)});
 function hideSug(){sug.hidden=true;st.setAttribute('aria-expanded','false');act=-1}
@@ -2135,7 +2142,7 @@ function bigAnswer(h){
   const ad=document.getElementById('add');if(ad)ad.onclick=()=>{mine=mine.filter(m=>keyOf(m)!==keyOf(h));mine.unshift(h);mine=mine.slice(0,6);saveMine();drawMine();window.JUSTSAVED=1;bigAnswer(h);window.JUSTSAVED=0};
   try{drawAll()}catch(e){}
   wireShare('shr-ans',`Світло Херсон: ${h.isQ?'':nice(h)+' — '}${h.sub?'підчерга '+h.sub:'черга '+q.q}. Світла немає щодня: ${q.times.map(([a,b])=>a+'–'+b24(b)).join(', ')}. Свою чергу за адресою можна дізнатися тут: ${SITE}?q=${h.sub||q.q}`);
-  document.getElementById('again').onclick=()=>{document.body.classList.remove('ret');ans.innerHTML='';last=null;st.value='';document.getElementById('fw').scrollIntoView({behavior:'smooth'});st.focus({preventScroll:true})};
+  document.getElementById('again').onclick=()=>{document.body.classList.remove('ret');ans.innerHTML='';last=null;st.value='';window.toSearch()};
 }
 function drawMine(){const box=document.getElementById('mine');
   const hq=document.getElementById('hq');
