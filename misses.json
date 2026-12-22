@@ -18,6 +18,12 @@
    "users": 2,
    "last": "2026-12-22",
    "status": "no close street in the file (a renamed street? not in the file?)"
+  },
+  {
+   "q": "кулика",
+   "users": 2,
+   "last": "2026-12-22",
+   "status": "not checked yet"
   }
  ]
 }
