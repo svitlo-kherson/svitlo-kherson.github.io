@@ -104,6 +104,9 @@ def main():
             r = addr.find_any(q)
             if not r or not r.get("street", "").startswith("Шовкуненка"):
                 bad.append(f"«{q}» → {r}, not Шовкуненка")
+        for q in ("разіна мазепи 5",):                              # the old and the new name typed together
+            if any("Разін" in r["street"] for r in R) and (addr.find_any(q) or {}).get("sub") != (addr.find_any("Мазепи 5") or {}).get("sub"):
+                bad.append(f"«{q}» → {addr.find_any(q)}")
         for q in ("Іллі Кулика 100", "или кулика 100"):          # the first name typed in full, the file has «КуликаІ»
             if any(r["street"] == "КуликаІ" for r in R) and (addr.find_any(q) or {}).get("sub") != (addr.find_any("кулика 100") or {}).get("sub"):
                 bad.append(f"«{q}» → {addr.find_any(q)}")

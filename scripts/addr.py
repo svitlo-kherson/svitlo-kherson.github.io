@@ -525,12 +525,27 @@ def find_in_sentence(text, data=None):
     return None
 
 
+def both_names(text, data=None):
+    """«Разіна Мазепи 5»: the old and the new name typed together — each alone leads to the same підчерга → that one."""
+    try:
+        street, num = parse(text)
+    except Exception:  # noqa: BLE001
+        return None
+    words = [w for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ]+", street or "") if len(w) >= 4 and w.lower() not in PREP_NS]
+    if len(words) != 2 or not num:
+        return None
+    a, b = (find(f"{w} {num}", data) or find_loose(f"{w} {num}", data) for w in words)
+    if a and b and a.get("sub") == b.get("sub") and not a.get("village") and not b.get("village"):
+        return dict(a, fuzzy=street.strip())
+    return None
+
+
 def find_any(text, data=None, sentence=False):
     """The one way to read an address that a person typed: exactly, then with a case ending / a typo / a dash,
     then (sentence=True) inside a sentence. → find()'s result (+ 'fuzzy' when the street was guessed from a typo/case) or None."""
     t = (text or "").strip()
     if looks_like_address(t):
-        r = find(t, data) or find_loose(t, data)
+        r = find(t, data) or find_loose(t, data) or both_names(t, data)
         if r and gender_ok(t, r.get("street", "")):
             return r
         if r:
