@@ -4438,6 +4438,12 @@ def remind_back(st, now=None):
             if key in done:
                 continue
             done.add(key)
+            bkd = st.setdefault("bkd", {})
+            if bkd.get(h) == today:
+                continue                       # «дали?» at most once a day per person: not every outage
+            bkd[h] = today
+            for k_ in [k_ for k_, v_ in bkd.items() if v_ != today]:
+                bkd.pop(k_, None)
             uid = _dec(e.get("c", ""))
             if not uid:
                 continue
@@ -4465,15 +4471,18 @@ def chat_back_ask(st, now=None):
     now = now or datetime.datetime.now(KYIV)
     tp, chat = topics(), _chat()
     cv = st.get("cv") or {}
-    if cv.get("mid") and time.time() - cv.get("t0", 0) > 3 * 3600 and not cv.get("gone"):
+    if cv.get("mid") and now.timestamp() - cv.get("t0", 0) > 3 * 3600 and not cv.get("gone"):
         try_delete(chat, cv["mid"])            # old questions do not hang in the topic
         cv["gone"] = 1
-    if st.get("auto_off") or not tp.get("light") or not chat or not 7 <= now.hour < 22:
+    if st.get("auto_off") or not tp.get("light") or not chat or not 9 <= now.hour < 21:
         return
     nj = _news()
     today = now.date().isoformat()
     if nj.get("date") != today:
         return
+    asked = [k for k in (st.get("cv_asked") or []) if k.startswith(today)]
+    if len(asked) >= 2 or (cv.get("t0") and now.timestamp() - cv["t0"] < 4 * 3600 and asked):
+        return                                 # not pushy: at most twice a day, at least 4 hours apart
     nm = now.hour * 60 + now.minute
     ends, starts = {}, set()
     for p in nj.get("posts", []):
@@ -4503,7 +4512,8 @@ def chat_back_ask(st, now=None):
         try:
             mid = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=base, reply_markup=kb,
                       disable_notification=True)["message_id"]
-            st["cv"] = {"mid": mid, "t0": int(time.time()), "subs": ss, "base": base, "kb": kb, "v": {}}
+            st["cv"] = {"mid": mid, "t0": int(now.timestamp()), "subs": ss, "base": base, "kb": kb, "v": {}}
+            st["cv_asked"] = ((st.get("cv_asked") or []) + [key])[-6:]
         except Exception as e:  # noqa: BLE001
             print("bot: chat back ask failed", e)
         return
@@ -4588,8 +4598,8 @@ def greet_new(st, now=None):
     names = st.get("greet") or []
     t = time.time() if now is None else now
     chat = _chat()
-    if not names or not chat or t - st.get("greet_t", 0) < 15 * 60:
-        return
+    if not names or not chat or t - st.get("greet_t", 0) < 3 * 3600:
+        return                                   # one hello for everyone who joined in the last hours, not one every 15 minutes
     if not 8 <= datetime.datetime.fromtimestamp(t, KYIV).hour < 22:
         return                                   # whoever joined at night is greeted in the morning, together
     st["greet"], st["greet_t"] = [], int(t)

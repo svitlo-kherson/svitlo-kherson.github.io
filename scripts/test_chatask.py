@@ -3,7 +3,6 @@
 Run: python scripts/test_chatask.py"""
 import datetime
 import sys
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -82,12 +81,24 @@ sent.clear()
 bot.chat_back_ask(st, datetime.datetime(2026, 12, 24, 20, 2, tzinfo=K))
 if [m for m, k in sent] != ["deleteMessage", "sendMessage"]:
     bad.append(("replace", [m for m, k in sent]))
-news["posts"][0]["items"].append({"from": "20:00", "to": "23:00", "subs": [S]})
+# not pushy: a 3rd question the same day is not asked, nor one sooner than 4 hours after the previous
+st_g = {"reports": [], "sb": {}, "cv": {"t0": int(datetime.datetime(2026, 12, 24, 11, 3, tzinfo=K).timestamp()), "mid": 1, "gone": 1},
+        "cv_asked": ["2026-12-24|11:00"]}
+news["posts"][0]["items"].append({"from": "10:00", "to": "13:00", "subs": [S2]})
 sent.clear()
-bot.chat_back_ask(st, datetime.datetime(2026, 12, 24, 23, 3, tzinfo=K))
+bot.chat_back_ask(st_g, datetime.datetime(2026, 12, 24, 13, 3, tzinfo=K))
 if any(m == "sendMessage" for m, k in sent):
-    bad.append(("asked at night", sent))
-st["cv"]["t0"] = int(time.time()) - 4 * 3600
+    bad.append(("asked 2 hours after the previous", sent))
+news["posts"][0]["items"].append({"from": "18:00", "to": "20:30", "subs": [S2]})
+sent.clear()
+bot.chat_back_ask(st, datetime.datetime(2026, 12, 24, 20, 32, tzinfo=K))
+if any(m == "sendMessage" for m, k in sent):
+    bad.append(("3rd question a day", sent))
+news["posts"][0]["items"].append({"from": "18:00", "to": "21:00", "subs": [S]})
+sent.clear()
+bot.chat_back_ask({"reports": [], "sb": {}}, datetime.datetime(2026, 12, 24, 21, 3, tzinfo=K))
+if any(m == "sendMessage" for m, k in sent):
+    bad.append(("asked late in the evening", sent))
 sent.clear()
 bot.chat_back_ask(st, datetime.datetime(2026, 12, 24, 23, 30, tzinfo=K))
 if [m for m, k in sent] != ["deleteMessage"]:
@@ -101,6 +112,11 @@ bot.remind_back(st, datetime.datetime(2026, 12, 24, 15, 2, tzinfo=K))
 m = [k for mm, k in sent if mm == "sendMessage"]
 if not m or "https://t.me/svitlo_kherson_chat/8" not in urls(m[0]["reply_markup"]):
     bad.append(("remind_back invite", m))
+news["posts"][0]["items"].append({"from": "16:00", "to": "18:00", "subs": [S]})
+sent.clear()
+bot.remind_back(st, datetime.datetime(2026, 12, 24, 18, 2, tzinfo=K))
+if any(mm == "sendMessage" for mm, k in sent):
+    bad.append(("remind_back twice a day", sent))
 
 # «👋 Знайомства й дружба»: one quiet note, by day only
 st = {}
