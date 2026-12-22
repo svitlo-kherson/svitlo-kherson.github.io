@@ -29,14 +29,14 @@ TRIGGER:-PT30M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:5.1-202612221200-s@svitlo-kherson.github.io
+UID:5.1-202612221400-a@svitlo-kherson.github.io
 DTSTAMP:20261222T000000Z
-DTSTART:20261222T100000Z
+DTSTART:20261222T120000Z
 DTEND:20261222T130000Z
-SUMMARY:🕯 Можливе відключення світла
-DESCRIPTION:Підчерга 5.1. За графіком Херсонобл
- енерго. Точний час буде в оголошенні ХМВ
- А. Перевірити: https://svitlo-kherson.github.io/?q=5.1
+SUMMARY:🕯 Немає світла (оголошення ХМВА)
+DESCRIPTION:Підчерга 5.1. Так оголосила ХМВА. Ча
+ с орієнтовний. Перевірити: https://svitlo-kherson.gi
+ thub.io/?q=5.1
 URL:https://svitlo-kherson.github.io/?q=5.1
 TRANSP:TRANSPARENT
 BEGIN:VALARM
