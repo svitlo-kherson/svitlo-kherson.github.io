@@ -1510,6 +1510,7 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+.fend .fcopy{margin:14px auto 0;font-size:14px;color:#e9e6dcaa;text-align:center}
 /* the info cards: a clear yellow «👆 Відкрити…» under the title — people did not see that they open; the black ▾ circle goes */
 html body .jobs>summary::after,html body #tips .tips>summary::after,html body #volt .tips>summary::after,html body #pwr .tips>summary::after{content:none!important;display:none!important}
 .jobs>summary .cta,.tips>summary .cta{display:inline-flex;margin:9px 0 1px;padding:7px 14px;border-radius:999px;background:#ffd23f;color:#141519;font-style:normal;font-weight:800;font-size:15px;line-height:1.25;box-shadow:0 3px 0 #b8901a;white-space:normal;text-align:left}
@@ -2635,7 +2636,7 @@ document.getElementById('foot').innerHTML=`<div class="fz">
    ['Укртелеком','0800506800','0 800 506 800','безкоштовно','У','#6a1b9a','#fff']
   ].map(TILE).join('')}</div></div>
   </div></section>
-  <div class="fend"><div class="fbrand"><b>💡 Світло Херсон</b><span>Від херсонця — для херсонців</span></div><ul class="finfo"><li>🔄 <span id="chk">Графік перевіряємо кожні 15 хвилин</span></li>${D.updated?`<li>📄 <span>Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}</span></li>`:''}<li>🔗 <span>Офіційно: <a href="${esc(D.source||'https://ksoe.com.ua/disconnection/')}">графік (${/\.pdf$/i.test(D.source||'')?'PDF':'Excel'})</a> · <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></span></li><li>🔒 <span>Неофіційний сайт. Без cookies, місцезнаходження не зберігаємо</span></li></ul><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div></div>`;
+  <div class="fend"><div class="fbrand"><b>💡 Світло Херсон</b><span>Від херсонця — для херсонців</span></div><ul class="finfo"><li>🔄 <span id="chk">Графік перевіряємо кожні 15 хвилин</span></li>${D.updated?`<li>📄 <span>Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}</span></li>`:''}<li>🔗 <span>Офіційно: <a href="${esc(D.source||'https://ksoe.com.ua/disconnection/')}">графік (${/\.pdf$/i.test(D.source||'')?'PDF':'Excel'})</a> · <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></span></li><li>🔒 <span>Неофіційний сайт. Без cookies, місцезнаходження не зберігаємо</span></li></ul><p class="fcopy">© ${new Date().getFullYear()>2026?'2026–'+new Date().getFullYear():'2026'} Світло Херсон. Усі права захищені.</p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw);document.body.classList.add('ret')}
