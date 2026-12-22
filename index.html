@@ -1495,6 +1495,14 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 @media(max-width:700px){.qc .mo2 .vb{width:100%;padding-left:10px}.qc .mo2 .vb .o1{justify-content:center}}
 .qc .hr2 .hr{text-align:center}
 #day>.fresh{display:block}#day>.fresh::before{margin-right:6px}.qhint{text-align:center!important;justify-content:center!important}
+/* «Підтримати» (22.12): a heartbeat and a ring that spreads out — noticed at once, wants a tap */
+@keyframes dnheart{0%,56%,100%{transform:scale(1)}62%{transform:scale(1.09)}68%{transform:scale(1)}74%{transform:scale(1.06)}82%{transform:scale(1)}}
+@keyframes dnwave{0%,55%{outline-color:#0000;outline-offset:0}60%{outline-color:var(--wv);outline-offset:0}100%{outline-color:#0000;outline-offset:14px}}
+.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a{--wv:color-mix(in srgb,var(--dnr,#e8457a) 85%,transparent);outline:3px solid #0000;transform-origin:50% 50%;animation:dnheart 2.4s ease-in-out infinite,dnwave 2.4s ease-out infinite!important}
+.fab .fc2{--wv:color-mix(in srgb,var(--dnr,#e8457a) 70%,transparent)}
+a.dnbtn{--wv:#ffd23f;outline:3px solid #0000;transform-origin:50% 50%;animation:dnheart 2.4s ease-in-out infinite,dnwave 2.4s ease-out infinite,dnp 2.6s ease-in-out infinite!important}
+a.dnbtn svg{animation:hbeat 2.4s ease-in-out infinite;transform-origin:50% 55%}
+@media (prefers-reduced-motion:reduce){.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a,a.dnbtn,a.dnbtn svg{animation:none!important}}
 /* share buttons and the phone sections: text never spills out, also with the bigger font */
 .thx-sh .shx .hb.sh2,.thx-sh .shx .hb.qrb{height:auto!important;min-height:58px;padding:10px 12px!important;line-height:1.25!important}.thx-sh .shx .shl{gap:2px}
 .thx-sh .shx .shl small{white-space:normal}

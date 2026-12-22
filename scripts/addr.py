@@ -242,6 +242,8 @@ def street_only(text, data=None):
                 hh = [r for r in R if any(t_.startswith(name) for t_ in r["tk"]) and first[:1] in [t_ for t_ in r["tk"] if len(t_) == 1]]
                 if hh:
                     return hh
+        if not hits and any(w.endswith("ко") and len(w) >= 6 for w in words):   # «Шовкуненко»: the file has the genitive «Шовкуненка»
+            return lookup(" ".join(w[:-1] + "а" if w.endswith("ко") and len(w) >= 6 else w for w in words))
         return hits
 
     hits = lookup(t)
@@ -398,7 +400,7 @@ def best_name(words, hits, fem=False):
         names.setdefault(ns_of(nm), (ns_of(nm).split(" "), nm))
     if not names:
         return None
-    simple = {k: v for k, v in names.items() if len(v[0]) == len(words) and "/" not in v[1]}
+    simple = {k: v for k, v in names.items() if len([t for t in v[0] if len(t) > 1]) == len(words) and "/" not in v[1]}   # «ШовкуненкаО»: the initial О is not a word
     pool = simple or names
 
     def dist(tk):
@@ -458,6 +460,9 @@ def find_loose(text, data=None):
     hits = loose_rows(words, R)
     raw = [w.lower() for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ]+", street)]
     canon = best_name(words, hits, fem=any(w.endswith(("ій", "ої", "ою", "ую")) and len(w) >= 6 for w in raw))
+    if not canon and len(words) == 2 and len(words[1]) <= 5:      # «мозолевс кого»: a space typed inside the word
+        one = [words[0] + words[1]]
+        canon = best_name(one, loose_rows(one, R))
     if not canon:
         return None
     r = find(f"{canon} {num}", data)

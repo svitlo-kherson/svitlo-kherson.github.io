@@ -98,6 +98,14 @@ def main():
     iv = {r["street"] for r in R if r["street"] == "ВазоваІ"}
     if iv and {r["street"] for r in addr.street_only("Івана Вазова")} != iv:
         bad.append(f"«Івана Вазова» → {sorted({r['street'] for r in addr.street_only('Івана Вазова')})}, not «ВазоваІ»")
+    # a surname typed as people say it («Шовкуненко»), the file has the genitive («ШовкуненкаО», «Левітана/Шовкуненка»)
+    if any("Шовкуненка" in r["street"] for r in R):
+        for q in ("шовкуненко 50", "Шовкуненко 60", "вулиця шовкуненко 45"):
+            r = addr.find_any(q)
+            if not r or not r.get("street", "").startswith("Шовкуненка"):
+                bad.append(f"«{q}» → {r}, not Шовкуненка")
+        if not any(r["street"].startswith("Шовкуненка") for r in addr.street_only("шовкуненко")):
+            bad.append("«шовкуненко» without a number: no Шовкуненка")
     if fp:
         bad.append(f"taken for an address: {fp}")
     for b in bad:
