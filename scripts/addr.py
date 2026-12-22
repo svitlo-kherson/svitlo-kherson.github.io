@@ -713,6 +713,11 @@ def options(text, data=None):
             near = nearest_streets(words[0])
             if near and near[0][0] <= max(1, len(words[0]) // 5) and (len(near) == 1 or near[1][0] - near[0][0] >= 2):
                 return options(near[0][1] + " " + num, data)
+        if not hits and data is None:          # a Russian or old spelling («молодежная 3»): the street lookup knows it — ask again by the file's name
+            so = street_only(street)
+            common = set.intersection(*[set(r["tk"]) for r in so]) if so else set()
+            if len(common) == 1 and next(iter(common)) != " ".join(words):
+                return options(next(iter(common)) + " " + num, data)
         want = re.sub(r"^\d+", "", num)
         ok = [r for r in hits if house_score(r["houses"], n, want) in (3, 1)]
         out = list(dict.fromkeys((re.sub(r"\s*\(.*?\)", "", r["street"]).strip(), r["d"] or "", r["sub"]) for r in ok))

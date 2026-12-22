@@ -130,6 +130,9 @@ if any(r["street"].startswith("Сторчеуса") for r in hs):
 hs = _a.street_only("Перекопська")
 if hs and bot.neighbour_guess(hs, "999"):
     bad.append("no neighbours of Перекопська 999 — no guess")
+# a Russian spelling gives the same choice of places as the Ukrainian one («молодежная 3» = «молодіжна 3»)
+if _a.options("молодіжна 3") and _a.options("молодежная 3") != _a.options("молодіжна 3"):
+    bad.append(("молодежная 3 vs молодіжна 3", _a.options("молодежная 3")))
 
 if bad:
     for b in bad:
