@@ -676,7 +676,7 @@ def neighbours_back(sub):
     return on if on >= 2 and on > x.get("off", 0) else 0
 
 
-def after_report(sub, off, st=None):
+def after_report(sub, off, st=None, invite=True):
     n = count_off(st, sub) if st else 0
     if off:
         head = f"✅ <b>Дякуємо! Записали:</b> у підчерзі <b>{sub}</b> немає світла 🕯"
@@ -702,6 +702,8 @@ def after_report(sub, off, st=None):
         mid += f"\n\n🗓 За графіком у {sub} світла немає: {sched}"
     rows = [btn, [{"text": "🔁 Інша підчерга", "callback_data": "pick"},
                   {"text": f"🗓 Графік {sub}", "web_app": {"url": f"{SITE}?q={sub}"}}]]
+    if off and invite and neighbours_row(sub):
+        rows.insert(1, neighbours_row(sub))
     if off:                         # more neighbours report → the site sees it sooner
         rows.append([{"text": "📤 Попросити сусідів теж повідомити", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
             {"url": "https://t.me/svitlokherson_bot", "text": f"🕯 У підчерзі {sub} немає світла? Напишіть цьому боту «{sub} немає світла» — "
@@ -831,6 +833,18 @@ def links():
         return {k: str(d.get(k) or "").strip() for k in ("channel", "chat")}
     except Exception:  # noqa: BLE001
         return {"channel": "", "chat": ""}
+
+
+def chat_topic(key="light"):
+    """A link straight into a topic of the neighbours' chat (or the chat itself)."""
+    base, tid = links().get("chat", "").rstrip("/"), topics().get(key)
+    return f"{base}/{tid}" if base and tid else base
+
+
+def neighbours_row(sub):
+    """«What do neighbours say» — at the moment a person really wants to know: no light, an accident, the light should be back."""
+    u = chat_topic("light")
+    return [{"text": f"💬 Що кажуть сусіди з {sub}", "url": u}] if u else None
 
 
 def channel_name():
@@ -1472,6 +1486,8 @@ def nolight_answer(st, msg, chat, uid, text):
             if off_sched else "")
     rows = [[{"text": "💡 Світло вже є", "callback_data": f"on_{use[0]}"}, {"text": "🔁 Інша підчерга", "callback_data": "pick"}],
             [{"text": f"🗓 Графік {use[0]}", "web_app": {"url": f"{SITE}?q={use[0]}"}}]]
+    if neighbours_row(use[0]):
+        rows.insert(1, neighbours_row(use[0]))
     api("sendMessage", chat_id=chat, text="\n\n".join(out) + tail, reply_markup={"inline_keyboard": rows})
     forward_to_admins(msg, st, "записав «немає світла» в " + ", ".join(use) + (" · ⚠️ не за графіком" if off_sched else " · за графіком/оголошенням"))
     return True
@@ -2043,6 +2059,9 @@ def handle_private(st, msg):
 def handle_callback(st, cb):
     data = cb.get("data") or ""
     chat = cb["message"]["chat"]["id"]
+    if data.startswith("cv"):
+        chat_vote(st, cb)                       # a tap in the chat: a quiet pop-up, no new messages there
+        return
     api("answerCallbackQuery", callback_query_id=cb["id"])
     if data == "don":
         bump(st, "don")
@@ -2121,7 +2140,7 @@ def handle_callback(st, cb):
     if not add_report(st, cb["from"]["id"], m.group(2), m.group(1) == "off"):
         api("sendMessage", chat_id=chat, text="Ви вже повідомили кілька разів за останню годину — дякуємо, цього досить 🙏")
         return
-    t, kb = after_report(m.group(2), m.group(1) == "off", st)
+    t, kb = after_report(m.group(2), m.group(1) == "off", st, invite=cb["message"]["chat"].get("type") == "private")
     api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
 
 
@@ -3111,6 +3130,24 @@ AUTO_TIPS = [
      "• Мотор працює — <b>тільки надворі</b>, ніколи в закритому гаражі: чадний газ без запаху."),
 ]
 
+
+
+def meet_hello(st, now=None):
+    """Once, by day: a quiet note in the general topic about the new topic «👋 Знайомства й дружба»."""
+    now = now or datetime.datetime.now(KYIV)
+    tp, chat = topics(), _chat()
+    if st.get("meet_hello") or st.get("auto_off") or not chat or not tp.get("meet") or not 10 <= now.hour < 20:
+        return
+    st["meet_hello"] = 1
+    try:
+        api("sendMessage", chat_id=chat, disable_notification=True,
+            text="👋 <b>Нова тема: «Знайомства й дружба»</b>\n\n"
+                 "Сусіди, давайте знайомитися! Напишіть кілька слів про себе — ім’я, район, що любите, — "
+                 "і, можливо, знайдете друзів поруч: для прогулянок, шахів, риболовлі чи просто поговорити 🙂\n\n"
+                 "🔒 Телефони, адреси й місця зустрічей — тільки в особистих.",
+            reply_markup={"inline_keyboard": [[{"text": "👋 Перейти до знайомств", "url": chat_topic("meet")}]]})
+    except Exception as e:  # noqa: BLE001
+        print("bot: meet hello failed", e)
 
 def auto_tip(st, msg, tp):
     """In «🚙 Авто» a question about the battery, jump-starting or power from the car gets a short memo under it."""
@@ -4409,7 +4446,8 @@ def remind_back(st, now=None):
                     text=(f"💡 <b>Світло мають повернути о {to}</b> — підчерга <b>{sub}</b> (за оголошенням ХМВА).\n\n"
                           "Дали? Натисніть — сусіди побачать на сайті, як є насправді."),
                     reply_markup={"inline_keyboard": [[{"text": "💡 Так, світло є", "callback_data": f"on_{sub}"},
-                                                       {"text": "🕯 Ні, немає", "callback_data": f"off_{sub}"}]]})
+                                                       {"text": "🕯 Ні, немає", "callback_data": f"off_{sub}"}]] +
+                                                     ([neighbours_row(sub)] if neighbours_row(sub) else [])})
                 sent_n += 1
             except Exception as ex:  # noqa: BLE001
                 if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
@@ -4418,6 +4456,88 @@ def remind_back(st, now=None):
     st["rem"] = sorted(k for k in done if today in k)[-500:]
     return sent_n
 
+
+
+def chat_back_ask(st, now=None):
+    """The «💡 Світло» topic: when an announced outage ends — «light should be back for 1.2, 6.3 — is it?» with one-tap answers,
+    so neighbours talk about it and the site learns what really happens. One live post at a time (the previous one is removed),
+    nothing at night, nothing when the next outage of the same підчерга starts right then."""
+    now = now or datetime.datetime.now(KYIV)
+    tp, chat = topics(), _chat()
+    cv = st.get("cv") or {}
+    if cv.get("mid") and time.time() - cv.get("t0", 0) > 3 * 3600 and not cv.get("gone"):
+        try_delete(chat, cv["mid"])            # old questions do not hang in the topic
+        cv["gone"] = 1
+    if st.get("auto_off") or not tp.get("light") or not chat or not 7 <= now.hour < 22:
+        return
+    nj = _news()
+    today = now.date().isoformat()
+    if nj.get("date") != today:
+        return
+    nm = now.hour * 60 + now.minute
+    ends, starts = {}, set()
+    for p in nj.get("posts", []):
+        if p.get("cancel"):
+            continue
+        for it in p.get("items") or []:
+            if not (it.get("from") and it.get("to")):
+                continue
+            a, b = _mins(it["from"]), _mins(it["to"])
+            for s_ in it.get("subs") or []:
+                starts.add((s_, a))
+                if b > a and 0 <= nm - b <= 10:
+                    ends.setdefault(it["to"], []).append(s_)
+    for to, ss in sorted(ends.items()):
+        ss = [x for x in dict.fromkeys(ss) if (x, _mins(to)) not in starts][:8]
+        key = f"{today}|{to}"
+        if not ss or key in (st.get("cv_done") or []):
+            continue
+        st["cv_done"] = ((st.get("cv_done") or []) + [key])[-20:]
+        names = ", ".join(x if "." in x else f"черга {x}" for x in ss)
+        base = (f"⏰ <b>{to} — мають дати світло</b> (за оголошенням ХМВА)\nПідчерги: <b>{names}</b>\n\n"
+                "У вас уже є? Натисніть свою підчергу 👇 Сусіди одразу побачать. Можна й написати, як у вас 🙂")
+        kb = {"inline_keyboard": [[{"text": f"💡 {x} є", "callback_data": f"cv1_{x}"}, {"text": f"🕯 {x} немає", "callback_data": f"cv0_{x}"}]
+                                  for x in ss]}
+        if cv.get("mid") and not cv.get("gone"):
+            try_delete(chat, cv["mid"])
+        try:
+            mid = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=base, reply_markup=kb,
+                      disable_notification=True)["message_id"]
+            st["cv"] = {"mid": mid, "t0": int(time.time()), "subs": ss, "base": base, "kb": kb, "v": {}}
+        except Exception as e:  # noqa: BLE001
+            print("bot: chat back ask failed", e)
+        return
+
+
+def chat_vote(st, cb):
+    """A tap under «мають дати світло» in the chat: counted once per person (a change of mind replaces the answer)."""
+    m = re.match(r"cv([01])_([\d.]+)$", cb.get("data") or "")
+    cv = st.get("cv") or {}
+    if not m or cb["message"]["message_id"] != cv.get("mid") or m.group(2) not in cv.get("subs", []):
+        api("answerCallbackQuery", callback_query_id=cb["id"], text="Це питання вже неактуальне 🙂")
+        return
+    on, sub, uid = m.group(1) == "1", m.group(2), cb["from"]["id"]
+    v = cv.setdefault("v", {})
+    h = who(uid)
+    same = v.get(h) == [sub, on]
+    v[h] = [sub, on]
+    if not same and sub in subs():
+        add_report(st, uid, sub, not on)
+    api("answerCallbackQuery", callback_query_id=cb["id"],
+        text=(f"💡 Дякуємо! Записали: у {sub} світло є" if on else f"🕯 Дякуємо! Записали: у {sub} світла ще немає"))
+    if same:
+        return
+    cnt = {}
+    for s_, o in v.values():
+        c = cnt.setdefault(s_, [0, 0])
+        c[0 if o else 1] += 1
+    lines = [f"{s_} — 💡 {c[0]} · 🕯 {c[1]}" for s_, c in sorted(cnt.items())]
+    try:
+        api("editMessageText", chat_id=cb["message"]["chat"]["id"], message_id=cv["mid"],
+            text=cv["base"] + "\n\n👥 <b>Відповіли сусіди:</b>\n" + "\n".join(lines), reply_markup=cv.get("kb"))
+    except Exception as e:  # noqa: BLE001
+        if "not modified" not in str(e):
+            print("bot: chat vote edit failed", e)
 
 def jobs_digest(st, now=None):
     """Once a day (10–12) new official city vacancies go to the chat «Робота» topic — quietly, at most 6."""
@@ -4603,7 +4723,7 @@ def wait(seconds):
         members(st)
     except Exception as e:  # noqa: BLE001
         print("bot: members", e)
-    for f in (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, morning_digest, hist_record, weekly_personal, monthly_thanks, weekly_quiz, jobs_digest, greet_new, prune_city):
+    for f in (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, meet_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, morning_digest, hist_record, weekly_personal, monthly_thanks, weekly_quiz, jobs_digest, greet_new, prune_city):
         try:
             f(st)
         except Exception as e:  # noqa: BLE001
@@ -4662,6 +4782,10 @@ def wait(seconds):
             remind_back(st)
         except Exception as e:  # noqa: BLE001
             print("bot: remind back failed", e)
+        try:
+            chat_back_ask(st)
+        except Exception as e:  # noqa: BLE001
+            print("bot: chat back ask failed", e)
         try:
             back_notify(st)
         except Exception as e:  # noqa: BLE001
