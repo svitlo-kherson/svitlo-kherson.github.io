@@ -1502,13 +1502,13 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .top p.unof b{font-weight:700}
 .srcn{font-size:14px;line-height:1.35;color:var(--mute);margin:6px 0 0}.srcn a{color:inherit;font-weight:700;white-space:nowrap}
 main>*,main .ucol>*,main .usef>*,#volt{min-width:0;max-width:100%}.tips .vz{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}#volt .vbody,#volt .vscale,#volt .vtk,#volt .vz>*,#volt .vcards>*{min-width:0}
-#ans h2{overflow-wrap:anywhere}
+#ans h2{overflow-wrap:anywhere}.top svg.kflag{display:none!important}.sky .ksign text{paint-order:stroke;stroke:#ffd23f55;stroke-width:.6px}.sky .ksign rect{filter:drop-shadow(0 0 3px #ffd23f88)}
 .tiles4{display:contents}
 @media(min-width:1000px){.colR{position:static!important;top:auto!important}
  .tiles4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:12px 28px;align-items:start;margin:12px 0 0}
  .tiles4>.wrap{max-width:none!important;padding:0!important;margin:0!important}
  .tiles4>section:has(details[open]){grid-column:1/-1}}
-@media(min-width:1200px){.tiles4{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:12px 36px}}
+@media(min-width:1200px){.tiles4{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:12px 36px}}@media(min-width:1000px){.colL>#jobsw,.colL>#tips,.colL>#volt,.colL>#pwr,.colR>#jobsw,.colR>#tips,.colR>#volt,.colR>#pwr{margin-top:12px!important}.tiles4:empty{display:none!important}}
 .thx-sh .shr a,.thx-sh .shx>*,.thx-sh .shx .hb.sh2,.thx-sh .shx .hb.qrb{justify-content:center!important;text-align:center!important}
 .thx-sh .shl{align-items:center!important;text-align:center!important}.tgk2 .tgk-h{justify-content:center}.tgk2 .tgk-t{text-align:center}.tgk2 .tgk-live{justify-content:center;text-align:center}
 .joy{margin:10px 0 0;padding:12px 14px;border-radius:16px;background:light-dark(#fff3c4,#2e2810);box-shadow:inset 0 0 0 2px #ffd23f;text-align:center}
@@ -2326,26 +2326,38 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
 /* computer: the blocks that can live in either column (parcel, rates, vacancies, tips) are placed
    so both columns end at about the same height — no empty gap under the shorter one */
 (function(){const L=document.querySelector('.colL'),R=document.querySelector('.colR');if(!L||!R)return;
- const ids=['fxw','trk'];const els=ids.map(i=>document.getElementById(i)).filter(Boolean);
+ /* 22.12: weather, transport, rates and parcel may change columns; two (or four) «Відкрити» tiles may fill the bottom of the shorter
+    column — the rest stay in the even row under both columns. Both columns end at about the same height: no white gap */
+ const ids=['wxw','trnw','fxw','trk'];const els=ids.map(i=>document.getElementById(i)).filter(Boolean);const T=document.getElementById('tiles4');
+ const tl=['jobsw','tips','volt','pwr'].map(i=>document.getElementById(i)).filter(Boolean);
  const home=els.map(e=>[e,e.parentNode,e.nextSibling]);const mq=matchMedia('(min-width:1000px)');let busy=0,last='';
  const H=e=>e.getBoundingClientRect().height;
+ const tilesBack=()=>{if(T)tl.forEach(e=>T.appendChild(e))};
  const bal=()=>{if(busy)return;busy=1;try{
   if(!mq.matches){if(last){for(const [e,p,n] of home)p.insertBefore(e,n&&n.parentNode===p?n:null);last=''}return}
-  const vis=els.filter(e=>getComputedStyle(e).display!=='none'||e.parentNode!==L&&e.parentNode!==R);
+  if(T&&tl.length&&tl.some(e=>e.parentNode!==T&&e.parentNode!==L&&e.parentNode!==R)){busy=0;return}   /* the tiles are not placed yet */
+  tilesBack();
   els.forEach(e=>L.appendChild(e));const hl=els.map(H);const bL=H(L)-hl.reduce((a,b)=>a+b,0);
+  tl.forEach(e=>L.appendChild(e));const tL=tl.map(e=>H(e)+12);tilesBack();
   els.forEach(e=>R.appendChild(e));const hr=els.map(H);const bR=H(R)-hr.reduce((a,b)=>a+b,0);
+  tl.forEach(e=>R.appendChild(e));const tR=tl.map(e=>H(e)+12);tilesBack();
+  const G=tl.length===4?[[],[0,1],[2,3],[0,1,2,3]]:[[]];
   let best=null;const n=els.length;
-  for(let m=0;m<1<<n;m++){let l=bL,r=bR,mv=0;for(let i=0;i<n;i++){if(m>>i&1){l+=hl[i];mv+=i<1}else{r+=hr[i];mv+=i>=1}}
-   const sc=Math.abs(l-r)+mv*6;if(!best||sc<best[0])best=[sc,m]}
-  els.forEach((e,i)=>(best[1]>>i&1?L:R).appendChild(e));last='d'+best[1];
+  for(let gi=0;gi<G.length;gi++)for(const side of gi?[0,1]:[0])for(let m=0;m<1<<n;m++){let l=bL,r=bR;
+   for(let i=0;i<n;i++){if(m>>i&1)l+=hl[i];else r+=hr[i]}
+   for(const k of G[gi]){if(side===0)l+=tL[k];else r+=tR[k]}
+   const sc=Math.abs(l-r)+(gi?30:0);if(!best||sc<best[0])best=[sc,m,gi,side]}
+  els.forEach((e,i)=>(best[1]>>i&1?L:R).appendChild(e));
+  for(const k of G[best[2]])(best[3]===0?L:R).appendChild(tl[k]);
+  last='d'+best.join('.');
  }finally{busy=0}};
- let t=0;const later=()=>{clearTimeout(t);t=setTimeout(bal,120)};
+ let t=0;const later=()=>{clearTimeout(t);t=setTimeout(bal,120)};window.colBal=later;
  if(window.ResizeObserver){const ro=new ResizeObserver(later);['mine','fw','ans','newsw','cityd','sosw','wxw','trnw'].forEach(i=>{const e=document.getElementById(i);e&&ro.observe(e)})}
  mq.addEventListener?mq.addEventListener('change',bal):mq.addListener(bal);addEventListener('load',later);later()})();
 /* computer (22.12): the four «Відкрити» tiles stand in one even 2×2 row under both columns — level, never shifted */
 (function(){const box=document.getElementById('tiles4');if(!box)return;const els=['jobsw','tips','volt','pwr'].map(i=>document.getElementById(i)).filter(Boolean);
  const home=els.map(e=>[e,e.parentNode,e.nextSibling]);const mq=matchMedia('(min-width:1000px)');
- const put=()=>{if(mq.matches){els.forEach(e=>box.appendChild(e))}else{for(const [e,p,n] of home)if(e.parentNode!==p)p.insertBefore(e,n&&n.parentNode===p?n:null)}try{window.eqTips&&eqTips()}catch(e){}};
+ const put=()=>{if(mq.matches){els.forEach(e=>box.appendChild(e))}else{for(const [e,p,n] of home)if(e.parentNode!==p)p.insertBefore(e,n&&n.parentNode===p?n:null)}try{window.eqTips&&eqTips();window.colBal&&colBal()}catch(e){}};
  put();mq.addEventListener?mq.addEventListener('change',put):mq.addListener(put)})();
 /* computer: the right column follows the page — when it is taller than the screen it sticks by its bottom edge, so no empty gap */
 (function(){const r=document.querySelector('.colR');if(!r||!window.ResizeObserver)return;
@@ -2400,10 +2412,13 @@ function skyChat(el){const T=[
  const bubble=(txt,right,dk)=>{const tip=el.querySelector('.skytip');if(tip&&!tip.hidden)return;
   const W=el.clientWidth;if(!W)return;const b=document.createElement('div');b.className='skyb'+(right?' r':'')+(dk?' dk':'');b.textContent=txt;
   const sp=W>700?.22:.06;b.style[right?'right':'left']=Math.round((.02+Math.random()*sp)*W)+'px';b.style.setProperty('--tx',(14+Math.round(Math.random()*30))+'px');
-  el.appendChild(b);b.style.transform='none';{const f=document.querySelector('.top .kflag'),er=el.getBoundingClientRect(),k=(er.width/el.offsetWidth)||1,W2=el.offsetWidth;
-   if(f&&f.getBoundingClientRect().width){const FR=Math.round((f.getBoundingClientRect().right-er.left)/k),FL=Math.round((f.getBoundingClientRect().left-er.left)/k);
-    if(!right){const br=b.getBoundingClientRect(),L0=(br.left-er.left)/k,R0=(br.right-er.left)/k;if(L0<FR+6&&R0>FL-6){b.style.left=(FR+8)+'px'}b.style.maxWidth=Math.max(120,W2-parseFloat(b.style.left)-6)+'px'}
-    else if(W2<560){b.style.maxWidth=Math.max(120,W2-parseFloat(b.style.right)-FR-10)+'px'}}}/* never over the Kherson flag */{const hc=document.querySelector('.hchips');if(hc&&!hc.hidden){const k=(el.getBoundingClientRect().width/el.offsetWidth)||1,d=hc.getBoundingClientRect().bottom+8-b.getBoundingClientRect().top;if(d>0){b.style.bottom=Math.max(-8,Math.round(parseFloat(getComputedStyle(b).bottom)-d/k))+'px';if(hc.getBoundingClientRect().bottom+6>b.getBoundingClientRect().top){b.remove();return}}}}/* nor over the buttons: a long phrase on a tiny screen is skipped */b.style.transform='';live.push(b);while(live.length>(el.offsetWidth<560?1:2)){const o=live.shift();o.classList.remove('in');setTimeout(()=>o.remove(),400)}
+  el.appendChild(b);b.style.transform='none';const er=el.getBoundingClientRect(),k=(er.width/el.offsetWidth)||1,W2=el.offsetWidth;if(W2<560)b.style.maxWidth=Math.round(W2*.62)+'px';
+   {const hc=document.querySelector('.hchips');if(hc&&!hc.hidden){const d=hc.getBoundingClientRect().bottom+8-b.getBoundingClientRect().top;if(d>0){b.style.bottom=Math.max(-8,Math.round(parseFloat(getComputedStyle(b).bottom)-d/k))+'px';if(hc.getBoundingClientRect().bottom+6>b.getBoundingClientRect().top){b.remove();return}}}}/* never over the buttons: a long phrase on a tiny screen is skipped */
+   {const obs=[...document.querySelectorAll('.top .kflag2,.top .ksign')].map(o=>o.getBoundingClientRect()).filter(r=>r.width),br=b.getBoundingClientRect(),bw=br.width/k,L0=(br.left-er.left)/k;
+    const hit=L=>{const x1=er.left+L*k,x2=x1+br.width;return obs.some(r=>x1<r.right+4&&x2>r.left-4&&br.top<r.bottom+2&&br.bottom>r.top-2)};
+    if(hit(L0)){let best=null;for(let L=4;L<=W2-bw-4;L+=6)if(!hit(L)&&(best===null||Math.abs(L-L0)<Math.abs(best-L0)))best=L;
+     if(best===null){b.remove();return}b.style.right='auto';b.style.left=Math.round(best)+'px';b.classList.remove('r')}}/* never over the Kherson flag or the «ХЕРСОН» sign */
+   b.style.transform='';live.push(b);while(live.length>(el.offsetWidth<560?1:2)){const o=live.shift();o.classList.remove('in');setTimeout(()=>o.remove(),400)}
   requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));
   tm.push(setTimeout(()=>{b.classList.remove('in');setTimeout(()=>b.remove(),400);const i=live.indexOf(b);i>=0&&live.splice(i,1)},4200+txt.length*40))};
  const talk=lines=>{let t=0,side=Math.random()<.5;lines.forEach((x,i)=>{tm.push(setTimeout(()=>{if(vis)bubble(x,(i%2===1)!==side,dark()&&/🕯️|темно|Немає/.test(x))},t));t+=1900+x.length*35});return t};
@@ -2426,21 +2441,31 @@ function skyChat(el){const T=[
  const draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const vw=Math.max(420,Math.round(W/H*100)),cx=vw/2,B=92;
   const keep=[...el.querySelectorAll('.hz.off')].map(g=>g.dataset.g);
   const g=[...Array(6)].map(()=>({b:'',w:'',d:'',s:''}));
-  const add=(i,side,left,w)=>{const idx=2*i+side,o=g[idx%6],house=R(idx,2)<.32;let wi=0;
+  const cand=[];const add=(i,side,left,w)=>{const idx=2*i+side,o=g[idx%6],house=R(idx,2)<.32;let wi=0;
    if(house){const h=16+Math.round(R(idx,3)*8),t=B-h;o.b+=`M${left} ${B}V${t}h${w}V${B}z`;o.b+=`M${left-2} ${t}l${w/2+2} -12l${w/2+2} 12z`;
     o.s+=`M${left-2} ${t}l${w/2+2} -12l${w/2+2} 12l-3 0l-${w/2-1} -9l-${w/2-1} 9z`;
     for(const fx of[.28,.62]){const lit=R(idx*31+wi++,5)<.78;const d=`M${Math.round(left+w*fx)} ${t+5}h5v6h-5z`;if(lit)o.w+=d;else o.d+=d}}
-   else{const h=34+Math.round(R(idx,3)*46),t=B-h;o.b+=`M${left} ${B}V${t}h${w}V${B}z`;o.s+=`M${left} ${t}h${w}v2.6h-${w}z`;
+   else{const h=34+Math.round(R(idx,3)*46),t=B-h;cand.push({side,i,left,w,t});o.b+=`M${left} ${B}V${t}h${w}V${B}z`;o.s+=`M${left} ${t}h${w}v2.6h-${w}z`;
     if(R(idx,6)<.3)o.b+=`M${left+w*.7} ${t}v-8h1.4v8z`;
     const n=Math.floor((w-6)/8),x0=left+(w-(n*8-4))/2;
     for(let y=t+6;y<B-7;y+=9)for(let c=0;c<n;c++){const d=`M${(x0+c*8).toFixed(1)} ${y}h4v5h-4z`;if(R(idx*97+wi++,5)<.74)o.w+=d;else o.d+=d}}};
   let x=cx-104,i=0;while(x>-60){const w=26+Math.round(R(2*i,1)*30);add(i,0,x-w,w);x-=w+1+Math.round(R(2*i,4)*4);i++}
   x=cx+104;i=0;while(x<vw+60){const w=26+Math.round(R(2*i+1,1)*30);add(i,1,x,w);x+=w+1+Math.round(R(2*i+1,4)*4);i++}
+  /* «ХЕРСОН» on a rooftop sign, the city flag on a pole on another roof — both near the middle, seen on a phone too */
+  const near=sd=>cand.filter(c=>c.side===sd&&c.i<4);
+  const sb=near(1).filter(c=>c.t>=30&&c.i<2).sort((a,b)=>b.w-a.w)[0]||near(0).filter(c=>c.t>=30&&c.i<2).sort((a,b)=>b.w-a.w)[0];
+  const fb=W<600?(cand.filter(c=>c.side===1&&c!==sb&&c.i>=1&&c.i<4&&c.t>=28).sort((a,b)=>a.i-b.i)[0]||cand.filter(c=>c.side===0&&c.i<4&&c.t>=28).sort((a,b)=>a.i-b.i)[0])   /* a phone: next to the sign, away from the cranes */
+   :cand.filter(c=>c.side===0&&c.i<4&&c.t>=28).sort((a,b)=>a.i-b.i)[0];
+  let extra='';
+  if(sb){const mx=sb.left+sb.w/2,SW=90,SH=22,y=sb.t-SH-4;
+   extra+=`<g class="ksign"><path d="M${Math.max(mx-SW/2+8,sb.left+2)} ${sb.t}v-4.5h2v4.5zM${Math.min(mx+SW/2-10,sb.left+sb.w-4)} ${sb.t}v-4.5h2v4.5z" fill="#2c3340"/><rect x="${mx-SW/2}" y="${y}" width="${SW}" height="${SH}" rx="2.5" fill="#1b212b" stroke="#ffd23f" stroke-width="1.1"/><text x="${mx}" y="${y+SH-5.2}" text-anchor="middle" font-size="18" font-weight="800" letter-spacing="1.8" fill="#ffd23f" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif">ХЕРСОН</text></g>`}
+  if(fb){const px=Math.round(fb.left+fb.w*.35),P=Math.min(W<600?34:42,fb.t-3),top=fb.t-P,FW=W<600?32:36,FH=W<600?21:24;
+   extra+=`<g class="kflag2"><path d="M${px} ${fb.t}V${top}" stroke="#2c3340" stroke-width="1.8"/><circle cx="${px}" cy="${top}" r="1.8" fill="#ffd23f"/><g transform="translate(${px+.9} ${top+1.2})"><rect width="${FW}" height="${FH/4}" fill="#1f5fbf"/><rect y="${FH/4}" width="${FW}" height="${FH/2}" fill="#fff"/><rect y="${FH*3/4}" width="${FW}" height="${FH/4}" fill="#1f5fbf"/><path transform="translate(${FW/2} ${FH/2}) scale(${FW/26})" d="M-2.6 -3.2h5.2v4.4q0 2.6-2.6 3.4q-2.6-.8-2.6-3.4z" fill="#c0392b"/></g></g>`}
   let wave='M0 '+(B+2);for(let k=0;k<vw;k+=40)wave+=' q10 -3 20 0 t20 0';
   const snow=window.XMAS?`<path d="${g.map(o=>o.s).join('')}" fill="#eef3f8" opacity=".9"/>`:'';
   const lm=LM.replace('<circle cx="886" cy="8" r="16" fill="url(#gl)"/><circle cx="886" cy="7.5" r="3.2" fill="#ffe680"/>','<g class="lamp"><circle class="lglow" cx="886" cy="8" r="16" fill="url(#gl)"/><circle cx="886" cy="7.5" r="3.2" fill="#ffe680"/><rect x="862" y="-6" width="48" height="76" fill="transparent"/></g>');
   el.innerHTML=`<svg viewBox="0 0 ${vw} 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${DEFS}<rect x="0" y="${B}" width="${vw}" height="8" fill="#1a2533"/><path d="${wave}" fill="none" stroke="#3c5a7a" stroke-width="1.5" opacity=".8"/>`+
-   g.map((o,k)=>`<g class="hz${keep.includes(String(k+1))?' off':''}" data-g="${k+1}"><path class="bd" d="${o.b}"/><path class="wd" d="${o.d}"/><path class="w" d="${o.w}"/></g>`).join('')+snow+
+   g.map((o,k)=>`<g class="hz${keep.includes(String(k+1))?' off':''}" data-g="${k+1}"><path class="bd" d="${o.b}"/><path class="wd" d="${o.d}"/><path class="w" d="${o.w}"/></g>`).join('')+snow+extra+
    `<g transform="translate(${cx-812} 22)">${lm}${window.XMAS?'<path d="M720 44h70v2.4h-70zM792 30h18v2.4h-18z" fill="#eef3f8" opacity=".9"/><path d="M742 36a13 13 0 0 1 26 0h-3a10 10 0 0 0-20 0z" fill="#eef3f8" opacity=".9"/>':''}</g></svg>`};
  let lastW=0;const go=()=>{if(el.clientWidth!==lastW){lastW=el.clientWidth;draw()}};
  const start=()=>{go();skyPlay(el);try{skyChat(el)}catch(e){}if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(el._t);el._t=setTimeout(go,150)}).observe(el)};
