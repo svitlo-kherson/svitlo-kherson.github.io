@@ -2,6 +2,19 @@
 <html lang="uk" translate="no">
 <head>
 <meta charset="utf-8">
+<script>/* the theme follows the sun over Kherson, not the phone: light by day, dark from dusk to dawn (re-checked every 5 min).
+   localStorage «gpv-theme» = light|dark keeps one for good */
+(function(){function night(){var d=new Date(),N=Math.floor((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-Date.UTC(d.getUTCFullYear(),0,1))/864e5)+1,g=2*Math.PI/365*(N-1),
+ eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g)),
+ de=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g),
+ la=46.635*Math.PI/180,lo=32.617,ha=Math.acos(Math.cos(90.833*Math.PI/180)/(Math.cos(la)*Math.cos(de))-Math.tan(la)*Math.tan(de))*180/Math.PI,
+ sr=720-4*(lo+ha)-eq,ss=720-4*(lo-ha)-eq,m=d.getUTCHours()*60+d.getUTCMinutes();return m<sr-10||m>ss+25}
+ function set(){var t='';try{t=localStorage.getItem('gpv-theme')||''}catch(e){}if(t!=='dark'&&t!=='light')t=night()?'dark':'light';
+  var r=document.documentElement,mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',t==='dark'?'#14172a':'#fbf8ef');
+  if(r.getAttribute('data-theme')===t)return;r.setAttribute('data-theme',t);
+  try{window.dispatchEvent(new Event('themechange'))}catch(e){}}
+ window.themeSet=set;set();setInterval(set,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)set()});
+ document.addEventListener('DOMContentLoaded',set)})();</script>
 <meta name="google-site-verification" content="RXXN6zaDAt8M_EhaNpIn0XgIDI3w9Jv32cMagxb4sV8">
 <meta name="google-site-verification" content="3cVxBP_3eBDKeHb9QMEKbVvJG57_Hcr-qwc71x1SFxg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -530,7 +543,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .qc .stl li{line-height:1.4}.qc .stl li b{font-weight:700}
 .qhint{display:block;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:2px dashed #e0b400;background:#fff8d6;color:#141519;font:inherit;font-size:17px;font-weight:600;text-align:left;cursor:pointer}
 .qhint[hidden]{display:none}
-@media (prefers-color-scheme:dark){.qhint{background:#2a2614;color:#f6f0d6}}
+:root[data-theme=dark] .qhint{background:#2a2614;color:#f6f0d6}
 .garland{display:none;height:46px;margin:-6px 0 -4px;overflow:hidden;white-space:nowrap;text-align:center}
 .winter .garland{display:block}
 .garland i{display:inline-block;position:relative;width:52px;height:40px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='34'%3E%3Cpath d='M0 3 Q26 26 52 3' fill='none' stroke='%23767a83' stroke-width='1.6'/%3E%3C/svg%3E") 0 0/52px 34px no-repeat}
@@ -544,7 +557,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .fct{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#f1f4ff;color:#141519;font-size:16px;line-height:1.4}
 .fct small{display:block;margin-top:3px;font-size:13px;opacity:.7}
 .qc .fct{margin:6px 0 8px;font-size:15px}
-@media (prefers-color-scheme:dark){.fct{background:#1e2333;color:#eef1fb}}
+:root[data-theme=dark] .fct{background:#1e2333;color:#eef1fb}
 
 .tl2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 16px 10px}
 .tl2 .hb{background:var(--card,#fff);color:inherit;border:2px solid #d9d4c2;text-align:left;justify-content:flex-start;padding:8px 12px;gap:10px}
@@ -553,7 +566,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .calp{margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:#fff8d6;color:#141519;border:2px solid #e0b400;font-size:17px;line-height:1.4}
 .calp[hidden]{display:none}.calp p{margin:0 0 10px}.calb{display:grid;gap:8px;margin-bottom:8px}.calb .btn{justify-content:center;text-align:center;text-decoration:none}
 .tl2 .hb[aria-expanded="true"]{background:#fff8d6;color:#141519;border-color:#e0b400}.calp small{display:block;font-size:14px;opacity:.8}
-@media (prefers-color-scheme:dark){.tl2 .hb{border-color:#4a4b52}.calp{background:#2a2614;color:#f6f0d6}}
+:root[data-theme=dark] .tl2 .hb{border-color:#4a4b52}:root[data-theme=dark] .calp{background:#2a2614;color:#f6f0d6}
 
 /* variant «спокійний і великий»: a clear question, «зараз у місті», past hours */
 .askq{margin:0 0 6px;font-size:clamp(24px,6.6vw,30px);line-height:1.15;font-weight:800;letter-spacing:-.01em}
@@ -1300,7 +1313,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .hq .ar{color:var(--on)}
 .form{background:light-dark(#fff,#1c1e22);border:2px solid light-dark(#e0dccd,#34363c)}
 .go{background:#141519;color:#fff;border-color:#141519;box-shadow:0 3px 0 #000}
-@media (prefers-color-scheme:dark){.go{background:var(--on);color:#141519;border-color:var(--on);box-shadow:0 3px 0 #8a6d00}}
+:root[data-theme=dark] .go{background:var(--on);color:#141519;border-color:var(--on);box-shadow:0 3px 0 #8a6d00}
 .askq{font-size:clamp(26px,7vw,32px)}
 
 /* ===== centering (21.12, after a phone screenshot) ===== */
@@ -1405,8 +1418,8 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .top .stars{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:light-dark(0,1);
  background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff9 50%,#0000),radial-gradient(1px 1px at 28% 8%,#fff8 50%,#0000),radial-gradient(1.4px 1.4px at 71% 14%,#fffa 50%,#0000),
  radial-gradient(1px 1px at 86% 30%,#fff8 50%,#0000),radial-gradient(1.2px 1.2px at 52% 4%,#fff9 50%,#0000),radial-gradient(1px 1px at 6% 42%,#fff7 50%,#0000),radial-gradient(1px 1px at 94% 8%,#fff8 50%,#0000)}
-@media (prefers-color-scheme:dark){.top .stars{opacity:1}}
-@media (prefers-color-scheme:light){.top .stars{opacity:0}}
+:root[data-theme=dark] .top .stars{opacity:1}
+:root[data-theme=light] .top .stars{opacity:0}
 .top .melon{position:absolute;z-index:1;right:clamp(10px,4vw,60px);bottom:clamp(64px,8.6vw,124px);width:clamp(38px,5vw,64px);height:auto;transform:rotate(-14deg);
  filter:drop-shadow(0 0 10px #ff8a6a66);opacity:.95;animation:melon 6s ease-in-out infinite}
 @keyframes melon{0%,100%{transform:rotate(-14deg) translateY(0)}50%{transform:rotate(-10deg) translateY(-3px)}}
@@ -2923,8 +2936,8 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
    if(c<0||j>=t.length){out+=t.slice(k,j+1);i=j+1;continue}
    out+=pick(dark?t.slice(c+1,j):t.slice(k+FN.length,c),dark);i=j+1}
   return out+t.slice(i)}
- function run(){var dark=!!(mq&&mq.matches);for(var n=0;n<els.length;n++)if(orig[n].indexOf(FN)>=0)els[n].textContent=pick(orig[n],dark)}
- run();if(mq){if(mq.addEventListener)mq.addEventListener('change',run);else if(mq.addListener)mq.addListener(run)}
+ function run(){var th=document.documentElement.getAttribute('data-theme'),dark=th?th==='dark':!!(mq&&mq.matches);for(var n=0;n<els.length;n++)if(orig[n].indexOf(FN)>=0)els[n].textContent=pick(orig[n],dark)}
+ run();window.addEventListener('themechange',run);if(mq){if(mq.addEventListener)mq.addEventListener('change',run);else if(mq.addListener)mq.addListener(run)}
 })();
 </script>
 <script>(function(){const q=document.querySelector('#qrd .qrimg'),b=document.querySelector('.shqr');if(q&&b)b.innerHTML=q.outerHTML+'<p><b>📱 Відкрийте на телефоні</b><br>наведіть камеру на цей код — і сайт буде завжди під рукою</p>'})()</script>
