@@ -1627,6 +1627,38 @@ def noaddr_answer(st, msg, chat, text):
     return True
 
 
+def neighbour_guess(hits, num):
+    """The file skips some houses («48-50, 54-62» — no 51…): the neighbours on the same side of the street (±2, ±4, ±6),
+    both in one підчерга (or one at ±2 when the other side has none) → (підчерга, «Сусідні будинки № 49 і № 55»). Like the site."""
+    import addr
+    m = re.match(r"\d+", str(num or ""))
+    if not m:
+        return None
+    n = int(m.group(0))
+
+    def at(n2):
+        if n2 < 1:
+            return None
+        sc = [(r, addr.house_score(r["houses"], n2, "")) for r in hits]
+        ex = [r for r, v in sc if v == 3]
+        rr = ex or [r for r, v in sc if v == 1]
+        return rr or None
+
+    def side(d):
+        for k in (2, 4, 6):
+            r = at(n + d * k)
+            if r:
+                return n + d * k, {x["sub"] for x in r}, r[0]["street"]
+        return None
+    lo, hi = side(-1), side(1)
+    if lo and hi and len(lo[1]) == 1 and lo[1] == hi[1]:
+        return next(iter(lo[1])), f"Сусідні будинки № {lo[0]} і № {hi[0]}", addr.pretty(lo[2])
+    o = lo or hi
+    if o and not (lo and hi) and len(o[1]) == 1 and abs(o[0] - n) == 2:
+        return next(iter(o[1])), f"Сусідній будинок № {o[0]}", addr.pretty(o[2])
+    return None
+
+
 def addr_answer(chat, text, st=None):
     """A person wrote an address («Ушакова 75»): answer with the підчерга and today's schedule, the same as the site.
     If the file is not certain (two підчерги, an unknown spelling) — a button that opens the site with this address."""
@@ -1712,7 +1744,10 @@ def addr_answer(chat, text, st=None):
         if hits:
             name, lines = street_lines(hits)
             subs_ = list(dict.fromkeys(r["sub"] for r in hits))
+            guess = neighbour_guess(hits, num_)
             rows = [[{"text": f"🗓 {x}", "callback_data": f"g_{x}"} for x in subs_[:4]]] if len(subs_) <= 4 else []
+            if guess:                         # like the site: the neighbours on the same side of the street are in one підчерга
+                rows.insert(0, [{"text": f"🗓 Показати графік {guess[0]}", "callback_data": f"g_{guess[0]}"}])
             if k and st is not None:          # who knows their підчерга helps the next neighbour
                 hsp = st.setdefault("hsp", {})
                 hsp[who_in(chat, "hsp")] = {"k": k, "t": int(time.time())}
@@ -1721,10 +1756,14 @@ def addr_answer(chat, text, st=None):
                 rows.append([{"text": f"✋ У мене {x}", "callback_data": f"hv_{x}"} for x in subs_[:4]])
             rows.append([{"text": "🔎 Відкрити на сайті", "web_app": {"url": site_q}}])
             api("sendMessage", chat_id=chat,
-                text=(f"📍 Вулицю <b>{html_escape(name or st_)}</b> знайшов, але будинку <b>{html_escape(num_)}</b> у файлі Херсонобленерго немає.\n\n"
-                      "На цій вулиці записані:\n" + "\n".join(lines) +
-                      "\n\nЯкщо ваш будинок поруч із якимось із них — найімовірніше, у вас та сама підчерга. "
-                      "Точно скаже Херсонобленерго: <b>(0552) 48-06-20</b>." +
+                text=(((f"📍 Будинку <b>{html_escape(num_)}</b> на вулиці <b>{html_escape(guess[2])}</b> немає у файлі Херсонобленерго.\n\n"
+                       f"👉 {guess[1]} — у підчерзі <b>{guess[0]}</b>. <b>Найімовірніше, у вас теж {guess[0]}.</b>\n"
+                       "Точно скаже Херсонобленерго: <b>(0552) 48-06-20</b>.\n\n"
+                       "<blockquote expandable>Усі будинки цієї вулиці у файлі:\n" + "\n".join(lines) + "</blockquote>") if guess else
+                      (f"📍 Вулицю <b>{html_escape(name or st_)}</b> знайшов, але будинку <b>{html_escape(num_)}</b> у файлі Херсонобленерго немає.\n\n"
+                       "На цій вулиці записані:\n" + "\n".join(lines) +
+                       "\n\nЯкщо ваш будинок поруч із якимось із них — найімовірніше, у вас та сама підчерга. "
+                       "Точно скаже Херсонобленерго: <b>(0552) 48-06-20</b>.")) +
                       ("\n\n✋ <b>Знаєте свою підчергу?</b> Натисніть «У мене …» — так бот підкаже сусідам з вашого будинку." if k and st is not None else "")),
                 reply_markup={"inline_keyboard": rows})
             return "nf"

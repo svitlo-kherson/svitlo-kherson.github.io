@@ -120,6 +120,17 @@ if sent:
 if any(bot.who(u) in st3["wku"]["h"] for u in (1, 2, 3)):
     bad.append("people of the week: only codes that change every week")
 
+# a house missing from the file: the bot names the підчерга of the neighbours on the same side, like the site («Кольцова 51»)
+import addr as _a  # noqa: E402
+hs = _a.street_only("Кольцова")
+if any(r["street"].startswith("Сторчеуса") for r in hs):
+    g = bot.neighbour_guess(hs, "51")
+    if not g or g[0] != "2.1" or "49" not in g[1] or "55" not in g[1]:
+        bad.append(("neighbours of Кольцова 51", g))
+hs = _a.street_only("Перекопська")
+if hs and bot.neighbour_guess(hs, "999"):
+    bad.append("no neighbours of Перекопська 999 — no guess")
+
 if bad:
     for b in bad:
         print("FAIL", b)

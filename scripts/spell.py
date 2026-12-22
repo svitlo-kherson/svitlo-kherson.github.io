@@ -112,6 +112,14 @@ class Resolver:
                 hits = {h["street"] for h in addr.street_only(key, self.data)}
             except Exception:  # noqa: BLE001
                 hits = set()
+        if not hits:                                   # «чорнобаивка закопна»: a village, then its street
+            try:
+                v = addr.village(key, self.data)
+                if v and v[1].strip():
+                    words = [w for w in addr.ns_of(addr.parse(v[1])[0] or v[1]).split(" ") if len(w) > 1]
+                    hits = {r["street"] for r in v[2] if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)}
+            except Exception:  # noqa: BLE001
+                hits = set()
         if not hits:
             nk = addr.ns_of(key)
             if any(v == nk or (len(nk) >= 5 and v.startswith(nk)) for v in self.villages):
