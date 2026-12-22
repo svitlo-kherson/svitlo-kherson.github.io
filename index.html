@@ -1244,6 +1244,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
   </div><p class="tdn"><span class="tda">💛 Було корисно? Сайт тримається на донатах.</span><span class="tdb">💛 Дякуємо, що підтримали! Можна ще раз — кожна гривня допомагає.</span><span class="tdq"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener">☕&nbsp;20&nbsp;₴</a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener">💡&nbsp;50&nbsp;₴</a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener">🔋&nbsp;100&nbsp;₴</a></span></p></details></section>
 </div>
 </div>
+<div class="tiles4" id="tiles4"></div>
 <section class="wrap day" id="day">
   <div class="garland" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i><i style="--i:13"></i><i style="--i:14"></i><i style="--i:15"></i></div>
   <div class="sign"><span class="si" aria-hidden="true">⚡</span><span><b>Усі черги міста</b><small>у кого зараз є світло, а в кого немає — і до котрої</small></span></div>
@@ -1502,6 +1503,14 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .srcn{font-size:14px;line-height:1.35;color:var(--mute);margin:6px 0 0}.srcn a{color:inherit;font-weight:700;white-space:nowrap}
 main>*,main .ucol>*,main .usef>*,#volt{min-width:0;max-width:100%}.tips .vz{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}#volt .vbody,#volt .vscale,#volt .vtk,#volt .vz>*,#volt .vcards>*{min-width:0}
 #ans h2{overflow-wrap:anywhere}
+.tiles4{display:contents}
+@media(min-width:1000px){.colR{position:static!important;top:auto!important}
+ .tiles4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:12px 28px;align-items:start;margin:12px 0 0}
+ .tiles4>.wrap{max-width:none!important;padding:0!important;margin:0!important}
+ .tiles4>section:has(details[open]){grid-column:1/-1}}
+@media(min-width:1200px){.tiles4{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:12px 36px}}
+.thx-sh .shr a,.thx-sh .shx>*,.thx-sh .shx .hb.sh2,.thx-sh .shx .hb.qrb{justify-content:center!important;text-align:center!important}
+.thx-sh .shl{align-items:center!important;text-align:center!important}.tgk2 .tgk-h{justify-content:center}.tgk2 .tgk-t{text-align:center}.tgk2 .tgk-live{justify-content:center;text-align:center}
 .joy{margin:10px 0 0;padding:12px 14px;border-radius:16px;background:light-dark(#fff3c4,#2e2810);box-shadow:inset 0 0 0 2px #ffd23f;text-align:center}
 .joy p{margin:0 0 10px;font-size:17px;line-height:1.4;color:var(--ink)}
 .joyb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -2317,7 +2326,7 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
 /* computer: the blocks that can live in either column (parcel, rates, vacancies, tips) are placed
    so both columns end at about the same height — no empty gap under the shorter one */
 (function(){const L=document.querySelector('.colL'),R=document.querySelector('.colR');if(!L||!R)return;
- const ids=['fxw','trk','jobsw','tips','volt','pwr'];const els=ids.map(i=>document.getElementById(i)).filter(Boolean);
+ const ids=['fxw','trk'];const els=ids.map(i=>document.getElementById(i)).filter(Boolean);
  const home=els.map(e=>[e,e.parentNode,e.nextSibling]);const mq=matchMedia('(min-width:1000px)');let busy=0,last='';
  const H=e=>e.getBoundingClientRect().height;
  const bal=()=>{if(busy)return;busy=1;try{
@@ -2326,13 +2335,18 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
   els.forEach(e=>L.appendChild(e));const hl=els.map(H);const bL=H(L)-hl.reduce((a,b)=>a+b,0);
   els.forEach(e=>R.appendChild(e));const hr=els.map(H);const bR=H(R)-hr.reduce((a,b)=>a+b,0);
   let best=null;const n=els.length;
-  for(let m=0;m<1<<n;m++){let l=bL,r=bR,mv=0;for(let i=0;i<n;i++){if(m>>i&1){l+=hl[i];mv+=i<2}else{r+=hr[i];mv+=i>=2}}
+  for(let m=0;m<1<<n;m++){let l=bL,r=bR,mv=0;for(let i=0;i<n;i++){if(m>>i&1){l+=hl[i];mv+=i<1}else{r+=hr[i];mv+=i>=1}}
    const sc=Math.abs(l-r)+mv*6;if(!best||sc<best[0])best=[sc,m]}
   els.forEach((e,i)=>(best[1]>>i&1?L:R).appendChild(e));last='d'+best[1];
  }finally{busy=0}};
  let t=0;const later=()=>{clearTimeout(t);t=setTimeout(bal,120)};
  if(window.ResizeObserver){const ro=new ResizeObserver(later);['mine','fw','ans','newsw','cityd','sosw','wxw','trnw'].forEach(i=>{const e=document.getElementById(i);e&&ro.observe(e)})}
  mq.addEventListener?mq.addEventListener('change',bal):mq.addListener(bal);addEventListener('load',later);later()})();
+/* computer (22.12): the four «Відкрити» tiles stand in one even 2×2 row under both columns — level, never shifted */
+(function(){const box=document.getElementById('tiles4');if(!box)return;const els=['jobsw','tips','volt','pwr'].map(i=>document.getElementById(i)).filter(Boolean);
+ const home=els.map(e=>[e,e.parentNode,e.nextSibling]);const mq=matchMedia('(min-width:1000px)');
+ const put=()=>{if(mq.matches){els.forEach(e=>box.appendChild(e))}else{for(const [e,p,n] of home)if(e.parentNode!==p)p.insertBefore(e,n&&n.parentNode===p?n:null)}try{window.eqTips&&eqTips()}catch(e){}};
+ put();mq.addEventListener?mq.addEventListener('change',put):mq.addListener(put)})();
 /* computer: the right column follows the page — when it is taller than the screen it sticks by its bottom edge, so no empty gap */
 (function(){const r=document.querySelector('.colR');if(!r||!window.ResizeObserver)return;
  const set=()=>{const z=parseFloat(getComputedStyle(document.body).zoom)||1;r.style.setProperty('--rt',Math.min(16,(innerHeight-16)/z-r.offsetHeight-16)+'px')};
