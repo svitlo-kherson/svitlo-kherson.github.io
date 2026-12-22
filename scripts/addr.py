@@ -251,6 +251,30 @@ def street_only(text, data=None):
         alt = from_ru(t)
         if alt and alt != t.lower():
             hits = lookup(alt)
+    if not hits and not village(t, data):   # «Валентини Крицак Армії»: one word too many — drop one, all the rest must lead to one street
+        ws = [w for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ0-9]+", t) if w.lower() not in PREP_NS]
+        if 3 <= len(ws) <= 4:
+            found = {}
+            for i in range(len(ws)):
+                part = " ".join(ws[:i] + ws[i + 1:])
+                if len(part) >= 5:
+                    for r in lookup(part):
+                        found.setdefault(re.sub(r"\s*\(.*?\)", "", r["street"]).split("/")[0].strip(), []).append(r)
+            if len(found) == 1:
+                hits = list({id(r): r for r in next(iter(found.values()))}.values())
+    if not hits:                          # a typo or a Russian ending («гвардейской дивизии»): the one closest street, like find_loose
+        try:
+            st0, _ = parse(t)
+            ru = from_ru(st0)
+            words = [w for w in ns_of(ru or st0).split(" ") if len(w) > 1 and w not in PREP_NS]
+            if RU_HINT.search(t) and words and len("".join(words)) >= 6:   # only a Russian spelling, not any typo
+                for r in R:
+                    r.setdefault("ns", " ".join(r["tk"]))
+                canon = best_name(words, loose_rows(words, R))
+                if canon:
+                    hits = lookup(canon)
+        except Exception:  # noqa: BLE001
+            pass
     return hits
 
 
