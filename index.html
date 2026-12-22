@@ -1523,6 +1523,18 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* «Де ваш будинок?» choice cards: calm, a «підчерга 4.1» pill, small time chips, and one clear button instead of a dashed line + «Це моя ›» */
+html body .opts{display:grid;gap:12px}
+html body .opt{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:16px!important;border-radius:18px!important;border:2px solid var(--line)!important}
+html body .opt>.num{align-self:flex-start;display:inline-flex!important;align-items:baseline;gap:6px;font-size:22px!important;line-height:1.2;padding:5px 14px!important;border-radius:999px!important;background:#ffd23f!important;color:#141519!important;font-weight:800}
+html body .opt>.num small{display:inline!important;font-size:14px!important;font-weight:700;color:#141519!important;opacity:.75}
+html body .opt>span:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+html body .opt .tms{gap:6px!important;margin:2px 0 4px!important}
+html body .opt .tm{font-size:16px!important;padding:4px 10px!important}
+html body .opt .tm b{font-size:17px!important}
+html body .opt .chip{margin-top:4px!important}
+html body .opt .mine{align-self:stretch;display:block;margin-top:10px!important;padding:12px 10px!important;border:0!important;border-radius:14px;background:#ffd23f;color:#141519;font-size:17px!important;font-weight:800;text-align:center!important;opacity:1!important;box-shadow:0 3px 0 #b8901a;line-height:1.3}
+html body .opt:hover .mine,html body .opt:focus-visible .mine{filter:brightness(1.05)}html body .opt br{display:none}html body .opt>span:last-child>b{margin-bottom:2px}
 #fw .form::before{display:none!important}  /* the yellow-orange stripe on top of the search card looked like a stray line */
 /* tablets (600–980px): the info cards were as narrow as their text and stood like a pyramid — all of them now take the full row */
 main section.wrap:is(#jobsw,#tips,#volt,#pwr){width:100%;align-self:stretch;justify-self:stretch;box-sizing:border-box}
@@ -2154,7 +2166,7 @@ function groups(title,text,list,forceStreet,both){
   const qs=[...new Set(gs.map(g=>g.q))],uh=both&&qs.length>1?unionHours(qs):[];
   const bothH=uh.length?`<div class="both"><p><b>Поки не знаєте точно</b> — розраховуйте, що світла може не бути:</p><p class="bh">${uh.map(([a,b])=>`<span class="tm">з <b>${a}</b> до <b>${b}</b></span>`).join('')}</p></div>`:'';
   const annOf=g=>{try{const it=newsItems().filter(i=>i.subs.includes(String(g.sub))||i.subs.includes(String(g.q)));return it.length?`<small class="an">📢 ХМВА сьогодні: ${it.map(i=>'<b class="nw">'+esc(i.from)+'–'+esc(i.to)+'</b>').join(', ')}</small>`:''}catch(e){return''}};
-  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p>${bothH}<div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num">${g.sub||g.q}</span><span>${multi?`<b>${esc(disp(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${annOf(g)}${(()=>{const Q=qOf(g.q);return Q&&Q.times&&Q.times.length?`<small class="oh">${annDay()?'Можливо за графіком:':'Без світла щодня:'}</small><span class="tms">${Q.times.map(([a,b])=>`<span class="tm">з <b>${esc(a)}</b> до <b>${esc(b)}</b></span>`).join('')}</span>`:''})()}${(()=>{const t=statusN(qOf(g.q),String(g.sub||''),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'🌑 зараз світла немає':t.maybe&&t.mUntil?'💡 найімовірніше є':'💡 зараз світло є'}</i>`})()}<span class="mine">Це моя ›</span></span></button>`).join('')}</div></div>`;
+  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p>${bothH}<div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num"><small>${g.sub?'підчерга':'черга'}</small>${g.sub||g.q}</span><span>${multi?`<b>${esc(disp(g.street))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${annOf(g)}${(()=>{const Q=qOf(g.q);return Q&&Q.times&&Q.times.length?`<small class="oh">${annDay()?'Можливо за графіком:':'Без світла щодня:'}</small><span class="tms">${Q.times.map(([a,b])=>`<span class="tm">з <b>${esc(a)}</b> до <b>${esc(b)}</b></span>`).join('')}</span>`:''})()}${(()=>{const t=statusN(qOf(g.q),String(g.sub||''),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'🌑 зараз світла немає':t.maybe&&t.mUntil?'💡 найімовірніше є':'💡 зараз світло є'}</i>`})()}<span class="mine">👆 Це мій будинок — показати графік</span></span></button>`).join('')}</div></div>`;
   ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;if(!h.num)h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
 const telify=h=>h.replace(/\(0552\)[\s\u00a0]48[\u2011-]06[\u2011-](20|06)/g,(m,x)=>`<a class="tel" href="tel:+3805524806${x}">${m}</a>`);
