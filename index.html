@@ -1258,14 +1258,13 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 <section class="wrap thx">
   <div class="thxc">
     <div class="thx-a">
-    <div class="dnA"><div class="dnmk" aria-hidden="true"><span class="t1">🍅</span><span class="t2">🍉</span><span class="t3">🍒</span></div>
-      <p class="dnk">💛 Херсонець — для херсонців</p>
-      <h2 id="thxh">Сайт зробив херсонець — для своїх сусідів</h2><p class="dnof">Це не Херсонобленерго і не МВА — це сусідська допомога 💛</p>
-      <p class="dnt">Без реклами й безкоштовно — щоб кожен у Херсоні знав, коли буде світло. Пригостіть чимось херсонським, і сайт з ботом працюватимуть далі 💛</p>
+    <div class="dnA dnB"><div class="dnmk" aria-hidden="true"><span class="t1">🍅</span><span class="t2">🍉</span><span class="t3">🍒</span></div>
+      <h2 id="thxh">Пригостіть херсонця кавуном</h2>
+      <p class="dnt">Сайт і бот робить сусід, не обленерго й не МВА. Без реклами, для всіх. Ваші 20&nbsp;₴ — і він працює далі 💛</p>
       <a class="dnbtn" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="flex:none"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><span>Підтримати</span></a>
-      <div class="dnam dark" role="group" aria-label="Швидко обрати суму"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener"><i aria-hidden="true">🍅</i><b>20&nbsp;₴</b><small>помідор</small></a><a class="pop" href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener"><i aria-hidden="true">🍒</i><b>50&nbsp;₴</b><small>кульок черешні</small></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🍉</i><b>100&nbsp;₴</b><small>цілий кавун</small></a></div>
+      <p class="dnq2">або одразу оберіть, чим пригостити:</p>
+      <div class="dnam dark dnbig" role="group" aria-label="Пригостити — оберіть суму"><a href="https://send.monobank.ua/jar/57vSCo5spS?a=20" target="_blank" rel="noopener"><i aria-hidden="true">🍅</i><b>20&nbsp;₴</b></a><a class="pop" href="https://send.monobank.ua/jar/57vSCo5spS?a=50" target="_blank" rel="noopener"><i aria-hidden="true">🍒</i><b>50&nbsp;₴</b></a><a href="https://send.monobank.ua/jar/57vSCo5spS?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🍉</i><b>100&nbsp;₴</b></a></div>
       <p class="dnf">monobank · будь-яка картка · без реєстрації</p>
-      <p class="dnthx">Дякуємо кожному, хто вже пригостив — смакує по-херсонськи 🍉</p>
     </div>
     </div>
     <div class="thx-sh"><h3 class="shh">📤 Розкажіть сусідам</h3>
@@ -1497,6 +1496,17 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 @media(max-width:700px){.qc .mo2 .vb{width:100%;padding-left:10px}.qc .mo2 .vb .o1{justify-content:center}}
 .qc .hr2 .hr{text-align:center}
 #day>.fresh{display:block}#day>.fresh::before{margin-right:6px}.qhint{text-align:center!important;justify-content:center!important}
+/* donate (22.12): short — one line why, three big «treat» buttons; the sum is filled in by itself */
+.dnB h2{font-size:clamp(26px,6.6vw,34px)!important;margin:4px 0 8px!important}
+.dnB .dnt{font-size:18px!important;line-height:1.45!important;margin:0 auto 16px!important;max-width:30em}
+.dnB .dnam.dnbig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:440px;margin:0 auto}
+.dnB .dnam.dnbig a{min-height:96px;padding:10px 4px!important;border-radius:18px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none}
+.dnB .dnam.dnbig a i{font-size:34px!important;line-height:1;font-style:normal}
+.dnB .dnam.dnbig a b{font-size:24px!important;white-space:nowrap}
+.dnB .dnam.dnbig a.pop{--wv:#ffd23f;outline:3px solid #0000;animation:dnheart 2.4s ease-in-out infinite,dnwave 2.4s ease-out infinite}
+.dnB .dnf{margin:14px 0 0!important;font-size:15px!important;opacity:.85}.dnB .dnbtn{margin:0 auto 10px!important;width:calc(100% - 20px)!important;max-width:420px!important}.dnB .dnq2{margin:0 0 8px;font-size:15px;opacity:.85}.dnB .dnam.dnbig a{min-height:84px}.dnB .dnam.dnbig a.pop{animation:none!important}.dnB .dnf a{color:#ffd23f;font-weight:700}
+@media(max-width:360px){.dnB .dnam.dnbig a b{font-size:20px!important}.dnB .dnam.dnbig a i{font-size:28px!important}}@media(max-width:440px){body[style*='1.22'] .dnB .dnam.dnbig a b{font-size:19px!important}}
+@media(prefers-reduced-motion:reduce){.dnB .dnam.dnbig a.pop{animation:none}}
 /* unofficial site (22.12): said plainly at the top, in every answer and by the donate button */
 .top p.unof{display:block!important;margin:2px auto 0;font-size:13px;line-height:1.3;color:light-dark(#5b5030,#cfc39a);font-weight:500}
 .top p.unof b{font-weight:700}
