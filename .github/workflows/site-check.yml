@@ -29,6 +29,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}   # the site's searches (watchdog.py site_searches)
       TITLE: "Сайт: перевірка не пройшла"
     steps:
       - uses: actions/checkout@v4

@@ -4,7 +4,7 @@
   watchdog.py check        exit 1 and add lines to site_check_problems.txt if data went stale
   watchdog.py say TEXT     send TEXT to the owner(s) listed in scripts/admins.txt (needs TELEGRAM_TOKEN)
 """
-import datetime, json, os, sys, urllib.parse, urllib.request
+import datetime, json, os, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -39,6 +39,50 @@ def problems(now):
             out.append("Бот у Telegram не відповідає — можливо, токен змінився (секрет TELEGRAM_TOKEN)")
     except Exception:  # noqa: BLE001
         pass
+    out += site_searches(now)
+    return out
+
+
+def site_searches(now):
+    """The site's searches that found nothing reach the bot through GoatCounter (bot.site_lessons, every 3 hours).
+    Checked here: the GOATCOUNTER_TOKEN key is accepted, and the bot read them lately (bot.json → site_r)."""
+    out = []
+    tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
+    if tok:
+        start = (now - datetime.timedelta(days=14)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")
+        req = urllib.request.Request("https://svitlo-kherson.goatcounter.com/api/v0/stats/hits?limit=100&start=" + start,
+                                     headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                hits = json.load(r).get("hits") or []
+            ev = [h for h in hits if h.get("event") and str(h.get("path", "")).startswith(("miss/", "fix/"))]
+            print(f"пошуки сайту: ключ GoatCounter працює; за 14 днів «не знайшли» — {sum(1 for h in ev if h['path'].startswith('miss/'))}, "
+                  f"«знайшли після цього» — {sum(1 for h in ev if h['path'].startswith('fix/'))} (на першій сторінці)")
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                out.append("Ключ GOATCOUNTER_TOKEN не підходить (" + ("неправильний або видалений ключ" if e.code == 401 else "у ключа немає права «Read statistics»")
+                           + ") — бот не бачить, які вулиці люди не знайшли на сайті. Створіть новий ключ у GoatCounter → API і замініть секрет на GitHub")
+            else:
+                print("пошуки сайту: GoatCounter відповів", e.code)
+        except Exception as e:  # noqa: BLE001
+            print("пошуки сайту: GoatCounter недоступний", str(e)[:80])     # a network hiccup is not the owner's problem
+    try:
+        r = json.loads((ROOT / "bot.json").read_text()).get("site_r")
+    except Exception:  # noqa: BLE001
+        r = None
+    if r:
+        try:
+            t = datetime.datetime.strptime(f"{now.year}.{r['t']}", "%Y.%d.%m %H:%M").replace(tzinfo=KYIV)
+            if t > now + datetime.timedelta(days=1):
+                t = t.replace(year=now.year - 1)
+        except Exception:  # noqa: BLE001
+            t = now
+        if not r.get("ok"):
+            out.append(f"Бот не зміг прочитати пошуки сайту з GoatCounter ({r.get('t')}: {r.get('err')})")
+        elif now - t > datetime.timedelta(hours=8):
+            out.append(f"Бот не читав пошуки сайту з {r.get('t')} (має щотри години)")
+        else:
+            print(f"пошуки сайту: бот прочитав {r.get('t')} — «не знайшли» {r.get('miss')}, «знайшли після» {r.get('fix')}")
     return out
 
 
