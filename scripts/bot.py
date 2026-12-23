@@ -2237,6 +2237,13 @@ def handle_callback(st, cb):
         bump(st, "don")
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         return
+    rm = re.match(r"ra:(\d+)$", data)
+    if rm:
+        if cb["from"]["id"] in admins():
+            pairs = (st.get("ra_q") or {}).get(rm.group(1)) or []
+            done = [f"{nk} → {canon}" for nk, canon in pairs if learn_alias(nk, canon)]
+            api("sendMessage", chat_id=chat, text=("✅ Додано в пошук:\n" + "\n".join("• " + html.escape(x) for x in done)) if done else "Це вже було в пошуку.")
+        return
     om = re.match(r"(la|ln|lx):(\d+)(?::(\d+))?$", data)
     if om:
         if cb["from"]["id"] in admins():
@@ -3853,6 +3860,120 @@ def lesson(st, h, nk, canon, lane=False):
         st["learn"].pop(k_, None)
 
 
+# ---------- 🏛 renamed streets from the city council's own news (miskrada-ks.gov.ua), once a day ----------
+MR_SITE = "https://miskrada-ks.gov.ua"
+MR_WORDS = ("перейменовано", "перейменували", "перейменована")
+RN_KIND = r"вулиц[яі]|провулок|проспект|бульвар|площа|проїзд|набережна|узвіз|тупик|заїзд|в\'їзд"
+RN_RE = re.compile(r"(?:^|[\s🔹▫•\-–—])(" + RN_KIND + r")\s+([^;:\n()]{2,60}?)\s*(?:\(([^)]{2,80})\))?\s+перейменован\w*\s+на\s+"
+                   r"(вулицю|провулок|проспект|бульвар|площу|проїзд|набережну|узвіз|тупик|заїзд)?\s*([^;\n.]{2,60}?)\s*(?:[;.\n]|$)", re.I | re.M)
+HROMADA_VILLAGES = re.compile(r"старостинськ|Антонівк|Зеленівк|Комишан|Степанівк|Садов[еого]|Богданівк|Приозерн|Молодіжн|Придніпровськ|Інженерн|Петрівк|"
+                              r"Наддніпрянськ|Сонячн(?:ий|ого) селищ|Велетенськ|Музиківк", re.I)
+
+
+def parse_renames(page):
+    """«вулиця Генерала Видригана перейменована на вулицю Широку» → [(«вулиця», «Генерала Видригана», «Широка», place)].
+    The new name is put back from «на вулицю Широку» (accusative) to «Широка»; a name in the genitive («Івана Багряного») stays."""
+    t = html.unescape(re.sub(r"<[^>]+>", "\n", page)).replace("’", "'").replace("ʼ", "'").replace("\xa0", " ")
+    out = []
+    for m in RN_RE.finditer(t):
+        kind, old, place, kind2, new = m.group(1).lower(), m.group(2).strip(" ,«»\""), (m.group(3) or "").strip(), (m.group(4) or "").lower(), m.group(5).strip(" ,«»\"")
+        ws = new.split()
+        if kind2 in ("вулицю", "площу", "набережну", "") and ws and all(w.endswith("у") for w in ws) and not any(w[:1].isupper() and w.endswith(("ого", "ії")) for w in ws):
+            new = " ".join(w[:-1] + "а" for w in ws)          # «Студентську» → «Студентська», «Молочну балку» → «Молочна балка»
+        if old and new and old.lower() != new.lower():
+            out.append((kind, old, new, place))
+    return out
+
+
+def city_renames(st, now=None, fetch=None):
+    """Once a day (10–13): new news of the city council about renamed streets. A city street that the file still has under its old name
+    is taught to the search by itself (the owner can undo it); a news item about the villages of the hromada is only shown to the owner
+    with one «add» button. The first run only remembers the news that already exist."""
+    now = now or datetime.datetime.now(KYIV)
+    if not 10 <= now.hour < 13 or st.get("mr_d") == now.date().isoformat():
+        return
+    st["mr_d"] = now.date().isoformat()
+
+    def get(url):
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (svitlo-kherson bot; renamed streets)"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read().decode("utf-8", "replace")
+    fetch = fetch or get
+    links = []
+    try:
+        for w in MR_WORDS:
+            pg = fetch(MR_SITE + "/?s=" + urllib.parse.quote(w))
+            for u in re.findall(r'href="(https://miskrada-ks\.gov\.ua/news/[^"#?]+)"', pg):
+                if u not in links:
+                    links.append(u)
+    except Exception as e:  # noqa: BLE001
+        print("bot: city renames not read", str(e)[:100])
+        return
+    st["mr_ok"] = now.date().isoformat()            # read fine today (watchdog.py tells the owner if this stops for days)
+    seen = st.get("mr_seen")
+    if seen is None:                       # the first time: what is there now was done by hand already
+        st["mr_seen"] = links[-200:]
+        print("bot: city renames — remembered", len(links), "news")
+        return
+    new_links = [u for u in links if u not in seen][:5]
+    if not new_links:
+        return
+    import addr
+    for u in new_links:
+        seen.append(u)
+        try:
+            page = fetch(u)
+        except Exception as e:  # noqa: BLE001
+            print("bot: city renames page", str(e)[:80])
+            seen.pop()
+            continue
+        pairs = parse_renames(page)
+        if not pairs:
+            continue
+        villages = bool(HROMADA_VILLAGES.search(re.sub(r"<[^>]+>", " ", page)))
+        added, todo, absent = [], [], []
+        for kind, old, new, place in pairs:
+            if place and "район" not in place.lower():
+                continue                                           # «(Зеленівка)» — a village street
+            if addr.street_only(new):
+                continue                                           # the search already knows the new name
+            rows = addr.city_rows(addr.street_only(old))
+            names = sorted({r["street"] for r in rows})
+            exact = sorted({n for n in names if norm_key(n) == norm_key(old)}) or \
+                sorted({n for n in names if norm_key(re.split(r"[/(]", n)[0]) == norm_key(old)})
+            if len(names) != 1 and len(exact) == 1:
+                names = exact                                      # «Перекопська», not the corner «Перекопська/Матроська»
+            if len(names) != 1:
+                absent.append(f"{old} → {new}")
+                continue
+            if villages:
+                todo.append([bot_norm(new), names[0], f"{old} → {new}"])
+            elif learn_alias(bot_norm(new), names[0]):
+                added.append((bot_norm(new), names[0], f"{old} → {new}"))
+        if not (added or todo or absent):
+            continue
+        text = "🏛 <b>Міська рада перейменувала вулиці</b>\n" + html.escape(u) + "\n"
+        if added:
+            text += "\n✅ Бот сам додав у пошук (люди знайдуть і за новою назвою):\n" + "\n".join("• " + html.escape(x[2]) for x in added)
+        if todo:
+            text += "\n\n❓ У новині є й села громади — перевірте, що це вулиці Херсона, і натисніть «Додати»:\n" + "\n".join("• " + html.escape(x[2]) for x in todo)
+        if absent:
+            text += "\n\nℹ️ Цих вулиць немає у файлі Херсонобленерго ні під старою назвою — додавати нічого:\n" + "\n".join("• " + html.escape(x) for x in absent[:12])
+        kb = [[{"text": f"❌ Скасувати {x[2]}"[:60], "callback_data": f"lx:{qpush(st, 'lrn_q', [x[0], x[1]])}"}] for x in added[:8]]
+        if todo:
+            kb.append([{"text": "✅ Додати в пошук", "callback_data": f"ra:{qpush(st, 'ra_q', [x[:2] for x in todo])}"}])
+        for a_ in admins():
+            try:
+                api("sendMessage", chat_id=a_, text=text, disable_notification=True, disable_web_page_preview=True, reply_markup={"inline_keyboard": kb})
+            except Exception as e:  # noqa: BLE001
+                print("bot: city renames tell failed", e)
+    st["mr_seen"] = seen[-200:]
+
+
+def bot_norm(name):
+    return norm_key(name)
+
+
 GC_API = "https://svitlo-kherson.goatcounter.com/api/v0/stats/hits"
 
 
@@ -5042,7 +5163,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, site_lessons, triage_misses):
+            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

@@ -84,6 +84,14 @@ def site_searches(now):
         r = json.loads((ROOT / "bot.json").read_text()).get("site_r")
     except Exception:  # noqa: BLE001
         r = None
+    try:                                   # the city council's news about renamed streets (bot.city_renames, once a day)
+        b = json.loads((ROOT / "bot.json").read_text())
+        tried, ok = b.get("mr_d"), b.get("mr_ok")
+        if tried and (not ok or (datetime.date.fromisoformat(tried) - datetime.date.fromisoformat(ok)).days >= 4):
+            out.append(f"Бот кілька днів не може прочитати новини міськради про перейменування вулиць (востаннє вдалося: {ok or 'жодного разу'}) — "
+                       "сайт miskrada-ks.gov.ua недоступний або змінився")
+    except Exception:  # noqa: BLE001
+        pass
     if r:
         try:
             t = datetime.datetime.strptime(f"{now.year}.{r['t']}", "%Y.%d.%m %H:%M").replace(tzinfo=KYIV)
