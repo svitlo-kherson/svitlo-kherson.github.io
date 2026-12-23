@@ -134,9 +134,63 @@ def strict_hits(n, R, last=True):
     pick up «ВазоваІ» (Івана Вазова) through the alias «Вахтангова → Георгія Вазова» — like the site, only Вахтангова."""
     words = [w for w in n.split(" ") if len(w) > 1 or w.isdigit()]
     h = [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+    if not h and len(words) == 2:          # «Льва Толстого» — the file writes the first name as an initial: «ТолстогоЛ»
+        for i in (0, 1):
+            name, first = words[1 - i], words[i]
+            h = [r for r in R if len(name) >= 4 and any(t.startswith(name) for t in r["tk"]) and first[:1] in [t for t in r["tk"] if len(t) == 1]]
+            if h:
+                break
     if last and not h and len(words) > 1 and len(words[-1]) >= 5:
         h = [r for r in R if any(t.startswith(words[-1]) for t in r["tk"])]
     return h
+
+def alias_name(raw, al=None):
+    """The typed name is exactly a name from the renamed-streets list («Отаманська», «Латиських стрільців»): a real street,
+    so it must never be «fixed» into a look-alike («Таманський», «Січових стрільців»)."""
+    al = aliases() if al is None else al
+    tw = [w for w in norm(raw).split(" ") if len(w) > 1 or w.isdigit()]
+    if not tw or not al:
+        return False
+
+    def v(w):
+        r = re.sub(r"[аеиоуяюь]+$", "", w)
+        return r if len(r) >= 3 else w
+    for a, b in al:
+        for x in (a, b):
+            tk = [w for w in x.split(" ") if len(w) > 1 or w.isdigit()]
+            if len(tk) == len(tw) and all(any(t == w or (len(w) >= 4 and v(t) == v(w)) for t in tk) for w in tw):
+                return True
+    return False
+
+
+def alias_exact(raw, al=None):
+    """A renamed street typed by its full name («Латиських стрільців», «2-а Комарова»): both of its names, else None.
+    Then only that street counts — never a look-alike by one word («Січових стрільців», «Забалківська (Комарова)»)."""
+    al = aliases() if al is None else al
+    tw = [w for w in norm(raw).split(" ") if len(w) > 1 or w.isdigit()]
+    if len(tw) < 2 or not al:
+        return None
+
+    def v(w):
+        r = re.sub(r"[аеиоуяюь]+$", "", w)
+        return r if len(r) >= 3 else w
+    names = []
+    for a, b in al:
+        for x, y in ((a, b), (b, a)):
+            tk = [w for w in x.split(" ") if len(w) > 1 or w.isdigit()]
+            if len(tk) == len(tw) and all(any(t == w or (len(w) >= 4 and v(t) == v(w)) for t in tk) for w in tw):
+                names += [n for n in (x, y) if n not in names]
+    return names or None
+
+
+def exact_rows(names, R):
+    out = []
+    for n in names:
+        for r in strict_hits(n, R, last=False):
+            if r not in out:
+                out.append(r)
+    return out
+
 
 
 CITYD = re.compile(r"район|центр|житлоселищ|воєнк|забалк|таврійськ|сухарк|автовокзал|шуменськ|північн|корабел|суворов|острів|хбк|нафтогаван|бериславськ|херсон", re.I)
@@ -220,20 +274,23 @@ def ask_strip(text):
 def street_only(text, data=None):
     """«Вишнева» with no house number: the rows of that street (exact name or its other name), else []."""
     t = (text or "").strip()
-    if not (3 <= len(t) <= 40) or re.search(r"\d", t) or len(t.split()) > 4 or t.startswith("/") or "?" in t:
+    named = re.sub(r"(?<!\S)\d+\s*-\s*[а-яіїєґ’']+|(?<!\S)\d+(?=[а-яіїєґ])", "", t, flags=re.I)   # «200-річчя Херсона», «28-ї армії», «40років Жовтня»
+    if not (3 <= len(t) <= 40) or re.search(r"\d", named) or len(t.split()) > 4 or t.startswith("/") or "?" in t:
         return []
     al = aliases()
     R = rows(data)
 
     def lookup(q):
         street, _ = parse(q)
+        ex = alias_exact(street, al)
+        if ex:
+            return exact_rows(ex, R)
         words = [w for w in ns_of(street).split(" ") if len(w) > 1]
         if not words or len("".join(words)) < 4:
             return []
         hits = [r for r in R if all(any(t_.startswith(w) for t_ in r["tk"]) for w in words)]
-        direct = bool(hits)
         for alt in alias_for(street, al or []):
-            for r in strict_hits(alt, R, last=not direct):
+            for r in strict_hits(alt, R, last=False):
                 if r not in hits:
                     hits.append(r)
         if not hits and len(words) == 2:      # «Івана Вазова»: the file writes the first name as an initial («ВазоваІ»)
@@ -463,7 +520,7 @@ def typo_rows(street, data=None):
     be, else []. Every typed word must either be found as it is or be at most 1 (long words: 2) letters away from a word of the same
     street; words split by a space are tried glued together. Several different streets → [] (the person chooses on the site)."""
     words = [w for w in ns_of(street).split(" ") if len(w) > 1 and w not in PREP_NS and not w.isdigit()]
-    if not words or len("".join(words)) < 6:
+    if not words or len("".join(words)) < 6 or alias_name(street):
         return []
     R = rows(data)
     base = lambda r: re.sub(r"\s*\(.*?\)", "", r["street"]).split("/")[0].strip()  # noqa: E731
@@ -513,8 +570,8 @@ def find_loose(text, data=None):
     if not num or len(norm(street)) < 3:
         return None
     words = [w for w in ns_of(street).split(" ") if len(w) > 1 and w not in PREP_NS]
-    if not words:
-        return None
+    if not words or alias_name(street):
+        return None                                            # a renamed street by its real name: not a typo of another one
     canon = learned().get(" ".join(words))                     # a spelling that people have taught the bot
     if canon:
         r = find(f"{canon} {num}", data)
@@ -579,7 +636,10 @@ def find_in_sentence(text, data=None):
     """An address inside a sentence: «добрий день, у нас немає світла, Перекопська 146, коли дадуть?» → the result of find()
     for «Перекопська 146». Looks at the words just before a house number; not at «3 години», «2 рази», «о 15:00»."""
     for run, house in sentence_candidates(text):
-        for k in range(len(run)):                       # the longest tail of the run that makes an address
+        stop = next((j for j in range(len(run)) if len(run) - j >= 2 and alias_name(" ".join(run[j:]))), None)
+        for k in range(len(run) if stop is None else stop + 1):   # the longest tail of the run that makes an address
+            if stop is not None and k == stop and not exact_rows(alias_exact(" ".join(run[k:])) or [], rows(data)):
+                break                                   # «Латиських стрільців» is not in the file — not «Січових стрільців»
             cand = " ".join(run[k:])
             for fn in (find, find_loose):
                 try:
@@ -686,7 +746,10 @@ def find0(text, data=None):
     if al is None:
         return None
     R = rows(data)
-    hits = [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+    ex = alias_exact(street, al)
+    hits = exact_rows(ex, R) if ex else [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+    if ex and not hits:
+        return None
     if not hits and len(words) == 2:      # «Іллі Кулика 100»: the file writes the first name as an initial («КуликаІ»)
         for i in (0, 1):
             name, first = words[1 - i], words[i]
@@ -695,9 +758,8 @@ def find0(text, data=None):
             if hh:
                 hits = hh
                 break
-    direct = bool(hits)
     for alt in alias_for(street, al):     # the renamed street too: the file may list it only under the old (or only the new) name
-        for r in strict_hits(alt, R, last=not direct):
+        for r in strict_hits(alt, R, last=False):
             if r not in hits:
                 hits.append(r)
     if not hits:
@@ -755,9 +817,8 @@ def options(text, data=None):
         words = [w for w in ns_of(street).split(" ") if len(w) > 1 or w.isdigit()]
         R = rows(data)
         hits = [r for r in R if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)]
-        direct = bool(hits)
         for alt in alias_for(street, aliases() or {}):
-            for r in strict_hits(alt, R, last=not direct):
+            for r in strict_hits(alt, R, last=False):
                 if r not in hits:
                     hits.append(r)
         if not hits and len(words) == 2:      # «Івана Вазова»: the file writes the first name as an initial («ВазоваІ»)

@@ -1989,9 +1989,10 @@ function core0(raw,loose){const words=nsOf(raw).split(' ').filter(w=>w.length>1|
 const FIXES=[{s:'Миколаївське',n:'19',file:'5.1',sub:'6.1',why:'мешканці повідомляють, що світло зникає разом з 6.1'}];
 const ALIAS_RAW=[["Ушакова", "Незалежності"], ["Адмірала Сенявіна", "Національної гвардії України"], ["Сенявіна", "Національної гвардії"], ["Кутузова", "Романа Шухевича"], ["Ерделі", "Гілейський"], ["200-річчя Херсона", "Збройних сил України"], ["40-річчя Перемоги", "Нескорених"], ["Ганнібала", "Незламності"], ["Івана Мозгового", "Університетська"], ["Московська", "Студентська"], ["Потьомкінська", "Михайла Грушевського"], ["Волгоградська", "Маріупольська"], ["Суворова", "Європейська"], ["Суворова", "Католицька"], ["Воронцовська", "Ратушна"], ["Чернишевського", "Юрія Керпатенка"], ["Ломоносова", "Святомиколаївська"], ["Карбишева", "Каштанова"], ["Пушкінська", "Арнаутська"], ["Гагаріна", "Старомлинна"], ["Пестеля", "Повітряних сил"], ["Пугачова", "Бахмутська"], ["Степана Разіна", "Івана Мазепи"], ["Льва Толстого", "Романа Набєгова"], ["Молодогвардійська", "Андрія Тарчинського"], ["Некрасова", "Джона Говарда"], ["Кольцова", "Руслана Сторчеуса"], ["Комарова", "Забалківська"], ["Марії Фортус", "Морської піхоти"], ["Адмірала Макарова", "Віталія Новицького"], ["Качалова", "Харіса Ширінського"], ["Москвіна", "Івана Сагатовського"], ["Перова", "Феофана Василевського"], ["Сєрова", "Агронома Вагилевича"], ["Островського", "Сестер Диканських"], ["Олександрівська", "Героїв Рятувальників"], ["Говорова", "Генерала Петра Григоренка"], ["Пархоменка", "Степана Чарнецького"], ["28-ї армії", "Валентини Крицак"], ["Армії28", "Валентини Крицак"], ["Генерала Видригана", "Широка"], ["Видригана", "Широка"], ["Герцена", "Терентія Якушева"], ["Гончарова", "Федора Вовка"], ["Грибоєдова", "Івана Багряного"], ["Державіна", "Павла Чубинського"], ["Достоєвського", "Михайла Коцюбинського"], ["Жуковського", "Ігоря Сікорського"], ["Нестерова", "Левка Лук'яненка"], ["Огарьова", "Леся Курбаса"], ["Серафимовича", "Ганни Барвінок"], ["Сурикова", "Олександра Бережного"], ["Тургенєва", "Олени Пчілки"], ["Фонвізіна", "Євгена Яковенка"], ["Ціолковського", "Юрія Кондратюка"], ["Малиновського", "Скіфська"], ["Василевського", "Херсонських льотчиків"], ["2-а Комарова", "Володимира Різниченка"], ["Лавреньова", "Костя Гордієнка"], ["Латиських стрільців", "Отаманська"], ["Макаренка", "Софії Русової"], ["Маяковського", "Володимира Примаченка"], ["Мічуріна", "Володимира Симиренка"], ["Олексіївська", "Сарматська"], ["Академіка Павлова", "Академіка Глушкова"], ["Смольна", "Героїв територіальної оборони"], ["Тимірязєва", "Євгена Чикаленка"], ["Чайковського", "Андрія Орлова"], ["Чкалова", "Різницький"], ["Сибірський", "Сонячний"], ["Смоленський", "Влада Ковальова"], ["Панфілова", "Миколи Хвильового"], ["Станіславського", "Отамана Сірка"], ["Левітана", "Поліни Райко"], ["Лермонтова", "Михайла Брайчевського"], ["Шишкіна", "Братів Бурлюків"], ["Вахтангова", "Георгія Вазова"], ["Гастелло", "Авіатора Уточкіна"], ["Крамського", "Івана Білокура"], ["Попова", "Конторський"], ["Сєдова", "Чигиринський"], ["Таманський", "Бахчисарайський"], ["Чехова", "Миколи Леонтовича"], ["Добролюбова", "Гната Хоткевича"], ["Крилова", "Леоніда Глібова"], ["Успенського", "Петра Карманського"], ["Разіна", "Івана Мазепи"], ["Ватутіна", "Баранова-Росіне"], ["ЗСУ", "200-річчя Херсона"]];const ALIAS=ALIAS_RAW.map(([a,b])=>[norm(a),norm(b)]);
 try{fetch('learned.json?'+Math.floor(Date.now()/600000)).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.aliases)for(const[a,b]of Object.entries(j.aliases))ALIAS.push([norm(a),norm(b)])}).catch(()=>{})}catch(e){}   /* spellings that the bot learned from people */
-function strictHits(n){const words=n.split(' ').filter(w=>w.length>1||/^\d+$/.test(w));const has=w=>x=>x.tk.some(t=>t.startsWith(w));
+function strictHits(n,nolast){const words=n.split(' ').filter(w=>w.length>1||/^\d+$/.test(w));const has=w=>x=>x.tk.some(t=>t.startsWith(w));
   let h=ALL.filter(x=>words.every(w=>has(w)(x)));
-  if(!h.length&&words.length>1){const last=words[words.length-1];if(last.length>=5)h=ALL.filter(has(last))}
+  if(!h.length&&words.length===2)for(const i of[0,1]){const nm=words[1-i],fi=words[i];if(nm.length<4)continue;h=ALL.filter(x=>x.tk.some(t=>t.startsWith(nm))&&x.tk.some(t=>t.length===1&&t===fi[0]));if(h.length)break}   /* «Льва Толстого» = the file's «ТолстогоЛ» */
+  if(!h.length&&words.length>1&&!nolast){const last=words[words.length-1];if(last.length>=5)h=ALL.filter(has(last))}
   return h}
 function aliasFor(raw){const words=norm(raw).split(' ').filter(w=>w.length>1);if(!words.length)return[];const out=new Set();
   const v=w=>{const r=w.replace(/[аеиоуяюь]+$/,'');return r.length>=3?r:w};
@@ -2002,8 +2003,18 @@ function matchStreet(raw,loose){const h0=matchStreet0(raw,loose);if(h0.length&&!
   const parts=[raw.replace(/\([^)]*\)/g,' ').trim(),...[...raw.matchAll(/\(([^)]*)\)/g)].map(m=>m[1])].filter(v=>norm(v).length>=3);
   for(const v of parts){const h=matchStreet0(v,loose);if(h.length&&!APPROX)return h}
   return matchStreet0(raw,loose)}
-function matchStreet0(raw,loose){APPROX=false;let h=core(raw,loose);const ap=APPROX;
-  const al=[];for(const alt of aliasFor(raw))for(const x of strictHits(alt))al.push(x);
+/* a renamed street typed by its full name («Латиських стрільців», «Херсонських льотчиків», «2-а Комарова»): only that street,
+   under either of its names — never a look-alike by one word («Січових стрільців»). Not in the file → nothing (the page says so) */
+function aliasExact(raw){const tw=norm(raw).split(' ').filter(w=>w.length>1||/^\d+$/.test(w));if(!tw.length)return null;
+  const v=w=>{const r=w.replace(/[аеиоуяюь]+$/,'');return r.length>=3?r:w};const names=new Set();
+  for(const[a,b]of ALIAS)for(const[x,y]of[[a,b],[b,a]]){const tk=x.split(' ').filter(w=>w.length>1||/^\d+$/.test(w));
+    if(tk.length===tw.length&&tk.length>=2&&tw.every(w=>tk.some(t=>t===w||(w.length>=4&&v(t)===v(w))))){names.add(x);names.add(y)}}
+  return names.size?[...names]:null}
+function matchStreet0(raw,loose){{const ex=aliasExact(raw);if(ex){const seen=new Set(),hh=[];
+    for(const n of ex){const ws=n.split(' ').filter(w=>w.length>1||/^\d+$/.test(w));for(const x of ALL){if(seen.has(x))continue;const own=x.own||(x.own=nsOf(x.street).split(' '));const ini=ws.length===2&&[0,1].some(i=>ws[1-i].length>=4&&own.some(t=>t.startsWith(ws[1-i]))&&own.some(t=>t.length===1&&t===ws[i][0]));if(ini||ws.every(w=>own.some(t=>t.startsWith(w)))){seen.add(x);hh.push(x)}}}
+    APPROX=false;return hh}}
+  APPROX=false;let h=core(raw,loose);const ap=APPROX;
+  const al=[];for(const alt of aliasFor(raw))for(const x of strictHits(alt,1))al.push(x);   /* the other name as a whole: «Отаманська» → «Латиських стрільців», never «Січових стрільців» */
   if(ap&&al.length){h=al;APPROX=false}else{const seen=new Set(h);for(const x of al)if(!seen.has(x)){seen.add(x);h.push(x)}APPROX=ap}
   /* «Івана Вазова» — the file's «ВазоваІ» (initial І), not «Георгія Вазова»: keep the streets that match more of the typed words */
   const tw=norm(raw).split(' ').filter(w=>w&&!/\d/.test(w));
@@ -2314,6 +2325,7 @@ function find0(){
   hideSug();{const qa=queueOf(st.value);if(qa){queueAnswer(qa);return}
     if(/^\s*(?:(?:під)?черг[а-яії]*\s*)?№?\s*\d+(?:\s*[.,]\s*\d+)?\s*(?:(?:під)?черг[а-яії]*)?\s*$/i.test(st.value)){const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));
       note('Такої черги немає',`У графіку черги з 1 до ${D.queues.length}. Підчерги: ${all.join(', ')}. Або напишіть вулицю і номер будинку.`);return}}
+  if(/^\s*(?:під)?черг[а-яії]*\s*$/i.test(st.value)){note('Яка у вас черга?','Напишіть номер черги чи підчерги, наприклад «2.3», — або вашу адресу: «Перекопська 146».');return}
   let {street,num:hv}=parse();
   if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
   /* «Зеленівка, Шевченка 5» or just «Зеленівка»: a village named in the address — look only in that village.

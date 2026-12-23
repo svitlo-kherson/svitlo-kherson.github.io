@@ -17,7 +17,9 @@ if len(q) < 300:
 nf = [k for k in q if not r.streets(k)]
 # a spelling one person typed once today is only reported (the daily review and the bot's triage look at it);
 # the build fails for the spellings that already worked for several people or come from the file / aliases
-one_off = [k for k in nf if q[k].get("src") == "people" and q[k].get("n", 0) < 2]
+one_off = [k for k in nf if q[k].get("src") in ("people", "alias") and q[k].get("n", 0) < 2]
+# («alias» with nobody typing it: a renamed street whose names are both missing from the file is honestly «not in the schedule»,
+#  not a look-alike street by one word — «Отаманська» is not «Січових стрільців»)
 if one_off:
     print(f"note: {len(one_off)} new one-off spellings do not find a street yet: {one_off[:8]}")
 nf = [k for k in nf if k not in one_off]

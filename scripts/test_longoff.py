@@ -40,5 +40,23 @@ for q, sub in (("академіка тарле 5", "2.2"), ("поркишева 
         bad.append(("find", q, r))
 if addr.street_only("гетьманський") or addr.find("висмикнули 5"):
     bad.append(("a made-up street found",))
+
+# renamed streets: never a look-alike by one word; a number that is part of the name; «черга 2»
+for q in ("Латиських стрільців 10", "Отаманська 10", "2-а Комарова 5", "Херсонських льотчиків 5", "у нас на Латиських стрільців 10 нема світла"):
+    if addr.find_any(q, sentence=True):
+        bad.append(("a renamed street that is not in the file got a look-alike", q, addr.find_any(q, sentence=True)))
+for q, sub in (("Романа Набєгова 5", "3.2"), ("Льва Толстого 5", "3.2"), ("Адмірала Макарова 5", "4.2"), ("Валентини Крицак 5", "3.1"),
+               ("Січових стрільців 10", "6.3"), ("Феофана Василевського 5", "4.2")):
+    r = addr.find_any(q, sentence=True)
+    if not r or r.get("sub") != sub:
+        bad.append(("renamed street", q, r))
+for q in ("200-річчя Херсона", "28-ї армії", "40років Жовтня"):
+    if not addr.street_only(q):
+        bad.append(("a number in the street name", q))
+sent.clear()
+bot.handle_private({"sb": {}, "reports": [], "grp": {}}, {"chat": {"id": 7, "type": "private"}, "from": {"id": 7, "first_name": "T"}, "text": "черга 2", "message_id": 1})
+m = [k for mm, k in sent if mm == "sendMessage"]
+if not m or "Черга 2" not in m[0]["text"] or not all(b["callback_data"].startswith("g_2.") for r in m[0]["reply_markup"]["inline_keyboard"] for b in r):
+    bad.append(("черга 2", m[:1]))
 print("longoff: all OK" if not bad else "longoff: FAIL\n  " + "\n  ".join(map(str, bad)))
 sys.exit(1 if bad else 0)

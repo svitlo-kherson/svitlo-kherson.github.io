@@ -1888,6 +1888,18 @@ def addr_answer(chat, text, st=None):
                       ("\n\n✋ <b>Знаєте свою підчергу?</b> Натисніть «У мене …» — так бот підкаже сусідам з вашого будинку." if k and st is not None else "")),
                 reply_markup={"inline_keyboard": rows})
             return "nf"
+        try:
+            import addr as _a
+            gone = _a.alias_name(st_ or "") and not _a.street_only(st_ or "")
+        except Exception:  # noqa: BLE001
+            gone = False
+        if not hits and street_answer(chat, text):   # «200-річчя Херсона», «28-ї армії»: the number is part of the name, no house
+            return "nf"
+        if gone:                              # a renamed street that the file does not have under either name — say it plainly
+            api("sendMessage", chat_id=chat, text=f"📍 Вулиці <b>{html_escape((st_ or '').strip())}</b> немає в нинішньому графіку Херсонобленерго "
+                                                  "(ні під новою, ні під старою назвою), тому підчергу для неї не скажу.\n\n"
+                                                  "Дізнатися підчергу: Херсонобленерго <b>(0552) 48-06-20</b>. Знаєте її — напишіть, наприклад, «2.3».")
+            return "nf"
         api("sendMessage", chat_id=chat, text="📍 Не знайшов цю адресу точно. Перевірте назву вулиці (можна стару назву) і номер будинку — "
                                               "або відкрийте сайт: там пошук підкаже схожі вулиці.",
             reply_markup={"inline_keyboard": [[{"text": f"🗓 {text.strip()[:40]} — на сайті", "web_app": {"url": site_q}}]]})
@@ -1915,6 +1927,12 @@ def handle_private(st, msg):
         return
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
+    mq = re.fullmatch(r"\s*(?:під)?(?:черга|чергу|черги|очередь|очереди|подочередь)\s*№?\s*([1-9])\s*", text or "", re.I)
+    if mq and any(x.split(".")[0] == mq.group(1) for x in subs()):   # «черга 2»: which of its підчерги
+        ss = [x for x in subs() if x.split(".")[0] == mq.group(1)]
+        api("sendMessage", chat_id=chat, text=f"🗓 <b>Черга {mq.group(1)}</b> має підчерги: <b>{', '.join(ss)}</b>. Яка ваша? Натисніть:",
+            reply_markup={"inline_keyboard": [[{"text": f"🗓 {x}", "callback_data": f"g_{x}"} for x in ss[:4]]]})
+        return
     plain = re.fullmatch(r"\s*(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)\s*", text, re.I)
     if plain:
         pend = (st.get("pend") or {}).get(who((msg.get("from") or {}).get("id")))

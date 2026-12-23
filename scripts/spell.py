@@ -96,7 +96,7 @@ class Resolver:
             return set()
         hits = {r["street"] for r in self.R if all(any(t.startswith(w) for t in r["tk"]) for w in words)}
         for alt in addr.alias_for(street, self.al):
-            hits |= {r["street"] for r in addr.strict_hits(alt, self.R)}
+            hits |= {r["street"] for r in addr.strict_hits(alt, self.R, last=False)}
         return hits
 
     def streets(self, key):
