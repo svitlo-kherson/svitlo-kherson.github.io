@@ -275,6 +275,13 @@ def street_only(text, data=None):
                     hits = lookup(canon)
         except Exception:  # noqa: BLE001
             pass
+    if not hits and TITLES.search(t):     # «академіка Тарле»: the file has just «Тарле»
+        hits = lookup(TITLES.sub(" ", t))
+    if not hits:                          # any typo in a street that exists, when it can only be one street
+        try:
+            hits = typo_rows(parse(t)[0], data)
+        except Exception:  # noqa: BLE001
+            hits = []
     return hits
 
 
@@ -446,6 +453,41 @@ def learned():
         return {}
 
 
+
+TITLES = re.compile(r"(?i)(?<![а-яіїєґё])(?:академ[іи]ка|академика|профессора|професора|генерала|адмирала|адмірала|маршала|"
+                    r"композитора|письменника|писателя|поэта|поета|художника|лікаря|врача|інженера|инженера|імені|имени)(?![а-яіїєґё])")
+
+
+def typo_rows(street, data=None):
+    """A typo in a street that exists («гвардійської диіізії», «мозолевс кого», «поркишева»): the rows of the one street it can only
+    be, else []. Every typed word must either be found as it is or be at most 1 (long words: 2) letters away from a word of the same
+    street; words split by a space are tried glued together. Several different streets → [] (the person chooses on the site)."""
+    words = [w for w in ns_of(street).split(" ") if len(w) > 1 and w not in PREP_NS and not w.isdigit()]
+    if not words or len("".join(words)) < 6:
+        return []
+    R = rows(data)
+    base = lambda r: re.sub(r"\s*\(.*?\)", "", r["street"]).split("/")[0].strip()  # noqa: E731
+    if len(words) >= 2:                                    # «мозолевс кого» → «мозолевского»
+        j = "".join(words)
+        hh = [r for r in R if any(t.startswith(j) for t in r["tk"])]
+        if hh and len({base(r) for r in hh}) == 1:
+            return hh
+
+    def close(w, t):
+        if t.startswith(w):
+            return True
+        if len(w) < 5 or len(t) < 4:
+            return False
+        lim = 1 if len(w) < 7 else 2
+        return min(lev(w, t), lev(w, t[:len(w)])) <= lim
+
+    hits = [r for r in R if all(any(close(w, t) for t in r["tk"]) for w in words)]
+    if not any(all(any(t.startswith(w) for t in r["tk"]) for w in words) for r in hits) and hits:
+        names = {base(r) for r in hits}
+        if len(names) == 1:
+            return hits
+    return []
+
 def nearest_streets(phrase, data=None, limit=3):
     """The street names of the file that are closest to what was typed — [(distance, name)], best first. Only simple names with as many
     words as were typed (no crossings «A/B»). Used by the bot to fix typos of streets that exist."""
@@ -613,6 +655,22 @@ def _find(text, data=None):
             r = find0(alt, data)
             if r and r.get("street"):
                 r["street"] = r["street"][:1].upper() + r["street"][1:]
+    if r is None and TITLES.search(text or ""):     # «академіка Тарле 5»: the file has just «Тарле»
+        r = find0(TITLES.sub(" ", text), data)
+        if r and r.get("street"):
+            r["street"] = r["street"].strip()[:1].upper() + r["street"].strip()[1:]
+    if r is None:                          # a typo in a street that exists: ask again by the file's own name
+        try:
+            street, num = parse(text)
+            if num:
+                hh = typo_rows(street, data)
+                if hh:
+                    nm = re.sub(r"\s*\(.*?\)", "", hh[0]["street"]).split("/")[0].strip()
+                    r = find0(f"{nm} {num}", data)
+                    if r:
+                        r = dict(r, street=pretty(nm) if callable(globals().get("pretty")) else nm, fuzzy=street.strip())
+        except Exception:  # noqa: BLE001
+            r = None
     return r
 
 
