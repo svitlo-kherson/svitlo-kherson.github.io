@@ -13,7 +13,7 @@
   var r=document.documentElement,mt=document.querySelector('meta[name=theme-color]');if(mt)mt.setAttribute('content',t==='dark'?'#14172a':'#fbf8ef');
   if(r.getAttribute('data-theme')===t)return;r.setAttribute('data-theme',t);
   try{window.dispatchEvent(new Event('themechange'))}catch(e){}}
- window.themeSet=set;
+ window.themeSet=set;window.themeSun=function(){return night()?'dark':'light'};
  /* «to the search»: the whole yellow card with its title comes into view (not cut at the top), then the field gets the cursor */
  window.toSearch=function(){var f=document.getElementById('fw'),i=document.getElementById('st');if(!f||!i)return;
   var y=f.getBoundingClientRect().top+scrollY-10;try{scrollTo({top:Math.max(0,y),behavior:'smooth'})}catch(e){scrollTo(0,y)}
@@ -1532,6 +1532,9 @@ html body .top .hbt{display:flex;justify-content:center;align-items:center;gap:8
 html body .top .hbt .fsz{position:static;margin:0}
 html body .top .thm{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 14px 4px 10px;border-radius:999px;border:2px solid var(--ink);background:light-dark(#fff,#1c1e22);color:var(--ink);font:inherit;font-weight:700;font-size:17px;line-height:1.1;cursor:pointer;white-space:nowrap}
 html body .top .thm .ti{font-size:20px;line-height:1}
+html body .top .hbt{position:relative}
+html body .top .thtip{position:absolute;top:calc(100% + 8px);right:0;left:auto;z-index:5;width:max-content;max-width:min(280px,80vw);padding:8px 12px;border-radius:12px;background:var(--ink);color:light-dark(#fff,#141519);font-size:15px;font-weight:600;line-height:1.3;text-align:center;box-shadow:0 4px 14px #0004;white-space:normal}
+html body .top .thtip[hidden]{display:none}
 html body .top .thm:focus-visible,html body .top .fsz:focus-visible{outline:3px solid var(--on);outline-offset:2px}
 @media(min-width:1141px){html body .top .hbt{position:absolute;top:0;right:28px;margin:0;z-index:2}}
 @media(max-width:700px){html body .top .hbt{margin-bottom:0}html body .top .thm{min-height:40px;font-size:15px;padding:2px 12px 2px 8px}html body .top .thm .ti{font-size:18px}}
@@ -2895,12 +2898,20 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
   else if(x.usd){body=`<table><tbody>${row('$','Долар',[x.usd])}${row('€','Євро',[x.eur])}</tbody></table><small class="src">Офіційний курс НБУ</small>`}
   else return;
   el.innerHTML=`<h2>Курс валют</h2>${body}`;el.hidden=false}catch(e){}})();
-/* 🌙 / ☀️ in the header: anyone can pick the theme by hand; remembered on this phone (otherwise it follows the sun) */
+/* 🌙 / ☀️ / 🌗 in the header: Світла → Темна → Авто (by the sun) — remembered on this phone; the button shows the current mode */
 (function(){const b=document.getElementById('thm');if(!b)return;const r=document.documentElement;
- const lab=()=>{const d=r.getAttribute('data-theme')==='dark';b.querySelector('.ti').textContent=d?'☀️':'🌙';b.querySelector('.tl').textContent=d?'Світла':'Темна';
-  const t=d?'Світла тема':'Темна тема';b.setAttribute('aria-label',t);b.title=t};
- lab();window.addEventListener('themechange',lab);
- b.addEventListener('click',()=>{const n=r.getAttribute('data-theme')==='dark'?'light':'dark';try{localStorage.setItem('gpv-theme',n)}catch(e){}if(window.themeSet)window.themeSet();else r.setAttribute('data-theme',n);lab()})})();
+ const get=()=>{try{const t=localStorage.getItem('gpv-theme');return t==='dark'||t==='light'?t:'auto'}catch(e){return 'auto'}};
+ const NM={light:['☀️','Світла','Тема: світла'],dark:['🌙','Темна','Тема: темна'],auto:['🌗','Авто','Тема: авто — за сонцем (вдень світла, ввечері темна)']};
+ let tip=null,tt=0;
+ const lab=(say)=>{const m=NM[get()];b.querySelector('.ti').textContent=m[0];b.querySelector('.tl').textContent=m[1];b.setAttribute('aria-label',m[2]+'. Натисніть, щоб змінити');b.title=m[2];
+  if(say){if(!tip){tip=document.createElement('span');tip.className='thtip';tip.setAttribute('role','status');b.parentNode.appendChild(tip)}
+   tip.textContent=m[2];tip.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{tip.hidden=true},2600)}};
+ lab();window.addEventListener('themechange',()=>lab());
+ /* by day: Авто → Темна → Світла → Авто; at night: Авто → Світла → Темна → Авто (every tap visibly changes something) */
+ b.addEventListener('click',()=>{const cur=get(),sun=window.themeSun?window.themeSun():(r.getAttribute('data-theme')||'light'),opp=sun==='dark'?'light':'dark';
+  const n=cur==='auto'?opp:cur===opp?sun:'auto';
+  try{if(n==='auto')localStorage.removeItem('gpv-theme');else localStorage.setItem('gpv-theme',n)}catch(e){}
+  if(window.themeSet)window.themeSet();else if(n!=='auto')r.setAttribute('data-theme',n);lab(true)})})();
 /* "Аа+" in the header: bigger text for people who see poorly; remembered on this phone */
 (function(){const b=document.getElementById('fsz');if(!b)return;const set=on=>{document.body.style.setProperty('--uz',on?'1.22':'1');b.dataset.on=on?"1":"0";b.querySelector('.fl').textContent=on?'Звичайний шрифт':'Більший шрифт'};
  set(store.get('gpv-big')==='1');b.addEventListener('click',()=>{const on=store.get('gpv-big')!=='1';store.set('gpv-big',on?'1':null);set(on);try{window.dispatchEvent(new Event('resize'))}catch(e){}})})();
