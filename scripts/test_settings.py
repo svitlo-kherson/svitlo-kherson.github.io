@@ -1,0 +1,107 @@
+"""⚙️ Settings: one message, taps change it in place; reminder 15/30/60 minutes or none; «дали?» can be switched off;
+and the chat gets one bot post a day (a poll one day, «Питання дня» the next).
+Run: python scripts/test_settings.py"""
+import datetime
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bot  # noqa: E402
+
+K = bot.KYIV
+sent = []
+bot.api = lambda m, **k: sent.append((m, k)) or {"message_id": 300 + len(sent)}
+bot.topics = lambda: {"light": 8, "talk": 16, "market": 10, "help": 12, "masters": 20, "pets": 14}
+bot._chat = lambda: "@chat"
+S = "6.3" if "6.3" in bot.subs() else bot.subs()[-1]
+bad = []
+UID = 4242
+st = {"sb": {}, "reports": []}
+bot.subscribe(st, UID, S)
+e = st["sb"][bot.who(UID)]
+pm = lambda text: {"chat": {"id": UID, "type": "private"}, "from": {"id": UID, "first_name": "Т"}, "text": text, "message_id": 1}  # noqa: E731
+cb = lambda data, mid=77: {"id": "q", "data": data, "from": {"id": UID}, "message": {"message_id": mid, "chat": {"id": UID, "type": "private"}}}  # noqa: E731
+
+# the panel: by command and by the word
+for t in ("/nalashtuvannia", "налаштування", "⚙️ Налаштування"):
+    sent.clear()
+    bot.handle_private(st, pm(t))
+    m = [k for mm, k in sent if mm == "sendMessage"]
+    if len(m) != 1 or "Ваші сповіщення" not in m[0]["text"] or "за 30 хв" not in m[0]["text"]:
+        bad.append(("panel", t, m[:1]))
+# taps edit the same message, no new messages
+for data, check in (("st_ld15", lambda: e.get("ld") == 15), ("st_ld0", lambda: e.get("ld") == 0), ("st_ld60", lambda: e.get("ld") == 60),
+                    ("st_snd", lambda: e.get("snd") is True), ("st_bk", lambda: e.get("bk") is False), ("st_mo", lambda: e.get("mo") is True),
+                    ("st_wk", lambda: e.get("wk") is False)):
+    sent.clear()
+    bot.handle_callback(st, cb(data))
+    if not check() or [m for m, k in sent] != ["answerCallbackQuery", "editMessageText"]:
+        bad.append(("tap", data, [m for m, k in sent], e))
+txt = [k for m, k in sent if m == "editMessageText"][0]["text"]
+if "за 60 хв" not in txt or "Підсумок тижня в неділю: <b>❌ ні" not in txt:
+    bad.append(("panel text", txt))
+# after subscribing there is a way in
+sent.clear()
+bot.handle_private(st, pm(f"/pidpys {S}"))
+kb = [k for m, k in sent if m == "sendMessage"][0]["reply_markup"]
+if not any(b.get("callback_data") == "st_open" for r in kb["inline_keyboard"] for b in r):
+    bad.append(("no settings button after subscribing", kb))
+# not subscribed: a hint, no panel
+sent.clear()
+bot.handle_private({"sb": {}, "reports": []}, {**pm("/nalashtuvannia"), "from": {"id": 1}, "chat": {"id": 1, "type": "private"}})
+if "Ваші сповіщення" in str(sent):
+    bad.append(("panel without subscription", sent))
+
+# reminders follow the chosen lead
+news = {"date": "2026-12-24", "posts": [{"at": "08:00", "items": [{"from": "12:00", "to": "15:00", "subs": [S]}]}]}
+bot._news = lambda: news
+
+
+def rem_at(hh, mm, ld):
+    s2 = {"sb": {}, "reports": []}
+    bot.subscribe(s2, UID, S)
+    s2["sb"][bot.who(UID)]["ld"] = ld
+    out = []
+    for t in range(9 * 60, 12 * 60):
+        sent.clear()
+        bot.remind_soon(s2, datetime.datetime(2026, 12, 24, t // 60, t % 60, tzinfo=K))
+        if any(m == "sendMessage" for m, k in sent):
+            out.append(f"{t // 60:02d}:{t % 60:02d}")
+    return out
+
+
+for ld, want in ((30, ["11:30"]), (15, ["11:45"]), (60, ["11:00"]), (0, [])):
+    got = rem_at(0, 0, ld)
+    if got != want:
+        bad.append(("lead", ld, got))
+# announcement only 40 minutes before: 60-min people get no second message, 30-min people do
+news["posts"][0]["at"] = "11:20"
+if rem_at(0, 0, 60) != [] or rem_at(0, 0, 30) != ["11:30"]:
+    bad.append(("lead vs late announcement", rem_at(0, 0, 60), rem_at(0, 0, 30)))
+news["posts"][0]["at"] = "08:00"
+# «дали?» switched off
+s3 = {"sb": {}, "reports": []}
+bot.subscribe(s3, UID, S)
+s3["sb"][bot.who(UID)]["bk"] = False
+sent.clear()
+bot.remind_back(s3, datetime.datetime(2026, 12, 24, 15, 2, tzinfo=K))
+if any(m == "sendMessage" for m, k in sent):
+    bad.append(("remind_back despite «не питати»", sent))
+
+# the chat: one bot post a day, by turns
+posts = []
+for d in range(1, 15):
+    day = datetime.date(2027, 1, d)
+    s4 = {}
+    n = 0
+    for hh in (17, 18, 19, 20):
+        sent.clear()
+        now = datetime.datetime(day.year, day.month, day.day, hh, 10, tzinfo=K)
+        bot.daily_prompt(s4, now)
+        bot.chat_question(s4, now)
+        n += sum(1 for m, k in sent if m in ("sendMessage", "sendPoll"))
+    posts.append(n)
+if max(posts) > 1 or sum(posts) < 10:
+    bad.append(("chat posts per day", posts))
+print("settings: all OK" if not bad else "settings: FAIL\n  " + "\n  ".join(map(str, bad)))
+sys.exit(1 if bad else 0)

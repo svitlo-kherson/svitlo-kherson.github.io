@@ -375,7 +375,7 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 5
+META_V = 6
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: напише, коли ХМВА оголосить відключення, і нагадає за 30 хв.\n"
@@ -386,7 +386,7 @@ DESCRIPTION = ("💡 Світло Херсон — графік відключе
                "ℹ️ Неофіційний бот. За даними Херсонобленерго та ХМВА.")
 SHORT_DESCRIPTION = "Графік відключень світла в Херсоні за адресою. Неофіційний бот, за даними Херсонобленерго та ХМВА."
 COMMANDS = [("mij", "🗓 Мій графік"), ("kartynka", "🖼 Картинка графіка для Viber"), ("pidpys", "🔔 Сповіщення про відключення"),
-            ("ranok", "🌅 Графік щоранку о 6:30"), ("nemae", "🕯 Немає світла — повідомити"),
+            ("nalashtuvannia", "⚙️ Налаштування сповіщень"), ("nemae", "🕯 Немає світла — повідомити"),
             ("zaraz", "⚡ Хто зараз без світла"), ("telefony", "📞 Телефони служб"), ("donate", "❤️ Підтримати сайт")]
 
 
@@ -542,7 +542,8 @@ HELP = ("ℹ️ <b>Як користуватися ботом</b>\n\n"
         "📍 <b>Напишіть свою адресу</b>, наприклад <b>Перекопська 146</b> — бот скаже вашу підчергу і коли не буде світла.\n"
         "🔢 Знаєте підчергу? Напишіть просто <b>2.3</b>.\n"
         "🕯 Світла немає не за графіком? Напишіть <b>2.3 немає світла</b> — сусіди побачать.\n"
-        "🔔 /pidpys 2.3 — попереджу про відключення і нагадаю за 30 хв (/vidpys — вимкнути).\n\n"
+        "🔔 /pidpys 2.3 — попереджу про відключення і нагадаю перед ним (/vidpys — вимкнути).\n"
+        "⚙️ /nalashtuvannia — коли й що надсилати: за скільки нагадувати, звук, ранок, підсумок тижня.\n\n"
         "<b>Ще можна:</b>\n"
         "⚡ /zaraz — хто зараз без світла · 📆 /zavtra — на завтра\n"
         "🖼 /kartynka — картинка графіка для Viber · 🌅 /ranok — графік щоранку\n"
@@ -593,7 +594,83 @@ def set_sound(st, uid, on):
 
 SOUND_KB = {"inline_keyboard": [[{"text": "🔔 Хочу зі звуком", "callback_data": "snd_on"},
                                  {"text": "🔕 Без звуку", "callback_data": "snd_off"}]]}
-SUB_KB = {"inline_keyboard": SOUND_KB["inline_keyboard"] + [[{"text": "🌅 І щоранку о 6:30 — графік на день", "callback_data": "mo_on"}]]}
+SUB_KB = {"inline_keyboard": SOUND_KB["inline_keyboard"] + [[{"text": "🌅 І щоранку о 6:30 — графік на день", "callback_data": "mo_on"}],
+                                                          [{"text": "⚙️ Налаштування: коли й що надсилати", "callback_data": "st_open"}]]}
+LEADS = (15, 30, 60, 0)
+
+
+def settings_view(e):
+    """One message with all the person's notification settings; taps change it in place (no new messages)."""
+    ld = e.get("ld", 30)
+    yn = lambda v: "✅ так" if v else "❌ ні"  # noqa: E731
+    text = ("⚙️ <b>Ваші сповіщення</b>\n"
+            f"Підчерги: <b>{', '.join(e.get('s', [])) or '—'}</b>\n\n"
+            f"⏰ Нагадування перед відключенням: <b>{f'за {ld} хв' if ld else 'не надсилати'}</b>\n"
+            f"🔔 Звук (лише вдень, 7–22): <b>{yn(e.get('snd'))}</b>\n"
+            f"💡 «Світло дали?» після відключення (раз на день): <b>{yn(e.get('bk', True))}</b>\n"
+            f"🌅 Графік щоранку о 6:30: <b>{yn(e.get('mo'))}</b>\n"
+            f"🗓 Підсумок тижня в неділю: <b>{yn(e.get('wk', True))}</b>\n\n"
+            "Оголошення ХМВА про відключення для вашої підчерги приходять завжди — для цього ви й підписані.\n"
+            "Натисніть, що змінити 👇")
+    mark = lambda on, t: ("✓ " if on else "") + t  # noqa: E731
+    kb = {"inline_keyboard": [
+        [{"text": "⏰ " + mark(ld == x, f"{x} хв" if x else "Не нагадувати"), "callback_data": f"st_ld{x}"} for x in LEADS[:3]],
+        [{"text": mark(ld == 0, "⏰ Не нагадувати"), "callback_data": "st_ld0"}],
+        [{"text": ("🔕 Вимкнути звук" if e.get("snd") else "🔔 Увімкнути звук"), "callback_data": "st_snd"},
+         {"text": ("💡 Не питати «дали?»" if e.get("bk", True) else "💡 Питати «дали?»"), "callback_data": "st_bk"}],
+        [{"text": ("🌅 Вимкнути ранок" if e.get("mo") else "🌅 Увімкнути ранок"), "callback_data": "st_mo"},
+         {"text": ("🗓 Вимкнути тиждень" if e.get("wk", True) else "🗓 Увімкнути тиждень"), "callback_data": "st_wk"}],
+        [{"text": "➕ Додати підчергу", "callback_data": "st_sub"}, {"text": "🔕 Вимкнути все", "callback_data": "st_off"}]]}
+    return text, kb
+
+
+def settings_tap(st, cb, data):
+    """«st_…» buttons: change one setting and redraw the same message."""
+    chat, mid = cb["message"]["chat"]["id"], cb["message"]["message_id"]
+    e = (st.get("sb") or {}).get(who(cb["from"]["id"]))
+    if not e:
+        answer_cb(cb)
+        api("sendMessage", chat_id=chat, text="Спершу увімкніть сповіщення для своєї підчерги: напишіть адресу або /pidpys 2.3")
+        return
+    if data == "st_sub":
+        answer_cb(cb)
+        api("sendMessage", chat_id=chat, text="🔔 <b>Для якої підчерги присилати оголошення?</b>", reply_markup=sub_keyboard("sub"))
+        return
+    if data == "st_off":
+        answer_cb(cb, text="🔕 Сповіщення вимкнено")
+        unsubscribe(st, cb["from"]["id"])
+        try:
+            api("editMessageText", chat_id=chat, message_id=mid, text="🔕 Сповіщення вимкнено. Увімкнути знову: напишіть адресу або /pidpys 2.3")
+        except Exception:  # noqa: BLE001
+            pass
+        return
+    say = ""
+    m = re.fullmatch(r"st_ld(\d+)", data)
+    if m and int(m.group(1)) in LEADS:
+        e["ld"] = int(m.group(1))
+        say = f"⏰ Нагадуватиму за {e['ld']} хв" if e["ld"] else "⏰ Нагадувань не буде"
+    elif data == "st_snd":
+        e["snd"] = not e.get("snd")
+        say = "🔔 Вдень — зі звуком" if e["snd"] else "🔕 Без звуку"
+    elif data == "st_bk":
+        e["bk"] = not e.get("bk", True)
+        say = "💡 Питатиму «дали?»" if e["bk"] else "💡 Не питатиму «дали?»"
+    elif data == "st_mo":
+        e["mo"] = not e.get("mo")
+        say = "🌅 Щоранку о 6:30" if e["mo"] else "🌅 Ранкових не буде"
+    elif data == "st_wk":
+        e["wk"] = not e.get("wk", True)
+        say = "🗓 Підсумок тижня — так" if e["wk"] else "🗓 Підсумку тижня не буде"
+    if say:
+        answer_cb(cb, text=say)
+    else:
+        answer_cb(cb)
+    text, kb = settings_view(e)
+    try:
+        api("editMessageText", chat_id=chat, message_id=mid, text=text, reply_markup=kb)
+    except Exception as ex:  # noqa: BLE001
+        if "not modified" not in str(ex):
+            api("sendMessage", chat_id=chat, text=text, reply_markup=kb)
 
 
 def unsubscribe(st, uid):
@@ -1970,6 +2047,14 @@ def handle_private(st, msg):
             api("sendMessage", chat_id=chat, text=f"🗓 Підсумок тижня в неділю ввечері: <b>{'увімкнено' if on else 'вимкнено'}</b>.",
                 reply_markup={"inline_keyboard": [[{"text": "Вимкнути" if on else "🗓 Увімкнути", "callback_data": "wk_off" if on else "wk_on"}]]})
         return
+    if cmd in ("nalashtuvannia", "nalashtuvannya", "settings") or re.fullmatch(r"(?:⚙\ufe0f?\s*)?(налаштування|настройки|налаштування сповіщень)", text.strip(), re.I):
+        e = (st.get("sb") or {}).get(who(uid))
+        if not e:
+            api("sendMessage", chat_id=chat, text="⚙️ Налаштування з’являться, коли ви увімкнете сповіщення: напишіть свою адресу або /pidpys 2.3")
+        else:
+            t_, kb_ = settings_view(e)
+            api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
+        return
     if cmd == "zvuk":
         e = (st.get("sb") or {}).get(who(uid))
         if not e:
@@ -2076,6 +2161,16 @@ def handle_callback(st, cb):
     chat = cb["message"]["chat"]["id"]
     if data.startswith("cv"):
         chat_vote(st, cb)                       # a tap in the chat: a quiet pop-up, no new messages there
+        return
+    if data == "st_open":
+        answer_cb(cb)
+        e = (st.get("sb") or {}).get(who(cb["from"]["id"]))
+        if e:
+            t_, kb_ = settings_view(e)
+            api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
+        return
+    if data.startswith("st_"):
+        settings_tap(st, cb, data)
         return
     answer_cb(cb)
     if data == "don":
@@ -3302,8 +3397,8 @@ def chat_question(st, now=None):
     if st.get("auto_off") or not tp.get("talk") or not chat or not 19 <= now.hour < 21:
         return
     today = now.date().isoformat()
-    if st.get("cq_d") == today or (PROMPTS.get(now.weekday()) or ("",))[0] == "talk":
-        return
+    if st.get("cq_d") == today or (prompt_day(now) and PROMPTS.get(now.weekday())):
+        return                                   # on «poll» days there is no question (one bot post a day)
     st["cq_d"] = today
     if st.get("cq_mid"):
         try_delete(chat, st["cq_mid"])
@@ -4387,9 +4482,9 @@ def remind_soon(st, now=None):
             if not (it.get("from") and it.get("to")):
                 continue
             start = _mins(it["from"])
-            if 0 < start - nm <= 30 and start - posted >= 35:
+            if 0 < start - nm <= 60:
                 for s_ in it.get("subs") or []:
-                    soon.setdefault(s_, (it["from"], it["to"]))
+                    soon.setdefault(s_, (it["from"], it["to"], start - posted))
     sent_n = 0
     for h, e in list(d.items()):
         for sub in e.get("s", []):
@@ -4399,7 +4494,12 @@ def remind_soon(st, now=None):
             key = f"{today}|{h}|{sub}|{hit[0]}"
             if key in done:
                 continue
+            lead = e.get("ld", 30)
+            if not lead or _mins(hit[0]) - nm > lead:
+                continue                         # «не нагадувати», or not yet: each person chose 15 / 30 / 60 minutes
             done.add(key)
+            if hit[2] < lead + 5:
+                continue                         # the announcement itself came just now — no second message
             uid = _dec(e.get("c", ""))
             if not uid:
                 continue
@@ -4459,7 +4559,7 @@ def remind_back(st, now=None):
                 continue
             done.add(key)
             bkd = st.setdefault("bkd", {})
-            if bkd.get(h) == today:
+            if not e.get("bk", True) or bkd.get(h) == today:
                 continue                       # «дали?» at most once a day per person: not every outage
             bkd[h] = today
             for k_ in [k_ for k_, v_ in bkd.items() if v_ != today]:
@@ -4641,11 +4741,18 @@ def greet_new(st, now=None):
         print("bot: greet failed", e)
 
 
+def prompt_day(now):
+    """Days (every other one) when the chat gets the topic poll/prompt; on the others — «Питання дня»."""
+    return now.date().toordinal() % 2 == 0
+
+
 def daily_prompt(st, now=None):
     """Once a day at 17–19 a light question in one topic, so the chat has something to talk about; yesterday's is removed."""
     now = now or datetime.datetime.now(KYIV)
     q = PROMPTS.get(now.weekday())
     chat = _chat()
+    if not prompt_day(now):
+        return                                   # one bot post a day in the chat: a poll one day, «Питання дня» the next
     if st.get("auto_off") or not q or not 17 <= now.hour < 19 or st.get("prompt_d") == now.date().isoformat() or not chat:
         return
     tid = topics().get(q[0])
