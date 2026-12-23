@@ -52,7 +52,7 @@ def pdf_text(data):
     return "\n\f\n".join((p.extract_text() or "") for p in reader.pages)
 
 
-FILES = re.compile(r"\.(pdf|xlsx?|csv)(\?|$)", re.I)
+FILES = re.compile(r"\.(pdf|xlsx?|csv|docx?|od[st])(\?|$)", re.I)
 SCHEDULE = re.compile(r"графік|черг|відключ|gpv|grafik|vidkl|cherg", re.I)
 
 

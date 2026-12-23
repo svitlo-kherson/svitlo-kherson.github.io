@@ -78,6 +78,146 @@ class XlsxSheet:
         return row[c] if c < len(row) else ""
 
 
+class RowsSheet:
+    """Any table as rows of text cells, with the three things parse_sheet() needs."""
+    def __init__(self, rows):
+        self.rows = [[re.sub(r"[ \t]+", " ", "" if v is None else str(v)).strip() for v in r] for r in rows]
+        self.nrows = len(self.rows)
+        self.ncols = max((len(r) for r in self.rows), default=0)
+
+    def cell_value(self, r, c):
+        row = self.rows[r]
+        return row[c] if c < len(row) else ""
+
+
+def _cell_lines(t):
+    """A cell's lines joined: a word broken with «-» at the end of a line is glued back."""
+    s = ""
+    for p in (t or "").replace("\r", "").split("\n"):
+        p = p.strip()
+        s = s + p if (not s or s.endswith("-") and not s.endswith(" -")) else s + " " + p
+    return s
+
+
+def _xml_rows(xml, row_tag, cell_tag, para_tag):
+    """Rows of a table in Word (.docx) or LibreOffice (.ods/.odt) XML; paragraphs inside a cell become lines."""
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(xml)
+    local = lambda e: e.tag.rsplit("}", 1)[-1]                                  # noqa: E731
+    out = []
+    for tr in (e for e in root.iter() if local(e) == row_tag):
+        row = []
+        for tc in (e for e in tr if local(e) == cell_tag):
+            rep = 1
+            for k, v in tc.attrib.items():                                     # .ods: «the same cell N times»
+                if k.endswith("number-columns-repeated"):
+                    rep = min(int(v), 20)
+            paras = [p for p in tc.iter() if local(p) == para_tag] or [tc]
+            row += ["\n".join("".join(x.text or "" for x in p.iter() if local(x) in ("t", "p", "span", "s") or x is p) for p in paras)] * rep
+        if any(c.strip() for c in row):
+            out.append(row)
+    return out
+
+
+def _html_rows(text):
+    import html as _h
+    out = []
+    for tr in re.findall(r"<tr\b.*?</tr>", text, re.S | re.I):
+        cells = re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", tr, re.S | re.I)
+        cells = [_h.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<br\s*/?>|</p>", "\n", c, flags=re.I))) for c in cells]
+        if any(c.strip() for c in cells):
+            out.append(cells)
+    return out
+
+
+def _text(data):
+    for enc in ("utf-8-sig", "cp1251"):
+        try:
+            return data.decode(enc)
+        except UnicodeDecodeError:
+            pass
+    return data.decode("utf-8", "replace")
+
+
+def table_rows(data: bytes):
+    """Whatever Khersonoblenergo publishes — .xls, .xlsx, .docx, .ods/.odt, .csv/.txt, a web page with a table, a PDF table —
+    as rows of text cells. None when no table can be found in it."""
+    import io
+    import zipfile
+    if data[:4] == b"%PDF":
+        import pdfplumber
+        rows = []
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            for page in pdf.pages:
+                for t in page.extract_tables():
+                    rows += [[_cell_lines(c) for c in r] for r in t]
+        w = max((len(r) for r in rows), default=0)
+        return [[""] * (w - len(r)) + r for r in rows] or None   # a table continued on the next page lacks its first columns
+    if data[:2] == b"PK":
+        z = zipfile.ZipFile(io.BytesIO(data))
+        names = set(z.namelist())
+        if "word/document.xml" in names:
+            return _xml_rows(z.read("word/document.xml"), "tr", "tc", "p")
+        if "content.xml" in names:
+            return _xml_rows(z.read("content.xml"), "table-row", "table-cell", "p")
+        if any(n.startswith("xl/") for n in names):
+            sh = XlsxSheet(data)
+            return [[sh.cell_value(r, c) for c in range(sh.ncols)] for r in range(sh.nrows)]
+        return None
+    if data[:8].startswith(b"\xd0\xcf\x11\xe0"):
+        sh = xlrd.open_workbook(file_contents=data).sheet_by_index(0)
+        return [[sh.cell_value(r, c) for c in range(sh.ncols)] for r in range(sh.nrows)]
+    t = _text(data)
+    if re.search(r"<t[dr]\b", t, re.I):
+        return _html_rows(t)
+    import csv
+    lines = [x for x in t.splitlines() if x.strip()]
+    if not lines:
+        return None
+    try:
+        dialect = csv.Sniffer().sniff("\n".join(lines[:20]), delimiters=";\t,|")
+    except csv.Error:
+        return None
+    return list(csv.reader(io.StringIO(t), dialect))
+
+
+def loose_rows(rows):
+    """A table whose columns cannot be found by their titles: every row is read by what its cells look like —
+    hours, a черга number, a підчерга «2.1», and the addresses (the longest text) — and set into the usual four columns."""
+    out = [["Час", "Черга", "Підчерга", "Адреси"]]
+    cur_q = None
+    for r in rows:
+        cells = [_cell_lines(str(c)).strip() for c in r if str(c or "").strip()]
+        if not cells:
+            continue
+        addr = max(cells, key=lambda c: len(re.findall(r"[а-яіїєґА-ЯІЇЄҐ]", c)))
+        if len(re.findall(r"[а-яіїєґА-ЯІЇЄҐ]", addr)) < 6:
+            addr = ""
+        t = q = sb = ""
+        for c in cells:
+            if c is addr:
+                continue
+            if times_in(c):
+                t = c
+            elif re.fullmatch(r"\D{0,12}?\d{1,2}\s*[.,]\s*\d{1,2}\.?\D{0,3}", c) and not re.fullmatch(r"\d+[.,]0+", c):
+                sb = c
+            elif re.fullmatch(r"\D{0,8}?\d{1,2}(?:[.,]0+)?\D{0,8}", c):
+                q = c
+        m = re.match(r"\s*(?:підчерга\s*)?([1-9][.,][1-9])\.?\s+(.*)", addr, re.S | re.I)
+        if m and not sb:                                    # «1.1 м.Херсон …» in one cell
+            sb, addr = m.group(1), m.group(2)
+        if sb and not q:                                    # «2.1» without its черга: the черга is its first number
+            n = SUB.search(sb).group(1)
+            if n != cur_q:
+                q = n
+        if q:
+            cur_q = re.search(r"\d+", q).group(0)
+        if addr and re.match(r"^(орієнтовн|час|адрес|№)", addr, re.I):
+            continue
+        out.append([t, q, sb, addr])
+    return out
+
+
 def tell_owner_once(data, text):
     """One message to the owner per file: the check runs every 15 minutes, a broken file must not become 40 messages a day."""
     mark = Path(__file__).resolve().parent.parent / ".pdfcheck"
@@ -99,10 +239,16 @@ def parse(data: bytes):
         from gev_parse import parse_pdf
         try:
             parsed = parse_pdf(data)
-        except Exception as e:  # noqa: BLE001      # a new file in a new format: the site keeps the old schedule, the owner is told at once
-            tell_owner_once(data, "⚠️ Херсонобленерго виклало новий файл графіка, але його не вдалося розібрати "
-                                  f"({str(e)[:150]}). Сайт і бот показують попередній графік. Треба виправити scripts/gev_parse.py.")
-            raise ValueError("PDF read incompletely: could not parse the new file — " + str(e)[:80]) from e
+        except Exception as e0:  # noqa: BLE001      # the PDF drawn differently: read it as a table
+            print("gpv: own PDF reader failed —", e0, "— reading it as a table")
+            try:
+                parsed = parse_any(table_rows(data) or [])
+                check_whole(parsed)
+            except Exception as e:  # noqa: BLE001  # a new file in a new format: the site keeps the old schedule, the owner is told at once
+                e = e0
+                tell_owner_once(data, "⚠️ Херсонобленерго виклало новий файл графіка, але його не вдалося розібрати "
+                                      f"({str(e)[:150]}). Сайт і бот показують попередній графік. Треба виправити scripts/gev_parse.py.")
+                raise ValueError("PDF read incompletely: could not parse the new file — " + str(e)[:80]) from e
         # read the same PDF a second way (as a table): if house numbers went missing, keep the old schedule and say so
         try:
             from verify_pdf import lost
@@ -115,10 +261,42 @@ def parse(data: bytes):
             tell_owner_once(data, "⚠️ Новий файл графіка розібрався не повністю — сайт лишив попередній графік. " + msg)
             raise ValueError("PDF read incompletely: " + msg)
         return tidy_all(parsed)
-    if data[:2] == b"PK":                       # .xlsx (if Khersonoblenergo switches the format)
-        sh = XlsxSheet(data)
-    else:
-        sh = xlrd.open_workbook(file_contents=data).sheet_by_index(0)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    rows = table_rows(data)
+    if not rows:
+        raise ValueError("no table found in the file")
+    return parse_any(rows)
+
+
+def check_whole(parsed):
+    """A schedule read in a new way is used only if it looks whole: every черга has hours and підчерги with addresses."""
+    qs = parsed.get("queues") or []
+    empty = [s["id"] for q in qs for s in q["subs"] if not s["blocks"]]
+    total = sum(len(b["items"]) for q in qs for s in q["subs"] for b in s["blocks"])
+    if len(qs) < 2 or empty or total < 300 or any(not q["times"] for q in qs):
+        raise ValueError(f"suspicious result: {len(qs)} черг, empty {empty}, {total} addresses")
+
+
+def parse_any(rows):
+    """The table read by its column titles; if that fails, read row by row by what the cells look like."""
+    size = lambda p: sum(len(b["items"]) for q in p["queues"] for s in q["subs"] for b in s["blocks"])  # noqa: E731
+    try:
+        best = parse_sheet(RowsSheet(rows))
+    except Exception as e:  # noqa: BLE001
+        best, err = None, e
+    try:                                       # the same table read row by row: whichever keeps more addresses wins
+        other = parse_sheet(RowsSheet(loose_rows(rows)))
+        check_whole(other)
+        if best is None or size(other) > size(best) * 1.02:
+            best = other
+    except Exception:  # noqa: BLE001
+        pass
+    if best is None:
+        raise err
+    return best
+
+
+def parse_sheet(sh):
     cell = lambda r, c: str(sh.cell_value(r, c)).strip() if c < sh.ncols else ""
 
     # find the header row ("Час" | "№ черги" | ... | "Адреси") to locate columns
@@ -167,6 +345,10 @@ def parse(data: bytes):
         if sub is None:
             sub = {"id": f"{q['q']}", "blocks": []}
             q["subs"].append(sub)
+        if (re.match(r"\s*(?:м\.\s?)?Херсон\b", txt) or re.search(r"(?:^|[\s;])с\.\s?[А-ЯІЇЄ][а-яіїє’']+", txt)):
+            from gev_parse import blocks as _pdf_blocks   # «м.Херсон …; с.Чорнобаївка …»: written like the PDF — read like it
+            sub["blocks"] += _pdf_blocks(re.sub(r"\s+", " ", txt))
+            continue
         m = DISTRICT.match(txt)
         if m:
             label, body = pretty_district(m.group(1)), txt[m.end():]
@@ -231,9 +413,9 @@ def candidates():
             t = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "replace")
         except Exception:  # noqa: BLE001
             continue
-        found = [urllib.parse.urljoin(page, _h.unescape(h)) for h in re.findall(r'href="([^"]+\.(?:xlsx?|pdf))"', t, re.I)]
-        # a spreadsheet first; the schedule as a PDF table («Графік … відключень … енерговузла») if there is no spreadsheet
-        for u in [x for x in found if re.search(r"\.xlsx?$", x, re.I)] + \
+        found = [urllib.parse.urljoin(page, _h.unescape(h)) for h in re.findall(r'href="([^"]+\.(?:xlsx?|pdf|docx|od[st]|csv))"', t, re.I)]
+        # a spreadsheet first (also Word, LibreOffice, csv); the schedule as a PDF table («Графік … відключень … енерговузла») if there is none
+        for u in [x for x in found if re.search(r"\.(?:xlsx?|docx|od[st]|csv)$", x, re.I)] + \
                  [x for x in found if x.lower().endswith(".pdf") and re.search(r"grafik|gpv|ekstren|vidkl", x, re.I)]:
             if u != URL:
                 yield u
@@ -247,7 +429,8 @@ def download():
             req = urllib.request.Request(urllib.parse.quote(u, safe=":/?&=%#"), headers={"User-Agent": "Mozilla/5.0 (gpv-grafik updater)"})
             with urllib.request.urlopen(req, timeout=60) as resp:
                 data = resp.read()
-            if data[:8].startswith(b"\xd0\xcf\x11\xe0") or data[:2] == b"PK" or data[:4] == b"%PDF":
+            if data[:8].startswith(b"\xd0\xcf\x11\xe0") or data[:2] == b"PK" or data[:4] == b"%PDF" or \
+                    u.lower().endswith(".csv") and re.search("черг|підчерг".encode(), data[:20000]):
                 if u != URL:
                     print("gpv: schedule taken from", u)
                 return data, resp.headers.get("Last-Modified"), u
