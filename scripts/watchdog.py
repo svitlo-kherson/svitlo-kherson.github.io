@@ -63,7 +63,21 @@ def site_searches(now):
                 out.append("Ключ GOATCOUNTER_TOKEN не підходить (" + ("неправильний або видалений ключ" if e.code == 401 else "у ключа немає права «Read statistics»")
                            + ") — бот не бачить, які вулиці люди не знайшли на сайті. Створіть новий ключ у GoatCounter → API і замініть секрет на GitHub")
             else:
-                print("пошуки сайту: GoatCounter відповів", e.code)
+                def why(err):                      # only the error text GoatCounter gives (never any data) — the log is public
+                    try:
+                        return str(json.loads(err.read(400).decode("utf-8", "replace")).get("error", ""))[:120]
+                    except Exception:  # noqa: BLE001
+                        return ""
+                print("пошуки сайту: GoatCounter відповів", e.code, why(e))
+                for u in ("/api/v0/stats/total", "/api/v0/stats/hits"):    # which request is refused — status codes only
+                    try:
+                        with urllib.request.urlopen(urllib.request.Request("https://svitlo-kherson.goatcounter.com" + u, headers={
+                                "Authorization": "Bearer " + tok, "Content-Type": "application/json"}), timeout=30) as r2:
+                            print("   ", u, r2.status)
+                    except urllib.error.HTTPError as e2:
+                        print("   ", u, e2.code, why(e2))
+                    except Exception as e2:  # noqa: BLE001
+                        print("   ", u, type(e2).__name__)
         except Exception as e:  # noqa: BLE001
             print("пошуки сайту: GoatCounter недоступний", str(e)[:80])     # a network hiccup is not the owner's problem
     try:
