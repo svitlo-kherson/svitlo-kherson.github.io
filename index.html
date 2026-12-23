@@ -2207,7 +2207,7 @@ function eveLine(sub,q){/* from 20:00 — tomorrow in one line, near the top: in
   if(t.length)return `<p class="eve">🌙 <b>Завтра</b> ХМВА оголосила для ${esc(sub||String(q.q))}: без світла ${t.map(i=>`з <b>${esc(i.from)}</b> до <b>${esc(b24(i.to))}</b>`).join(', ')}.</p>`;
   if(!q.times||!q.times.length)return'';
   return `<p class="eve">🌙 <b>Завтра</b> за графіком можливо без світла: ${q.times.map(([a,b])=>`${a}–${b24(b)}`).join(', ')}.<small>Точний час ХМВА оголосить увечері або зранку.</small></p>`}
-function bigAnswer(h){
+function bigAnswer(h){try{LRN.found(h)}catch(e){}
   {const f=fixOf(h);if(f)h={...h,sub:f.sub,q:+f.sub.split('.')[0],fix:f}}
   last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst||window.MYDIST!==(h.d||'');window.MYSTREET=myst;window.MYDIST=h.d||'';if(chg){window.MYSUB=h.sub||'';try{drawNews();drawAll()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;const cur=(now>=x&&now<y)||(now+1440>=x&&now+1440<y);return {a,b:b24(b),cur,past:!cur&&y<=now}});
@@ -2273,7 +2273,7 @@ function groups(title,text,list,forceStreet,both){
   const bothH=uh.length?`<div class="both"><p><b>Поки не знаєте точно</b> — розраховуйте, що світла може не бути:</p><p class="bh">${uh.map(([a,b])=>`<span class="tm">з <b>${a}</b> до <b>${b}</b></span>`).join('')}</p></div>`:'';
   const annOf=g=>{try{const it=newsItems().filter(i=>i.subs.includes(String(g.sub))||i.subs.includes(String(g.q)));return it.length?`<small class="an">📢 ХМВА сьогодні: ${it.map(i=>'<b class="nw">'+esc(i.from)+'–'+esc(i.to)+'</b>').join(', ')}</small>`:''}catch(e){return''}};
   ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p>${bothH}<div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num"><small>${g.sub?'підчерга':'черга'}</small>${g.sub||g.q}</span><span>${multi?`<b>${esc(disp(g.street,g.d))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${annOf(g)}${(()=>{const Q=qOf(g.q);return Q&&Q.times&&Q.times.length?`<small class="oh">${annDay()?'Можливо за графіком:':'Без світла щодня:'}</small><span class="tms">${Q.times.map(([a,b])=>`<span class="tm">з <b>${esc(a)}</b> до <b>${esc(b)}</b></span>`).join('')}</span>`:''})()}${(()=>{const t=statusN(qOf(g.q),String(g.sub||''),kyivNow());return `<i class="chip ${t.off?'off':'on'}">${t.off?'🌑 зараз світла немає':t.maybe&&t.mUntil?'💡 найімовірніше є':'💡 зараз світло є'}</i>`})()}<span class="mine">👆 Це мій будинок — показати графік</span></span></button>`).join('')}</div></div>`;
-  ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.i];const{hs,...h}=g;if(!h.num)h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
+  ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{LRN.ft=Date.now();LRN.pick=/Можливо/.test(title);const g=gs[+b.dataset.i];const{hs,...h}=g;if(!h.num)h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
 const telify=h=>h.replace(/\(0552\)[\s\u00a0]48[\u2011-]06[\u2011-](20|06)/g,(m,x)=>`<a class="tel" href="tel:+3805524806${x}">${m}</a>`);
 function note(t1,t2){last=null;ans.innerHTML=`<div class="msg"><h2>${esc(t1)}</h2><p>${telify(esc(t2))}</p></div>`}
@@ -2333,7 +2333,7 @@ function find0(){
     if(/^\s*(?:(?:під)?черг[а-яії]*\s*)?№?\s*\d+(?:\s*[.,]\s*\d+)?\s*(?:(?:під)?черг[а-яії]*)?\s*$/i.test(st.value)){const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));
       note('Такої черги немає',`У графіку черги з 1 до ${D.queues.length}. Підчерги: ${all.join(', ')}. Або напишіть вулицю і номер будинку.`);return}}
   if(/^\s*(?:під)?черг[а-яії]*\s*$/i.test(st.value)){note('Яка у вас черга?','Напишіть номер черги чи підчерги, наприклад «2.3», — або вашу адресу: «Перекопська 146».');return}
-  let {street,num:hv}=parse();
+  let {street,num:hv}=parse();LRN.ft=Date.now();LRN.pick=false;{const f=LRN.mine()[LRN.key(street)];if(f&&SKEY(f)!==SKEY(street)){const hh=matchStreet(street);if(!hh.length||APPROX)street=f}}   /* this visitor's own correction — only where the search itself finds nothing sure */
   if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
   /* «Зеленівка, Шевченка 5» or just «Зеленівка»: a village named in the address — look only in that village.
      A village the file lists with no streets is there as «… (усе село)» */
@@ -2373,7 +2373,7 @@ function find0(){
     <p class="nfp">Херсонобленерго не вписало цю вулицю в нинішній «Графік екстрених відключень». Тому сайт не може сказати вашу підчергу — ви написали правильно.</p><ol>
     <li><b>Зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')} — запитайте підчергу для свого будинку.</li>
     <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама підчерга.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;return}
-  if(!hits.length){last=null;ans.innerHTML=`<div class="msg nf"><h2>«${esc(street.trim())}» немає у списку Херсонобленерго</h2>
+  if(!hits.length){LRN.miss(street);last=null;ans.innerHTML=`<div class="msg nf"><h2>«${esc(street.trim())}» немає у списку Херсонобленерго</h2>
     <p class="nfp">Сайт бере адреси з офіційного файлу Херсонобленерго, а деяких вулиць там просто немає. Що можна зробити:</p><ol>
     <li><b>Перевірте, як написано.</b> Можна лише початок назви — «Кулик», або стару назву вулиці.</li>
     <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама черга.</li>
@@ -2386,7 +2386,7 @@ function find0(){
   if(approx){let list=hits;if(hv){const ok=hits.filter(h=>hasHouse(h.houses,num)).map(h=>({...h,num:hv}));if(ok.length)list=ok;
     /* a typo, but every matching row gives the same queue — just answer */
     if(ok.length&&new Set(ok.map(h=>h.q)).size===1&&new Set(ok.map(h=>disp(h.street,h.d))).size===1){bigAnswer(ok[0]);return}}
-    groups('Можливо, ви мали на увазі:','Натисніть на свою вулицю:',list,true);return}
+    LRN.miss(street);groups('Можливо, ви мали на увазі:','Натисніть на свою вулицю:',list,true);return}
   if(!hv){if(new Set(hits.map(h=>h.q)).size===1){bigAnswer(hits[0]);return}
     groups('Знайдіть свій будинок','Допишіть номер будинку в поле вгорі — або натисніть на рядок, де є ваш будинок:',hits);return}
   const want=String(hv).replace(/^\d+/,'');
@@ -2724,6 +2724,17 @@ function skyChat(el){const T=[
  const watch=()=>{const t=document.querySelector('.fend .up2');if(t){io.observe(t)}else setTimeout(watch,400)};watch()})();   /* the footer has its own «Нагору»: the round one steps aside */
 /* visit counter: GoatCounter (no cookies, no personal data). Loads after the page, only on the real site.
    Stats: https://svitlo-kherson.goatcounter.com — visits plus clicks on the main buttons (events, no addresses) */
+/* the site learns streets like the bot: a search that found nothing (only the street's words — no house numbers) and, if the same visitor then
+   found a street, «typed X → it was street Y». The bot reads these from GoatCounter every 3 hours (scripts/bot.py site_lessons) and teaches
+   learned.json when two or more people did the same. The visitor's own correction works for them at once (localStorage) */
+window.gcPath=(path,title)=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{gc.count({path,title,event:true})}catch(e){}};
+window.LRN={key:s=>{const ws=norm(String(s||'').replace(/\d+/g,' ')).split(' ').filter(w=>w.length>1&&/[а-яіїєґa-z]/.test(w)&&!TYPEW.has(w));const k=ws.slice(0,4).join(' ');return k.length>=4&&k.length<=40&&ws.length<=4?k:''},
+  sent:new Set(),mine:()=>{try{return JSON.parse(localStorage.getItem('gpv-fix')||'{}')}catch(e){return{}}},
+  miss(street){const k=LRN.key(street);if(!k)return;LRN.last={k,t:Date.now()};if(!LRN.sent.has('m'+k)){LRN.sent.add('m'+k);gcPath('miss/'+k.replace(/ /g,'_'),'Не знайшли: '+k)}},
+  found(h){const m=LRN.last;if(!m||Date.now()-m.t>15*60000||Date.now()-(LRN.ft||0)>4000||!h||!h.street||h.d&&!CITYD.test(h.d))return;
+    const fk=LRN.key(mainOf(h.street));if(fk===m.k)return;LRN.last=null;
+    if(LRN.pick||lev(m.k,fk)<=Math.max(3,m.k.length/3|0)||m.k.slice(0,4)===fk.slice(0,4)){const mine=LRN.mine();mine[m.k]=h.street;try{localStorage.setItem('gpv-fix',JSON.stringify(Object.fromEntries(Object.entries(mine).slice(-50))))}catch(e){}}   /* only a look-alike or a picked suggestion — not a different address typed next */
+    if(!LRN.sent.has('f'+m.k)){LRN.sent.add('f'+m.k);gcPath('fix/'+m.k.replace(/ /g,'_')+'/'+h.street.replace(/ /g,'_'),'Знайшли: '+m.k+' → '+h.street)}}};
 window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{gc.count({path:'event-'+title.toLowerCase().replace(/[^a-zа-яіїєґ0-9]+/gi,'-').replace(/^-|-$/g,''),title,event:true})}catch(e){}};
 (function(){if(!location.hostname.endsWith('github.io'))return;
  addEventListener('load',()=>setTimeout(()=>{const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter='https://svitlo-kherson.goatcounter.com/count';document.body.appendChild(sc)},800));
@@ -2799,7 +2810,7 @@ document.getElementById('foot').innerHTML=`<div class="fz">
    ['Укртелеком','0800506800','0 800 506 800','безкоштовно','У','#6a1b9a','#fff']
   ].map(TILE).join('')}</div></div>
   </div></section>
-  <div class="fend"><div class="fbrand"><b>💡 Світло Херсон</b><span>Від херсонця — для херсонців</span></div><ul class="finfo"><li>🔄 <span id="chk">Графік перевіряємо кожні 15 хвилин</span></li>${D.updated?`<li>📄 <span>Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}</span></li>`:''}<li>🔗 <span>Офіційно: <a href="${esc(D.source||'https://ksoe.com.ua/disconnection/')}">графік (${/\.pdf$/i.test(D.source||'')?'PDF':'Excel'})</a> · <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></span></li><li>🔒 <span>Неофіційний сайт. Без cookies, місцезнаходження не зберігаємо</span></li></ul><p class="fcopy">© ${new Date().getFullYear()>2026?'2026–'+new Date().getFullYear():'2026'} Світло Херсон. Усі права захищені.</p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div></div>`;
+  <div class="fend"><div class="fbrand"><b>💡 Світло Херсон</b><span>Від херсонця — для херсонців</span></div><ul class="finfo"><li>🔄 <span id="chk">Графік перевіряємо кожні 15 хвилин</span></li>${D.updated?`<li>📄 <span>Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(' ',' о ')}</span></li>`:''}<li>🔗 <span>Офіційно: <a href="${esc(D.source||'https://ksoe.com.ua/disconnection/')}">графік (${/\.pdf$/i.test(D.source||'')?'PDF':'Excel'})</a> · <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></span></li><li>🔒 <span>Неофіційний сайт. Без cookies, місцезнаходження не зберігаємо. Назви вулиць, яких не знайшов пошук, рахуємо анонімно (без номерів будинків), щоб їх додати</span></li></ul><p class="fcopy">© ${new Date().getFullYear()>2026?'2026–'+new Date().getFullYear():'2026'} Світло Херсон. Усі права захищені.</p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div></div>`;
 
 document.getElementById('tgd').innerHTML=tgCard();drawAll();drawMine();autoScroll();
 if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw.parentNode.insertBefore(ans,fw);document.body.classList.add('ret')}

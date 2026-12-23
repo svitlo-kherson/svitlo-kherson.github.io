@@ -29,6 +29,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+      GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}   # what the site's visitors could not find (scripts/bot.py site_lessons); optional
     steps:
       - name: Чи вже працює інший запуск?
         id: busy

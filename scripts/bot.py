@@ -3803,26 +3803,98 @@ def learn_from_fix(st, uid, r):
     if not lm or time.time() - lm["t"] > 900 or not r or r.get("learned"):
         return
     try:
-        import addr
         nk, canon = lm["nk"], r["street"]
         ck = norm_key(canon)
         if not nk or nk == ck or not ck:
             return
         h = who(uid)
-        if addr.lev(nk, ck) > max(3, len(ck) // 3) and nk[:4] != ck[:4]:
-            rename_lesson(st, h, nk, canon, lm.get("ln"))      # not a spelling: maybe an old name → the new one (needs more people)
-            st["lastmiss"].pop(h, None)
-            return
-        cand = st.setdefault("learn", {}).setdefault(nk, {}).setdefault(canon, [])
-        if h not in cand:
-            cand.append(h)
-        if len(cand) >= 2 and learn_alias(nk, canon):
-            print("bot: learned", nk, "->", canon)
+        lesson(st, h, nk, canon, lm.get("ln"))
         st["lastmiss"].pop(h, None)
-        for k_ in list(st["learn"])[:-200]:
-            st["learn"].pop(k_, None)
     except Exception as e:  # noqa: BLE001
         print("bot: learn_from_fix failed", e)
+
+
+def lesson(st, h, nk, canon, lane=False):
+    """One person (h) did not find «nk», then found the street «canon» (the file's name). A look-alike spelling becomes a rule when two
+    different people taught it; an unrelated name (an old name → the new one) goes to rename_lesson, which needs more people."""
+    import addr
+    ck = norm_key(canon)
+    if not nk or not ck or nk == ck:
+        return
+    if addr.lev(nk, ck) > max(3, len(ck) // 3) and nk[:4] != ck[:4]:
+        rename_lesson(st, h, nk, canon, lane)
+        return
+    cand = st.setdefault("learn", {}).setdefault(nk, {}).setdefault(canon, [])
+    if h not in cand:
+        cand.append(h)
+    if len(cand) >= 2 and learn_alias(nk, canon):
+        print("bot: learned", nk, "->", canon)
+    for k_ in list(st["learn"])[:-200]:
+        st["learn"].pop(k_, None)
+
+
+GC_API = "https://svitlo-kherson.goatcounter.com/api/v0/stats/hits"
+
+
+def site_lessons(st, now=None, fetch=None):
+    """The site's searches (GoatCounter events, only street words — no houses, no people): «miss/вазоваа» = a visitor found nothing,
+    «fix/вазоваа/ВазоваІ» = then found that street. Every 3 hours, with the bot's own misses: the same rules teach learned.json (typos
+    from two visitors, renamings from three), and misses.json shows what is still not found. Needs the GOATCOUNTER_TOKEN secret
+    (GoatCounter → API → a key that can read statistics); without it nothing happens."""
+    now = now or datetime.datetime.now(KYIV)
+    slot = f"{now:%Y-%m-%d}-{now.hour // 3}"
+    tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
+    if st.get("site_s") == slot or not (tok or fetch):
+        return
+    st["site_s"] = slot
+
+    def get(excl):
+        q = urllib.parse.urlencode([("start", (now - datetime.timedelta(days=14)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")),
+                                    ("limit", "100")] + [("exclude_paths", str(x)) for x in excl])
+        req = urllib.request.Request(GC_API + "?" + q, headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    fetch = fetch or get
+    hits, excl = [], []
+    try:
+        for _ in range(15):
+            j = fetch(excl)
+            for x in j.get("hits") or []:
+                excl.append(x.get("path_id"))
+                if x.get("event") and str(x.get("path", "")).startswith(("miss/", "fix/")):
+                    hits.append((x["path"], int(x.get("count") or 0)))
+            if not j.get("more"):
+                break
+            time.sleep(0.3)
+    except Exception as e:  # noqa: BLE001
+        print("bot: site lessons not read", str(e)[:120].replace(tok, "***") if tok else e)
+        return
+    import addr
+    files = {r["street"] for r in addr.rows()}
+    m = st.setdefault("missn", {})
+    today = now.date().isoformat()
+    n_miss = n_fix = 0
+    for path, c in hits:
+        if c <= 0:
+            continue
+        if path.startswith("miss/"):
+            key = path[5:].replace("_", " ").strip()
+            if not 4 <= len(key) <= 40 or re.search(r"\d", key):
+                continue
+            e = m.setdefault(key, {"u": [], "d": today})
+            e["u"] = [x for x in e["u"] if not x.startswith("site")][:6]
+            e["u"] += [f"site{i}" for i in range(min(c, 6 - len(e["u"])))]
+            e["nk"], e["d"] = norm_key(key), max(e.get("d") or today, today)
+            n_miss += 1
+        else:
+            key, _, street = path[4:].partition("/")
+            key, street = key.replace("_", " ").strip(), street.replace("_", " ").strip()
+            if street not in files or not 4 <= len(key) <= 40:
+                continue                                    # only a street the file really has
+            for i in range(min(c, 12)):
+                lesson(st, f"site{i}", norm_key(key), street)
+            n_fix += 1
+    print(f"bot: site lessons — {n_miss} not found, {n_fix} found after a miss")
 
 
 RENAME_MIN = 3        # different people who wrote an unknown name and then, within 15 min, one and the same found street
@@ -4941,7 +5013,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, triage_misses):
+            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, site_lessons, triage_misses):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
