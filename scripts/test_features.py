@@ -56,6 +56,13 @@ for d in range(15, 22):
     bot.hist_record(st, datetime.datetime(2026, 12, d, 22, 0, tzinfo=K))
 sent.clear()
 bot.weekly_personal(st, datetime.datetime(2026, 12, 20, 18, 30, tzinfo=K))
+if any(x == "sendMessage" for x, k in sent):
+    bad.append("the week is sent only to those who switch it on")
+for u_ in (uid_on, uid_off):
+    st["sb"][bot.who(u_)]["wk"] = True
+    st["sb"][bot.who(u_)].pop("wkd", None)
+sent.clear()
+bot.weekly_personal(st, datetime.datetime(2026, 12, 20, 18, 30, tzinfo=K))
 m = [k for x, k in sent if x == "sendMessage"]
 if len(m) != 2 or not all("Ваш тиждень" in k["text"] and "год" in k["text"] for k in m):
     bad.append(("week", [k.get("text", "")[:80] for k in m]))

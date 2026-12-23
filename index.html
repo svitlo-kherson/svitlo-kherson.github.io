@@ -15,7 +15,7 @@
   try{window.dispatchEvent(new Event('themechange'))}catch(e){}}
  window.themeSet=set;window.themeSun=function(){return night()?'dark':'light'};
  /* «to the search»: the whole yellow card with its title comes into view (not cut at the top), then the field gets the cursor */
- window.toSearch=function(){var f=document.getElementById('fw'),i=document.getElementById('st');if(!f||!i)return;
+ window.toSearch=function(){var f=document.getElementById('sf')||document.getElementById('fw'),i=document.getElementById('st');if(!f||!i)return;
   var y=f.getBoundingClientRect().top+scrollY-10;try{scrollTo({top:Math.max(0,y),behavior:'smooth'})}catch(e){scrollTo(0,y)}
   setTimeout(function(){try{i.focus({preventScroll:true})}catch(e){i.focus()}},380)};set();setInterval(set,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)set()});
  document.addEventListener('DOMContentLoaded',set)})();</script>
@@ -1898,7 +1898,8 @@ function wireShare(id,text){const b=document.getElementById(id);if(!b)return;b.d
 function start(D){
 /* for 5 days after Khersonoblenergo changes the schedule: say so, the number of one's підчерга may have changed */
 try{const m=String(D.updated||'').match(/^(\d\d)\.(\d\d)\.(\d{4})/);const el=document.getElementById('chgn');
- if(m&&el){const t=new Date(+m[3],+m[2]-1,+m[1]);if(Date.now()-t<3*864e5&&store.get('gpv-chgn-off')!==String(D.updated)){const ns=D.queues.reduce((a,q)=>a+q.subs.length,0);
+ if(m&&el){const t=new Date(+m[3],+m[2]-1,+m[1]);const had=(()=>{try{const l=store.get('gpv-list');return !!store.get('gpv-q')||!!(l&&JSON.parse(l).length)}catch(e){return !!store.get('gpv-q')}})();   /* only for someone who saved an address — a first visit has no «old number» */
+  if(had&&Date.now()-t<3*864e5&&store.get('gpv-chgn-off')!==String(D.updated)){const ns=D.queues.reduce((a,q)=>a+q.subs.length,0);
   el.innerHTML=`<p class="chgn">🔄 <b>${m[1]}.${m[2]} Херсонобленерго оновило графік</b>: тепер ${D.queues.length} черг і ${ns} підчерг, змінилися години. Номер вашої підчерги міг змінитися — введіть адресу ще раз.<button type="button" class="chx" aria-label="Сховати">✕</button></p>`;el.querySelector('.chx').onclick=()=>{store.set('gpv-chgn-off',String(D.updated));el.innerHTML=''}}}}catch(e){}
 const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -2054,7 +2055,7 @@ function showSug(){if(queueOf(st.value)){hideSug();return}const pr=parse(),raw=p
 /* the target is where the field sits in the page (not «how far from here»): calling it again while the page is still moving
    (the keyboard opening fires it twice) lands in the same place instead of scrolling twice as far and hiding the field */
 /* the whole card with its title is shown when the field and ~3 suggestions still fit above the keyboard; on short screens the label goes to the top */
-const lift=()=>{if(innerWidth>700||document.activeElement!==st)return;const card=document.getElementById('fw');const lab=card&&card.querySelector('label[for="st"]');
+const lift=()=>{if(innerWidth>700||document.activeElement!==st)return;const card=document.getElementById('sf')||document.getElementById('fw');   /* the yellow card itself, not its section: no strip of the picture above it */const lab=card&&card.querySelector('label[for="st"]');
   const vh=(window.visualViewport&&visualViewport.height)||innerHeight,ct=card?card.getBoundingClientRect().top:0,ib=st.getBoundingClientRect().bottom;
   const r=(card&&ib-ct+8<=vh-150?card:(lab||st)).getBoundingClientRect(),y=Math.max(0,Math.round(scrollY+r.top-8));if(Math.abs(scrollY-y)>4)scrollTo({top:y,behavior:'auto'})};
 st.addEventListener('focus',()=>{if(innerWidth>700)return;const t0=Date.now();setTimeout(()=>{if((window.LASTSUBMIT||0)>=t0)return;lift()},350)});

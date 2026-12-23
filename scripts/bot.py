@@ -277,6 +277,8 @@ def _plan_rows(times, ann, nm, maybe):
             note = {"ann": "зараз · ХМВА оголосила", "sched": "зараз · за графіком", "maybe": "зараз, можливо · за графіком"}[kind]
             rows.append((x, f"{'🕯' if kind != 'maybe' else '🟠'} <b>{label}</b> — {note}"))
         elif x < nm:
+            if kind == "maybe":
+                continue                       # gone and never announced by ХМВА: most likely there was light (the grid shows 🟨 too)
             rows.append((x, f"✔️ {label} — вже минуло"))
         else:
             rows.append((x, {"ann": f"📢 <b>{label}</b> — ХМВА оголосила",
@@ -619,7 +621,7 @@ def settings_view(e):
         [{"text": ("🔕 Вимкнути звук" if e.get("snd") else "🔔 Увімкнути звук"), "callback_data": "st_snd"},
          {"text": ("💡 Не питати «дали?»" if e.get("bk", True) else "💡 Питати «дали?»"), "callback_data": "st_bk"}],
         [{"text": ("🌅 Вимкнути ранок" if e.get("mo") else "🌅 Увімкнути ранок"), "callback_data": "st_mo"},
-         {"text": ("🗓 Вимкнути тиждень" if e.get("wk", True) else "🗓 Увімкнути тиждень"), "callback_data": "st_wk"}],
+         {"text": ("🗓 Вимкнути тиждень" if e.get("wk", False) else "🗓 Увімкнути тиждень"), "callback_data": "st_wk"}],
         [{"text": "➕ Додати підчергу", "callback_data": "st_sub"}, {"text": "🔕 Вимкнути все", "callback_data": "st_off"}]]}
     return text, kb
 
@@ -654,12 +656,13 @@ def settings_tap(st, cb, data):
         say = "🔔 Вдень — зі звуком" if e["snd"] else "🔕 Без звуку"
     elif data == "st_bk":
         e["bk"] = not e.get("bk", True)
+        e.pop("bkn", None)
         say = "💡 Питатиму «дали?»" if e["bk"] else "💡 Не питатиму «дали?»"
     elif data == "st_mo":
         e["mo"] = not e.get("mo")
         say = "🌅 Щоранку о 6:30" if e["mo"] else "🌅 Ранкових не буде"
     elif data == "st_wk":
-        e["wk"] = not e.get("wk", True)
+        e["wk"] = not e.get("wk", False)
         say = "🗓 Підсумок тижня — так" if e["wk"] else "🗓 Підсумку тижня не буде"
     if say:
         answer_cb(cb, text=say)
@@ -2084,7 +2087,7 @@ def handle_private(st, msg):
             api("sendMessage", chat_id=chat, text=f"🌅 Ранкове повідомлення (6:30, графік підчерги на день): <b>{'увімкнено' if on else 'вимкнено'}</b>.",
                 reply_markup={"inline_keyboard": [[{"text": "Вимкнути" if on else "🌅 Увімкнути", "callback_data": "mo_off" if on else "mo_on"}]]})
         else:
-            on = e.get("wk", True)
+            on = e.get("wk", False)
             api("sendMessage", chat_id=chat, text=f"🗓 Підсумок тижня в неділю ввечері: <b>{'увімкнено' if on else 'вимкнено'}</b>.",
                 reply_markup={"inline_keyboard": [[{"text": "Вимкнути" if on else "🗓 Увімкнути", "callback_data": "wk_off" if on else "wk_on"}]]})
         return
@@ -2200,6 +2203,10 @@ def handle_private(st, msg):
 def handle_callback(st, cb):
     data = cb.get("data") or ""
     chat = cb["message"]["chat"]["id"]
+    if re.match(r"(on|off|bkon)_", data):          # an answer to «дали?»: this person wants the question
+        e_ = (st.get("sb") or {}).get(who(cb["from"]["id"]))
+        if e_ and e_.get("bkn"):
+            e_["bkn"] = 0
     if data.startswith("cv"):
         chat_vote(st, cb)                       # a tap in the chat: a quiet pop-up, no new messages there
         return
@@ -2935,7 +2942,8 @@ def evening_summary(st, now=None):
     n = day.get("n", 0)
     if n:
         lines += ["", f"🙏 Сьогодні сусіди надіслали <b>{n}</b> повідомлень про світло — так інші бачать, де аварія. Дякуємо!"]
-    lines += ["", f"❤️ Сайт і бот — без реклами, працюють на ваших донатах: <a href=\"{JAR}\">підтримати</a>"]
+    if now.weekday() == 2:                     # a donate line on Wednesday only (Sunday has its own calm reminder) — not every evening
+        lines += ["", f"❤️ Сайт і бот — без реклами, працюють на ваших донатах: <a href=\"{JAR}\">підтримати</a>"]
     try:
         api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text="\n".join(lines), disable_notification=True)
     except Exception as e:  # noqa: BLE001
@@ -3634,7 +3642,7 @@ def weekly_personal(st, now=None):
         return
     fct = saved_facts()
     for h, e in list((st.get("sb") or {}).items()):
-        if not e.get("wk", True) or e.get("wkd") == w:
+        if not e.get("wk", False) or e.get("wkd") == w:
             continue
         e["wkd"] = w
         uid = _dec(e.get("c", ""))
@@ -4296,7 +4304,7 @@ def remind_donate(st):
                  "Сайт, бот і цей чат безкоштовні й без реклами. "
                  "Сайт і бот робить херсонець і щодня перевіряє графік за вас — якщо вони вам допомагають, пригостіть його кавою ☕"),
                 "💡 Графік світла в Херсоні + чат сусідів t.me/" + m.group(1))
-    name = channel_name()
+    name = None                                # the channel: the Sunday weekly post (weekly_channel) already has a quiet donate word — not two
     if now.weekday() == 6 and name and time.time() - st.get("dch_t", 0) > 5 * 86400:
         st["dch_t"] = int(time.time())
         _remind(st, "@" + name, "dch",
@@ -4676,8 +4684,8 @@ def remind_back(st, now=None):
                 continue
             done.add(key)
             bkd = st.setdefault("bkd", {})
-            if not e.get("bk", True) or bkd.get(h) == today:
-                continue                       # «дали?» at most once a day per person: not every outage
+            if not e.get("bk", True) or bkd.get(h) == today or e.get("bkn", 0) >= 3:
+                continue                       # «дали?» at most once a day per person; three unanswered in a row — not asked again
             bkd[h] = today
             for k_ in [k_ for k_, v_ in bkd.items() if v_ != today]:
                 bkd.pop(k_, None)
@@ -4691,6 +4699,7 @@ def remind_back(st, now=None):
                     reply_markup={"inline_keyboard": [[{"text": "💡 Так, світло є", "callback_data": f"on_{sub}"},
                                                        {"text": "🕯 Ні, немає", "callback_data": f"off_{sub}"}]] +
                                                      ([neighbours_row(sub)] if neighbours_row(sub) else [])})
+                e["bkn"] = e.get("bkn", 0) + 1
                 sent_n += 1
             except Exception as ex:  # noqa: BLE001
                 if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
@@ -4718,8 +4727,8 @@ def chat_back_ask(st, now=None):
     if nj.get("date") != today:
         return
     asked = [k for k in (st.get("cv_asked") or []) if k.startswith(today)]
-    if len(asked) >= 2 or (cv.get("t0") and now.timestamp() - cv["t0"] < 4 * 3600 and asked):
-        return                                 # not pushy: at most twice a day, at least 4 hours apart
+    if asked:
+        return                                 # not pushy: once a day
     nm = now.hour * 60 + now.minute
     ends, starts = {}, set()
     for p in nj.get("posts", []):

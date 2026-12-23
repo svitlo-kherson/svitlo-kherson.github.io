@@ -32,13 +32,13 @@ for t in ("/nalashtuvannia", "налаштування", "⚙️ Налашту�
 # taps edit the same message, no new messages
 for data, check in (("st_ld15", lambda: e.get("ld") == 15), ("st_ld0", lambda: e.get("ld") == 0), ("st_ld60", lambda: e.get("ld") == 60),
                     ("st_snd", lambda: e.get("snd") is True), ("st_bk", lambda: e.get("bk") is False), ("st_mo", lambda: e.get("mo") is True),
-                    ("st_wk", lambda: e.get("wk") is False)):
+                    ("st_wk", lambda: e.get("wk") is True)):
     sent.clear()
     bot.handle_callback(st, cb(data))
     if not check() or [m for m, k in sent] != ["answerCallbackQuery", "editMessageText"]:
         bad.append(("tap", data, [m for m, k in sent], e))
 txt = [k for m, k in sent if m == "editMessageText"][0]["text"]
-if "за 60 хв" not in txt or "Підсумок тижня в неділю: <b>❌ ні" not in txt:
+if "за 60 хв" not in txt or "Підсумок тижня в неділю: <b>✅ так" not in txt:
     bad.append(("panel text", txt))
 # after subscribing there is a way in
 sent.clear()

@@ -75,12 +75,12 @@ bot.handle_callback(st, cb(14, f"cv1_{S}", m=mid - 1))
 if [k.get("text") for m, k in sent if m == "answerCallbackQuery"] != ["Це питання вже неактуальне 🙂"] or any(m == "editMessageText" for m, k in sent):
     bad.append(("old question", sent))
 
-# the next question replaces the previous one; nothing at night
+# not pushy: once a day — a second outage ending the same day gets no second question; nothing at night
 news["posts"][0]["items"].append({"from": "17:00", "to": "20:00", "subs": [S]})
 sent.clear()
 bot.chat_back_ask(st, datetime.datetime(2026, 12, 24, 20, 2, tzinfo=K))
-if [m for m, k in sent] != ["deleteMessage", "sendMessage"]:
-    bad.append(("replace", [m for m, k in sent]))
+if any(m == "sendMessage" for m, k in sent):
+    bad.append(("a second question the same day", [m for m, k in sent]))
 # not pushy: a 3rd question the same day is not asked, nor one sooner than 4 hours after the previous
 st_g = {"reports": [], "sb": {}, "cv": {"t0": int(datetime.datetime(2026, 12, 24, 11, 3, tzinfo=K).timestamp()), "mid": 1, "gone": 1},
         "cv_asked": ["2026-12-24|11:00"]}
@@ -101,8 +101,8 @@ if any(m == "sendMessage" for m, k in sent):
     bad.append(("asked late in the evening", sent))
 sent.clear()
 bot.chat_back_ask(st, datetime.datetime(2026, 12, 24, 23, 30, tzinfo=K))
-if [m for m, k in sent] != ["deleteMessage"]:
-    bad.append(("old question removed", sent))
+if not (st.get("cv") or {}).get("gone") or any(m == "sendMessage" for m, k in sent):
+    bad.append(("old question removed (after 3 hours)", sent, st.get("cv")))
 
 # remind_back (private) carries the neighbours' button too
 st = {"sb": {bot.who(77): {"c": bot._enc(77), "s": [S]}}, "reports": []}

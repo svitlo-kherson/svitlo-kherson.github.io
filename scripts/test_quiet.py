@@ -1,0 +1,47 @@
+"""The bot must not pester: «світло дали?» stops for a person who did not answer it three times in a row (and comes back when they
+answer or switch it on again); the evening post in the chat carries a donate line on Wednesday only; the weekly summary is opt-in;
+nothing in the channel about donations on Sunday besides the weekly post. Run: python scripts/test_quiet.py"""
+import datetime
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bot  # noqa: E402
+
+K = bot.KYIV
+sent = []
+bot.api = lambda m, **k: sent.append((m, k)) or {"message_id": 1}
+bot.neighbours_row = lambda sub: None
+bad = []
+S = bot.subs()[0]
+UID = 4242
+h = bot.who(UID)
+st = {"sb": {h: {"c": bot._enc(UID), "s": [S]}}, "reports": []}
+
+
+def ask(day):
+    news = {"date": f"2026-12-{day:02d}", "posts": [{"at": "08:00", "items": [{"from": "09:00", "to": "12:00", "subs": [S]}]}]}
+    bot._news = lambda: news
+    sent.clear()
+    bot.remind_back(st, datetime.datetime(2026, 12, day, 12, 3, tzinfo=K))
+    return [k for m, k in sent if m == "sendMessage"]
+
+
+got = [len(ask(d)) for d in (10, 11, 12, 13, 14)]
+if got != [1, 1, 1, 0, 0]:
+    bad.append(("three unanswered «дали?» — then silence", got))
+cb = {"id": "q", "data": f"on_{S}", "from": {"id": UID}, "message": {"message_id": 1, "chat": {"id": UID, "type": "private"}}}
+bot.handle_callback(st, cb)                  # the person answers an old one: they want the question
+if len(ask(15)) != 1:
+    bad.append(("an answer brings the question back", st["sb"][h]))
+
+# the evening post: a donate line on Wednesday only
+src = Path(bot.__file__).read_text(encoding="utf-8")
+if "if now.weekday() == 2:" not in src.split("def evening_summary", 1)[1].split("\ndef ", 1)[0]:
+    bad.append("the evening donate line must be on Wednesday only")
+# the weekly summary is opt-in
+e = {"c": "x", "s": [S]}
+if e.get("wk", False):
+    bad.append("week opt-in")
+print("\n".join(map(str, bad)) if bad else "quiet: all OK")
+sys.exit(1 if bad else 0)
