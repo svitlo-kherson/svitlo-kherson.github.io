@@ -131,7 +131,7 @@ def alias_for(raw, al):
 
 def strict_hits(n, R, last=True):
     """last=False: no «last word only» fallback. Used when the typed name is itself in the file: «Вахтангова 5» must not
-    pick up «ВазоваІ» (Івана Вазова) through the alias «Вахтангова → Георгія Вазова» — like the site, only Вахтангова."""
+    pick up «ВазоваІ» (Івана Вазова) through the alias «Вахтангова → Георгія Вазіна» — like the site, only Вахтангова."""
     words = [w for w in n.split(" ") if len(w) > 1 or w.isdigit()]
     h = [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
     if not h and len(words) == 2:          # «Льва Толстого» — the file writes the first name as an initial: «ТолстогоЛ»
@@ -194,6 +194,34 @@ def exact_rows(names, R):
 
 
 CITYD = re.compile(r"район|центр|житлоселищ|воєнк|забалк|таврійськ|сухарк|автовокзал|шуменськ|північн|корабел|суворов|острів|хбк|нафтогаван|бериславськ|херсон", re.I)
+
+
+def city_rows(R):
+    """Kherson's own rows: a city renaming («Ломоносова → Святомиколаївська») never leads to a village street of the same old name."""
+    return [r for r in R if not r.get("d") or CITYD.search(r["d"])]
+
+
+_VAL = []
+
+
+def valiases():
+    """Renamings in the villages of the hromada (the site keeps them in index.html): {village: [(old, new), …]}."""
+    if not _VAL:
+        try:
+            m = re.search(r"const VALIAS_RAW=(\{.*?\]\]\});", (ROOT / "index.html").read_text(encoding="utf-8"), re.S)
+            _VAL.append({v: [(o, n) for o, n in l] for v, l in json.loads(m.group(1)).items()})
+        except Exception:  # noqa: BLE001
+            _VAL.append({})
+    return _VAL[0]
+
+
+def village_rename(d, street, vr):
+    """«Михайла Дрознеса» typed in Степанівка → «Ломоносова», the name the file still uses (when the file has no street by the new name)."""
+    words = [w for w in ns_of(street).split(" ") if len(w) > 1]
+    if not words or [r for r in vr if all(any(t.startswith(w) for t in r["tk"]) for w in words)]:
+        return street
+    va = [o for o, n in valiases().get(re.sub(r"^с\.\s*", "", d), []) if all(any(t.startswith(w) for t in ns_of(n).split(" ")) for w in words)]
+    return va[0] if len(va) == 1 else street
 
 
 def d_parts(d):
@@ -284,13 +312,13 @@ def street_only(text, data=None):
         street, _ = parse(q)
         ex = alias_exact(street, al)
         if ex:
-            return exact_rows(ex, R)
+            return exact_rows(ex, city_rows(R))
         words = [w for w in ns_of(street).split(" ") if len(w) > 1]
         if not words or len("".join(words)) < 4:
             return []
         hits = [r for r in R if all(any(t_.startswith(w) for t_ in r["tk"]) for w in words)]
         for alt in alias_for(street, al or []):
-            for r in strict_hits(alt, R, last=False):
+            for r in strict_hits(alt, city_rows(R), last=False):
                 if r not in hits:
                     hits.append(r)
         if not hits and len(words) == 2:      # «Івана Вазова»: the file writes the first name as an initial («ВазоваІ»)
@@ -393,6 +421,20 @@ def village(text, data=None):
     R = rows(data)
     stk = {t for r in R for t in r["tk"]}
     words = re.split(r"[\s,]+", (text or "").strip())
+    tw = [ns_of(w) for w in words]
+    hit = []
+    for v, l in valiases().items():
+        vd = next((r["d"] for r in R if r["d"] and not CITYD.search(r["d"]) and re.sub(r"^с\.\s*", "", r["d"]) == v), None)
+        for o, n in l:
+            nt = ns_of(n).split(" ")
+            city = any(all(any(t.startswith(w) for t in r["tk"]) for w in nt) for r in city_rows(R)) or \
+                any(all(any(t.startswith(w) for t in x.split(" ")) for w in nt) for p in (aliases() or []) for x in p)
+            if vd and len(nt) >= 2 and all(w in tw for w in nt) and not city and ns_of(v) not in tw:
+                hit.append((vd, o, nt))
+    if len(hit) == 1:                     # «Михайла Дрознеса 5» → Степанівка, «Ломоносова 5» (the file's name)
+        vd, o, nt = hit[0]
+        rest = " ".join([o] + [w for w, t in zip(words, tw) if t not in nt]).strip(" ,.")
+        return vd, rest, [r for r in R if r["d"] == vd]
     for d in sorted({r["d"] for r in R if r["d"] and not CITYD.search(r["d"])}, key=len, reverse=True):
         vt = ns_of(re.sub(r"^с\.\s*", "", d)).split(" ")
         for i, w in enumerate(words):
@@ -638,7 +680,7 @@ def find_in_sentence(text, data=None):
     for run, house in sentence_candidates(text):
         stop = next((j for j in range(len(run)) if len(run) - j >= 2 and alias_name(" ".join(run[j:]))), None)
         for k in range(len(run) if stop is None else stop + 1):   # the longest tail of the run that makes an address
-            if stop is not None and k == stop and not exact_rows(alias_exact(" ".join(run[k:])) or [], rows(data)):
+            if stop is not None and k == stop and not exact_rows(alias_exact(" ".join(run[k:])) or [], city_rows(rows(data))):
                 break                                   # «Латиських стрільців» is not in the file — not «Січових стрільців»
             cand = " ".join(run[k:])
             for fn in (find, find_loose):
@@ -688,6 +730,7 @@ def find(text, data=None):
         if whole and len({r["sub"] for r in vr}) == 1:
             return {"sub": whole[0]["sub"], "street": d, "num": ""}
         street, num = parse(rest)
+        street = village_rename(d, street, vr)
         n = int(re.match(r"\d+", num).group(0)) if num else 0
         words = [w for w in ns_of(street).split(" ") if len(w) > 1]
         hits = [r for r in vr if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)]
@@ -747,7 +790,7 @@ def find0(text, data=None):
         return None
     R = rows(data)
     ex = alias_exact(street, al)
-    hits = exact_rows(ex, R) if ex else [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
+    hits = exact_rows(ex, city_rows(R)) if ex else [r for r in R if all(any(t.startswith(w) for t in r["tk"]) for w in words)]
     if ex and not hits:
         return None
     if not hits and len(words) == 2:      # «Іллі Кулика 100»: the file writes the first name as an initial («КуликаІ»)
@@ -759,7 +802,7 @@ def find0(text, data=None):
                 hits = hh
                 break
     for alt in alias_for(street, al):     # the renamed street too: the file may list it only under the old (or only the new) name
-        for r in strict_hits(alt, R, last=False):
+        for r in strict_hits(alt, city_rows(R), last=False):
             if r not in hits:
                 hits.append(r)
     if not hits:
@@ -818,7 +861,7 @@ def options(text, data=None):
         R = rows(data)
         hits = [r for r in R if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)]
         for alt in alias_for(street, aliases() or {}):
-            for r in strict_hits(alt, R, last=False):
+            for r in strict_hits(alt, city_rows(R), last=False):
                 if r not in hits:
                     hits.append(r)
         if not hits and len(words) == 2:      # «Івана Вазова»: the file writes the first name as an initial («ВазоваІ»)

@@ -77,9 +77,9 @@ def main():
         a, b = addr.find_any(typo, sentence=True), addr.find_any(right, sentence=True)
         if b and (a or {}).get("sub") != b.get("sub"):
             bad.append(f"«{typo}» → {(a or {}).get('sub')}, but «{right}» → {b.get('sub')}")
-    # two streets with one surname: Івана Вазова («ВазоваІ» in the file) and Георгія Вазова (old name Вахтангова).
+    # two streets with one surname: Івана Вазова («ВазоваІ» in the file) and Георгія Вазін (provulok, old name Вахтангова — miskrada-ks.gov.ua 27.04.2024).
     # The old name, typed as the file writes it, must lead only to its own street — never to «ВазоваІ» through the alias.
-    for old, new in (("Вахтангова", "Георгія Вазова"),):
+    for old, new in (("Вахтангова", "Георгія Вазіна"),):
         so = {r["street"] for r in addr.street_only(old)}
         sn = {r["street"] for r in addr.street_only(new)}
         if so and so != sn:
