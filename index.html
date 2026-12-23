@@ -1527,6 +1527,13 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* queue cards: «Зараз світло є» stays the headline, the detail goes under it, smaller, from a capital letter */
+html body .qc .st>span:not(.cnt):not(.me-l):not(.rept){display:block;font-size:.84em;line-height:1.3;margin-top:3px;opacity:.88}
+html body .qc .st>span:not(.cnt):not(.me-l):not(.rept)::first-letter{text-transform:uppercase}
+/* narrow phones: «Показати графік» on one line, the three coffee chips in one row */
+@media(max-width:400px){html body #fw .go{white-space:nowrap;gap:8px!important}html body[style*='1.22'] #fw .go{font-size:20px!important}
+ html body .tdn .tdq{flex-wrap:nowrap!important;gap:4px!important}html body .tdn .tdq a{padding:3px 6px!important;font-size:13px!important;white-space:nowrap}}
+@media(max-width:340px){html body[style*='1.22'] #fw .go{font-size:18px!important}html body[style*='1.22'] .tdn .tdq a{font-size:11.5px!important;padding:3px 4px!important}}
 /* people on the embankment (computers only: on a phone they would be a couple of millimetres tall) */
 .river .walk{display:none}
 @media(min-width:900px){
