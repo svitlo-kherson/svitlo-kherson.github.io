@@ -43,5 +43,21 @@ if "if now.weekday() == 2:" not in src.split("def evening_summary", 1)[1].split(
 e = {"c": "x", "s": [S]}
 if e.get("wk", False):
     bad.append("week opt-in")
+# the morning schedule is offered once, as a button in the reminder people get anyway
+st2 = {"sb": {h: {"c": bot._enc(UID), "s": [S]}}, "reports": []}
+def remind(day):
+    news = {"date": f"2026-12-{day:02d}", "posts": [{"at": "08:00", "items": [{"from": "12:00", "to": "15:00", "subs": [S]}]}]}
+    bot._news = lambda: news
+    sent.clear()
+    bot.remind_soon(st2, datetime.datetime(2026, 12, day, 11, 31, tzinfo=K))
+    return [b["callback_data"] for m, k in sent if m == "sendMessage" for r in k["reply_markup"]["inline_keyboard"] for b in r]
+r1, r2 = remind(10), remind(11)
+if "mo_on" not in r1 or "mo_on" in r2:
+    bad.append(("the morning offer: once", r1, r2))
+# help: buttons, and settings explain themselves to someone without notifications
+sent.clear()
+bot.handle_callback({"sb": {}}, {"id": "q", "data": "st_open", "from": {"id": 9}, "message": {"message_id": 1, "chat": {"id": 9, "type": "private"}}})
+if not any("Налаштування" in k.get("text", "") for m, k in sent if m == "sendMessage"):
+    bad.append(("settings for someone without notifications", sent))
 print("\n".join(map(str, bad)) if bad else "quiet: all OK")
 sys.exit(1 if bad else 0)

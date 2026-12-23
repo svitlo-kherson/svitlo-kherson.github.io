@@ -688,7 +688,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
     <h2 class="askq">Світло за вашою адресою</h2>
     <div class="step">
       <label for="st">Вулиця і номер будинку</label>
-      <div class="inw"><input id="st" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="Ушакова 50" enterkeyhint="search"><button type="button" id="stx" aria-label="Стерти адресу"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div>
+      <div class="inw"><input id="st" name="q" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" placeholder="Ушакова 50" enterkeyhint="search"><button type="button" id="stx" aria-label="Стерти адресу"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div>
       <ul class="sug" id="sug" role="listbox" hidden></ul>
       <small>Можна і стару назву вулиці або номер черги, наприклад 2.3. Потім натисніть «Показати графік».</small>
     </div>
@@ -1527,6 +1527,13 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* queue cards: the hours look the same in every card (a light panel; yellow = light, black ✕ = no light), whatever the card's colour */
+html body .qc .hgr{background:light-dark(#fff,#0f1116)!important;padding:6px!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px light-dark(#0002,#ffffff26)!important}
+html body .qc .hgr .hl{color:light-dark(#4a4d55,#c3c6ce)!important;opacity:1!important}
+html body .qc .hgr .hc.s-on,html body .qc .hgr .hc b.s-on,html body .qc.on .hgr .hc.s-on,html body .qc.on .hgr .hc b.s-on,html body .qc.off .hgr .hc.s-on{background:#ffd23f!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)!important;color:#141519!important}
+html body .qc .hgr .hc.s-off,html body .qc .hgr .hc b.s-off,html body .qc.on .hgr .hc.s-off,html body .qc.off .hgr .hc.s-off,html body .qc.off .hgr .hc b.s-off{background:#141519!important;color:#ffd23f!important;box-shadow:inset 0 0 0 1px light-dark(#141519,#ffffff59)!important}
+html body .qc .qlg .y::before,html body .qc.off .qlg .y::before,html body .qc.on .qlg .y::before,html body .qc.on .qlg span.y::before{background:#ffd23f!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)!important}
+html body .qc .qlg .d::before,html body .qc.off .qlg .d::before{background:#141519!important;box-shadow:inset 0 0 0 1px light-dark(#141519,#ffffff80)!important}
 /* «Сьогодні оголосили»: each підчерга is its own soft card with the yellow «підчерга 1.1» pill; districts are tappable rows */
 html body .nr .nb2{padding:2px 10px 12px;display:flex;flex-direction:column;gap:10px}
 html body .nr .sbg{border-radius:16px;padding:10px 10px 6px;background:light-dark(#f6f3ea,#202227);box-shadow:inset 0 0 0 1px var(--line)}
@@ -1541,8 +1548,21 @@ html body .nr .ds2[open]{padding-bottom:6px}html body .nr .ds2 ul{padding:0 12px
 html body .nr .l1 .al{display:block;flex-basis:100%;font-size:14px;font-weight:500;color:var(--mute);order:3}
 html body .nr .l1 .tm{background:#1c1e24;color:#ffd23f;border-radius:10px;padding:1px 10px;font-size:17px}
 /* «Зараз у місті»: three short lines instead of one long sentence */
-html body .citynow{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-html body .citynow .cnh{font-size:1.05em;margin-bottom:2px}
+html body .citynow{display:flex;flex-direction:column;align-items:stretch;gap:10px;text-align:center;margin:14px auto 12px;padding:14px 12px 12px;max-width:560px;border-radius:20px;
+  background:light-dark(#fff,#16191f);box-shadow:inset 0 0 0 3px #ffd23f,0 6px 18px #0002}
+html body .citynow .cnh{display:block;font-size:24px!important;font-weight:800;line-height:1.2}html body .citynow .cnh small{font-size:.7em;font-weight:600;color:var(--mute);margin-left:6px}
+html body .citynow .cr{display:flex!important;flex-direction:column;align-items:center;gap:8px;padding:10px 10px 12px!important;border-radius:16px!important}
+html body .citynow .crt{font-size:19px;font-weight:800}
+html body .citynow .cq{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+html body .citynow .qt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:84px;min-height:64px;padding:6px 12px;border-radius:14px;border:0;font:inherit;cursor:pointer;line-height:1.15}
+html body .citynow .qt small{font-size:14px;font-weight:600;opacity:.85}html body .citynow .qt b{font-size:28px;font-weight:900}
+html body .citynow .qt.off{background:#0d0e11;color:#f6f4ec;box-shadow:inset 0 0 0 2px #3a3b42}html body .citynow .qt.off b{color:#ffd23f}
+html body .citynow .qt.on{background:#ffd23f;color:#1c1e24;min-width:64px}html body .citynow .qt.on b{font-size:24px}
+html body .citynow .qt:active{transform:scale(.96)}html body .citynow .qt:focus-visible{outline:3px solid #1e6fff;outline-offset:2px}
+html body .citynow .cnf{font-size:14px;color:var(--mute)}
+html body .citynow .qt b.pt{font-size:20px}@media(max-width:360px){html body .citynow .qt.on{min-width:50px;padding:6px 6px}html body .citynow .cq{gap:6px}}
+html body .citynow .cr.nx{font-size:17px}
+html body details.qc.flash{animation:qflash 1.4s ease}@keyframes qflash{0%,60%{box-shadow:0 0 0 5px #ffd23f}100%{box-shadow:none}}
 html body .citynow .cr{display:block;padding:6px 12px;border-radius:12px;line-height:1.35}
 html body .citynow .cr.off{background:light-dark(#1c1e24,#0d0e11);color:#f6f4ec;box-shadow:inset 0 0 0 1px light-dark(#1c1e24,#3a3b42)}html body .citynow .cr.off b{color:#ffd23f}
 html body .citynow .cr.on{background:light-dark(#fff3b8,#3a3212)}
@@ -2490,8 +2510,19 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const nx=S.filter(([,t])=>!t.off&&!t.maybe&&Number.isFinite(t.from)&&t.from>now).sort((a,b)=>a[1].from-b[1].from);
     const nf=nx.length?nx[0][1].from:null,nq=nf==null?[]:nx.filter(([,t])=>t.from===nf).map(([n])=>n);
     const mb=S.filter(([,t])=>t.maybe&&/найімовірніше/.test(t.w||'')).map(([n])=>n);
-    const offU=S.filter(([,t])=>t.off).map(([n,t])=>`${t.part?(t.w.includes(',')?'підчерги ':'підчерга '):'черга '}<b>${t.part?esc(t.w.replace(/^Без світла:\s*/,'')):n}</b>${Number.isFinite(t.until)?` до ${fmt(t.until%1440).replace(/^00:00$/,'24:00')}`:''}`);
-    const W=when(nf);cn.innerHTML=`<b class="cnh">Зараз у місті</b>${off.length?`<span class="cr off">🕯 Без світла: ${offU.join(', ')}</span><span class="cr on">💡 В усіх інших — світло є</span>`:`<span class="cr on">💡 Світло є в усіх чергах 🙂</span>`}${nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:''}`;cn.hidden=false}}catch(e){}
+    const until=t=>Number.isFinite(t.until)?fmt(t.until%1440).replace(/^00:00$/,'24:00'):'';
+    const onQ=S.filter(([,t])=>!t.off).map(([n])=>n);
+    const tiles=S.filter(([,t])=>t.off).map(([n,t])=>{const p=t.part?esc(t.w.replace(/^Без світла:\s*/,'')):'';
+      return `<button type="button" class="qt off" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?' class="pt"':''}>${p||n}</b>${until(t)?`<small>до ${until(t)}</small>`:''}</button>`}).join('');
+    const W=when(nf);
+    cn.innerHTML=`<span class="cnh">Зараз у місті <small>${fmt(now%1440)}</small></span>`+
+      (off.length?`<span class="cr off"><span class="crt">🕯 Без світла</span><span class="cq">${tiles}</span></span>`:'')+
+      `<span class="cr on"><span class="crt">💡 ${off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${off.length&&onQ.length?`<span class="cq">${onQ.map(n=>`<button type="button" class="qt on" data-qgo="${n}"><small>черга</small><b>${n}</b></button>`).join('')}</span>`:''}</span>`+
+      (nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:'')+
+      `<span class="cnf">Натисніть на чергу — побачите її години</span>`;
+    cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=document.querySelector(`details.qc[data-q="${b.dataset.qgo}"]`);if(!el)return;
+      el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')});
+    cn.hidden=false}}catch(e){}
   box.innerHTML=D.queues.map(q=>{const s=qState(q,now);const me=q.q===myQ;
     const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');

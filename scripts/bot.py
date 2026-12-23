@@ -553,6 +553,12 @@ HELP = ("ℹ️ <b>Як користуватися ботом</b>\n\n"
         "🔎 У будь-якому чаті: <b>@svitlokherson_bot Перекопська 146</b>")
 
 
+# the same as the commands in HELP, for those who would rather press than type
+HELP_KB = {"inline_keyboard": [[{"text": "⚡ Хто зараз без світла", "callback_data": "cmd_zaraz"}, {"text": "📆 Завтра", "callback_data": "cmd_zavtra"}],
+                               [{"text": "🌅 Графік щоранку", "callback_data": "cmd_ranok"}, {"text": "⚙️ Налаштування", "callback_data": "st_open"}],
+                               [{"text": "☎️ Телефони", "callback_data": "cmd_telefony"}, {"text": "❤️ Підтримати", "callback_data": "don"}]]}
+
+
 # ---------- subscriptions: who gets a private message about their підчерга ----------
 # Chat ids are kept encrypted (key comes from the bot token secret), so the public repository shows nothing about people.
 def _key():
@@ -2111,7 +2117,7 @@ def handle_private(st, msg):
         api("sendMessage", chat_id=chat, text="🔕 Сповіщення вимкнено." if unsubscribe(st, uid) else "У вас не було сповіщень. Увімкнути: /pidpys 2.3")
         return
     if cmd == "help" and uid not in admins():
-        api("sendMessage", chat_id=chat, text=HELP)
+        api("sendMessage", chat_id=chat, text=HELP, reply_markup=HELP_KB)
         return
     photo = None
     if uid in admins() and msg.get("photo"):
@@ -2216,9 +2222,15 @@ def handle_callback(st, cb):
         if e:
             t_, kb_ = settings_view(e)
             api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
+        else:
+            api("sendMessage", chat_id=chat, text="⚙️ Налаштування з’являться, коли ввімкнете сповіщення.\n\nНапишіть свою адресу (наприклад <b>Перекопська 146</b>) і натисніть «🔔 Сповіщати про відключення».")
         return
     if data.startswith("st_"):
         settings_tap(st, cb, data)
+        return
+    if re.fullmatch(r"cmd_(zaraz|zavtra|ranok|telefony)", data):     # a help button = the command itself
+        answer_cb(cb)
+        handle_private(st, {"chat": cb["message"]["chat"], "from": cb["from"], "text": "/" + data[4:], "message_id": cb["message"].get("message_id", 0)})
         return
     answer_cb(cb)
     if data == "don":
@@ -4632,7 +4644,11 @@ def remind_soon(st, now=None):
                 api("sendMessage", chat_id=uid, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
                     text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{sub}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n" +
                           PREP[(now.date().toordinal() * 3 + now.hour) % len(PREP)]),
-                    reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{sub}"}]]})
+                    reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{sub}"}]] +
+                                                     ([[{"text": "🌅 Надсилати графік щоранку о 6:30", "callback_data": "mo_on"}]]
+                                                      if not e.get("mo") and not e.get("mof") else [])})
+                if not e.get("mo"):
+                    e["mof"] = 1               # the morning offer is shown once — no extra message, just a button
                 sent_n += 1
             except Exception as ex:  # noqa: BLE001
                 if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
