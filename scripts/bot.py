@@ -3867,7 +3867,9 @@ def site_lessons(st, now=None, fetch=None):
                 break
             time.sleep(0.3)
     except Exception as e:  # noqa: BLE001
-        print("bot: site lessons not read", str(e)[:120].replace(tok, "***") if tok else e)
+        err = str(getattr(e, "code", "") or "") + " " + str(e)[:100]
+        print("bot: site lessons not read", err.replace(tok, "***") if tok else err)
+        st["site_r"] = {"t": now.strftime("%d.%m %H:%M"), "ok": False, "err": (err.replace(tok, "***") if tok else err).strip()[:80]}
         return
     import addr
     files = {r["street"] for r in addr.rows()}
@@ -3895,6 +3897,7 @@ def site_lessons(st, now=None, fetch=None):
                 lesson(st, f"site{i}", norm_key(key), street)
             n_fix += 1
     print(f"bot: site lessons — {n_miss} not found, {n_fix} found after a miss")
+    st["site_r"] = {"t": now.strftime("%d.%m %H:%M"), "ok": True, "miss": n_miss, "fix": n_fix}   # seen in bot.json: the key works
 
 
 RENAME_MIN = 3        # different people who wrote an unknown name and then, within 15 min, one and the same found street
