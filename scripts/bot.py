@@ -3869,7 +3869,8 @@ def site_lessons(st, now=None, fetch=None):
     except Exception as e:  # noqa: BLE001
         err = str(getattr(e, "code", "") or "") + " " + str(e)[:100]
         print("bot: site lessons not read", err.replace(tok, "***") if tok else err)
-        st["site_r"] = {"t": now.strftime("%d.%m %H:%M"), "ok": False, "err": (err.replace(tok, "***") if tok else err).strip()[:80]}
+        n = (st.get("site_r") or {}).get("n", 0) + 1 if not (st.get("site_r") or {}).get("ok", True) else 1
+        st["site_r"] = {"t": now.strftime("%d.%m %H:%M"), "ok": False, "n": n, "err": (err.replace(tok, "***") if tok else err).strip()[:80]}
         return
     import addr
     files = {r["street"] for r in addr.rows()}

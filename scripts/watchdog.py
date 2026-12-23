@@ -91,11 +91,11 @@ def site_searches(now):
                 t = t.replace(year=now.year - 1)
         except Exception:  # noqa: BLE001
             t = now
-        if not r.get("ok"):
+        if not r.get("ok") and (r.get("n", 1) >= 2 or str(r.get("err", "")).strip().startswith(("401", "403"))):   # one network hiccup is not a problem
             out.append(f"Бот не зміг прочитати пошуки сайту з GoatCounter ({r.get('t')}: {r.get('err')})")
-        elif now - t > datetime.timedelta(hours=8):
+        elif r.get("ok") and now - t > datetime.timedelta(hours=8):
             out.append(f"Бот не читав пошуки сайту з {r.get('t')} (має щотри години)")
-        else:
+        elif r.get("ok"):
             print(f"пошуки сайту: бот прочитав {r.get('t')} — «не знайшли» {r.get('miss')}, «знайшли після» {r.get('fix')}")
     return out
 
