@@ -1693,12 +1693,21 @@ def village_answer(st, msg, chat, text):
     try:
         import addr
         v = addr.village(text)
-        if not v or addr.find(text):
+        f = addr.find(text) if v else None
+        if not v or f and (f.get("num") or f.get("street") != v[0]):   # a full address is answered as usual; «Зеленівка» (усе село) here
             return False
     except Exception as e:  # noqa: BLE001
         print("bot: village lookup failed", e)
         return False
     d, rest, vr = v
+    whole = [r for r in vr if "(усе село)" in r["street"]]
+    if (whole or not rest) and len({r["sub"] for r in vr}) == 1:   # the whole village is one підчерга: say it, no house needed
+        sub = vr[0]["sub"]
+        kb = status_kb(sub)
+        what = "усе село в підчерзі" if whole else "усі вулиці села у файлі Херсонобленерго — підчерга"
+        api("sendMessage", chat_id=chat, text=status_folded(sub, line=f"🏡 <b>с. {html_escape(d)}</b> — {what} <b>{sub}</b>"), reply_markup=kb)
+        forward_to_admins(msg, st, f"відповів: с. {d} (усе село) — {sub}")
+        return True
     street, num = addr.parse(rest) if rest else ("", "")
     words = [w for w in addr.ns_of(street).split(" ") if len(w) > 1]
     hits = [r for r in vr if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)]

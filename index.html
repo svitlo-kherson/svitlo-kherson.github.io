@@ -2093,9 +2093,10 @@ function sameStreet(hits){const R=new Set();for(const h of hits)for(const r of r
   /* two different streets can share an old name («Стрітенська(ЛюксембургР)» and «Капітана Ванденка(ЛюксембургР)»):
      a row with its own, different new name is another street, not the same one */
   const M=new Set(hits.map(h=>nsOf(mainOf(h.street))));
-  /* a village street is its own street: the city's «Ломоносова» (now Святомиколаївська) is not Степанівка's, and «Нижня» in the city is not Чорнобаївка's */
-  const P=x=>!x.d||CITYD.test(x.d)?'':x.d,PS=new Set(hits.map(P));
-  return ALL.filter(x=>PS.has(P(x))&&keysOf(x.street).some(k=>R.has(uf(k)))&&(M.has(nsOf(mainOf(x.street)))||!/\(/.test(x.street)))}
+  /* a village street is its own street: the city's «Ломоносова» (now Святомиколаївська) is not Степанівка's */
+  /* only a village street of the very same name («Джона Говарда 1» → Степанівка), never one linked through an old name */
+  const P=x=>!x.d||CITYD.test(x.d)?'':x.d,PS=new Set(hits.map(P)),HM=new Set(hits.map(h=>SKEY(mainOf(h.street))));
+  return ALL.filter(x=>(PS.has(P(x))||HM.has(SKEY(mainOf(x.street))))&&keysOf(x.street).some(k=>R.has(uf(k)))&&(M.has(nsOf(mainOf(x.street)))||!/\(/.test(x.street)))}
 const nice=h=>`${disp(h.street||h.t,h.d)}${h.num?', '+h.num:h.range?', будинки '+h.range:''}`;
 
 const ans=document.getElementById('ans');let last=null;
@@ -2345,10 +2346,10 @@ function find0(){
       if(nt.length>=2&&nt.every(t=>ws.includes(t))&&vd&&!city(nt)&&ALL.some(x=>x.d===vd.d&&has(norm(o).split(' '),x.tk)))hit.push([vd.d,o,nt])}
     if(hit.length===1){const[v,o,nt]=hit[0],vt=norm(v.replace(/^с\.\s*/,'')).split(' ');ws=[...vt,...norm(o).split(' '),...ws.filter(w=>!nt.includes(w)&&!vt.includes(w))]}}
    for(const d of new Set(ALL.map(x=>x.d))){if(!d||CITYD.test(d))continue;const vt=norm(d.replace(/^с\.\s*/,'')).split(' ');
-     const i=ws.findIndex(w=>w.length>=5&&vt.some(t=>t===w||w.length>=6&&t.startsWith(w)&&!STK().has(w)));   /* «Зелений 1» is a street, not «Зеленівка» */
+     const i=ws.findIndex(w=>w.length>=5&&vt.some(t=>t===w||w.length>=6&&t.startsWith(w)&&!STK().has(w)||w.length>=7&&!STK().has(w)&&lev(w,t)<=(t.length>=9?2:1)));   /* «Степановка», «Степанивка», «Чернобаевка» — in Russian or with a typo */   /* «Зелений 1» is a street, not «Зеленівка» */
      if(i<0)continue;VIL=d;let rest=ws.filter((_,j)=>j!==i&&ws[j].length>1&&!/^\d/.test(ws[j])).join(' ');
      {const va=(VALIAS_RAW[d.replace(/^с\.\s*/,'')]||[]).filter(([o,n])=>{const nt=norm(n).split(' ');return rest&&rest.split(' ').every(w=>nt.some(t=>t.startsWith(w)))&&!ALL.some(x=>x.d===d&&rest.split(' ').every(w=>x.tk.some(t=>t.startsWith(w))))});
-      if(va.length===1)rest=norm(va[0][0])}   /* «Степанівка Михайла Дрознеса» — the file still has «Ломоносова» */if(!hv){const m=st.value.match(/(?<![\p{L}\d])(\d+\s*[а-яіїєґ]?)(?![\p{L}\d])/iu);if(m)hv=m[1].replace(/\s+/g,'').toUpperCase()}const vr=ALL.filter(x=>x.d===d);
+      if(va.length===1)rest=norm(va[0][0])}   /* «Степанівка Михайла Дрознеса» — the file still has «Ломоносова» */if(!hv){const ms=[...st.value.matchAll(/(?<![\p{L}\d])(\d+\s*[а-яіїєґ]?)(?![\p{L}\d]|\s*[-–]\s*\p{L})/giu)];const m=ms[ms.length-1];if(m)hv=m[1].replace(/\s+/g,'').toUpperCase()}   /* «4-та Теплична 11, Зимівник»: 11, not the 4 of the street's name */const vr=ALL.filter(x=>x.d===d);
      const whole=vr.find(x=>/\(усе село\)/.test(x.street));
      vh=rest?vr.filter(x=>rest.split(' ').every(w=>x.tk.some(t=>t.startsWith(w)))):[];
      if(rest&&!vh.length){const near=(w,t)=>w.length<4?false:lev(w,t)<=(w.length>=6?2:1)||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1);   /* a typo in a village street: «Визолення» = Визволення */

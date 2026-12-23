@@ -439,7 +439,8 @@ def village(text, data=None):
         vt = ns_of(re.sub(r"^с\.\s*", "", d)).split(" ")
         for i, w in enumerate(words):
             nw = ns_of(w)
-            if len(nw) >= 5 and any(t == nw or (len(nw) >= 6 and t.startswith(nw) and nw not in stk) for t in vt):
+            if len(nw) >= 5 and any(t == nw or (len(nw) >= 6 and t.startswith(nw) and nw not in stk)
+                                    or (len(nw) >= 7 and nw not in stk and lev(nw, t) <= (2 if len(t) >= 9 else 1)) for t in vt):   # «Степановка», «Чернобаевка»
                 rest = " ".join(x for j, x in enumerate(words) if j != i and not re.fullmatch(r"(?:с|село|вул|вулиця)\.?", x, re.I)).strip(" ,.")
                 return d, rest, [r for r in R if r["d"] == d]
     return None

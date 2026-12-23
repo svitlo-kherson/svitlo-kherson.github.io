@@ -20,6 +20,16 @@ for q, want in (("Георгія Вазіна 5", "4.2"), ("Вахтангова
     got = r and r.get("sub")
     if want is None and r and q not in ("Ломоносова 20",) or want and got != want:
         bad.append((q, want, r))
+# a village written in Russian or with a typo is still the village
+for q, want in (("Степановка Поштова 1", "2.3"), ("Степанивка Шкільна 5", "2.3"), ("Чернобаевка Визволення 5", "2.3"),
+                ("Зимовник Теплична 5", "4.2"), ("Джона Говарда 1", "2.3")):
+    r = addr.find_any(q, sentence=True)
+    if not r or r.get("sub") != want:
+        bad.append((q, want, r))
+for q, d in (("Степановка", "Степанівка"), ("Зеленовка", "Зеленівка"), ("Чернобаевка", "Чорнобаївка")):
+    v = addr.village(q)
+    if not v or v[0].replace("с. ", "") != d:
+        bad.append(("село", q, v and v[0]))
 r = addr.find_any("Ломоносова 20", sentence=True)
 if r and r.get("village"):
     bad.append(("Ломоносова 20 — є і в місті, і в Степанівці: не можна відповідати одним селом", r))
