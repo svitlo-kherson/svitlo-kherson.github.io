@@ -1527,6 +1527,13 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* «Зараз у місті»: three short lines instead of one long sentence */
+html body .citynow{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+html body .citynow .cnh{font-size:1.05em;margin-bottom:2px}
+html body .citynow .cr{display:block;padding:6px 12px;border-radius:12px;line-height:1.35}
+html body .citynow .cr.off{background:light-dark(#1c1e24,#0d0e11);color:#f6f4ec;box-shadow:inset 0 0 0 1px light-dark(#1c1e24,#3a3b42)}html body .citynow .cr.off b{color:#ffd23f}
+html body .citynow .cr.on{background:light-dark(#fff3b8,#3a3212)}
+html body .citynow .cr.nx{background:light-dark(#eef1f6,#24262c)}
 html body .jobs .jall{display:block;margin:10px auto 4px;min-height:48px;padding:8px 20px;border-radius:999px;border:2px solid var(--line);background:light-dark(#fff,#24262c);color:var(--ink);font:inherit;font-size:17px;font-weight:800;cursor:pointer}
 html body .msg .both p{text-align:center}html body .msg .both .bh{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 /* «де ваш будинок?» cards: everything on one centre line — the підчерга pill, the street, the hours, the state, the button */
@@ -2442,7 +2449,8 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const nx=S.filter(([,t])=>!t.off&&!t.maybe&&Number.isFinite(t.from)&&t.from>now).sort((a,b)=>a[1].from-b[1].from);
     const nf=nx.length?nx[0][1].from:null,nq=nf==null?[]:nx.filter(([,t])=>t.from===nf).map(([n])=>n);
     const mb=S.filter(([,t])=>t.maybe&&/найімовірніше/.test(t.w||'')).map(([n])=>n);
-    cn.innerHTML=`<b>Зараз у місті:</b> ${off.length?`без світла — ${off.length>1&&!off.some(x=>x.includes('.'))?'черги':'черга'} <b>${off.join(', ')}</b>`:(mb.length?'світло є; ХМВА зараз нікого не вимикала':'світло є в усіх чергах 🙂')}${mb.length?` · за графіком могли б вимкнути ${mb.length>1?'черги':'чергу'} <b>${mb.join(', ')}</b>`:''}${nq.length?` · далі ${when(nf)} — ${nq.length>1?'черги':'черга'} <b>${nq.join(', ')}</b>`:''}`;cn.hidden=false}}catch(e){}
+    const offU=S.filter(([,t])=>t.off).map(([n,t])=>`${t.part?(t.w.includes(',')?'підчерги ':'підчерга '):'черга '}<b>${t.part?esc(t.w.replace(/^Без світла:\s*/,'')):n}</b>${Number.isFinite(t.until)?` до ${fmt(t.until%1440).replace(/^00:00$/,'24:00')}`:''}`);
+    const W=when(nf);cn.innerHTML=`<b class="cnh">Зараз у місті</b>${off.length?`<span class="cr off">🕯 Без світла: ${offU.join(', ')}</span><span class="cr on">💡 В усіх інших — світло є</span>`:`<span class="cr on">💡 Світло є в усіх чергах 🙂</span>`}${nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:''}`;cn.hidden=false}}catch(e){}
   box.innerHTML=D.queues.map(q=>{const s=qState(q,now);const me=q.q===myQ;
     const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
