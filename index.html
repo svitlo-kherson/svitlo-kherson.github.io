@@ -663,7 +663,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 </style>
 <header class="top">
   <div class="wrap">
-    <button type="button" class="fsz" id="fsz" data-on="0"><svg viewBox="0 0 32 18" width="34" height="19" aria-hidden="true" focusable="false"><circle cx="7.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13.3 9.2q2.7-2 5.4 0M1.7 9 0 4M30.3 9 32 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="fl">Більший шрифт</span></button>
+    <div class="hbt"><button type="button" class="fsz" id="fsz" data-on="0"><svg viewBox="0 0 32 18" width="34" height="19" aria-hidden="true" focusable="false"><circle cx="7.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13.3 9.2q2.7-2 5.4 0M1.7 9 0 4M30.3 9 32 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="fl">Більший шрифт</span></button><button type="button" class="thm" id="thm" aria-label="Темна тема"><span class="ti" aria-hidden="true">🌙</span><span class="tl">Темна</span></button></div>
     <h1><a class="home" href="./" title="Оновити сторінку"><svg class="bulb0" viewBox="0 0 32 40" aria-hidden="true" focusable="false"><circle cx="16" cy="15" r="15" fill="url(#bg0)"/><defs><radialGradient id="bg0"><stop offset=".35" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs><path d="M16 4a10 10 0 0 0-6 18c1.4 1.1 2 2.4 2 4v1h8v-1c0-1.6.6-2.9 2-4A10 10 0 0 0 16 4z" fill="#ffd23f"/><path d="M13 22c0-3 1-5 3-8 2 3 3 5 3 8" fill="none" stroke="#b07d00" stroke-width="1.6" stroke-linecap="round"/><path d="M12 29h8M12.5 32h7M14 35h4" stroke="#c9c7bf" stroke-width="2.2" stroke-linecap="round"/></svg>Світло <span>Херсон</span></a></h1>
     <p>Графік відключень світла за вашою адресою.</p>
     <p class="unof">ℹ️ Неофіційний сайт · за даними <b>Херсонобленерго</b> та <b>ХМВА</b></p>
@@ -1527,6 +1527,19 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* header buttons: bigger font + light/dark theme, side by side */
+html body .top .hbt{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 auto 8px;width:fit-content;max-width:100%}
+html body .top .hbt .fsz{position:static;margin:0}
+html body .top .thm{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 14px 4px 10px;border-radius:999px;border:2px solid var(--ink);background:light-dark(#fff,#1c1e22);color:var(--ink);font:inherit;font-weight:700;font-size:17px;line-height:1.1;cursor:pointer;white-space:nowrap}
+html body .top .thm .ti{font-size:20px;line-height:1}
+html body .top .thm:focus-visible,html body .top .fsz:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+@media(min-width:1141px){html body .top .hbt{position:absolute;top:0;right:28px;margin:0;z-index:2}}
+@media(max-width:700px){html body .top .hbt{margin-bottom:0}html body .top .thm{min-height:40px;font-size:15px;padding:2px 12px 2px 8px}html body .top .thm .ti{font-size:18px}}
+@media(max-width:430px){html body .top .thm{padding:0;width:40px;min-height:40px}html body .top .thm .tl{display:none}}
+html body .top .fsz .fl{white-space:nowrap}
+@media(max-width:430px){html body[style*='1.22'] .top .melon{display:none!important}}
+@media(max-width:380px){html body[style*='1.22'] .top .fsz{font-size:14px;padding:2px 10px 2px 6px;gap:5px}html body[style*='1.22'] .top .fsz svg{width:24px}html body[style*='1.22'] .top .hbt{gap:6px}}
+
 #fw{scroll-margin-top:10px}
 /* «Де ваш будинок?» choice cards: calm, a «підчерга 4.1» pill, small time chips, and one clear button instead of a dashed line + «Це моя ›» */
 html body .opts{display:grid;gap:12px}
@@ -2882,6 +2895,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
   else if(x.usd){body=`<table><tbody>${row('$','Долар',[x.usd])}${row('€','Євро',[x.eur])}</tbody></table><small class="src">Офіційний курс НБУ</small>`}
   else return;
   el.innerHTML=`<h2>Курс валют</h2>${body}`;el.hidden=false}catch(e){}})();
+/* 🌙 / ☀️ in the header: anyone can pick the theme by hand; remembered on this phone (otherwise it follows the sun) */
+(function(){const b=document.getElementById('thm');if(!b)return;const r=document.documentElement;
+ const lab=()=>{const d=r.getAttribute('data-theme')==='dark';b.querySelector('.ti').textContent=d?'☀️':'🌙';b.querySelector('.tl').textContent=d?'Світла':'Темна';
+  const t=d?'Світла тема':'Темна тема';b.setAttribute('aria-label',t);b.title=t};
+ lab();window.addEventListener('themechange',lab);
+ b.addEventListener('click',()=>{const n=r.getAttribute('data-theme')==='dark'?'light':'dark';try{localStorage.setItem('gpv-theme',n)}catch(e){}if(window.themeSet)window.themeSet();else r.setAttribute('data-theme',n);lab()})})();
 /* "Аа+" in the header: bigger text for people who see poorly; remembered on this phone */
 (function(){const b=document.getElementById('fsz');if(!b)return;const set=on=>{document.body.style.setProperty('--uz',on?'1.22':'1');b.dataset.on=on?"1":"0";b.querySelector('.fl').textContent=on?'Звичайний шрифт':'Більший шрифт'};
  set(store.get('gpv-big')==='1');b.addEventListener('click',()=>{const on=store.get('gpv-big')!=='1';store.set('gpv-big',on?'1':null);set(on);try{window.dispatchEvent(new Event('resize'))}catch(e){}})})();
