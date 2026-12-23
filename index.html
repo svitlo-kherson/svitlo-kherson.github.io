@@ -1527,6 +1527,19 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* «Сьогодні оголосили»: each підчерга is its own soft card with the yellow «підчерга 1.1» pill; districts are tappable rows */
+html body .nr .nb2{padding:2px 10px 12px;display:flex;flex-direction:column;gap:10px}
+html body .nr .sbg{border-radius:16px;padding:10px 10px 6px;background:light-dark(#f6f3ea,#202227);box-shadow:inset 0 0 0 1px var(--line)}
+html body .nr .sbt{margin:0 0 6px;text-align:center}
+html body .nr .sbp{display:inline-flex;align-items:baseline;gap:6px;padding:3px 14px;border-radius:999px;background:#ffd23f;color:#141519;font-weight:800;font-size:20px;line-height:1.3}
+html body .nr .sbp small{font-size:13px;font-weight:700;color:#141519!important;opacity:.75}
+html body .nr .ds2{border-top:0;margin:6px 0 4px;border-radius:12px;background:light-dark(#fff,#2a2c33);box-shadow:0 1px 0 light-dark(#e3dfd2,#17181c)}
+html body .nr .ds2>summary{padding:9px 12px;min-height:48px}
+html body .nr .ds2>summary>small{color:var(--mute)}
+html body .nr .ds2[open]{padding-bottom:6px}html body .nr .ds2 ul{padding:0 12px}
+/* the row itself: queues, then the time as the same dark chip, the list of підчерги quieter on its own line */
+html body .nr .l1 .al{display:block;flex-basis:100%;font-size:14px;font-weight:500;color:var(--mute);order:3}
+html body .nr .l1 .tm{background:#1c1e24;color:#ffd23f;border-radius:10px;padding:1px 10px;font-size:17px}
 /* «Зараз у місті»: three short lines instead of one long sentence */
 html body .citynow{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 html body .citynow .cnh{font-size:1.05em;margin-bottom:2px}
@@ -2477,7 +2490,7 @@ const subDistricts=sb=>{const m=new Map();for(const b of sb.blocks){const k=b.d|
   return [...m].map(([d,set])=>[d,[...set].sort((a,b)=>a.localeCompare(b,'uk'))])};
 window.subInfo=id=>{const q=qOf(parseInt(id,10));if(!q)return[];const subs=id.includes('.')?q.subs.filter(x=>x.id===id):q.subs;return subs.flatMap(sb=>sb.blocks.map(b=>b.d||'')).filter(Boolean)};
 window.subStreets=ids=>ids.map(id=>{const q=qOf(parseInt(id,10));if(!q)return'';const subs=id.includes('.')?q.subs.filter(x=>x.id===id):q.subs;
-  return subs.map(sb=>`${ids.length>1||subs.length>1?`<p class="sbt">Підчерга ${esc(sb.id)}</p>`:''}${subDistricts(sb).map(([d,list])=>`<details class="ds2"><summary><span>${esc(d)}</span><small>${list.length} ${pl(list.length,['адреса','адреси','адрес'])}</small>${chev}</summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}`).join('')}).join('');
+  return subs.map(sb=>`<div class="sbg">${ids.length>1||subs.length>1?`<p class="sbt"><span class="sbp"><small>підчерга</small>${esc(sb.id)}</span></p>`:''}${subDistricts(sb).map(([d,list])=>`<details class="ds2"><summary><span>📍&nbsp;${esc(d)}</span><small>${list.length} ${pl(list.length,['адреса','адреси','адрес'])}</small>${chev}</summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>`).join('')}).join('');
 const chev='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function splitSt(x){const re=/\s(?=\d)/g;let r;while((r=re.exec(x))){const h=x.slice(r.index+1);if(!/[А-Яа-яІіЇїЄєҐґA-Za-z'’]{3,}/.test(h)){let n=x.slice(0,r.index).trim(),hh=h.trim();
   const ln=hh.match(/^(\d{1,2})\s+(?=\d)/);if(ln){n+=' '+ln[1];hh=hh.slice(ln[0].length)}return[n,hh]}}return[x.trim(),'']}
