@@ -130,5 +130,35 @@ if len(m) != 1 or not m[0].get("disable_notification") or "https://t.me/svitlo_k
 cs = (Path(__file__).resolve().parent / "chat_setup.py").read_text(encoding="utf-8")
 if '("meet", "👋 Знайомства й дружба"' not in cs or "18+" not in cs or "шахраї" not in cs:
     bad.append(("meet topic in chat_setup",))
+
+# the bot was busy and the tap is too old to answer: the reply still comes (it used to be lost)
+def api_late(m, **k):
+    if m == "answerCallbackQuery":
+        raise RuntimeError("HTTP 400: Bad Request: query is too old and response timeout expired")
+    sent.append((m, k))
+    return {"message_id": 700 + len(sent)}
+old_api, bot.api = bot.api, api_late
+sent.clear()
+bot.handle_callback({"reports": [], "sb": {}}, {"id": "y", "data": f"off_{S}", "from": {"id": 55},
+                                                "message": {"message_id": 3, "chat": {"id": 55, "type": "private"}}})
+if not any(m == "sendMessage" for m, k in sent):
+    bad.append(("late tap lost the reply", sent))
+# a network hiccup while editing a pinned summary: no new pinned message
+def api_net(m, **k):
+    if m == "editMessageText":
+        raise RuntimeError("<urlopen error [Errno 104] Connection reset by peer>")
+    sent.append((m, k))
+    return {"message_id": 800 + len(sent)}
+bot.api = api_net
+day = datetime.datetime(2026, 12, 24, 12, 0, tzinfo=K)
+stb = {"reports": [], "sb": {}, "grp": {}, "lb": {"d": "2026-12-24", "mid": 5, "h": "x"},
+       "tb": {"util": {"d": "2026-12-24", "mid": 6, "h": "x"}, "warm": {"d": "2026-12-24", "mid": 7, "h": "x"}}, "ub_dirty": 1}
+bot.topics = lambda: {"light": 8, "util": 30, "warm": 32}
+sent.clear()
+bot.light_board(stb, day)
+bot.topic_boards(stb, day)
+if any(m in ("sendMessage", "pinChatMessage", "deleteMessage") for m, k in sent):
+    bad.append(("reposted on a network error", [m for m, k in sent]))
+bot.api = old_api
 print("chatask: all OK" if not bad else "chatask: FAIL\n  " + "\n  ".join(map(str, bad)))
 sys.exit(1 if bad else 0)

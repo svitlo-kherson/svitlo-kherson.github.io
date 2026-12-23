@@ -107,6 +107,7 @@ def cmd_next(cap):
 
 
 def cmd_remind():
+    return  # the bot reminds each subscriber personally (remind_soon); a channel post every 30 min would be too pushy
     if not creds()[0]:
         return
     n, st = now(), state()
@@ -130,6 +131,7 @@ def cmd_remind():
 
 
 def cmd_changed(old_path):
+    return  # the bot posts one calm note to the channel by day (gpv_changed)
     if not creds()[0]:
         return
     try:

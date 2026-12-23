@@ -835,6 +835,21 @@ def links():
         return {"channel": "", "chat": ""}
 
 
+def gone_msg(e):
+    """The message was deleted or is too old to edit (only then is a new one posted instead)."""
+    t = str(e).lower()
+    return "not found" in t or "can't be edited" in t or "message_id_invalid" in t
+
+
+def answer_cb(cb, **k):
+    """Answer a button tap. When the bot was busy (e.g. sending hundreds of notifications) the tap may be too old to answer:
+    that must not stop the actual reply."""
+    try:
+        api("answerCallbackQuery", callback_query_id=cb["id"], **k)
+    except Exception as e:  # noqa: BLE001
+        print("bot: late button answer", str(e)[:80])
+
+
 def chat_topic(key="light"):
     """A link straight into a topic of the neighbours' chat (or the chat itself)."""
     base, tid = links().get("chat", "").rstrip("/"), topics().get(key)
@@ -2062,7 +2077,7 @@ def handle_callback(st, cb):
     if data.startswith("cv"):
         chat_vote(st, cb)                       # a tap in the chat: a quiet pop-up, no new messages there
         return
-    api("answerCallbackQuery", callback_query_id=cb["id"])
+    answer_cb(cb)
     if data == "don":
         bump(st, "don")
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
@@ -2861,6 +2876,8 @@ def light_board(st, now=None):
                 st["lb"] = b
                 return
             print("bot: light board edit failed", e)
+            if not gone_msg(e):
+                return                         # a network hiccup: try again next time, do not repost (no new pinned message)
     if night and b.get("mid"):
         return
     if b.get("mid"):
@@ -3056,6 +3073,9 @@ def topic_boards(st, now=None):
                 if "not modified" in str(e):
                     st["tb"][key] = dict(b, h=core)
                     continue
+                print("bot: topic board edit failed", key, e)
+                if not gone_msg(e):
+                    continue                   # a network hiccup: try again next time, do not repost
         if night and b.get("mid"):
             continue
         if b.get("mid"):
@@ -4524,7 +4544,7 @@ def chat_vote(st, cb):
     m = re.match(r"cv([01])_([\d.]+)$", cb.get("data") or "")
     cv = st.get("cv") or {}
     if not m or cb["message"]["message_id"] != cv.get("mid") or m.group(2) not in cv.get("subs", []):
-        api("answerCallbackQuery", callback_query_id=cb["id"], text="Це питання вже неактуальне 🙂")
+        answer_cb(cb, text="Це питання вже неактуальне 🙂")
         return
     on, sub, uid = m.group(1) == "1", m.group(2), cb["from"]["id"]
     v = cv.setdefault("v", {})
@@ -4533,8 +4553,8 @@ def chat_vote(st, cb):
     v[h] = [sub, on]
     if not same and sub in subs():
         add_report(st, uid, sub, not on)
-    api("answerCallbackQuery", callback_query_id=cb["id"],
-        text=(f"💡 Дякуємо! Записали: у {sub} світло є" if on else f"🕯 Дякуємо! Записали: у {sub} світла ще немає"))
+    answer_cb(cb,
+              text=(f"💡 Дякуємо! Записали: у {sub} світло є" if on else f"🕯 Дякуємо! Записали: у {sub} світла ще немає"))
     if same:
         return
     cnt = {}
