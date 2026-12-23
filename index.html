@@ -1527,6 +1527,8 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .dnC .dnam.dnbig a.pop{background:#262b3d!important}
 .dnC .dnbtn{margin-bottom:10px!important}
 .dnmini .dq a{min-height:54px}
+/* the bottom bar slides away while one reads down the page */
+html body .fab{transition:translate .25s ease,opacity .25s ease}html body .fab.away{translate:0 160%;opacity:0;pointer-events:none}
 /* queue cards: the hours look the same in every card (a light panel; yellow = light, black ✕ = no light), whatever the card's colour */
 html body .qc .hgr{background:light-dark(#fff,#0f1116)!important;padding:6px!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px light-dark(#0002,#ffffff26)!important}
 html body .qc .hgr .hl{color:light-dark(#4a4d55,#c3c6ce)!important;opacity:1!important}
@@ -2999,7 +3001,9 @@ function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'')
  if(Date.now()<off)return;let near=false;
  const thx=document.querySelector('main>.thx');if(thx&&'IntersectionObserver' in window)new IntersectionObserver(es=>{near=es[0].isIntersecting;upd()}).observe(thx);
  const big=()=>{try{return localStorage.getItem('gpv-big')==='1'}catch(e){return false}};
- const upd=()=>{const show=scrollY>1100&&!near&&!big();   /* big font (often older people): no bar over the text */f.hidden=!show;document.body.classList.toggle('has-fab',show)};
+ let ly=scrollY,away=false;
+ const upd=()=>{const y=scrollY,dy=y-ly;if(Math.abs(dy)>6){away=dy>0&&innerHeight+y<document.documentElement.scrollHeight-80;ly=y}   /* reading down: out of the way; a little up or the end of the page: back */
+  const show=y>1100&&!near&&!big();   /* big font (often older people): no bar over the text */f.hidden=!show;f.classList.toggle('away',show&&away);document.body.classList.toggle('has-fab',show&&!away)};
  addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
  f.querySelector('.fx').onclick=()=>{f.hidden=true;document.body.classList.remove('has-fab');try{localStorage.setItem('gpv-fab-off',Date.now()+3*864e5)}catch(e){};try{window.gcEvent&&gcEvent('fab-close')}catch(e){}};
  f.querySelector('.fc1').addEventListener('click',()=>{try{window.gcEvent&&gcEvent('fab-chat')}catch(e){}});
