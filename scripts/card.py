@@ -180,8 +180,28 @@ def tomorrow_rows(data, news, day):
     return rows, True
 
 
+def _hm(m):
+    return "24:00" if m >= 1440 else f"{m // 60:02d}:{m % 60:02d}"
+
+
+def tomorrow_groups(rows, ann):
+    """Rows with the same hours told once: «1.1 · 1.2» instead of two lines (by черга the rows stay as they are)."""
+    if not ann:
+        return [(lab.replace(" черга", ""), off, mb) for lab, off, mb in rows]
+    out = []
+    for lab, off, mb in rows:
+        for g in out:
+            if g[1] == off and g[2] == mb and g[0][0].split(".")[0] == lab.split(".")[0]:
+                g[0].append(lab)
+                break
+        else:
+            out.append(([lab], off, mb))
+    return [((g[0][0].split(".")[0] if len(g[0]) == 3 else " · ".join(g[0])), g[1], g[2]) for g in out]   # all three: «2 черга»
+
+
 def render_tomorrow(day=None, data=None, news=None):
-    """1080×1350: tomorrow for the whole city — one row per черга (or підчерга, once ХМВА announced), 24 hours each."""
+    """Tomorrow for the whole city, wide enough that Telegram shows it whole: one line per черга (or group of підчерги once
+    ХМВА announced) with the hours written out in big digits, and a thin 24-hour strip under them."""
     day = day or (datetime.datetime.now(KYIV) + datetime.timedelta(days=1)).date()
     data = data if data is not None else json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
     if news is None:
@@ -190,42 +210,59 @@ def render_tomorrow(day=None, data=None, news=None):
         except Exception:  # noqa: BLE001
             news = {}
     rows, ann = tomorrow_rows(data, news, day)
-    img = Image.new("RGB", (W, H), WHITE)
+    groups = tomorrow_groups(rows, ann)
+    WW = 1280
+    rh = 112 if len(groups) <= 6 else 92
+    top = 218
+    HH = top + rh * len(groups) + 150
+    HH = max(HH, 960)
+    img = Image.new("RGB", (WW, HH), "#fffaf0")
     d = ImageDraw.Draw(img)
-    for y in range(H):
-        t = y / H
-        d.line([(0, y), (W, y)], fill=(255, int(255 - 12 * t), int(255 - 59 * t)))
-    d.text((64, 52), "Світло Херсон", font=_font(46, True), fill=INK)
-    d.text((64, 114), f"Завтра: {DAYS[day.weekday()].lower()}, {day.day} {MONTHS[day.month - 1]}", font=_font(40, True), fill=INK)
-    d.text((64, 170), "ХМВА оголосила відключення" if ann else "Коли може не бути світла — за графіком", font=_font(32), fill=GREY)
-    LIGHT = "#fff1bd"                                  # paler than the card's yellow: «може не бути» must stand out
-    lw = 150 if ann else 190
-    x0, top = 64 + lw, 290
-    cw = (W - 64 - x0) / 24
-    rh = min(150, (1130 - top) / max(1, len(rows)))
-    gap = 4 if rh < 60 else 10
-    for h in range(0, 25, 3):
-        d.text((x0 + h * cw, top - 26), f"{h:02d}", font=_font(26 if rh < 60 else 28), fill=GREY, anchor="mm")
-    cov = lambda w, m: any(a <= m < b for a, b in w)  # noqa: E731
-    for i, (lab, off, mb) in enumerate(rows):
+    d.rectangle((0, 0, WW, 190), fill=INK)
+    d.text((56, 40), f"Завтра, {DAYS[day.weekday()].lower()}, {day.day} {MONTHS[day.month - 1]}", font=_font(54, True), fill=YEL)
+    d.text((56, 118), "Коли ХМВА оголосила відключення" if ann else "Коли може не бути світла — за графіком", font=_font(36), fill="#f6f4ec")
+    x_lab, x_t = 56, 320
+
+    def fit(text, size, bold, maxw):
+        while size > 22 and d.textlength(text, font=_font(size, bold)) > maxw:
+            size -= 2
+        return _font(size, bold)
+    lines_all = ["   ".join(f"{_hm(a)}–{_hm(b)}" for a, b in segs) for _, off, mb in groups for segs in (off, mb) if segs]
+    wmax = max([d.textlength(x, font=_font(44, True)) for x in lines_all] + [1])
+    room0 = WW - 56 - x_t - (d.textlength("можливо: ", font=_font(30)) if ann else 0)
+    same = max(22, min(44, int(44 * room0 / wmax)))         # one size for every row: a short row is not bigger than a long one
+    for i, (lab, off, mb) in enumerate(groups):
         y = top + i * rh
-        if ann and i and lab.endswith(".1"):
-            d.line([(64, y - gap / 2), (W - 64, y - gap / 2)], fill="#d8d2bd", width=2)
-        d.text((64, y + (rh - gap) / 2), lab, font=_font(30 if rh < 60 else 38, True), fill=INK, anchor="lm")
-        for h in range(24):
-            m = h * 60 + 30
-            c = INK if cov(off, m) else ORG if cov(mb, m) else LIGHT
-            x = x0 + h * cw
-            d.rectangle((x + 1, y, x + cw - 1, y + rh - gap), fill=c)
-    y = 1160
-    lx = 64
-    for c, t in [(LIGHT, "світло є"), (INK, "немає (ХМВА)")] * (1 if ann else 0) + [(ORG, "можливо (графік)")] + ([] if ann else [(LIGHT, "світло є")]):
-        d.rounded_rectangle((lx, y, lx + 34, y + 34), 8, fill=c, outline="#d8c98f")
-        d.text((lx + 46, y + 17), t, font=_font(28), fill=GREY, anchor="lm")
-        lx += 46 + d.textlength(t, font=_font(28)) + 44
-    d.text((64, 1226), "Точний час — в оголошенні ХМВА: бот і сайт покажуть його одразу." if not ann else
-           "Час орієнтовний — диспетчер може змінити.", font=_font(27), fill=GREY)
-    d.text((64, 1280), "Свою підчергу за адресою — svitlo-kherson.github.io", font=_font(28), fill=GREY)
+        if i % 2 == 0:
+            d.rounded_rectangle((32, y - 6, WW - 32, y + rh - 14), 18, fill="#fff0c7")
+        big = len(lab) <= 2
+        lab_t = f"{lab} черга" if big else lab
+        d.text((x_lab, y + (rh - 20) / 2), lab_t, font=fit(lab_t, 46 if big else 36, True, x_t - x_lab - 20), fill=INK, anchor="lm")
+        parts = [("🕯", "без світла", off, INK)] if off else []
+        if mb:
+            parts.append(("", "можливо", mb, "#b5530f"))
+        x = x_t
+        ty = y + (rh - 20) / 2 - (14 if len(parts) > 1 else 0)
+        if not parts:
+            d.text((x, ty), "без відключень", font=_font(40, True), fill="#2e7d32", anchor="lm")
+        for k, (_, word, segs, col) in enumerate(parts):
+            line = "   ".join(f"{_hm(a)}–{_hm(b)}" for a, b in segs)
+            yy = ty + k * 40
+            room = WW - 56 - x
+            if ann:
+                w0 = d.textlength(word + ": ", font=_font(30))
+                d.text((x, yy), word + ": ", font=_font(30), fill=col, anchor="lm")
+                d.text((x + w0, yy), line, font=fit(line, same if len(parts) == 1 else min(same, 34), True, room - w0), fill=col, anchor="lm")
+            else:
+                d.text((x, yy), line, font=fit(line, same, True, room), fill=col, anchor="lm")
+    yb = top + rh * len(groups) + 20
+    if ann:
+        t_ = "Без світла — за оголошенням ХМВА. «Можливо» — інші години графіка."
+        d.text((56, yb), t_, font=fit(t_, 30, False, WW - 112), fill=GREY)
+    else:
+        t_ = "Точний час буде в оголошенні ХМВА — бот і сайт покажуть його одразу."
+        d.text((56, yb), t_, font=fit(t_, 30, False, WW - 112), fill=GREY)
+    d.text((56, yb + 52), "Свою підчергу за адресою: svitlo-kherson.github.io", font=_font(32, True), fill=INK)
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
