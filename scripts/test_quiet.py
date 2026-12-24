@@ -59,5 +59,13 @@ sent.clear()
 bot.handle_callback({"sb": {}}, {"id": "q", "data": "st_open", "from": {"id": 9}, "message": {"message_id": 1, "chat": {"id": 9, "type": "private"}}})
 if not any("Налаштування" in k.get("text", "") for m, k in sent if m == "sendMessage"):
     bad.append(("settings for someone without notifications", sent))
+# an outage announced this morning and gone: not «ХМВА ще нічого не оголошувала»
+keep = (bot.announced, bot.ann_day)
+bot.announced = lambda sub, *a, **k: [("06:00", "09:00")]
+bot.ann_day = lambda *a, **k: True
+txt = bot.status_text(S, datetime.datetime(2026, 12, 24, 10, 0, tzinfo=K))
+bot.announced, bot.ann_day = keep
+if "нічого не оголошувала" in txt or "Сьогодні вже вимикали (06:00–09:00)" not in txt:
+    bad.append(("after the morning outage", txt[:200]))
 print("\n".join(map(str, bad)) if bad else "quiet: all OK")
 sys.exit(1 if bad else 0)

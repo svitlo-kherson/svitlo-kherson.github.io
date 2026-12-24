@@ -51,8 +51,18 @@ def _tg_open(req):
     """Send one request to Telegram. On an HTTP error keep Telegram's own reason («message is not modified»,
     «query is too old», «bot was blocked»…): the callers look for these words, and a bare «HTTP Error 400: Bad Request» hides them."""
     try:
-        with urllib.request.urlopen(req, timeout=70) as r:
-            return json.loads(r.read().decode())
+        try:
+            with urllib.request.urlopen(req, timeout=70) as r:
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e0:   # a dropped connection: one more try, so a person still gets the answer
+            if "getUpdates" in req.full_url:
+                raise
+            print("bot: telegram connection dropped, once more —", str(e0)[:60])
+            time.sleep(2)
+            with urllib.request.urlopen(req, timeout=70) as r:
+                return json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
         try:
             desc = json.loads(e.read().decode()).get("description", "")
@@ -311,7 +321,9 @@ def status_text(sub, now=None):
         else:
             nxt = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in times) if times else []
             lines.append("💡 <b>Зараз світло є</b>" + (
-                (f"\nХМВА для {sub} ще нічого не оголошувала. За графіком найближче можливе відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})." if maybe else
+                ((f"\nСьогодні вже вимикали ({', '.join(f'{x}–{b24(y)}' for x, y in ann)}). Нових відключень ХМВА поки не оголошувала." if ann else
+                  f"\nХМВА для {sub} ще нічого не оголошувала.") +
+                 f" За графіком найближче можливе відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})." if maybe else
                  f"\nНаступне відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])}).") if nxt else ""))
     nb = neighbours_back(sub) if lines[1].startswith("🕯") else 0
     if nb:
