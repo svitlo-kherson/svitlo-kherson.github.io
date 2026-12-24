@@ -50,7 +50,7 @@ def remind(day):
     bot._news = lambda: news
     sent.clear()
     bot.remind_soon(st2, datetime.datetime(2026, 12, day, 11, 31, tzinfo=K))
-    return [b["callback_data"] for m, k in sent if m == "sendMessage" for r in k["reply_markup"]["inline_keyboard"] for b in r]
+    return [b.get("callback_data") for m, k in sent if m == "sendMessage" for r in k["reply_markup"]["inline_keyboard"] for b in r if b.get("callback_data")]
 r1, r2 = remind(10), remind(11)
 if "mo_on" not in r1 or "mo_on" in r2:
     bad.append(("the morning offer: once", r1, r2))

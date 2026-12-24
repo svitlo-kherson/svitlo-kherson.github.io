@@ -2363,6 +2363,7 @@ def handle_callback(st, cb):
         if e_ and e_.get("bkn"):
             e_["bkn"] = 0
     if data.startswith("cv"):
+        bump(st, "ar_cv")                       # the «у вас є?» post is answered by its buttons
         chat_vote(st, cb)                       # a tap in the chat: a quiet pop-up, no new messages there
         return
     if data == "st_open":
@@ -2651,7 +2652,12 @@ def handle_group(msg, st=None):
         if not too_many_ads:
             u["k"].append(int(now))
     if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
+        try:
+            auto_answer(st, msg)
+        except Exception:  # noqa: BLE001
+            pass
         if tp.get("ideas") and thread == tp["ideas"]:          # «🛠 Ідеї, побажання, помилки»: to the owner, and a 👍 so the person sees it was read
+            bump(st, "ideas")
             try:
                 forward_to_admins(msg, st, "🛠 тема «Ідеї, побажання, помилки»")
                 api("setMessageReaction", chat_id=chat, message_id=msg["message_id"], reaction=[{"type": "emoji", "emoji": "👍"}])
@@ -2837,6 +2843,36 @@ def bump(st, key, n=1):
     wk[key] = wk.get(key, 0) + n
 
 
+AUTO_NAMES = {"prompt": "питання/опитування дня", "cq": "«Питання дня» в «Балачках»", "greet": "привітання нових",
+              "cv": "«мають дати світло — у вас є?»", "acc": "«схоже на аварію»"}
+
+
+def auto_mark(st, kind, mid, thread=None):
+    """A bot post in the chat that asks people something: remember it, so their answers can be counted (numbers only)."""
+    if not mid:
+        return
+    am = st.setdefault("amid", {})
+    am[str(mid)] = [kind, int(time.time()), thread]
+    for k in sorted(am, key=lambda x: am[x][1])[:-60]:
+        am.pop(k, None)
+
+
+def auto_answer(st, msg):
+    """A chat message that answers one of those posts: a reply to it, or (for the questions of the day) any message in the same
+    topic within 3 hours after it. One count per message."""
+    am = st.get("amid") or {}
+    r = str(((msg.get("reply_to_message") or {}).get("message_id")) or "")
+    if r in am and r != str(msg.get("message_thread_id")):
+        bump(st, "ar_" + am[r][0])
+        return am[r][0]
+    th, t = msg.get("message_thread_id"), time.time()
+    for k, (kind, t0, thr) in am.items():
+        if kind in ("prompt", "cq") and thr and th == thr and 0 < t - t0 < 3 * 3600:
+            bump(st, "ar_" + kind)
+            return kind
+    return None
+
+
 def week_counters(st, now, finished):
     """The counters of the current week (finished=False) or of the last finished one (finished=True)."""
     cur = now.strftime("%G-W%V")
@@ -2914,6 +2950,26 @@ def seen_person(st, uid, now=None):
         u["h"].append(h)
 
 
+def auto_week(c):
+    """The bot's own posts in the chat this week and how many people answered each kind — to see what is noise."""
+    rows = []
+    for k, nm in AUTO_NAMES.items():
+        n, a = c.get("ap_" + k, 0), c.get("ar_" + k, 0)
+        if n:
+            rows.append(f"• {nm}: постів <b>{n}</b>, відповідей <b>{a}</b>" + ("  ← ніхто не відповів" if not a and n >= 3 and k != "greet" else ""))
+    return ("\n\n🤖 <b>Автоматичні пости в чаті</b> (чи відповідають люди):\n" + "\n".join(rows) +
+            "\n<i>Якщо щось кілька тижнів без відповідей — напишіть, вимкну.</i>") if rows else ""
+
+
+def watch_week(st, c):
+    """What to watch after the changes of December: ideas from people, the asks for support and the channel."""
+    rows = [("🛠 Повідомлень у темі «Ідеї, побажання, помилки»", c.get("ideas", 0)),
+            ("💛 Показано місячне «Підтримати» в боті", c.get("mask", 0)),
+            ("📣 Запрошено в канал (один раз кожного)", c.get("chi", 0))]
+    rows = [f"{t}: <b>{n}</b>" for t, n in rows if n]
+    return ("\n\n👀 <b>Спостерігаємо</b>\n" + "\n".join(rows)) if rows else ""
+
+
 def weekly_owner(st, now=None):
     """Sunday from 20:00 — to the owner, quietly: the week in numbers (people, answers, not found, «Подякувати», problems)."""
     now = now or datetime.datetime.now(KYIV)
@@ -2939,6 +2995,7 @@ def weekly_owner(st, now=None):
             (f"\n🏠 Будинків, яких немає у файлі, але сусіди підказали підчергу: <b>{houses}</b>" if houses else "") +
             (f"\n\n🔍 Адрес не знайшов: <b>{c['nf']}</b> — вони в цьому чаті з міткою #адреса_не_визначена." if c.get("nf") else "") +
             (f"\n🤔 Не зрозумів: <b>{c['unk']}</b> — мітка #незрозуміло." if c.get("unk") else "") +
+            auto_week(c) + watch_week(st, c) +
             ("\n\n⚙️ <b>Збої:</b> " + "; ".join(probs) if probs else "\n\n⚙️ Збоїв не було — сайт і бот працюють самі."))
     for a in admins():
         try:
@@ -2973,6 +3030,25 @@ def month_ask(e, now):
     n = e["cn"]
     return (f"\n\n💛 <i>Цього місяця я вже {n} {_times(n)} нагадав вам про світло. Бот і сайт — без реклами, їх робить херсонець "
             "у вільний час. Якщо допомагають — підтримайте, хоч 20 ₴.</i>"), [[{"text": "💛 Підтримати", "callback_data": "don"}]]
+
+
+def channel_invite(st, e, uid, now):
+    """Once ever, to a subscriber who is not in the channel yet: one line + a button in a message they get anyway
+    (not together with the monthly «Підтримати» line, not at night)."""
+    name = channel_name()
+    if e.get("chi") or not name or not 8 <= now.hour < 21:
+        return "", []
+    try:
+        m = api("getChatMember", chat_id="@" + name, user_id=uid)
+        if (m or {}).get("status") in ("member", "administrator", "creator"):
+            e["chi"] = 1                          # already reads it
+            return "", []
+    except Exception:  # noqa: BLE001
+        return "", []
+    e["chi"] = 1
+    bump(st, "chi")
+    return ("\n\n📣 <i>Короткі новини про світло, воду й транспорт — у нашому каналі. Без звуку й без спаму.</i>",
+            [[{"text": "📣 Канал «Світло Херсон»", "url": f"https://t.me/{name}"}]])
 
 
 def tell_subs(st, sub, text, kb=None):
@@ -3020,6 +3096,8 @@ def accidents(st, now=None):
             if tp.get("light") and chat and not st.get("auto_off"):
                 try:
                     a["mid"] = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, disable_notification=True)["message_id"]
+                    auto_mark(st, "acc", a["mid"])
+                    bump(st, "ap_acc")
                     st.setdefault("lrm", {})[str(a["mid"])] = sub
                 except Exception as e:  # noqa: BLE001
                     print("bot: accident post failed", e)
@@ -3668,6 +3746,8 @@ def chat_question(st, now=None):
     try:
         st["cq_mid"] = api("sendMessage", chat_id=chat, message_thread_id=tp["talk"], disable_notification=True,
                            text=f"💬 <b>Питання дня</b>\n\n{q}")["message_id"]
+        bump(st, "ap_cq")
+        auto_mark(st, "cq", st["cq_mid"], tp["talk"])
     except Exception as e:  # noqa: BLE001
         print("bot: chat question failed", e)
 
@@ -3914,6 +3994,10 @@ def morning_digest(st, now=None):
         text = (f"{hol}🌅 <b>Доброго ранку!</b> Сьогодні, {_day(now.date())}:\n\n" + "\n\n".join(parts) +
                 f"\n\n💡 {tip_of_day(now.date())}\n\n<i>Коли ХМВА оголосить точний час — я напишу.</i>")
         ask_t, ask_kb = month_ask(e, now)
+        if ask_kb:
+            bump(st, "mask")
+        else:
+            ask_t, ask_kb = channel_invite(st, e, uid, now)
         text += ask_t
         try:
             api("sendMessage", chat_id=uid, text=text, disable_notification=True,
@@ -5088,6 +5172,10 @@ def remind_soon(st, now=None):
             if not uid:
                 continue
             ask_t, ask_kb = month_ask(e, now)
+            if ask_kb:
+                bump(st, "mask")
+            else:
+                ask_t, ask_kb = channel_invite(st, e, uid, now)
             try:
                 api("sendMessage", chat_id=uid, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
                     text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{sub}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n" +
@@ -5223,6 +5311,8 @@ def chat_back_ask(st, now=None):
             mid = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=base, reply_markup=kb,
                       disable_notification=True)["message_id"]
             st["cv"] = {"mid": mid, "t0": int(now.timestamp()), "subs": ss, "base": base, "kb": kb, "v": {}}
+            bump(st, "ap_cv")
+            auto_mark(st, "cv", mid)
             st["cv_asked"] = ((st.get("cv_asked") or []) + [key])[-6:]
         except Exception as e:  # noqa: BLE001
             print("bot: chat back ask failed", e)
@@ -5327,6 +5417,8 @@ def greet_new(st, now=None):
                                                    {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
                                                        {"url": SITE, "text": "💡 Чат сусідів Херсона: світло, продам/обміняю, допомога " + links()["chat"]})}]]})
         st["greet_mid"] = r["message_id"]
+        bump(st, "ap_greet")
+        auto_mark(st, "greet", r["message_id"])
     except Exception as e:  # noqa: BLE001
         print("bot: greet failed", e)
 
@@ -5359,6 +5451,8 @@ def daily_prompt(st, now=None):
         else:
             r = api("sendMessage", chat_id=chat, message_thread_id=tid, text=q[1], disable_notification=True)
         st["prompt_mid"], st["prompt_poll"] = r["message_id"], q[1].startswith("POLL|")
+        bump(st, "ap_prompt")
+        auto_mark(st, "prompt", r["message_id"], tid)
     except Exception as e:  # noqa: BLE001
         print("bot: prompt failed", e)
 
