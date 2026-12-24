@@ -3012,7 +3012,9 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href*="send.mo
 /* regulars only: from the 5th day of use, one small card a month, with «Не зараз»; newcomers never see it */
 (function(){const d=new Date().toISOString().slice(0,10);let v=[];try{v=JSON.parse(store.get('vdays')||'[]')}catch(e){}
   if(!v.includes(d))v=[...v,d].slice(-60);store.set('vdays',JSON.stringify(v));dndMark();
-  const n=document.getElementById('nudge');if(!n||v.length<5||Date.now()-(+store.get('don-t')||0)<14*864e5||Date.now()-(+store.get('nudge-t')||0)<30*864e5)return;
+  /* switched off 24.12.2026: the same «Ви з нами вже N днів» card now comes once, right under the address answer (#thxr) —
+     not above the search, and not twice */
+  const n=null;if(!n||v.length<5||Date.now()-(+store.get('don-t')||0)<14*864e5||Date.now()-(+store.get('nudge-t')||0)<30*864e5)return;
   const J='https://send.monobank.ua/jar/57vSCo5spS';
   n.innerHTML=`<div class="ndg"><button type="button" class="ndx" aria-label="Не зараз">✕</button><p><b>💛 Ви з нами вже ${v.length} ${v.length%10>=2&&v.length%10<=4&&(v.length%100<10||v.length%100>20)?'дні':'днів'}!</b> Сайт зробив херсонець, такий самий житель, як ви, і щодня за ним стежить. Буде вдячний за підтримку 💛</p>
    <div class="dnq" role="group" aria-label="Швидко обрати суму"><a href="${J}?a=20" target="_blank" rel="noopener"><i aria-hidden="true">🍅</i><b>20&nbsp;₴</b><small class="dcap">помідор</small></a><a href="${J}?a=50" target="_blank" rel="noopener"><i aria-hidden="true">🍒</i><b>50&nbsp;₴</b><small class="dcap">черешня</small></a><a href="${J}?a=100" target="_blank" rel="noopener"><i aria-hidden="true">🍉</i><b>100&nbsp;₴</b><small class="dcap">кавун</small></a></div>

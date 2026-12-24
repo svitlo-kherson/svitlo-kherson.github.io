@@ -2390,6 +2390,20 @@ def handle_callback(st, cb):
             e_["dn"] = int(time.time())
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         return
+    mz = re.match(r"mz:(7|ban):(\d+)$", data)
+    if mz:
+        if cb["from"]["id"] in admins() and _chat():
+            uid_ = int(mz.group(2))
+            if mz.group(1) == "ban":
+                try:
+                    api("banChatMember", chat_id=_chat(), user_id=uid_)
+                    api("sendMessage", chat_id=chat, text="⛔ Заблоковано назавжди. Розблокувати: чат → Учасники → «Видалені користувачі».")
+                except Exception as e:  # noqa: BLE001
+                    api("sendMessage", chat_id=chat, text=f"Не вдалося заблокувати: {html.escape(str(e)[:120])}")
+            else:
+                ok_ = mute(_chat(), uid_, WEEK)
+                api("sendMessage", chat_id=chat, text="🔇 7 днів лише читання." if ok_ else "Не вдалося обмежити — перевірте, чи бот адмін чату.")
+        return
     rm = re.match(r"ra:(\d+)$", data)
     if rm:
         if cb["from"]["id"] in admins():
@@ -2583,6 +2597,84 @@ def safe_note(st, chat, thread, uid, kind):
         print("bot: safe note failed", e)
 
 
+# ---------- bad language in the chat: a ladder, not an instant ban ----------
+_B = r"(?<![а-яіїєґёa-z'’])"
+MAT = re.compile(
+    _B + r"(?:на|по|ні|ни|за|от|від|а|о)?ху[йяеёєїию]\w*|" + _B + r"(?:с|з|за|від|от|роз|раз|на|по|у|ви|вы)?п[иі]зд\w*|" +
+    _B + r"бля(?:д\w*|т\w*|ха-муха)?(?![а-яіїєґё])|" +
+    _B + r"(?:за|на|у|ви|вы|від|от|по|до|при|раз|роз|с|з|долбо|далбо|съ|зъ)?[єеёї]б(?:а|у|л|н|и|ё|ош|ут|ат|ись)\w*|" +
+    _B + r"(?:мудак\w*|мудил\w*|мудач\w*|гандон\w*|гондон\w*|залуп\w*|дроч\w*|шлюх\w*|шалав\w*|курв\w*|сука|суки|сучар\w*|сучк\w*|"
+    r"підор\w*|пидор\w*|пидар\w*|підарас\w*|пидорас\w*|підар|педик\w*|пидрил\w*|підрил\w*)(?![а-яіїєґё])|" +
+    _B + r"(?:за|на|у|ви|вы|від|от|по|до|при|раз|роз|с|з)?йоб\w*", re.I)
+INSULT = re.compile(_B + r"(?:гандон\w*|гондон\w*|підор\w*|пидор\w*|пидар\w*|педик\w*|дебіл\w*|дебил\w*|ідіот\w*|идиот\w*|придур\w*|урод(?!ж)\w*|"
+                    r"ублюд\w*|чмо|мраз\w*|твар[ьі]|сволоч\w*|скотин\w*|мудак\w*|сука|сучар\w*|клоун\w*|лох|козел|козлин\w*)(?![а-яіїєґё])", re.I)
+ADDR = re.compile(_B + r"(?:адмін\w*|админ\w*|модер\w*|бот\w*|ти|ты|ви|вы|тебе|тебя|вас|тобі|тобой|тобою|твій|твой|твоя|ваш\w*)(?![а-яіїєґё])", re.I)
+MAT_NOTE = "{name}, будь ласка, без матів 🙏 Чат читають і діти, і старші сусіди."
+DAY, WEEK = 86400, 7 * 86400
+
+
+def mute(chat, uid, secs):
+    try:
+        api("restrictChatMember", chat_id=chat, user_id=uid, until_date=int(time.time() + secs),
+            permissions={"can_send_messages": False, "can_send_audios": False, "can_send_documents": False,
+                         "can_send_photos": False, "can_send_videos": False, "can_send_video_notes": False,
+                         "can_send_voice_notes": False, "can_send_polls": False, "can_send_other_messages": False,
+                         "can_add_web_page_previews": False})
+        return True
+    except Exception as e:  # noqa: BLE001
+        print("bot: mute failed", e)
+        return False
+
+
+def bad_words(st, msg, chat, uid, thread, text):
+    """Swearing: delete + a short note that disappears (the 3rd time in a week — 7 days read-only).
+    Calling a person or the admins names: delete + 24 hours read-only at once (the 2nd time in a week — 7 days), and the owner
+    gets a copy with «🔇 7 днів» / «⛔ Заблокувати назавжди». The bot never bans for good by itself."""
+    t = re.sub(r"\s+", " ", text or "")
+    reply_other = bool((msg.get("reply_to_message") or {}).get("from")) and \
+        (msg["reply_to_message"]["from"].get("id") != uid)
+    mat = bool(MAT.search(t))
+    insult = bool(INSULT.search(t)) and (bool(ADDR.search(t)) or reply_other) or \
+        mat and bool(re.search(_B + r"(?:адмін\w*|админ\w*|модер\w*|бот\w*)", t, re.I))
+    if not (mat or insult):
+        return False
+    try_delete(chat, msg["message_id"])
+    u = st.setdefault("grp", {}).setdefault(who(uid), {})
+    now = int(time.time())
+    name = re.sub(r"[<>&@]", "", ((msg.get("from") or {}).get("first_name") or "").strip())[:20] or "Сусіде"
+    if insult:
+        u["bi"] = [x for x in u.get("bi", []) if now - x < WEEK] + [now]
+        secs = WEEK if len(u["bi"]) >= 2 else DAY
+        mute(chat, uid, secs)
+        bump(st, "insult")
+        txt = f"🔇 {name}: образи в чаті — {'7 днів' if secs == WEEK else '24 години'} лише читання."
+        for a in admins():
+            try:
+                api("sendMessage", chat_id=a, disable_notification=True,
+                    text=f"🚫 <b>Образа в чаті</b> від {html.escape(name)} — повідомлення видалено, {'7 днів' if secs == WEEK else '24 години'} лише читання.\n\n«{html.escape(t[:300])}»",
+                    reply_markup={"inline_keyboard": [[{"text": "🔇 Тиша на 7 днів", "callback_data": f"mz:7:{uid}"},
+                                                       {"text": "⛔ Заблокувати назавжди", "callback_data": f"mz:ban:{uid}"}]]})
+            except Exception:  # noqa: BLE001
+                pass
+    else:
+        u["bm"] = [x for x in u.get("bm", []) if now - x < WEEK] + [now]
+        bump(st, "mat")
+        if len(u["bm"]) >= 3:
+            mute(chat, uid, WEEK)
+            txt = f"🔇 {name}: втретє за тиждень з матами — 7 днів лише читання."
+        else:
+            txt = MAT_NOTE.format(name=name)
+    try:
+        p = {"chat_id": chat, "disable_notification": True, "text": txt}
+        if thread:
+            p["message_thread_id"] = thread
+        mid = api("sendMessage", **p)["message_id"]
+        st.setdefault("tmp_del", []).append([chat, mid, now + 60])        # the note itself goes away
+    except Exception as e:  # noqa: BLE001
+        print("bot: bad words note failed", e)
+    return True
+
+
 def tmp_cleanup(st):
     now = time.time()
     keep = []
@@ -2624,6 +2716,8 @@ def handle_group(msg, st=None):
         try_delete(chat, msg["message_id"])
         safe_note(st, chat, thread, uid, danger)
         bump(st, "safe")
+        return
+    if bad_words(st, msg, chat, uid, thread, msg.get("text") or msg.get("caption") or ""):
         return
     in_market = bool(tp.get("market")) and thread in {tp.get(k) for k in ("market", "rent", "ride", "jobs", "masters", "util", "auto") if tp.get(k)}
     text = (msg.get("text") or msg.get("caption") or "")
