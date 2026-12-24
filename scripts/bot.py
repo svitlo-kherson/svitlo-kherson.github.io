@@ -60,9 +60,16 @@ def _tg_open(req):
             if "getUpdates" in req.full_url:
                 raise
             print("bot: telegram connection dropped, once more —", str(e0)[:60])
-            time.sleep(2)
-            with urllib.request.urlopen(req, timeout=70) as r:
-                return json.loads(r.read().decode())
+            for i, wait in enumerate((2, 6)):          # Telegram's line from GitHub drops now and then: two more tries, then give up
+                time.sleep(wait)
+                try:
+                    with urllib.request.urlopen(req, timeout=70) as r:
+                        return json.loads(r.read().decode())
+                except urllib.error.HTTPError:
+                    raise
+                except (urllib.error.URLError, ConnectionError, TimeoutError, OSError):
+                    if i:
+                        raise
     except urllib.error.HTTPError as e:
         try:
             desc = json.loads(e.read().decode()).get("description", "")
@@ -5412,6 +5419,11 @@ def wait(seconds):
                     elif msg["chat"]["type"] in ("group", "supergroup"):
                         handle_group(msg, st)
             except Exception as e:  # noqa: BLE001
+                if "blocked by the user" in str(e) or "user is deactivated" in str(e):
+                    who_ = ((u.get("message") or u.get("callback_query") or {}).get("from") or {}).get("id")
+                    if who_ and (st.get("sb") or {}).pop(who(who_), None) is not None:
+                        print("bot: a person blocked the bot — subscription removed")
+                    continue                       # they blocked the bot: nothing to answer, not an error
                 print("bot: update failed", e)
         if st.get("greet"):
             greet_new(st)
