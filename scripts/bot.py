@@ -1571,9 +1571,26 @@ def nolight_answer(st, msg, chat, uid, text):
             tried = []
         if tried:
             run, house = tried[0]
+            try:
+                import addr
+                hits_ = addr.street_only(" ".join(run))
+            except Exception:  # noqa: BLE001
+                hits_ = []
+            if hits_ and house:                        # the street is in the file, only this house is not («Грушевського 96»)
+                g_ = neighbour_guess(hits_, house)
+                kb_ = sub_keyboard("off")
+                if g_:
+                    kb_["inline_keyboard"].insert(0, [{"text": f"🕯 Немає світла — у мене {g_[0]}", "callback_data": f"off_{g_[0]}"}])
+                api("sendMessage", chat_id=chat, text=f"🕯 Будинку <b>{html_escape(house)}</b> на вулиці <b>{html_escape(addr.pretty(hits_[0]['street']))}</b> немає у файлі Херсонобленерго, "
+                    "тож підчергу точно не знаю." + (f"\n👉 {g_[1]} — у підчерзі <b>{g_[0]}</b>, найімовірніше, у вас теж." if g_ else "") +
+                    "\n\nНатисніть свою підчергу — запишу, що світла немає, і сусіди побачать. Не знаєте її — Херсонобленерго: <b>(0552) 48-06-20</b>.",
+                    reply_markup=kb_)
+                forward_to_admins(msg, st, "немає світла: будинку немає у файлі — запитав підчергу")
+                return True
             note_miss(st, uid, " ".join(run), text)
             api("sendMessage", chat_id=chat, text=f"🕯 Записати хочу, але не знаходжу вулицю «{html_escape(' '.join(run))} {html_escape(house)}» у файлі Херсонобленерго. "
-                                                  "Перевірте написання і надішліть ще раз (наприклад «Перекопська 146») або просто натисніть свою підчергу:",
+                                                  "Перевірте написання і надішліть ще раз (наприклад «Перекопська 146») або просто натисніть свою підчергу.\n"
+                                                  "Не знаєте підчергу — Херсонобленерго: <b>(0552) 48-06-20</b>.",
                 reply_markup=sub_keyboard("off"))
             forward_to_admins(msg, st, "адресу не визначив — не знайшов вулицю у файлі (не знаходить адресу)")
             return True
@@ -1957,6 +1974,21 @@ def handle_private(st, msg):
         return
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
+    nl = re.match(r"/start\s+(nl|lb)_([A-Za-z0-9_-]{0,60})$", text or "")
+    if nl:                                  # the site, an address it did not find: «🕯 Немає світла» / «💡 Світло дали» with that address
+        addr_t, uid_ = nf_decode(nl.group(2)), (msg.get("from") or {}).get("id")
+        if nl.group(1) == "nl":
+            nolight_answer(st, {**msg, "text": addr_t}, chat, uid_, f"{addr_t} немає світла".strip())
+            return
+        use_ = list(dict.fromkeys(known_subs(st, uid_, addr_t)))[:1]
+        if use_ and add_report(st, uid_, use_[0], False):
+            t_, kb_ = after_report(use_[0], False, st)
+            api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
+            return
+        api("sendMessage", chat_id=chat, text="💡 <b>Світло дали?</b> Натисніть свою підчергу — сусіди побачать." +
+            (f"\n\nАдресу «{html_escape(addr_t)}» я не знайшов у файлі Херсонобленерго. Свою підчергу можна дізнатися за телефоном <b>(0552) 48-06-20</b>." if addr_t else ""),
+            reply_markup=sub_keyboard("on"))
+        return
     ad = re.match(r"/start\s+ad_([A-Za-z0-9_-]{1,60})$", text or "")
     if ad:                                  # the site: «✋ Назвати свою підчергу» for a house the file does not have — as if the address was typed here
         text = nf_decode(ad.group(1))

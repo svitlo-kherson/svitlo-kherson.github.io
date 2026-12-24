@@ -75,5 +75,15 @@ bot.handle_private({"sb": {}, "reports": [], "grp": {}}, {"chat": {"id": 7, "typ
 btn = [b["text"] for m, k in sent if m == "sendMessage" for r in (k.get("reply_markup") or {}).get("inline_keyboard", []) for b in r]
 if not any(t.startswith("✋ У мене") for t in btn):
     bad.append(("ad_ link from the site", btn))
+# the site's «🕯 Немає світла» / «💡 Світло дали» on a not-found address: a report always possible
+enc = lambda t: "".join({c: "abcdefghijklmnopqrstuvwxyzABCDEFG"[i] for i, c in enumerate("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя")}.get(c, c if c.isdigit() else "_") for c in t)
+for kind, a_, want_rep, want_btn in [("nl", "михайла грушевського 96", 0, "у мене 1.3"), ("nl", "кукурузна 5", 0, "1.1"),
+                                     ("lb", "кукурузна 5", 0, "1.1"), ("nl", "перекопська 146", 1, None), ("lb", "перекопська 146", 1, None)]:
+    sent.clear()
+    S2 = {"sb": {}, "reports": [], "grp": {}}
+    bot.handle_private(S2, {"chat": {"id": 7, "type": "private"}, "from": {"id": 7, "first_name": "T"}, "text": f"/start {kind}_" + enc(a_), "message_id": 1})
+    btn = [b["text"] for m, k in sent if m == "sendMessage" for r in (k.get("reply_markup") or {}).get("inline_keyboard", []) for b in r]
+    if len(S2["reports"]) != want_rep or (want_btn and not any(want_btn in t for t in btn)):
+        bad.append(("light report from the site", kind, a_, len(S2["reports"]), btn[:4]))
 print("\n".join(map(str, bad)) if bad else "quiet: all OK")
 sys.exit(1 if bad else 0)
