@@ -25,6 +25,13 @@ def main():
         if got != want:
             bad += 1
             print("✗", text[:60].replace("\n", " "), "\n   expected", want, "\n   got     ", got)
+    # city news: transport restored («Відновили роботу…») is news too, not only «призупинено»
+    for text, want in [("UPD: 🚎Відновили роботу два тролейбусні маршрути - N9 і N12.\n\nПрацює три одиниці електротранспорту.", "transport"),
+                       ("🚎 До уваги херсонців!\n\nНаразі в місті тимчасово призупинено рух тролейбусів.", "transport"),
+                       ("Відбулася нарада щодо тарифів на воду.", None)]:
+        if news.city_kind(text) != want:
+            bad += 1
+            print("✗ city", text[:50], news.city_kind(text))
     print("news parser:", "all OK" if not bad else f"{bad} failed")
     sys.exit(1 if bad else 0)
 
