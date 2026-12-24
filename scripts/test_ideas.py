@@ -25,5 +25,15 @@ bot.handle_group({"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 6, 
                   "message_thread_id": 8, "text": "Перекопська 20 немає світла"}, st)
 if any(k.get("chat_id") == 999 and "Ідеї" in k.get("text", "") for m, k in sent):
     bad.append(("other topics are not sent as ideas", ))
+# the one quiet post about the topic in the general topic: once, not at night, with a button into the topic
+import datetime  # noqa: E402
+calls = []
+bot._chat = lambda: "@svitlo_kherson_chat"
+bot.links = lambda: {"chat": "https://t.me/svitlo_kherson_chat"}
+st2 = {}
+for h in (23, 20, 21):
+    bot.ideas_hello(st2, now=datetime.datetime(2026, 12, 24, h, 0, tzinfo=bot.KYIV), send=lambda m, **k: calls.append(k) or {"message_id": 1})
+if len(calls) != 1 or "message_thread_id" in calls[0] or "/4000" not in str(calls[0]["reply_markup"]) or not calls[0]["disable_notification"]:
+    bad.append(("ideas hello", calls))
 print("\n".join(map(str, bad)) if bad else "ideas topic: all OK")
 sys.exit(1 if bad else 0)

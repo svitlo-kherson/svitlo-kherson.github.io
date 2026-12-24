@@ -3721,6 +3721,31 @@ def newyear_post(st, now=None, send=None):
         POSTS.append(r["message_id"])
 
 
+IDEAS_HELLO = ("🛠 <b>Нова тема: «Ідеї, побажання, помилки»</b>\n\n"
+               "Тут можна написати розробнику сайту й бота «Світло Херсон»:\n"
+               "• чого не вистачає або що зробити зручніше;\n"
+               "• пошук не знайшов вашу вулицю чи будинок — напишіть, як шукали;\n"
+               "• десь неправильна підчерга, години чи телефон.\n\n"
+               "Розробник читає кожне повідомлення 💛")
+
+
+def ideas_hello(st, now=None, send=None):
+    """Once (approved by the owner on 24.12.2026): a quiet post in the chat's general topic about «🛠 Ідеї, побажання, помилки»."""
+    now = now or datetime.datetime.now(KYIV)
+    tp, chat = topics(), _chat()
+    if st.get("ideas_hello") or st.get("auto_off") or not chat or not tp.get("ideas") or not 8 <= now.hour < 22:
+        return
+    base = links().get("chat", "").rstrip("/")
+    if not base:
+        return
+    st["ideas_hello"] = 1
+    kb = {"inline_keyboard": [[{"text": "🛠 Написати в тему", "url": f"{base}/{tp['ideas']}"}]]}
+    try:
+        (send or api)("sendMessage", chat_id=chat, text=IDEAS_HELLO, disable_notification=True, reply_markup=kb)
+    except Exception as e:  # noqa: BLE001
+        print("bot: ideas hello failed", e)
+
+
 def tomorrow_channel(st, now=None, send=None):
     """At 20:00 one silent picture in the channel: tomorrow for every черга by the schedule (by підчерга once ХМВА announced).
     Once a day, never at night; the owner can stop all automatic posts with auto_off."""
@@ -5470,7 +5495,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, site_lessons, triage_misses, city_renames):
+            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
