@@ -346,6 +346,11 @@ def evening_line(sub, now=None):
     now = now or datetime.datetime.now(KYIV)
     if now.hour < 20:
         return ""
+    return tomorrow_line(sub)
+
+
+def tomorrow_line(sub):
+    """Tomorrow for one підчерга in one line: the announcement if there is one, otherwise the schedule."""
     b24 = lambda b: "24:00" if b == "00:00" else b  # noqa: E731
     tm = announced(sub, "next")
     if tm:
@@ -513,19 +518,20 @@ def now_text(now=None):
         lines.append("\n🗓 За графіком: " + ", ".join(f"<b>{k} черга</b> до {'24:00' if b == '00:00' else b}" for k, b in off_q))
     if not off_ann and not off_q:
         lines.append("\nЗа графіком і оголошеннями зараз відключень немає 💡")
-    lines.append("\nСвоя підчерга: /grafik 2.3 · за адресою — кнопка нижче.")
+    lines.append("\nСвою підчергу дізнаєтесь за адресою: напишіть її, наприклад «Перекопська 146».")
     return "\n".join(lines)
 
 
-def tomorrow_text():
+def tomorrow_text(mine=()):
     nj = _news()
+    own = "".join(f"\n{tomorrow_line(x).replace('🌙 <b>Завтра</b>', f'📍 Ваша <b>{x}</b>: завтра', 1)}" for x in mine if tomorrow_line(x))
     posts = [p for p in (nj.get("next") or {}).get("posts", []) if not p.get("cancel")]
     rows = [f"🔌 <b>{', '.join(it['subs'])}</b> — з {it['from']} до {it['to']}" for p in posts for it in p.get("items") or []
             if it.get("subs") and it.get("from") and it.get("to")]
     if not rows:
-        return ("🗓 <b>Завтра</b>\n\nОголошень ХМВА на завтра поки немає. Зазвичай їх публікують увечері або зранку — "
-                "увімкніть сповіщення для своєї підчерги: /pidpys 2.3")
-    return "🗓 <b>Оголошення ХМВА на завтра</b>\n\n" + "\n".join(dict.fromkeys(rows)) + "\n\n<i>Час орієнтовний.</i>"
+        return ("🗓 <b>Завтра</b>\n\nХМВА ще не оголошувала відключень на завтра. Зазвичай пише ввечері або зранку." + own +
+                ("" if own else "\n\n🔔 Щоб я одразу написав вам, коли оголосять, — натисніть «🔔 Сповіщення» внизу."))
+    return "🗓 <b>Оголошення ХМВА на завтра</b>\n\n" + "\n".join(dict.fromkeys(rows)) + own + "\n\n<i>Час орієнтовний.</i>"
 
 
 def news_text():
@@ -537,7 +543,7 @@ def news_text():
             rows.append(f"{'✅ скасовано: ' if p.get('cancel') else '🔌 '}{'; '.join(its)} <i>({p.get('at', '')})</i>")
     if not rows:
         return "📢 Сьогодні ХМВА ще не оголошувала відключень по підчергах."
-    return "📢 <b>Оголошення ХМВА сьогодні</b>\n\n" + "\n".join(rows) + "\n\nСвою підчергу: /grafik 2.3"
+    return "📢 <b>Оголошення ХМВА сьогодні</b>\n\n" + "\n".join(rows) + "\n\nСвою підчергу дізнаєтесь за адресою: напишіть її, наприклад «Перекопська 146»."
 
 
 PHONES = ("☎️ <b>Корисні телефони Херсона</b>\n\n"
@@ -553,19 +559,13 @@ PHONES = ("☎️ <b>Корисні телефони Херсона</b>\n\n"
           "Більше телефонів (банки, пошта, зв’язок, інтернет) — на сайті внизу сторінки.")
 
 HELP = ("ℹ️ <b>Як користуватися ботом</b>\n\n"
-        "📍 <b>Напишіть свою адресу</b>, наприклад <b>Перекопська 146</b> — бот скаже вашу підчергу і коли не буде світла.\n"
-        "🔢 Знаєте підчергу? Напишіть просто <b>2.3</b>.\n"
-        "🕯 Світла немає не за графіком? Напишіть <b>2.3 немає світла</b> — сусіди побачать.\n"
-        "🔔 /pidpys 2.3 — попереджу про відключення і нагадаю перед ним (/vidpys — вимкнути).\n"
-        "⚙️ /nalashtuvannia — коли й що надсилати: за скільки нагадувати, звук, ранок, підсумок тижня.\n\n"
-        "<b>Ще можна:</b>\n"
-        "⚡ /zaraz — хто зараз без світла · 📆 /zavtra — на завтра\n"
-        "🖼 /kartynka — картинка графіка для Viber · 🌅 /ranok — графік щоранку\n"
-        "☎️ /telefony — аварійні служби · ❤️ /donate — підтримати\n"
-        "🔎 У будь-якому чаті: <b>@svitlokherson_bot Перекопська 146</b>")
+        "1️⃣ <b>Напишіть свою адресу</b>, наприклад «Перекопська 146» — скажу вашу підчергу й коли не буде світла.\n\n"
+        "2️⃣ Натисніть <b>«🔔 Сповіщення»</b> внизу — напишу, коли ХМВА оголосить відключення, і нагадаю перед ним.\n\n"
+        "3️⃣ Світла немає, хоча за графіком має бути? Натисніть <b>«🕯 Немає світла»</b> — сусіди побачать.\n\n"
+        "<i>Підчерга — це номер групи будинків, наприклад 2.3. Від неї залежить, коли вимикають світло. "
+        "Знаєте свою — можна написати просто «2.3».</i>\n\n"
+        "Ще корисне — кнопки нижче 👇")
 
-
-# the same as the commands in HELP, for those who would rather press than type
 HELP_KB = {"inline_keyboard": [[{"text": "⚡ Хто зараз без світла", "callback_data": "cmd_zaraz"}, {"text": "📆 Завтра", "callback_data": "cmd_zavtra"}],
                                [{"text": "🌅 Графік щоранку", "callback_data": "cmd_ranok"}, {"text": "⚙️ Налаштування", "callback_data": "st_open"}],
                                [{"text": "☎️ Телефони", "callback_data": "cmd_telefony"}, {"text": "❤️ Підтримати", "callback_data": "don"}]]}
@@ -650,7 +650,7 @@ def settings_tap(st, cb, data):
     e = (st.get("sb") or {}).get(who(cb["from"]["id"]))
     if not e:
         answer_cb(cb)
-        api("sendMessage", chat_id=chat, text="Спершу увімкніть сповіщення для своєї підчерги: напишіть адресу або /pidpys 2.3")
+        api("sendMessage", chat_id=chat, text="Спершу увімкніть сповіщення: натисніть «🔔 Сповіщення» внизу й оберіть свою підчергу.")
         return
     if data == "st_sub":
         answer_cb(cb)
@@ -660,7 +660,7 @@ def settings_tap(st, cb, data):
         answer_cb(cb, text="🔕 Сповіщення вимкнено")
         unsubscribe(st, cb["from"]["id"])
         try:
-            api("editMessageText", chat_id=chat, message_id=mid, text="🔕 Сповіщення вимкнено. Увімкнути знову: напишіть адресу або /pidpys 2.3")
+            api("editMessageText", chat_id=chat, message_id=mid, text="🔕 Сповіщення вимкнено. Увімкнути знову — кнопка «🔔 Сповіщення» внизу.")
         except Exception:  # noqa: BLE001
             pass
         return
@@ -1956,7 +1956,7 @@ def addr_answer(chat, text, st=None):
                 rows += [hb_[i:i + 2] for i in range(0, len(hb_), 2)]
             rows.append([{"text": "🔎 Відкрити на сайті", "web_app": {"url": site_q}}])
             api("sendMessage", chat_id=chat,
-                text=(((f"📍 Будинку <b>{html_escape(num_)}</b> на вулиці <b>{html_escape(guess[2])}</b> немає у файлі Херсонобленерго.\n\n"
+                text=(((f"📍 Будинку <b>{html_escape(num_)}</b> на вулиці <b>{html_escape(addr.pretty(hits[0]["street"]) if hits[0].get("street") else guess[2])}</b> немає у файлі Херсонобленерго.\n\n"
                        f"👉 {guess[1]} — у підчерзі <b>{guess[0]}</b>. <b>Найімовірніше, у вас теж {guess[0]}.</b>\n"
                        "Точно скаже Херсонобленерго: <b>(0552) 48-06-20</b>.\n\n"
                        "<blockquote expandable>Усі будинки цієї вулиці у файлі:\n" + "\n".join(lines) + "</blockquote>") if guess else
@@ -1980,7 +1980,8 @@ def addr_answer(chat, text, st=None):
                                                   "Дізнатися підчергу: Херсонобленерго <b>(0552) 48-06-20</b>. Знаєте її — напишіть, наприклад, «2.3».")
             return "nf"
         api("sendMessage", chat_id=chat, text="📍 Не знайшов цю адресу точно. Перевірте назву вулиці (можна стару назву) і номер будинку — "
-                                              "або відкрийте сайт: там пошук підкаже схожі вулиці.",
+                                              "або відкрийте сайт: там пошук підкаже схожі вулиці.\n\n"
+                                              "Підчергу також скаже Херсонобленерго: <b>(0552) 48-06-20</b>.",
             reply_markup={"inline_keyboard": [[{"text": f"🗓 {text.strip()[:40]} — на сайті", "web_app": {"url": site_q}}]]})
         return "nf"                           # an address, but not found for certain: the owner sees what people write
     return r                                  # the found address (truthy): handle_private learns from a corrected spelling
@@ -2006,6 +2007,10 @@ def handle_private(st, msg):
         return
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
+    h0 = who((msg.get("from") or {}).get("id"))
+    if (st.get("pend") or {}).get(h0) and text and (text.startswith("/") and not text.startswith("/nemae")
+                                                   or re.search(r"\?|світло\s+(?:є|дали|вже)|дякую|завтра|графік", text, re.I)):
+        st["pend"].pop(h0, None)                    # they moved on to something else: a «1.3» later is not an outage report
     nl = re.match(r"/start\s+(nl|lb)_([A-Za-z0-9_-]{0,60})$", text or "")
     if nl:                                  # the site, an address it did not find: «🕯 Немає світла» / «💡 Світло дали» with that address
         addr_t, uid_ = nf_decode(nl.group(2)), (msg.get("from") or {}).get("id")
@@ -2144,8 +2149,8 @@ def handle_private(st, msg):
     if cmd == "zaraz" or re.fullmatch(r"(хто )?зараз( без світла)?\??", text, re.I):
         api("sendMessage", chat_id=chat, text=now_text(), reply_markup={"inline_keyboard": [[{"text": "🗓 Моя підчерга за адресою", "web_app": {"url": SITE}}]]})
         return
-    if cmd == "zavtra" or re.fullmatch(r"завтра\??", text, re.I):
-        api("sendMessage", chat_id=chat, text=tomorrow_text())
+    if cmd == "zavtra" or re.fullmatch(r"(?:а\s+)?(?:що|як|графік|світло|відключення)?\s*(?:на\s+|буде\s+)?завтра\s*\??", text.strip(), re.I):
+        api("sendMessage", chat_id=chat, text=tomorrow_text(((st.get("sb") or {}).get(who(uid)) or {}).get("s") or []))
         return
     if cmd == "novyny":
         api("sendMessage", chat_id=chat, text=news_text())
@@ -2157,7 +2162,7 @@ def handle_private(st, msg):
         if sub:
             mine = subscribe(st, uid, sub)
             api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
-                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nВимкнути все: /vidpys", reply_markup=SUB_KB)
+                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nЗмінити чи вимкнути — «⚙️ Налаштування» нижче.", reply_markup=SUB_KB)
         else:
             api("sendMessage", chat_id=chat, text="🔔 <b>Для якої підчерги присилати оголошення?</b>", reply_markup=sub_keyboard("sub"))
         return
@@ -2174,7 +2179,7 @@ def handle_private(st, msg):
     if cmd in ("ranok", "tyzhden"):
         e = (st.get("sb") or {}).get(who(uid))
         if not e:
-            api("sendMessage", chat_id=chat, text="Спершу увімкніть сповіщення для своєї підчерги: /pidpys 2.3 — тоді зможу писати вам зранку й у неділю.")
+            api("sendMessage", chat_id=chat, text="🌅 Щоб я писав вам щоранку, оберіть свою підчергу (не знаєте — напишіть адресу):", reply_markup=sub_keyboard("sub"))
         elif cmd == "ranok":
             on = bool(e.get("mo"))
             api("sendMessage", chat_id=chat, text=f"🌅 Ранкове повідомлення (6:30, графік підчерги на день): <b>{'увімкнено' if on else 'вимкнено'}</b>.",
@@ -2187,7 +2192,7 @@ def handle_private(st, msg):
     if cmd in ("nalashtuvannia", "nalashtuvannya", "settings") or re.fullmatch(r"(?:⚙\ufe0f?\s*)?(налаштування|настройки|налаштування сповіщень)", text.strip(), re.I):
         e = (st.get("sb") or {}).get(who(uid))
         if not e:
-            api("sendMessage", chat_id=chat, text="⚙️ Налаштування з’являться, коли ви увімкнете сповіщення: напишіть свою адресу або /pidpys 2.3")
+            api("sendMessage", chat_id=chat, text="⚙️ Налаштування з’являться, коли ви увімкнете сповіщення. Оберіть свою підчергу:", reply_markup=sub_keyboard("sub"))
         else:
             t_, kb_ = settings_view(e)
             api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
@@ -2195,7 +2200,7 @@ def handle_private(st, msg):
     if cmd == "zvuk":
         e = (st.get("sb") or {}).get(who(uid))
         if not e:
-            api("sendMessage", chat_id=chat, text="Спершу увімкніть сповіщення для своєї підчерги: /pidpys 2.3")
+            api("sendMessage", chat_id=chat, text="Спершу оберіть свою підчергу — тоді зможу писати вам:", reply_markup=sub_keyboard("sub"))
         else:
             api("sendMessage", chat_id=chat, text=("Зараз повідомлення приходять " + ("🔔 <b>зі звуком</b> (вдень)." if e.get("snd") else "🔕 <b>без звуку</b>.")),
                 reply_markup=SOUND_KB)
@@ -2382,7 +2387,7 @@ def handle_callback(st, cb):
     if data in ("mo_on", "mo_off", "wk_off", "wk_on"):
         e = (st.get("sb") or {}).get(who(cb["from"]["id"]))
         if not e:
-            api("sendMessage", chat_id=chat, text="Спершу увімкніть сповіщення для своєї підчерги: /pidpys 2.3")
+            api("sendMessage", chat_id=chat, text="Спершу оберіть свою підчергу — тоді зможу писати вам:", reply_markup=sub_keyboard("sub"))
             return
         if data.startswith("mo"):
             e["mo"] = data == "mo_on"
@@ -2394,9 +2399,9 @@ def handle_callback(st, cb):
         return
     if data in ("snd_on", "snd_off"):
         r = set_sound(st, cb["from"]["id"], data == "snd_on")
-        api("sendMessage", chat_id=chat, text=("Спершу увімкніть сповіщення: /pidpys 2.3" if r is None else
-                                               "🔔 Добре, вдень (7–22) повідомлення будуть зі звуком, вночі — тихо. Вимкнути звук: /zvuk" if r else
-                                               "🔕 Добре, повідомлення приходитимуть без звуку. Увімкнути звук: /zvuk"))
+        api("sendMessage", chat_id=chat, text=("Спершу натисніть «🔔 Сповіщення» внизу й оберіть свою підчергу." if r is None else
+                                               "🔔 Добре, вдень (7–22) повідомлення будуть зі звуком, вночі — тихо. Змінити — у «⚙️ Налаштування»." if r else
+                                               "🔕 Добре, повідомлення приходитимуть без звуку. Змінити — у «⚙️ Налаштування»."))
         return
     g = re.match(r"(g|sub)_([\d.]+)$", data)
     if g and g.group(2) in subs():
@@ -2405,7 +2410,7 @@ def handle_callback(st, cb):
         else:
             mine = subscribe(st, cb["from"]["id"], g.group(2))
             api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
-                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nВимкнути все: /vidpys", reply_markup=SUB_KB)
+                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nЗмінити чи вимкнути — «⚙️ Налаштування» нижче.", reply_markup=SUB_KB)
         return
     m = re.match(r"(off|on)_([\d.]+)$", data)
     if not m or m.group(2) not in subs():

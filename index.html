@@ -1863,7 +1863,12 @@ function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t
  if(!t||t.d!==kyivDay()||!(t.bus||[]).length&&!(t.trol||[]).length){el.hidden=true;el.innerHTML='';return}
  const chips=(a,c)=>a.map(x=>`<span class="rt ${c}">${esc(x)}</span>`).join('');
  const cnt=[t.nb?`${t.nb} ${t.nb%10===1&&t.nb%100!==11?'автобус':t.nb%10>=2&&t.nb%10<=4&&(t.nb%100<10||t.nb%100>20)?'автобуси':'автобусів'}`:'',t.nt?`${t.nt} ${t.nt%10===1&&t.nt%100!==11?'тролейбус':t.nt%10>=2&&t.nt%10<=4&&(t.nt%100<10||t.nt%100>20)?'тролейбуси':'тролейбусів'}`:''].filter(Boolean).join(' і ');
- el.innerHTML=`<h2><span aria-hidden="true">🚌</span>Транспорт сьогодні</h2>${cnt?`<p class="trs">На маршрутах курсують ${cnt}.</p>`:''}`+
+ /* a later post of the day changed it («тролейбуси призупинено», «відновили №9 і №12»): the newest change goes on top */
+ const tm=x=>{const m=String(x||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:-1};
+ const ch=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='transport'&&(p.d||kyivDay())===kyivDay()&&tm(p.at)>tm(t.at)).sort((a,b)=>tm(b.at)-tm(a.at))[0];
+ const chT=ch?String(ch.text).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^UPD\s*:\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^(?:До уваги (?:херсонців|мешканців)|Зміни в роботі [^!.]*)[!.]\s*/i,'').replace(/\s+/g,' ').trim():'';
+ const chH=ch?`<p class="trn-note trn-ch"><b>⚠️ Зміни о ${esc(ch.at)}:</b> ${esc(chT.length>220?chT.slice(0,200).replace(/\s+\S*$/,'')+'…':chT)} <a href="${esc(ch.url)}" target="_blank" rel="noopener">джерело</a></p>`:'';
+ el.innerHTML=`<h2><span aria-hidden="true">🚌</span>Транспорт сьогодні</h2>${chH}${cnt?`<p class="trs">${ch?`Зранку (о ${esc(t.at)}) на маршрутах курсували`:'На маршрутах курсують'} ${cnt}.</p>`:''}`+
   ((t.bus||[]).length?`<div class="trr"><span class="trk">Автобуси, маршрути:</span>${chips(t.bus,'b')}</div>`:'')+
   ((t.trol||[]).length?`<div class="trr"><span class="trk">Тролейбуси, маршрути:</span>${chips(t.trol,'t')}</div>`:'')+
   (t.note?`<p class="trn-note">❗ ${esc(t.note)}</p>`:'')+
