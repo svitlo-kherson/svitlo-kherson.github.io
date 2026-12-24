@@ -1293,6 +1293,17 @@ def forward_to_admins(msg, st=None, note=""):
         for k in [k for k, v in lim.items() if v.get("d") != day]:
             lim.pop(k, None)
     who_ = (u.get("first_name") or "") + (f" @{u['username']}" if u.get("username") else "")
+    if (msg.get("chat") or {}).get("type") in ("group", "supergroup"):      # from the chat: answer there, by the link
+        base = links().get("chat", "").rstrip("/")
+        link = f"{base}/{msg.get('message_thread_id')}/{msg.get('message_id')}" if base and msg.get("message_thread_id") else base
+        lines = [f"💬 <b>{html.escape(note or 'Повідомлення в чаті')}</b> від {html.escape(who_.strip() or 'людини')}:", "",
+                 f"«{html.escape(text[:1500])}»", "", f"↩️ Відповісти в чаті: {link}" if link else ""]
+        try:
+            for a_ in admins():
+                api("sendMessage", chat_id=a_, text="\n".join(lines), disable_notification=True)
+        except Exception as e:  # noqa: BLE001
+            print("bot: ideas to owner", e)
+        return True
     lines = [f"✉️ <b>Повідомлення в бот</b> від {html.escape(who_.strip() or 'людини')}:", "", f"«{html.escape(text[:1500])}»"]
     try:
         if st is not None:
@@ -2640,6 +2651,12 @@ def handle_group(msg, st=None):
         if not too_many_ads:
             u["k"].append(int(now))
     if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
+        if tp.get("ideas") and thread == tp["ideas"]:          # «🛠 Ідеї, побажання, помилки»: to the owner, and a 👍 so the person sees it was read
+            try:
+                forward_to_admins(msg, st, "🛠 тема «Ідеї, побажання, помилки»")
+                api("setMessageReaction", chat_id=chat, message_id=msg["message_id"], reaction=[{"type": "emoji", "emoji": "👍"}])
+            except Exception as e:  # noqa: BLE001
+                print("bot: ideas topic", e)
         try:
             if not (ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)):
                 light_reply(st, msg, tp)
