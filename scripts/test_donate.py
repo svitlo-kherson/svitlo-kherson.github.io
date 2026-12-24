@@ -30,9 +30,10 @@ if bot.month_ask(e2, d)[0] or e2["cn"] != 1:
 calls = []
 bot.channel_name = lambda: "svitlokherson"
 st = {}
+bot.NY_ON = False
 bot.newyear_post(st, now=datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), send=lambda m, **k: calls.append(k) or {"message_id": 1})
 if calls or st:
-    bad.append(("new year post must wait for the owner's approval", calls))
+    bad.append(("NY_ON = False must stop the post", calls))
 bot.NY_ON = True
 for dt in (datetime.datetime(2026, 12, 30, 11, 30, tzinfo=K), datetime.datetime(2026, 12, 31, 10, 59, tzinfo=K),
            datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), datetime.datetime(2026, 12, 31, 12, 30, tzinfo=K)):

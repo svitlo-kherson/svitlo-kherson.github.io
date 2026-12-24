@@ -3657,12 +3657,11 @@ NY_TEXT = ("🎄 <b>З наступаючим Новим роком, херсо�
            "Світла, тепла й тиші вам у новому році!")
 
 
-NY_ON = False                              # the owner has not approved the text yet
+NY_ON = True                               # the owner approved NY_TEXT on 24.12.2026
 
 
 def newyear_post(st, now=None, send=None):
-    """31 December, 11:00–13:00: one quiet New Year post in the channel with the jar. Off until the owner approves NY_TEXT
-    (NY_ON = True after that)."""
+    """31 December, 11:00–13:00: one quiet New Year post in the channel with the jar (NY_ON: approved by the owner)."""
     now = now or datetime.datetime.now(KYIV)
     name = channel_name()
     key = f"ny{now.year}"
