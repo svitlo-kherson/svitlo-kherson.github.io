@@ -1268,6 +1268,8 @@ def forward_to_admins(msg, st=None, note=""):
     if not text or not admins():
         return False
     u = msg.get("from") or {}
+    if u.get("id") in admins():
+        return False                          # the owner's own messages (testing the site's buttons): no copy «від» themselves
     if SPAM.search(text) or len(text) > 600:
         return False                          # links, @channels, long ads: never to the owner
     if st is not None:
