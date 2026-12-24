@@ -106,6 +106,11 @@ def city_kind(text):
         return None
     if routes(text):             # the daily «на маршрутах курсують…» post: shown in «Транспорт сьогодні», not as news
         return None
+    trn = dict(CITY).get("transport")
+    parts = re.split(r"(?<=[.!?…])\s+|\n+", text)
+    if trn and any(trn.search(x) and CHANGE["transport"].search(x) for x in parts) and \
+            not power_now(" ".join(x for x in parts if not trn.search(x))):   # light at homes told separately: that is the news
+        return "transport"       # «через знеструмлення припинив роботу електротранспорт»: about transport, not about light at home
     if power_now(text) and not QUEUE.search(text) and not ADVICE.search(text) and not re.search(r"графік\w* погодинн", text, re.I):
         return "power"
     # the service and what happened to it must be in the same sentence

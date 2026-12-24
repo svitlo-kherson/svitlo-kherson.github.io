@@ -70,7 +70,7 @@ button,input{font:inherit;color:inherit}
 
 main{display:flex;flex-direction:column}
 .colL>.wrap,.colR>.wrap{width:100%}
-#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#cityd{order:3}#day{order:4}#wxw{order:5}#trnw{order:5}#fxw{order:6}#trk{order:6}#jobsw{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:12}
+#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#nowc{order:3}#cityd{order:3}#trnw{order:3}#day{order:4}#wxw{order:5}#fxw{order:6}#trk{order:6}#jobsw{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:4}
 @media(min-width:1000px){
  main{display:block;max-width:1160px;margin:0 auto;padding:0 28px}
  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;align-items:start}
@@ -781,6 +781,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 </style>
 <section class="wrap" id="ans" aria-live="polite"></section>
 <section class="wrap" id="newsw"><div id="chgn"></div><div id="newsd"></div></section>
+<section class="wrap" id="nowc"><p class="citynow" id="citynow" hidden></p></section>
 <section class="wrap" id="cityd"></section>
 </div><div class="colR">
 <section class="wrap" id="sosw"><div class="sign"><span class="si" aria-hidden="true">📞</span><span><b>Куди дзвонити</b><small>аварія світла, швидка, поліція, вода, газ — натисніть, і телефон набере</small></span></div><div class="foot sosf" id="sosf"></div></section>
@@ -1267,7 +1268,6 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
   <div class="sign"><span class="si" aria-hidden="true">⚡</span><span><b>Усі черги міста</b><small>у кого зараз є світло, а в кого немає — і до котрої</small></span></div>
   <h2 class="dday"><small id="ddate"></small></h2>
   <p class="fresh"></p>
-  <p class="citynow" id="citynow" hidden></p>
   <button type="button" class="qhint" id="qhint" hidden onclick="window.toSearch()">👆 Не знаєте свою чергу? Напишіть вулицю й будинок — покажемо</button>
   <div id="tgd"></div>
   <div class="qs" id="qs"></div>
@@ -1331,7 +1331,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 section.wrap h2{text-align:center}
 #trnw h2{justify-content:center}
 #day>.fresh{text-align:center;justify-content:center}
-#day>.citynow{text-align:center}
+#nowc>.citynow{text-align:center}
 #jobsw{width:100%;box-sizing:border-box}
 .trn .trs,.trn .trk,.trn small,.trn .trn-note{text-align:center}
 .trn .trr{justify-content:center}
@@ -1842,10 +1842,11 @@ const CITYK={power:['⚡','Світло не за графіком'],water:['�
 function cityCard(){const n=window.NEWS;if(!n)return'';const city=Array.isArray(n.city)?n.city:[];
   const myst=(window.MYSTREET||'').split(' ').filter(w=>w.length>=4);
   const dst=(window.normG||(x=>x.toLowerCase()))(window.MYDIST||'').split(/[^\p{L}]+/u).filter(w=>w.length>=5&&!/^район/.test(w)).map(w=>w.length>7?w.slice(0,-2):w);
-  const clean=t=>String(t).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^До уваги (херсонців|мешканців)[^!.]*[!.]\s*/i,'').replace(/^UPD\s*:\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'');
+  const clean=t=>String(t).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^До уваги (херсонців|мешканців|жителів)[^!.]*[!.]\s*/i,'').replace(/^UPD\s*:\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'');
   const now=kyivMin();const until=p=>{const m=String(p.text).match(/до\s+(\d{1,2})[:.](\d{2})/);const t0=pAt(p);if(m&&t0>=0){const e=+m[1]*60+ +m[2];if(e>t0)return e}return t0+360};
   const lastT=Math.max(-1,...city.filter(p=>p.kind==='transport'&&now<until(p)).map(pAt));   /* transport: only the newest post («призупинено» → «відновили») */
-  const items=city.filter(p=>now<until(p)&&(p.kind!=='transport'||pAt(p)===lastT)).map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
+  const trnCard=((window.NEWS||{}).transport||{}).d===kyivDay();   /* the «Транспорт сьогодні» card shows the change itself: not twice */
+  const items=city.filter(p=>now<until(p)&&(p.kind!=='transport'||(!trnCard&&pAt(p)===lastT))).map(p0=>{const p={...p0,text:clean(p0.text)};const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
     const short=p.text.length>230?p.text.slice(0,200).replace(/\s+\S*$/,'')+'…':p.text;
     return {me:me||md,pw:p.kind==='power',id:p.id,t:pAt(p),html:`<li class="${me||md?'me':''}${p.kind==='power'?' pw':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':md?' <i class="yo">ваш район</i>':''}</b> <small>${pAt(p)<0?'вчора ':''}${esc(p.at)}</small>
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
@@ -1866,7 +1867,7 @@ function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t
  /* a later post of the day changed it («тролейбуси призупинено», «відновили №9 і №12»): the newest change goes on top */
  const tm=x=>{const m=String(x||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:-1};
  const ch=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='transport'&&(p.d||kyivDay())===kyivDay()&&tm(p.at)>tm(t.at)).sort((a,b)=>tm(b.at)-tm(a.at))[0];
- const chT=ch?String(ch.text).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^UPD\s*:\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^(?:До уваги (?:херсонців|мешканців)|Зміни в роботі [^!.]*)[!.]\s*/i,'').replace(/\s+/g,' ').trim():'';
+ const chT=ch?String(ch.text).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^UPD\s*:\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^(?:До уваги (?:херсонців|мешканців|жителів)|Зміни в роботі [^!.]*)[!.]\s*/i,'').replace(/\s+/g,' ').trim():'';
  const chH=ch?`<p class="trn-note trn-ch"><b>⚠️ Зміни о ${esc(ch.at)}:</b> ${esc(chT.length>220?chT.slice(0,200).replace(/\s+\S*$/,'')+'…':chT)} <a href="${esc(ch.url)}" target="_blank" rel="noopener">джерело</a></p>`:'';
  el.innerHTML=`<h2><span aria-hidden="true">🚌</span>Транспорт сьогодні</h2>${chH}${cnt?`<p class="trs">${ch?`Зранку (о ${esc(t.at)}) на маршрутах курсували`:'На маршрутах курсують'} ${cnt}.</p>`:''}`+
   ((t.bus||[]).length?`<div class="trr"><span class="trk">Автобуси, маршрути:</span>${chips(t.bus,'b')}</div>`:'')+

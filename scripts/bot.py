@@ -1478,7 +1478,7 @@ def _clean_post(t):
     """«🚎 До уваги херсонців! UPD: Відновили…» → «Відновили…»: the start a reader needs, without greetings and emoji."""
     t = " ".join((t or "").split())
     for _ in range(3):
-        t = re.sub(r"^(?:[^\w«(]+|UPD\s*:\s*|До уваги (?:херсонців|мешканців)[^!.]*[!.]\s*|Зміни в роботі [^!.]*[!.]\s*)", "", t, flags=re.I)
+        t = re.sub(r"^(?:[^\w«(]+|UPD\s*:\s*|До уваги (?:херсонців|мешканців|жителів)[^!.]*[!.]\s*|Зміни в роботі [^!.]*[!.]\s*)", "", t, flags=re.I)
     return t
 
 
