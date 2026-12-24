@@ -77,7 +77,7 @@ if not any(t.startswith("✋ У мене") for t in btn):
     bad.append(("ad_ link from the site", btn))
 # the site's «🕯 Немає світла» / «💡 Світло дали» on a not-found address: a report always possible
 enc = lambda t: "".join({c: "abcdefghijklmnopqrstuvwxyzABCDEFG"[i] for i, c in enumerate("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя")}.get(c, c if c.isdigit() else "_") for c in t)
-for kind, a_, want_rep, want_btn in [("nl", "михайла грушевського 96", 0, "у мене 1.3"), ("nl", "кукурузна 5", 0, "1.1"),
+for kind, a_, want_rep, want_btn in [("nl", "михайла грушевського 96", 1, "Інша підчерга"), ("lb", "михайла грушевського 96", 1, "Інша підчерга"), ("nl", "кукурузна 5", 0, "1.1"),
                                      ("lb", "кукурузна 5", 0, "1.1"), ("nl", "перекопська 146", 1, None), ("lb", "перекопська 146", 1, None)]:
     sent.clear()
     S2 = {"sb": {}, "reports": [], "grp": {}}
@@ -85,13 +85,20 @@ for kind, a_, want_rep, want_btn in [("nl", "михайла грушевсько
     btn = [b["text"] for m, k in sent if m == "sendMessage" for r in (k.get("reply_markup") or {}).get("inline_keyboard", []) for b in r]
     if len(S2["reports"]) != want_rep or (want_btn and not any(want_btn in t for t in btn)):
         bad.append(("light report from the site", kind, a_, len(S2["reports"]), btn[:4]))
-# a subscriber to 2.1 presses the site's buttons for an address not in the file: the bot asks, never records 2.1
+# a subscriber to 2.1 presses the site's buttons for a house not in the file: the neighbours' підчерга, never 2.1
 for kind in ("nl", "lb"):
     sent.clear()
     S2 = {"sb": {bot.who(7): {"s": ["2.1"]}}, "reports": [], "grp": {}}
     bot.handle_private(S2, {"chat": {"id": 7, "type": "private"}, "from": {"id": 7, "first_name": "T"}, "text": f"/start {kind}_" + enc("михайла грушевського 96"), "message_id": 1})
     btn = [b["text"] for m, k in sent if m == "sendMessage" for r in (k.get("reply_markup") or {}).get("inline_keyboard", []) for b in r]
-    if S2["reports"] or not any("у мене 1.3" in t for t in btn):
+    if [r["s"] for r in S2["reports"]] != ["1.3"] or not any("Інша підчерга" in t for t in btn):     # the neighbours' 1.3, never the subscription's 2.1
         bad.append(("subscriber, address not in the file", kind, S2["reports"], btn[:3]))
+for kind in ("nl", "lb"):                    # «У вас інша підчерга?» on the site: only the choice, nothing recorded
+    sent.clear()
+    S2 = {"sb": {bot.who(7): {"s": ["2.1"]}}, "reports": [], "grp": {}}
+    bot.handle_private(S2, {"chat": {"id": 7, "type": "private"}, "from": {"id": 7, "first_name": "T"}, "text": f"/start {kind}_", "message_id": 1})
+    btn = [b["text"] for m, k in sent if m == "sendMessage" for r in (k.get("reply_markup") or {}).get("inline_keyboard", []) for b in r]
+    if S2["reports"] or len(btn) < 18:
+        bad.append(("site «інша підчерга»", kind, S2["reports"], btn[:3]))
 print("\n".join(map(str, bad)) if bad else "quiet: all OK")
 sys.exit(1 if bad else 0)

@@ -1530,7 +1530,7 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 /* «Немає світла? Повідомте» under the answer, «✋ Назвати свою підчергу» under «no such house» */
 html body .rep2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 14px 6px;text-align:center}html body .rep2 a.r2{flex:1 1 220px}html body .rep2 small{flex-basis:100%;color:var(--mute);font-size:13px}
 html body .rep2 a.r2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;background:light-dark(#fff,#1d2129);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#1c1e24,#ffd23f)}
-html body .rep3{margin:10px 0 14px}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
+html body .rep3{margin:10px 0 14px}html body .rep3 small a{color:inherit;text-decoration:underline}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
 html body .hvote{margin:14px auto 4px;padding:12px;border-radius:14px;background:light-dark(#fff8dc,#22252c);text-align:center;max-width:560px}html body .hvote p{margin:0 0 10px;font-size:16px}
 html body .hvote a.hvb{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 16px;border-radius:14px;font-weight:800;font-size:17px;text-decoration:none;background:#ffd23f;color:#1c1e24}
 /* the bottom bar slides away while one reads down the page */
@@ -2333,7 +2333,9 @@ function knownGone(street,exact){const q=norm(street);if(q.length<4)return '';KN
 const NFA='абвгґдеєжзиіїйклмнопрстуфхцчшщьюя',NFB='abcdefghijklmnopqrstuvwxyzABCDEFG';
 const nfCode=t=>[...t.toLowerCase().replace(/[’'ʼ`]/g,'')].map(c=>{const i=NFA.indexOf(c);return i>=0?NFB[i]:/[0-9]/.test(c)?c:/[\s,]/.test(c)?'_':c==='/'?'-':''}).join('').replace(/_+/g,'_').replace(/^_|_$/g,'').slice(0,58);
 /* an address the site did not find: still «🕯 Немає світла» / «💡 Світло дали» — the bot gets the address, finds the підчерга or asks for it */
-const lightRep=t=>`<div class="rep2 rep3"><a class="btn r2" href="https://t.me/svitlokherson_bot?start=nl_${nfCode(t)}" target="_blank" rel="noopener">🕯 Немає світла — повідомити</a><a class="btn r2" href="https://t.me/svitlokherson_bot?start=lb_${nfCode(t)}" target="_blank" rel="noopener">💡 Світло дали</a><small>Відкриється наш бот у Telegram: знайде вашу підчергу або попросить її натиснути</small></div>`;
+const lightRep=(t,sub)=>{const B='https://t.me/svitlokherson_bot?start=',k=sub?String(sub).replace('.','_'):'';
+  return sub?`<div class="rep2 rep3"><a class="btn r2" href="${B}off_${k}" target="_blank" rel="noopener">🕯 Немає світла — у мене ${esc(sub)}</a><a class="btn r2" href="${B}on_${k}" target="_blank" rel="noopener">💡 Світло дали — у мене ${esc(sub)}</a><small>У вас інша підчерга? Повідомте: <a href="${B}nl_" target="_blank" rel="noopener">немає світла</a> · <a href="${B}lb_" target="_blank" rel="noopener">світло дали</a></small></div>`
+  :`<div class="rep2 rep3"><a class="btn r2" href="${B}nl_${nfCode(t)}" target="_blank" rel="noopener">🕯 Немає світла — повідомити</a><a class="btn r2" href="${B}lb_${nfCode(t)}" target="_blank" rel="noopener">💡 Світло дали</a><small>Відкриється наш бот у Telegram: знайде вашу підчергу або попросить її натиснути</small></div>`};
 const nfReport=(t,lbl)=>`<a class="btn nfr" href="https://t.me/svitlokherson_bot?start=nf_${nfCode(t)}" target="_blank" rel="noopener">📨 ${lbl}</a><small class="nfs">Відкриється наш бот у Telegram — ми побачимо, яку адресу не знайшло, і перевіримо.</small>`;
 /* other keyboard layout, Latin letters, Russian names: try a converted query when the typed one finds nothing */
 const LAY={q:'й',w:'ц',e:'у',r:'к',t:'е',y:'н',u:'г',i:'ш',o:'щ',p:'з','[':'х',']':'ї',a:'ф',s:'і',d:'в',f:'а',g:'п',h:'р',j:'о',k:'л',l:'д',';':'ж',"'":'є',z:'я',x:'ч',c:'с',v:'м',b:'и',n:'т',m:'ь',',':'б','.':'ю','`':'ʼ'};
@@ -2458,7 +2460,7 @@ function find0(){
     msg.querySelector('.gbn').onclick=()=>{bigAnswer({...row,sub:nsub,q:+nsub.split('.')[0],num:hv,guess:'за підказкою сусідів з вашого будинку'});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
   /* ✋ the person knows their підчерга: the bot gets this address and shows its «У мене 1.3» buttons; three neighbours agree — everybody gets it */
   (msg.querySelector('.guess')||msg.querySelector('h2')).insertAdjacentHTML('afterend',`<div class="hvote"><p>Знаєте свою підчергу точно (наприклад, з рахунку чи від Херсонобленерго)? Скажіть боту — і сусідам з вашого будинку він її підкаже.</p>
-    <a class="btn hvb" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(st.value)}" target="_blank" rel="noopener">✋ Назвати свою підчергу</a></div>${lightRep(st.value)}`)
+    <a class="btn hvb" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(st.value)}" target="_blank" rel="noopener">✋ Назвати свою підчергу</a></div>${lightRep(st.value,nh?nh[0]:guess&&guess.sub)}`)
 }
 /* under every answer: tell the neighbours there is (no) light — the bot counts it for this підчерга (the same as its 🕯 / 💡 buttons) */
 {const _ba=bigAnswer;bigAnswer=function(h){_ba(h);try{const big=ans.querySelector('.big');if(!big||!h||!h.sub||big.querySelector('.rep2'))return;

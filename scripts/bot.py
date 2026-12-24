@@ -1559,7 +1559,7 @@ LONG_OFF_TXT = ("\n\n⏳ <b>Світла немає довше, ніж за гр
                 "Скажіть адресу, з якого часу немає світла і чи є світло в сусідніх будинках.")
 
 
-def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False):
+def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
     """«Світла немає», «чому нема світла», «світла немає не за графіком»: record it for the person's підчерга and say
     plainly whether this is the schedule, a ХМВА announcement or something else (an accident)."""
     use = list(dict.fromkeys(known_subs(st, uid, text, nosub)))[:3]       # a підчерга in the text, an ADDRESS in the text, or the subscription
@@ -1592,6 +1592,14 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False):
                 hits_ = []
             if hits_ and house:                        # the street is in the file, only this house is not («Грушевського 96»)
                 g_ = neighbour_guess(hits_, house)
+                why_ = (f"📍 Будинку {html_escape(house)} немає у файлі, тож записую для <b>{g_[0]}</b> — {g_[1][0].lower() + g_[1][1:]} у цій підчерзі. "
+                        "Якщо у вас інша — натисніть «🔁 Інша підчерга».\n\n") if g_ else ""
+                if g_ and not on:                  # the neighbours on both sides agree: record it at once, one tap less
+                    return nolight_answer(st, msg, chat, uid, f"{g_[0]} немає світла", pre=why_)
+                if g_ and on and add_report(st, uid, g_[0], False):
+                    t_, k_ = after_report(g_[0], False, st)
+                    api("sendMessage", chat_id=chat, text=why_ + t_, reply_markup={**k_, "inline_keyboard": fix_pick(k_["inline_keyboard"], g_[0], False)})
+                    return True
                 pf_, ic_ = ("on", "💡") if on else ("off", "🕯")
                 kb_ = sub_keyboard(pf_)
                 if g_:
@@ -1647,13 +1655,20 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False):
             [{"text": f"🗓 Графік {use[0]}", "web_app": {"url": f"{SITE}?q={use[0]}"}}]]
     if neighbours_row(use[0]):
         rows.insert(1, neighbours_row(use[0]))
-    api("sendMessage", chat_id=chat, text="\n\n".join(out) + tail, reply_markup={"inline_keyboard": rows})
+    if pre:                                # a guessed підчерга: «Інша підчерга» takes this report back first
+        rows = fix_pick(rows, use[0], True)
+    api("sendMessage", chat_id=chat, text=pre + "\n\n".join(out) + tail, reply_markup={"inline_keyboard": rows})
     forward_to_admins(msg, st, "записав «немає світла» в " + ", ".join(use) + (" · ⚠️ не за графіком" if off_sched else " · за графіком/оголошенням"))
     return True
 
 
 # ---------- 👥 houses missing from the file: neighbours tell their підчерга ----------
 HV_MIN = 3        # different people needed before the bot answers others with it
+
+
+def fix_pick(rows, sub, off):
+    """«🔁 Інша підчерга» under a report the bot guessed by the neighbours: take that report back, then choose."""
+    return [[{**b, "callback_data": f"rx_{sub}_{int(off)}"} if b.get("callback_data") == "pick" else b for b in r] for r in rows]
 
 
 def house_key(hits, num):
@@ -1994,6 +2009,11 @@ def handle_private(st, msg):
     nl = re.match(r"/start\s+(nl|lb)_([A-Za-z0-9_-]{0,60})$", text or "")
     if nl:                                  # the site, an address it did not find: «🕯 Немає світла» / «💡 Світло дали» with that address
         addr_t, uid_ = nf_decode(nl.group(2)), (msg.get("from") or {}).get("id")
+        if not addr_t:                      # «Інша підчерга?» on the site: just the choice
+            on_ = nl.group(1) == "lb"
+            api("sendMessage", chat_id=chat, text="💡 <b>Світло дали?</b> Натисніть свою підчергу:" if on_ else "🕯 <b>Немає світла?</b> Натисніть свою підчергу:",
+                reply_markup=sub_keyboard("on" if on_ else "off"))
+            return
         if nl.group(1) == "nl":
             nolight_answer(st, {**msg, "text": addr_t}, chat, uid_, f"{addr_t} немає світла".strip(), nosub=bool(addr_t))
             return
@@ -2315,6 +2335,15 @@ def handle_callback(st, cb):
     if om:
         if cb["from"]["id"] in admins():
             owner_fix(st, chat, om.group(1), int(om.group(2)), int(om.group(3) or 0))
+        return
+    rx = re.match(r"rx_([\d.]+)_([01])$", data)
+    if rx:                                 # the guessed підчерга was wrong: forget that report and ask
+        h_ = who(cb["from"]["id"])
+        st["reports"] = [r for r in st["reports"] if not (r["u"] == h_ and r["s"] == rx.group(1) and time.time() - r["t"] < 3600)]
+        st["lb_dirty"] = 1
+        on_ = rx.group(2) == "0"
+        api("sendMessage", chat_id=chat, text=f"Прибрав запис для {rx.group(1)}. {'💡 Оберіть свою підчергу, де світло є:' if on_ else '🕯 Оберіть свою підчергу, де немає світла:'}",
+            reply_markup=sub_keyboard("on" if on_ else "off"))
         return
     if data == "pick":
         api("sendMessage", chat_id=chat, text="🕯 <b>Оберіть підчергу, де немає світла:</b>", reply_markup=sub_keyboard("off"))
