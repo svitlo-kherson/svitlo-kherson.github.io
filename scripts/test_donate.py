@@ -36,7 +36,7 @@ if calls or st:
     bad.append(("NY_ON = False must stop the post", calls))
 bot.NY_ON = True
 for dt in (datetime.datetime(2026, 12, 30, 11, 30, tzinfo=K), datetime.datetime(2026, 12, 31, 10, 59, tzinfo=K),
-           datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), datetime.datetime(2026, 12, 31, 12, 30, tzinfo=K)):
+           datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), datetime.datetime(2026, 12, 31, 12, 30, tzinfo=K), datetime.datetime(2026, 12, 31, 17, 30, tzinfo=K)):
     bot.newyear_post(st, now=dt, send=lambda m, **k: calls.append(k) or {"message_id": 1})
 if len(calls) != 1 or calls[0]["chat_id"] != "@svitlokherson" or not calls[0]["disable_notification"] or "send.monobank.ua" not in str(calls[0]["reply_markup"]):
     bad.append(("new year post", len(calls)))
@@ -49,6 +49,10 @@ st = {}
 bot.XM_ON = False
 bot.xmas_post(st, now=datetime.datetime(2026, 12, 25, 10, 5, tzinfo=K), send=lambda m, **k: calls.append(k) or {"message_id": 1})
 bot.XM_ON = True
+late = []
+bot.xmas_post({}, now=datetime.datetime(2026, 12, 25, 14, 40, tzinfo=K), send=lambda m, **k: late.append(k) or {"message_id": 1})
+if len(late) != 1:
+    bad.append(("christmas post still goes out later that day if 10:00 was missed", len(late)))
 for dt in (datetime.datetime(2026, 12, 24, 10, 5, tzinfo=K), datetime.datetime(2026, 12, 25, 10, 5, tzinfo=K), datetime.datetime(2026, 12, 25, 11, 30, tzinfo=K)):
     bot.xmas_post(st, now=dt, send=lambda m, **k: calls.append(k) or {"message_id": 1})
 if len(calls) != 1 or not calls[0]["disable_notification"] or "Різдвом" not in calls[0]["text"]:

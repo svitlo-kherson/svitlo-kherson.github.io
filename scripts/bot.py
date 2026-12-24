@@ -3694,7 +3694,7 @@ def xmas_post(st, now=None, send=None):
     now = now or datetime.datetime.now(KYIV)
     name = channel_name()
     key = f"xm{now.year}"
-    if not XM_ON or not name or st.get("auto_off") or (now.month, now.day) != (12, 25) or not 10 <= now.hour < 12 or st.get(key):
+    if not XM_ON or not name or st.get("auto_off") or (now.month, now.day) != (12, 25) or not 10 <= now.hour < 16 or st.get(key):   # 10:00, or later that day if the loop was restarting
         return
     st[key] = 1
     share = "https://t.me/share/url?url=" + urllib.parse.quote(SITE) + "&text=" + urllib.parse.quote("Графік світла в Херсоні за адресою — зручно 💡")
@@ -3712,7 +3712,7 @@ def newyear_post(st, now=None, send=None):
     now = now or datetime.datetime.now(KYIV)
     name = channel_name()
     key = f"ny{now.year}"
-    if not NY_ON or not name or st.get("auto_off") or (now.month, now.day) != (12, 31) or not 11 <= now.hour < 13 or st.get(key):
+    if not NY_ON or not name or st.get("auto_off") or (now.month, now.day) != (12, 31) or not 11 <= now.hour < 17 or st.get(key):   # 11:00, or later that day if the loop was restarting
         return
     st[key] = 1
     kb = {"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]}
