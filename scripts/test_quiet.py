@@ -63,7 +63,7 @@ if not any("Налаштування" in k.get("text", "") for m, k in sent if m
 keep = (bot.announced, bot.ann_day)
 bot.announced = lambda sub, *a, **k: [("06:00", "09:00")]
 bot.ann_day = lambda *a, **k: True
-txt = bot.status_text(S, datetime.datetime(2026, 12, 24, 10, 0, tzinfo=K))
+txt = bot.status_text(S, datetime.datetime(2026, 12, 24, 13, 30, tzinfo=K))   # 13:30: no outage by the schedule then
 bot.announced, bot.ann_day = keep
 if "нічого не оголошувала" in txt or "Сьогодні вже вимикали (06:00–09:00)" not in txt:
     bad.append(("after the morning outage", txt[:200]))
