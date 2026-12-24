@@ -75,7 +75,7 @@ bot.handle_private({"sb": {}, "reports": [], "grp": {}}, {"chat": {"id": 7, "typ
 btn = [b["text"] for m, k in sent if m == "sendMessage" for r in (k.get("reply_markup") or {}).get("inline_keyboard", []) for b in r]
 if not any(t.startswith("✋ У мене") for t in btn):
     bad.append(("ad_ link from the site", btn))
-# the site's «🕯 Немає світла» / «💡 Світло дали» on a not-found address: a report always possible
+# the site's «🔌 Немає світла» / «💡 Світло дали» on a not-found address: a report always possible
 enc = lambda t: "".join({c: "abcdefghijklmnopqrstuvwxyzABCDEFG"[i] for i, c in enumerate("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя")}.get(c, c if c.isdigit() else "_") for c in t)
 for kind, a_, want_rep, want_btn in [("nl", "михайла грушевського 96", 1, "Інша підчерга"), ("lb", "михайла грушевського 96", 1, "Інша підчерга"), ("nl", "кукурузна 5", 0, "1.1"),
                                      ("lb", "кукурузна 5", 0, "1.1"), ("nl", "перекопська 146", 1, None), ("lb", "перекопська 146", 1, None)]:

@@ -1544,7 +1544,14 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 /* «Немає світла? Повідомте» under the answer, «✋ Назвати свою підчергу» under «no such house» */
 html body .rep2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 14px 6px;text-align:center}html body .rep2 a.r2{flex:1 1 220px}html body .rep2 small{flex-basis:100%;color:var(--mute);font-size:13px}
 html body .rep2 a.r2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;background:light-dark(#fff,#1d2129);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#1c1e24,#ffd23f)}
-html body .rep3{margin:10px 0 14px}html body .nbr{margin:12px 14px 0;padding:10px 12px;border-radius:12px;background:light-dark(#eef3fb,#1f2a3a);text-align:center;font-size:1rem;line-height:1.45}html body .nbr.warn{background:light-dark(#fff1d6,#3a2f12)}html body .nbr small{opacity:.75}html body .rep3 small a{color:inherit;text-decoration:underline}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
+html body .rep3{margin:10px 0 14px}
+html body .citynow .cr.off{background:repeating-linear-gradient(135deg,#0d0e11 0 12px,#14151a 12px 24px)!important;box-shadow:inset 0 0 0 2px #ff6b4a66!important;padding:12px 10px 14px!important}
+html body .citynow .cr.off .crt{color:#ffb199}
+html body .citynow .qt.off{background:#1a1b20!important;box-shadow:inset 0 0 0 2px #ff6b4a,0 0 14px #ff6b4a33!important;min-width:96px}
+html body .citynow .qt.off b{color:#fff!important;font-size:32px}
+html body .citynow .qt.off small:last-child{color:#ffd23f;font-weight:800;font-size:15px;opacity:1}
+html body .citynow .cr.on{background:radial-gradient(120% 90% at 50% 0%,light-dark(#fff6c8,#4a3f12),light-dark(#ffefa3,#2e2810))!important;padding:12px 10px 14px!important}
+html body .citynow .qt.on{box-shadow:0 3px 0 #c9a21f,0 0 16px #ffd23f55!important}html body .trd{margin:4px 0 6px;text-align:center}html body .trd>summary{display:inline-block;cursor:pointer;font-weight:700;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);list-style:none}html body .trd>summary::-webkit-details-marker{display:none}html body .trd[open]>summary{margin-bottom:8px}html body .nbr{margin:12px 14px 0;padding:10px 12px;border-radius:12px;background:light-dark(#eef3fb,#1f2a3a);text-align:center;font-size:1rem;line-height:1.45}html body .nbr.warn{background:light-dark(#fff1d6,#3a2f12)}html body .nbr small{opacity:.75}html body .rep3 small a{color:inherit;text-decoration:underline}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
 html body .hvote{margin:14px auto 4px;padding:12px;border-radius:14px;background:light-dark(#fff8dc,#22252c);text-align:center;max-width:560px}html body .hvote p{margin:0 0 10px;font-size:16px}
 html body .hvote a.hvb{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 16px;border-radius:14px;font-weight:800;font-size:17px;text-decoration:none;background:#ffd23f;color:#1c1e24}
 /* the bottom bar slides away while one reads down the page */
@@ -1875,20 +1882,24 @@ function cityCard(){const n=window.NEWS;if(!n)return'';const city=Array.isArray(
   return `<div class="cityc">${items.length||own?`<h2>Сьогодні в місті</h2><ul>${own}${items.map(x=>x.html).join('')}</ul>`:''}${infH}</div>`}
 /* today's public transport (daily «на маршрутах курсують…» post of ХМВА) */
 function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t=window.NEWS&&window.NEWS.transport;
- if(!t||t.d!==kyivDay()||!(t.bus||[]).length&&!(t.trol||[]).length){el.hidden=true;el.innerHTML='';return}
+ const nm=(()=>{try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>+p.find(x=>x.type===t).value;return g('hour')*60+g('minute')}catch(e){const d=new Date();return d.getHours()*60+d.getMinutes()}})(),late=nm>=19*60||nm<5*60+30;   /* city transport stops by 18–19 o'clock: in the evening the card is gone */
+ if(late||!t||t.d!==kyivDay()||!(t.bus||[]).length&&!(t.trol||[]).length){el.hidden=true;el.innerHTML='';const w=document.getElementById('trnw');if(w)w.classList.remove('keep');return}
  const chips=(a,c)=>a.map(x=>`<span class="rt ${c}">${esc(x)}</span>`).join('');
  const cnt=[t.nb?`${t.nb} ${t.nb%10===1&&t.nb%100!==11?'автобус':t.nb%10>=2&&t.nb%10<=4&&(t.nb%100<10||t.nb%100>20)?'автобуси':'автобусів'}`:'',t.nt?`${t.nt} ${t.nt%10===1&&t.nt%100!==11?'тролейбус':t.nt%10>=2&&t.nt%10<=4&&(t.nt%100<10||t.nt%100>20)?'тролейбуси':'тролейбусів'}`:''].filter(Boolean).join(' і ');
  /* a later post of the day changed it («тролейбуси призупинено», «відновили №9 і №12»): the newest change goes on top */
  const tm=x=>{const m=String(x||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:-1};
  const ch=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='transport'&&(p.d||kyivDay())===kyivDay()&&tm(p.at)>tm(t.at)).sort((a,b)=>tm(b.at)-tm(a.at))[0];
- const chT=ch?String(ch.text).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^UPD\s*:\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^(?:До уваги (?:херсонців|мешканців|жителів)|Зміни в роботі [^!.]*)[!.]\s*/i,'').replace(/\s+/g,' ').trim():'';
- const chH=ch?`<p class="trn-note trn-ch"><b>⚠️ Зміни о ${esc(ch.at)}:</b> ${esc(chT.length>220?chT.slice(0,200).replace(/\s+\S*$/,'')+'…':chT)} <a href="${esc(ch.url)}" target="_blank" rel="noopener">джерело</a></p>`:'';
+ const chT=ch?String(ch.text).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^UPD\s*:\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^(?:До уваги (?:херсонців|мешканців|жителів)[^!.]*|Зміни в роботі [^!.]*)[!.]\s*/i,'')
+   .replace(/(?:^|\s)[^.!?]*(?:Прошу (?:поставитися|зрозуміти|вибачення)|Зважайте на цю інформацію|Дякуємо за розуміння|Вибачте за незручності)[^.!?]*[.!?]/gi,'').replace(/\s+/g,' ').trim():'';
+ const chH=ch?`<p class="trn-note trn-ch"><b>⚠️ Зміни о ${esc(ch.at)}:</b> ${esc(chT.length>160?chT.slice(0,150).replace(/\s+\S*$/,'')+'…':chT)} <a href="${esc(ch.url)}" target="_blank" rel="noopener">джерело</a></p>`:'';
  {const w=document.getElementById('trnw');if(w)w.classList.toggle('keep',!!ch)}
  el.innerHTML=`<h2><span aria-hidden="true">🚌</span>Транспорт сьогодні</h2>${chH}${cnt?`<p class="trs">${ch?`Зранку (о ${esc(t.at)}) на маршрутах курсували`:'На маршрутах курсують'} ${cnt}.</p>`:''}`+
+  `<details class="trd"><summary>Які маршрути ▾</summary>`+   /* the route numbers fold away: the card stays short */
   ((t.bus||[]).length?`<div class="trr"><span class="trk">Автобуси, маршрути:</span>${chips(t.bus,'b')}</div>`:'')+
-  ((t.trol||[]).length?`<div class="trr"><span class="trk">Тролейбуси, маршрути:</span>${chips(t.trol,'t')}</div>`:'')+
+  ((t.trol||[]).length?`<div class="trr"><span class="trk">Тролейбуси, маршрути:</span>${chips(t.trol,'t')}</div>`:'')+`</details>`+
   (t.note?`<p class="trn-note">❗ ${esc(t.note)}</p>`:'')+
   `<small>ХМВА о ${esc(t.at)} · <a href="${esc(t.url)}" target="_blank" rel="noopener">у Telegram</a></small>`;el.hidden=false}
+setInterval(()=>{try{drawTrn()}catch(e){}},5*60*1000);   /* hides itself in the evening even if the page stays open */
 /* official vacancies of the city community (t.me/robotaKS) — collapsed, one line each */
 function drawJobs(){setTimeout(()=>window.eqTips&&window.eqTips(),50);const el=document.getElementById('jobsw');if(!el)return;const j=(window.NEWS&&window.NEWS.jobs)||[];
  if(!j.length){el.innerHTML='';return}if(el.contains(document.activeElement))return;const open=el.querySelector('details[open]')?' open':'';
@@ -2214,7 +2225,7 @@ function picCanvas(h,q){const W=1080,H=1350,cv=document.createElement('canvas');
   if(!h.isQ&&h.street){x.font=F(500,34);x.fillStyle='#e9e6da';const t=nice(h);x.fillText(t.length>34?t.slice(0,33)+'…':t,104,312)}
   x.font=F(900,150);x.fillStyle='#ffd23f';x.textAlign='right';x.fillText(sub,W-104,402);x.textAlign='left';
   rr(64,480,W-128,150,30,s.off?'#2a2c33':'#ffd23f');x.fillStyle=s.off?'#ffd23f':'#141519';x.font=F(800,52);
-  x.fillText(s.off?'🕯 Зараз світла немає':'💡 Зараз світло є',104,548);x.font=F(500,38);x.fillStyle=s.off?'#f2efe4':'#3b3d44';
+  x.fillText(s.off?'🔌 Зараз світла немає':'💡 Зараз світло є',104,548);x.font=F(500,38);x.fillStyle=s.off?'#f2efe4':'#3b3d44';
   x.fillText(s.maybe&&!s.off?`наступне можливе — ${when(s.from)}`:s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`,104,604);
   /* the 24 hours */
   const segs=[];for(const[a,b]of q.times){let m=hm(a),n=hm(b);if(n<=m)n+=1440;if(n>1440){segs.push([m,1440]);segs.push([0,n-1440])}else segs.push([m,n])}
@@ -2354,10 +2365,10 @@ function knownGone(street,exact){const q=norm(street);if(q.length<4)return '';KN
 /* «tell us it was not found»: the bot gets the typed address (letters coded into the start link) and passes it on */
 const NFA='абвгґдеєжзиіїйклмнопрстуфхцчшщьюя',NFB='abcdefghijklmnopqrstuvwxyzABCDEFG';
 const nfCode=t=>[...t.toLowerCase().replace(/[’'ʼ`]/g,'')].map(c=>{const i=NFA.indexOf(c);return i>=0?NFB[i]:/[0-9]/.test(c)?c:/[\s,]/.test(c)?'_':c==='/'?'-':''}).join('').replace(/_+/g,'_').replace(/^_|_$/g,'').slice(0,58);
-/* an address the site did not find: still «🕯 Немає світла» / «💡 Світло дали» — the bot gets the address, finds the підчерга or asks for it */
+/* an address the site did not find: still «🔌 Немає світла» / «💡 Світло дали» — the bot gets the address, finds the підчерга or asks for it */
 const lightRep=(t,sub)=>{const B='https://t.me/svitlokherson_bot?start=',k=sub?String(sub).replace('.','_'):'';
-  return sub?`<div class="rep2 rep3"><a class="btn r2" href="${B}off_${k}" target="_blank" rel="noopener">🕯 Немає світла — у мене ${esc(sub)}</a><a class="btn r2" href="${B}on_${k}" target="_blank" rel="noopener">💡 Світло дали — у мене ${esc(sub)}</a><small>У вас інша підчерга? Повідомте: <a href="${B}nl_" target="_blank" rel="noopener">немає світла</a> · <a href="${B}lb_" target="_blank" rel="noopener">світло дали</a></small></div>`
-  :`<div class="rep2 rep3"><a class="btn r2" href="${B}nl_${nfCode(t)}" target="_blank" rel="noopener">🕯 Немає світла — повідомити</a><a class="btn r2" href="${B}lb_${nfCode(t)}" target="_blank" rel="noopener">💡 Світло дали</a><small>Відкриється наш бот у Telegram: знайде вашу підчергу або попросить її натиснути</small></div>`};
+  return sub?`<div class="rep2 rep3"><a class="btn r2" href="${B}off_${k}" target="_blank" rel="noopener">🔌 Немає світла — у мене ${esc(sub)}</a><a class="btn r2" href="${B}on_${k}" target="_blank" rel="noopener">💡 Світло дали — у мене ${esc(sub)}</a><small>У вас інша підчерга? Повідомте: <a href="${B}nl_" target="_blank" rel="noopener">немає світла</a> · <a href="${B}lb_" target="_blank" rel="noopener">світло дали</a></small></div>`
+  :`<div class="rep2 rep3"><a class="btn r2" href="${B}nl_${nfCode(t)}" target="_blank" rel="noopener">🔌 Немає світла — повідомити</a><a class="btn r2" href="${B}lb_${nfCode(t)}" target="_blank" rel="noopener">💡 Світло дали</a><small>Відкриється наш бот у Telegram: знайде вашу підчергу або попросить її натиснути</small></div>`};
 const nfReport=(t,lbl)=>`<a class="btn nfr" href="https://t.me/svitlokherson_bot?start=nf_${nfCode(t)}" target="_blank" rel="noopener">📨 ${lbl}</a><small class="nfs">Відкриється наш бот у Telegram — ми побачимо, яку адресу не знайшло, і перевіримо.</small>`;
 /* other keyboard layout, Latin letters, Russian names: try a converted query when the typed one finds nothing */
 const LAY={q:'й',w:'ц',e:'у',r:'к',t:'е',y:'н',u:'г',i:'ш',o:'щ',p:'з','[':'х',']':'ї',a:'ф',s:'і',d:'в',f:'а',g:'п',h:'р',j:'о',k:'л',l:'д',';':'ж',"'":'є',z:'я',x:'ч',c:'с',v:'м',b:'и',n:'т',m:'ь',',':'б','.':'ю','`':'ʼ'};
@@ -2484,15 +2495,15 @@ function find0(){
   (msg.querySelector('.guess')||msg.querySelector('h2')).insertAdjacentHTML('afterend',`<div class="hvote"><p>Знаєте свою підчергу точно (наприклад, з рахунку чи від Херсонобленерго)? Скажіть боту — і сусідам з вашого будинку він її підкаже.</p>
     <a class="btn hvb" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(st.value)}" target="_blank" rel="noopener">✋ Назвати свою підчергу</a></div>${lightRep(st.value,nh?nh[0]:guess&&guess.sub)}`)
 }
-/* under every answer: tell the neighbours there is (no) light — the bot counts it for this підчерга (the same as its 🕯 / 💡 buttons) */
+/* under every answer: tell the neighbours there is (no) light — the bot counts it for this підчерга (the same as its 🔌 / 💡 buttons) */
 {const _ba=bigAnswer;bigAnswer=function(h){_ba(h);try{const big=ans.querySelector('.big');if(!big||!h||!h.sub||big.querySelector('.rep2'))return;
   const off=!!big.querySelector('.now.off'),code=h.sub.replace('.','_');
-  const where=big.querySelector('.now');const html=neighLine(h.sub,off)+`<div class="rep2"><a class="btn r2" href="https://t.me/svitlokherson_bot?start=${off?'on':'off'}_${code}" target="_blank" rel="noopener">${off?'💡 Світло вже дали? Повідомте сусідам':'🕯 Немає світла? Повідомте сусідам'}</a>${h.guess?`<a class="btn r2 r2b" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(mainOf(h.street||'')+' '+(h.num||''))}" target="_blank" rel="noopener">✋ У мене інша підчерга</a>`:''}<small>Відкриється наш бот у Telegram</small></div>`;
+  const where=big.querySelector('.now');const html=neighLine(h.sub,off)+`<div class="rep2"><a class="btn r2" href="https://t.me/svitlokherson_bot?start=${off?'on':'off'}_${code}" target="_blank" rel="noopener">${off?'💡 Світло вже дали? Повідомте сусідам':'🔌 Немає світла? Повідомте сусідам'}</a>${h.guess?`<a class="btn r2 r2b" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(mainOf(h.street||'')+' '+(h.num||''))}" target="_blank" rel="noopener">✋ У мене інша підчерга</a>`:''}<small>Відкриється наш бот у Telegram</small></div>`;
   (where||big).insertAdjacentHTML('afterend',html)}catch(e){}}}
 /* 👥 what neighbours of this підчерга told the bot during the last hour (reports.json: counts only, no personal data) */
 function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)return'';
   const ppl=n=>`${n} ${n%10===1&&n%100!==11?'людина':n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?'людини':'людей'}`;
-  const parts=[x.off?`🕯 ${ppl(x.off)} — немає світла`:'',x.on?`💡 ${ppl(x.on)} — світло є`:''].filter(Boolean).join(' · ');
+  const parts=[x.off?`🔌 ${ppl(x.off)} — немає світла`:'',x.on?`💡 ${ppl(x.on)} — світло є`:''].filter(Boolean).join(' · ');
   const strong=!offNow&&x.off>=REPMIN&&x.off>x.on;   /* many say «no light» while the schedule says there is: likely an accident */
   return `<p class="nbr${strong?' warn':''}">${strong?`<b>Схоже, у ${esc(sub)} немає світла не за графіком.</b><br>`:''}👥 Сусіди з підчерги <b>${esc(sub)}</b> ${(window.REP.window||60)>=60?'за останню годину':`за останні ${+window.REP.window} хв`}:<br>${parts}${x.last?` <small>(востаннє о ${esc(x.last)})</small>`:''}</p>`}
 /* the same key as the bot's house_key(): «бериславське|2Б» — the street as the file writes it (plain names before corners) */
@@ -2564,7 +2575,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       return `<button type="button" class="qt off" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?' class="pt"':''}>${p||n}</b>${until(t)?`<small>до ${until(t)}</small>`:''}</button>`}).join('');
     const W=when(nf);
     cn.innerHTML=`<span class="cnh">Зараз у місті <small>${fmt(now%1440)}</small></span>`+
-      (off.length?`<span class="cr off"><span class="crt">🕯 Без світла</span><span class="cq">${tiles}</span></span>`:'')+
+      (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span><span class="cq">${tiles}</span></span>`:'')+
       `<span class="cr on"><span class="crt">💡 ${off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${off.length&&onQ.length?`<span class="cq">${onQ.map(n=>`<button type="button" class="qt on" data-qgo="${n}"><small>черга</small><b>${n}</b></button>`).join('')}</span>`:''}</span>`+
       (nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:'')+
       (off.length?`<span class="cnf">Натисніть на чергу — побачите її години</span>`:'');
@@ -2576,7 +2587,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
     const ad=annDay(),anq=[];if(ad)for(const[x,y]of annIv(q.subs.map(z=>z.id),q.q)){if(y>1440){anq.push([x,1440]);anq.push([0,y-1440])}else anq.push([x,y])}
     return `<details class="qc ${s.off?'off':'on'}${me?' me':''}${QSHOWN.has(q.q)?' shown':''}" data-q="${q.q}"${openQ.has(q.q)?' open':''}><summary><span class="qh"><span class="n"><span><b>${q.q}</b><small>черга</small></span></span>
-      <span class="st"><i class="sti" aria-hidden="true">${s.off?'🕯️':'💡'}</i>${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{const m=(s.off?s.until:s.from)-now;return Number.isFinite(m)&&m>0&&m<1440?`<span class="cnt">через ${durS(m)}</span>`:''})()}${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🕯️ Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
+      <span class="st"><i class="sti" aria-hidden="true">${s.off?'🔌':'💡'}</i>${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{const m=(s.off?s.until:s.from)-now;return Number.isFinite(m)&&m>0&&m<1440?`<span class="cnt">через ${durS(m)}</span>`:''})()}${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🔌 Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
       <span class="mbar">${(()=>{const g=hourGrid(qSegs(q),anq,now,ad,'Черга '+q.q+', без світла: '+((ad?anq:qSegs(q)).length?(ad?anq:qSegs(q)).map(([x,y])=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')+'–'+String(Math.floor(y/60)%24).padStart(2,'0')+':'+String(y%60).padStart(2,'0')).join(', '):'немає'),1).replace(/^<div/,'<span').replace(/<\/div>$/,'</span>'),m=g.includes('s-mb');return g+(ad?`<span class="qlg qlb"><span class="y">світло є</span><span class="d">світла немає</span>${m?'<span class="p">може бути (графік)</span>':''}</span>`:`<span class="qlg"><span class="y">світло є</span><span class="d">світла немає</span></span>`)})()}</span>
       <span class="hr2${ad?' adh':''}"><span class="hr">${ad?'За графіком можуть вимкнути:':'Без світла щодня:'}</span><span class="pls">${hrs}</span></span>
       <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<button type="button" class="sbb" data-goto="${x.id}" aria-label="Підчерга ${x.id}: показати вулиці">${x.id}</button>`).join('')}</span><span class="vb"><span class="o1">📍 Показати вулиці</span><span class="o2">Сховати вулиці</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
@@ -2738,7 +2749,7 @@ function skyChat(el){const T=[
  ['Як ви там?','Тримаємось! Херсон — це сила 💛']],
  M=[['Доброго ранку! ☀️','Доброго! Кава вже є ☕'],['Ранку! Світло є?','Є! Встигну зварити кашу 🥣']],
  N=[['Добраніч, сусіде 🌙','Добраніч! Хай світло буде 💛'],['Ще не спите?','Дочитую книжку при лампі 📖']],
- D=[['Привіт! Чи є у вас світло?','Немає 🕯️ А у вас?','У нас є. Приходьте на чай!'],['У нас темно 🕯️','Тримайтеся! Скоро дадуть 💛'],['Свічки маєте?','Ліхтарик є, і павербанк 🔦']];
+ D=[['Привіт! Чи є у вас світло?','Немає 🔌 А у вас?','У нас є. Приходьте на чай!'],['У нас темно 🔌','Тримайтеся! Скоро дадуть 💛'],['Свічки маєте?','Ліхтарик є, і павербанк 🔦']];
  let on=0,vis=1,tm=[],last=-1,prev={};const live=[];
  const hr=()=>{try{return +new Intl.DateTimeFormat('uk-UA',{hour:'numeric',hourCycle:'h23',timeZone:'Europe/Kyiv'}).format(new Date())}catch(e){return new Date().getHours()}};
  const dark=()=>el.querySelectorAll('.hz.off').length>0;
@@ -2755,7 +2766,7 @@ function skyChat(el){const T=[
    b.style.transform='';live.push(b);while(live.length>(el.offsetWidth<560?1:2)){const o=live.shift();o.classList.remove('in');setTimeout(()=>o.remove(),400)}
   requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));
   tm.push(setTimeout(()=>{b.classList.remove('in');setTimeout(()=>b.remove(),400);const i=live.indexOf(b);i>=0&&live.splice(i,1)},4200+txt.length*40))};
- const talk=lines=>{let t=0,side=Math.random()<.5;lines.forEach((x,i)=>{tm.push(setTimeout(()=>{if(vis)bubble(x,(i%2===1)!==side,dark()&&/🕯️|темно|Немає/.test(x))},t));t+=1900+x.length*35});return t};
+ const talk=lines=>{let t=0,side=Math.random()<.5;lines.forEach((x,i)=>{tm.push(setTimeout(()=>{if(vis)bubble(x,(i%2===1)!==side,dark()&&/🔌|темно|Немає/.test(x))},t));t+=1900+x.length*35});return t};
  const pick=()=>{const h=hr();let pool=T;if(dark()&&Math.random()<.5)pool=D;else if(h>=6&&h<10&&Math.random()<.4)pool=M;else if((h>=22||h<6)&&Math.random()<.5)pool=N;
   let i;do{i=Math.floor(Math.random()*pool.length)}while(pool===T&&i===last&&T.length>1);if(pool===T)last=i;return pool[i]};
  // the loop has its own timer: hiding the sky (scrolling to the answer, another tab) only removes the bubbles, the chat goes on when it is seen again
@@ -2981,7 +2992,7 @@ try{showAlert(JSON.parse(localStorage.getItem('gpv-alert')||'null'))}catch(e){}
 var REPMIN=10;
 function repOf(sub){const r=window.REP;return r&&r.subs&&sub?r.subs[sub]:null}
 function repLine(sub,offNow){const x=repOf(sub);if(!x||offNow||x.off<REPMIN||x.off<=x.on)return'';
- return `<p class="pwn rep">🕯️ <b>Схоже, у підчерзі ${esc(sub)} немає світла не за графіком.</b> За останню ${(window.REP.window||60)>=60?'годину':(window.REP.window+' хв')} про це повідомили ${x.off} ${x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'людини':'людей'} (востаннє о ${esc(x.last)}).</p>`}
+ return `<p class="pwn rep">🔌 <b>Схоже, у підчерзі ${esc(sub)} немає світла не за графіком.</b> За останню ${(window.REP.window||60)>=60?'годину':(window.REP.window+' хв')} про це повідомили ${x.off} ${x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'людини':'людей'} (востаннє о ${esc(x.last)}).</p>`}
 /* «Графік і насправді» — how the schedule came true this week, from what neighbours wrote (reports.json → facts) */
 function times_(n){return n%10===1&&n%100!==11?'раз':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?'рази':'разів'}
 function factLine(sub){const f=window.REP&&window.REP.facts&&sub?window.REP.facts[sub]:null;if(!f)return'';const p=[];
@@ -2991,7 +3002,7 @@ function factLine(sub){const f=window.REP&&window.REP.facts&&sub?window.REP.fact
 function backLine(sub){const x=repOf(sub);if(!x||x.on<2||x.on<=x.off)return'';
  return `<div class="why">💡 <b>Сусіди пишуть, що світло вже є</b> (${x.on}) — можливо, відключення закінчилось раніше.</div>`}
 function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';
- return `<a class="repb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🕯️ У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли багато людей з підчерги ${esc(sub)} повідомлять, тут побачать усі. Не відкривається? Знайдіть у Telegram бота <b>@${esc(b)}</b> і напишіть йому «${esc(sub)} немає світла».</small>`}
+ return `<a class="repb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🔌 У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли багато людей з підчерги ${esc(sub)} повідомлять, тут побачать усі. Не відкривається? Знайдіть у Telegram бота <b>@${esc(b)}</b> і напишіть йому «${esc(sub)} немає світла».</small>`}
 function bkBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';const k=String(sub).replace('.','_');
  return `<a class="bkb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=bk_${k}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=bk_${k}" target="_blank" rel="noopener">💡 Написати мені в Telegram, коли дадуть світло</a>`}
 async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;try{drawTgLinks()}catch(e){}

@@ -94,7 +94,7 @@ def build(data, news, sub, today):
              f"X-WR-CALDESC:{_esc('Години без світла для підчерги ' + sub + ' (Херсон). Точний час — на ' + SITE)}",
              "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"]
     for a, b, ann in windows(data, news, sub, today):
-        title = "🕯 Немає світла (оголошення ХМВА)" if ann else "🕯 Можливе відключення світла"
+        title = "🔌 Немає світла (оголошення ХМВА)" if ann else "🔌 Можливе відключення світла"
         desc = (f"Підчерга {sub}. " + ("Так оголосила ХМВА. Час орієнтовний." if ann else
                 "За графіком Херсонобленерго. Точний час буде в оголошенні ХМВА.") + f" Перевірити: {SITE}?q={sub}")
         lines += ["BEGIN:VEVENT", f"UID:{sub}-{a:%Y%m%d%H%M}-{'a' if ann else 's'}@svitlo-kherson.github.io", f"DTSTAMP:{stamp}",

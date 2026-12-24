@@ -238,7 +238,7 @@ def render_tomorrow(day=None, data=None, news=None):
         big = len(lab) <= 2
         lab_t = f"{lab} черга" if big else lab
         d.text((x_lab, y + (rh - 20) / 2), lab_t, font=fit(lab_t, 46 if big else 36, True, x_t - x_lab - 20), fill=INK, anchor="lm")
-        parts = [("🕯", "без світла", off, INK)] if off else []
+        parts = [("🔌", "без світла", off, INK)] if off else []
         if mb:
             parts.append(("", "можливо", mb, "#b5530f"))
         x = x_t

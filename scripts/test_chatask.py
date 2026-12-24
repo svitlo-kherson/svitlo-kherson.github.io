@@ -66,7 +66,7 @@ if any(m == "sendMessage" for m, k in sent):
     bad.append(("vote wrote a message into the chat", sent))
 pops = [k.get("text", "") for m, k in sent if m == "answerCallbackQuery"]
 edits = [k["text"] for m, k in sent if m == "editMessageText"]
-if len(pops) != 4 or "світло є" not in pops[0] or len(edits) != 3 or f"{S} — 💡 2 · 🕯 1" not in edits[-1]:
+if len(pops) != 4 or "світло є" not in pops[0] or len(edits) != 3 or f"{S} — 💡 2 · 🔌 1" not in edits[-1]:
     bad.append(("votes", pops, edits[-1:] if edits else edits))
 if sum(1 for r in st["reports"] if r["s"] == S) != 3 or sum(1 for r in st["reports"] if r["off"]) != 1:
     bad.append(("reports", st["reports"]))
