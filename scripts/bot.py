@@ -806,7 +806,8 @@ def after_report(sub, off, st=None, invite=True):
         rows.append([{"text": "📤 Попросити сусідів теж повідомити", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
             {"url": "https://t.me/svitlokherson_bot", "text": f"🕯 У підчерзі {sub} немає світла? Напишіть цьому боту «{sub} немає світла» — "
                                                                 "коли нас буде багато, сайт «Світло Херсон» покаже це всім:"})}])
-    rows.append([{"text": "❤️ Підтримати сайт", "url": JAR}])
+    if not off:                    # only when the light is back: asking for money while someone sits in the dark is not the moment
+        rows.append([{"text": "💛 Подякувати", "url": JAR}])
     return head + mid, {"inline_keyboard": rows}
 
 
@@ -2365,6 +2366,9 @@ def handle_callback(st, cb):
     answer_cb(cb)
     if data == "don":
         bump(st, "don")
+        e_ = (st.get("sb") or {}).get(who(cb["from"]["id"]))
+        if e_ is not None:
+            e_["dn"] = int(time.time())
         api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         return
     rm = re.match(r"ra:(\d+)$", data)
@@ -2932,14 +2936,29 @@ def neigh(n):
     return f"{n} " + ("сусід" if n % 10 == 1 and n % 100 != 11 else "сусіди" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "сусідів")
 
 
-def tell_subs(st, sub, text):
+def month_ask(e, now):
+    """Once a month, to someone the bot really helped (4+ reminders or morning messages this month): one honest line with
+    their own number and a «💛 Підтримати» button. Not to someone who pressed «Підтримати» in the last 60 days."""
+    mk = now.strftime("%Y-%m")
+    if e.get("cm") != mk:
+        e["cm"], e["cn"] = mk, 0
+    e["cn"] = e.get("cn", 0) + 1
+    if e.get("ak") == mk or e["cn"] < 4 or now.day < 5 or time.time() - e.get("dn", 0) < 60 * 86400:
+        return "", []
+    e["ak"] = mk
+    n = e["cn"]
+    return (f"\n\n💛 <i>Цього місяця я вже {n} {_times(n)} нагадав вам про світло. Бот і сайт — без реклами, їх робить херсонець "
+            "у вільний час. Якщо допомагають — підтримайте, хоч 20 ₴.</i>"), [[{"text": "💛 Підтримати", "callback_data": "don"}]]
+
+
+def tell_subs(st, sub, text, kb=None):
     """A quiet message to everyone subscribed to this підчерга (they got the accident alert — they should get its ending too)."""
     for h, e in list((st.get("sb") or {}).items()):
         if sub in e.get("s", []):
             uid = _dec(e.get("c", ""))
             if uid:
                 try:
-                    api("sendMessage", chat_id=uid, text=text, disable_notification=True)
+                    api("sendMessage", chat_id=uid, text=text, disable_notification=True, **({"reply_markup": kb} if kb else {}))
                 except Exception:  # noqa: BLE001
                     pass
 
@@ -3018,7 +3037,8 @@ def accidents(st, now=None):
                     except Exception as e:  # noqa: BLE001
                         print("bot: accident end failed", e)
                 if ons:
-                    tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали ({now:%H:%M}). Дякуємо всім, хто повідомляв!")
+                    tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали ({now:%H:%M}). Дякуємо всім, хто повідомляв!",
+                              kb={"inline_keyboard": [[{"text": "💛 Подякувати", "callback_data": "don"}]]})   # the moment of relief: a quiet thank-you button
                 day = st.get("day") or {}
                 if day.get("d") == now.date().isoformat():
                     day.setdefault("acc", []).append([sub, a.get("at", ""), a["end"], a.get("n", 0)])
@@ -3628,6 +3648,33 @@ def chat_question(st, now=None):
         print("bot: chat question failed", e)
 
 
+NY_TEXT = ("🎄 <b>З наступаючим Новим роком, херсонці!</b>\n\n"
+           "Цей рік був важким, але ми трималися разом: повідомляли сусідам, коли зникало й поверталося світло, "
+           "ділилися графіком із рідними й допомагали одне одному в чаті.\n\n"
+           "«Світло Херсон» — сайт, бот і цей канал — робить херсонець у вільний час. Без реклами: щодня перевіряє графік "
+           "і оголошення ХМВА, щоб ви не шукали їх самі.\n\n"
+           "Якщо сайт і бот допомагали вам цього року — підтримайте їх на новий рік, хоч 20 ₴ 💛\n\n"
+           "Світла, тепла й тиші вам у новому році!")
+
+
+NY_ON = False                              # the owner has not approved the text yet
+
+
+def newyear_post(st, now=None, send=None):
+    """31 December, 11:00–13:00: one quiet New Year post in the channel with the jar. Off until the owner approves NY_TEXT
+    (NY_ON = True after that)."""
+    now = now or datetime.datetime.now(KYIV)
+    name = channel_name()
+    key = f"ny{now.year}"
+    if not NY_ON or not name or st.get("auto_off") or (now.month, now.day) != (12, 31) or not 11 <= now.hour < 13 or st.get(key):
+        return
+    st[key] = 1
+    kb = {"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]}
+    r = (send or api)("sendMessage", chat_id="@" + name, text=NY_TEXT, disable_notification=True, reply_markup=kb)
+    if isinstance(r, dict) and r.get("message_id"):
+        POSTS.append(r["message_id"])
+
+
 def tomorrow_channel(st, now=None, send=None):
     """At 20:00 one silent picture in the channel: tomorrow for every черга by the schedule (by підчерга once ХМВА announced).
     Once a day, never at night; the owner can stop all automatic posts with auto_off."""
@@ -3794,11 +3841,13 @@ def morning_digest(st, now=None):
             parts.append(f"<b>Підчерга {sub}</b>\n" + "\n".join(day_lines(sub, now)))
         text = (f"🌅 <b>Доброго ранку!</b> Сьогодні, {_day(now.date())}:\n\n" + "\n\n".join(parts) +
                 f"\n\n💡 {tip_of_day(now.date())}\n\n<i>Коли ХМВА оголосить точний час — я напишу.</i>")
+        ask_t, ask_kb = month_ask(e, now)
+        text += ask_t
         try:
             api("sendMessage", chat_id=uid, text=text, disable_notification=True,
                 reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{mine[0]}"},
                                                    {"text": "🖼 Картинка", "callback_data": f"pic_{mine[0]}"}],
-                                                  [{"text": "Не надсилати зранку", "callback_data": "mo_off"}]]})
+                                                  [{"text": "Не надсилати зранку", "callback_data": "mo_off"}]] + ask_kb})
         except Exception as ex:  # noqa: BLE001
             if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
                 st["sb"].pop(h, None)
@@ -4966,11 +5015,12 @@ def remind_soon(st, now=None):
             uid = _dec(e.get("c", ""))
             if not uid:
                 continue
+            ask_t, ask_kb = month_ask(e, now)
             try:
                 api("sendMessage", chat_id=uid, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
                     text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{sub}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n" +
-                          PREP[(now.date().toordinal() * 3 + now.hour) % len(PREP)]),
-                    reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{sub}"}]] +
+                          PREP[(now.date().toordinal() * 3 + now.hour) % len(PREP)] + ask_t),
+                    reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{sub}"}]] + ask_kb +
                                                      ([[{"text": "🌅 Надсилати графік щоранку о 6:30", "callback_data": "mo_on"}]]
                                                       if not e.get("mo") and not e.get("mof") else [])})
                 if not e.get("mo"):
@@ -5368,7 +5418,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, site_lessons, triage_misses, city_renames):
+            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

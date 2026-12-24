@@ -1773,7 +1773,7 @@ main>*,main .ucol>*,main .usef>*,#volt{min-width:0;max-width:100%}.tips .vz{grid
 .fab .fc2{--wv:color-mix(in srgb,var(--dnr,#e8457a) 70%,transparent)}
 a.dnbtn{--wv:#ffd23f;outline:3px solid #0000;transform-origin:50% 50%;animation:dnheart 2.4s ease-in-out infinite,dnwave 2.4s ease-out infinite,dnp 2.6s ease-in-out infinite!important}
 a.dnbtn svg{animation:hbeat 2.4s ease-in-out infinite;transform-origin:50% 55%}
-@media (prefers-reduced-motion:reduce){.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a,a.dnbtn,a.dnbtn svg{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a,a.dnbtn,a.dnbtn svg{animation:none!important}}html body .hchips a.hc2,html body .fab .fc2{animation:none!important}/* the header and the floating button stay still: one moving «Підтримати» (in the block) is noticed, three are ignored */
 /* share buttons and the phone sections: text never spills out, also with the bigger font */
 .thx-sh .shx .hb.sh2,.thx-sh .shx .hb.qrb{height:auto!important;min-height:58px;padding:10px 12px!important;line-height:1.25!important}.thx-sh .shx .shl{gap:2px}
 .thx-sh .shx .shl small{white-space:normal}
@@ -2831,7 +2831,10 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
  const box=document.createElement('section');box.className='wrap';box.id='thxr';
  box.innerHTML=`<div class="thxr"><p><b>${window.XMAS?'🎄 ':'💛 '}Ви з нами вже ${n} ${days}!</b> Сайт зробив херсонець, такий самий житель, як ви, і щодня за ним стежить. Якщо він вам допомагає — підтримайте: буде вдячний навіть за 10&nbsp;гривень 💛</p>
   <div class="thxr-b"><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener">Підтримати</a><button type="button" class="later">Не зараз</button></div></div>`;
- const ans=document.getElementById('ans');ans.after(box);
+ const ans=document.getElementById('ans');
+ /* the moment of value: right under the answer, once the person has seen their light — not on an empty page */
+ const put=()=>{if(box.isConnected||!ans.querySelector('.big,.now'))return false;ans.after(box);return true};
+ if(!put()){const mo=new MutationObserver(()=>{if(put())mo.disconnect()});mo.observe(ans,{childList:true,subtree:true})}
  box.querySelector('a').addEventListener('click',()=>{store.set('gpv-thx-done',String(now+60*864e5));setTimeout(()=>box.remove(),400)});
  box.querySelector('.later').addEventListener('click',()=>{store.set('gpv-thx-later',String(now+7*864e5));box.remove()})})();
 const TILE=([n,t,v,d,l,bg,fg])=>`<a href="tel:${t}" style="--bk:${bg}"><i class="bki" aria-hidden="true" style="background:${bg};color:${fg}">${l}</i><b>${n}</b><span class="nm">${phoneIcon}${v}</span><small>${d}</small></a>`;
