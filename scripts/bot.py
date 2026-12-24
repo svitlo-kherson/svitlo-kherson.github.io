@@ -1441,7 +1441,7 @@ INTENTS = [
 ]
 
 
-def known_subs(st, uid, text):
+def known_subs(st, uid, text, nosub=False):
     """The person's підчерги: written in the message, an address in it, or their subscription."""
     sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text or "") if f"{a}.{b}" in subs()]
     if sm:
@@ -1453,6 +1453,8 @@ def known_subs(st, uid, text):
             return [r["sub"]]
     except Exception:  # noqa: BLE001
         pass
+    if nosub:
+        return []                 # an address from the site that is not in the file: ask, never the subscription's підчерга
     return (((st.get("sb") or {}).get(who(uid)) or {}).get("s") or [])[:3]
 
 
@@ -1557,15 +1559,25 @@ LONG_OFF_TXT = ("\n\n⏳ <b>Світла немає довше, ніж за гр
                 "Скажіть адресу, з якого часу немає світла і чи є світло в сусідніх будинках.")
 
 
-def nolight_answer(st, msg, chat, uid, text):
+def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False):
     """«Світла немає», «чому нема світла», «світла немає не за графіком»: record it for the person's підчерга and say
     plainly whether this is the schedule, a ХМВА announcement or something else (an accident)."""
-    use = list(dict.fromkeys(known_subs(st, uid, text)))[:3]       # a підчерга in the text, an ADDRESS in the text, or the subscription
+    use = list(dict.fromkeys(known_subs(st, uid, text, nosub)))[:3]       # a підчерга in the text, an ADDRESS in the text, or the subscription
     if not use:
-        pd = st.setdefault("pend", {})              # «світла нема» without an address: the next address is the report
-        pd[who(uid)] = int(time.time())
-        for k in list(pd)[:-300]:
-            pd.pop(k, None)
+        if on:                                      # «💡 Світло дали» from the site: only the «no such house» answer is shared
+            try:
+                import addr
+                tried = addr.sentence_candidates(text)
+                hits_ = addr.street_only(" ".join(tried[0][0])) if tried and tried[0][1] else []
+            except Exception:  # noqa: BLE001
+                tried, hits_ = [], []
+            if not hits_:
+                return False
+        if not on:
+            pd = st.setdefault("pend", {})              # «світла нема» without an address: the next address is the report
+            pd[who(uid)] = int(time.time())
+            for k in list(pd)[:-300]:
+                pd.pop(k, None)
         try:
             import addr
             tried = addr.sentence_candidates(text)          # an address was written, but it is not in the file
@@ -1580,14 +1592,15 @@ def nolight_answer(st, msg, chat, uid, text):
                 hits_ = []
             if hits_ and house:                        # the street is in the file, only this house is not («Грушевського 96»)
                 g_ = neighbour_guess(hits_, house)
-                kb_ = sub_keyboard("off")
+                pf_, ic_ = ("on", "💡") if on else ("off", "🕯")
+                kb_ = sub_keyboard(pf_)
                 if g_:
-                    kb_["inline_keyboard"].insert(0, [{"text": f"🕯 Немає світла — у мене {g_[0]}", "callback_data": f"off_{g_[0]}"}])
-                api("sendMessage", chat_id=chat, text=f"🕯 Будинку <b>{html_escape(house)}</b> на вулиці <b>{html_escape(addr.pretty(hits_[0]['street']))}</b> немає у файлі Херсонобленерго, "
+                    kb_["inline_keyboard"].insert(0, [{"text": f"{ic_} {'Світло є' if on else 'Немає світла'} — у мене {g_[0]}", "callback_data": f"{pf_}_{g_[0]}"}])
+                api("sendMessage", chat_id=chat, text=f"{ic_} Будинку <b>{html_escape(house)}</b> на вулиці <b>{html_escape(addr.pretty(hits_[0]['street']))}</b> немає у файлі Херсонобленерго, "
                     "тож підчергу точно не знаю." + (f"\n👉 {g_[1]} — у підчерзі <b>{g_[0]}</b>, найімовірніше, у вас теж." if g_ else "") +
-                    "\n\nНатисніть свою підчергу — запишу, що світла немає, і сусіди побачать. Не знаєте її — Херсонобленерго: <b>(0552) 48-06-20</b>.",
+                    f"\n\nНатисніть свою підчергу — запишу, що {'світло є' if on else 'світла немає'}, і сусіди побачать. Не знаєте її — Херсонобленерго: <b>(0552) 48-06-20</b>.",
                     reply_markup=kb_)
-                forward_to_admins(msg, st, "немає світла: будинку немає у файлі — запитав підчергу")
+                forward_to_admins(msg, st, ("світло дали" if on else "немає світла") + ": будинку немає у файлі — запитав підчергу")
                 return True
             note_miss(st, uid, " ".join(run), text)
             api("sendMessage", chat_id=chat, text=f"🕯 Записати хочу, але не знаходжу вулицю «{html_escape(' '.join(run))} {html_escape(house)}» у файлі Херсонобленерго. "
@@ -1923,7 +1936,9 @@ def addr_answer(chat, text, st=None):
                 hsp[who_in(chat, "hsp")] = {"k": k, "t": int(time.time())}
                 for h_ in [h_ for h_, v_ in hsp.items() if time.time() - v_.get("t", 0) > 86400]:
                     hsp.pop(h_, None)
-                rows.append([{"text": f"✋ У мене {x}", "callback_data": f"hv_{x}"} for x in subs_[:4]])
+                hb_ = [{"text": f"✋ У мене {x}", "callback_data": f"hv_{x}"} for x in subs_[:4]]
+                rows = rows[:1] if guess else []          # two in a row, so «✋ У мене 1.3» is readable on a phone
+                rows += [hb_[i:i + 2] for i in range(0, len(hb_), 2)]
             rows.append([{"text": "🔎 Відкрити на сайті", "web_app": {"url": site_q}}])
             api("sendMessage", chat_id=chat,
                 text=(((f"📍 Будинку <b>{html_escape(num_)}</b> на вулиці <b>{html_escape(guess[2])}</b> немає у файлі Херсонобленерго.\n\n"
@@ -1980,12 +1995,14 @@ def handle_private(st, msg):
     if nl:                                  # the site, an address it did not find: «🕯 Немає світла» / «💡 Світло дали» with that address
         addr_t, uid_ = nf_decode(nl.group(2)), (msg.get("from") or {}).get("id")
         if nl.group(1) == "nl":
-            nolight_answer(st, {**msg, "text": addr_t}, chat, uid_, f"{addr_t} немає світла".strip())
+            nolight_answer(st, {**msg, "text": addr_t}, chat, uid_, f"{addr_t} немає світла".strip(), nosub=bool(addr_t))
             return
-        use_ = list(dict.fromkeys(known_subs(st, uid_, addr_t)))[:1]
+        use_ = list(dict.fromkeys(known_subs(st, uid_, addr_t, nosub=bool(addr_t))))[:1]
         if use_ and add_report(st, uid_, use_[0], False):
             t_, kb_ = after_report(use_[0], False, st)
             api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
+            return
+        if addr_t and nolight_answer(st, {**msg, "text": addr_t}, chat, uid_, addr_t, nosub=True, on=True):
             return
         api("sendMessage", chat_id=chat, text="💡 <b>Світло дали?</b> Натисніть свою підчергу — сусіди побачать." +
             (f"\n\nАдресу «{html_escape(addr_t)}» я не знайшов у файлі Херсонобленерго. Свою підчергу можна дізнатися за телефоном <b>(0552) 48-06-20</b>." if addr_t else ""),
@@ -3940,9 +3957,10 @@ def city_renames(st, now=None, fetch=None):
     is taught to the search by itself (the owner can undo it); a news item about the villages of the hromada is only shown to the owner
     with one «add» button. The first run only remembers the news that already exist."""
     now = now or datetime.datetime.now(KYIV)
-    if not 10 <= now.hour < 13 or st.get("mr_d") == now.date().isoformat():
-        return
-    st["mr_d"] = now.date().isoformat()
+    today = now.date().isoformat()
+    if not 10 <= now.hour < 13 or st.get("mr_ok") == today or now.timestamp() - st.get("mr_t", 0) < 3600:
+        return                             # read once a day; if the site did not answer, again in an hour (10, 11, 12)
+    st["mr_d"], st["mr_t"] = today, int(now.timestamp())
 
     def get(url):
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (svitlo-kherson bot; renamed streets)"})
@@ -3958,8 +3976,12 @@ def city_renames(st, now=None, fetch=None):
                     links.append(u)
     except Exception as e:  # noqa: BLE001
         print("bot: city renames not read", str(e)[:100])
+        st["mr_e"] = f"{type(e).__name__}: {str(e)[:80]}"      # what the public site answered (no secrets in it)
+        st.setdefault("mr_bad", today)                          # the first day it did not work: watchdog.py waits 4 days
         return
-    st["mr_ok"] = now.date().isoformat()            # read fine today (watchdog.py tells the owner if this stops for days)
+    st["mr_ok"] = today            # read fine today (watchdog.py tells the owner if this stops for days)
+    st.pop("mr_bad", None)
+    st.pop("mr_e", None)
     seen = st.get("mr_seen")
     if seen is None:                       # the first time: what is there now was done by hand already
         st["mr_seen"] = links[-200:]

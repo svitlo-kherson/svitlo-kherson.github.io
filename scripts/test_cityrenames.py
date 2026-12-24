@@ -82,5 +82,14 @@ st2 = {"mr_seen": []}
 bot.city_renames(st2, now=now, fetch=lambda u: (_ for _ in ()).throw(OSError("down")))
 if st2.get("mr_seen") != []:
     bad.append(("site down", st2))
+if st2.get("mr_bad") != now.date().isoformat() or "down" not in st2.get("mr_e", ""):
+    bad.append(("site down is remembered", st2))
+n_ = []
+bot.city_renames(st2, now=now + datetime.timedelta(minutes=20), fetch=lambda u: n_.append(u) or "")
+if n_:
+    bad.append(("tried again within the hour", n_))
+bot.city_renames(st2, now=now + datetime.timedelta(minutes=70), fetch=lambda u: n_.append(u) or "")
+if not n_ or "mr_bad" in st2 or st2.get("mr_ok") != now.date().isoformat():
+    bad.append(("tried again an hour later", st2))
 print("\n".join(map(str, bad)) if bad else "city renames: all OK")
 sys.exit(1 if bad else 0)

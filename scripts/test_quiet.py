@@ -85,5 +85,13 @@ for kind, a_, want_rep, want_btn in [("nl", "михайла грушевсько
     btn = [b["text"] for m, k in sent if m == "sendMessage" for r in (k.get("reply_markup") or {}).get("inline_keyboard", []) for b in r]
     if len(S2["reports"]) != want_rep or (want_btn and not any(want_btn in t for t in btn)):
         bad.append(("light report from the site", kind, a_, len(S2["reports"]), btn[:4]))
+# a subscriber to 2.1 presses the site's buttons for an address not in the file: the bot asks, never records 2.1
+for kind in ("nl", "lb"):
+    sent.clear()
+    S2 = {"sb": {bot.who(7): {"s": ["2.1"]}}, "reports": [], "grp": {}}
+    bot.handle_private(S2, {"chat": {"id": 7, "type": "private"}, "from": {"id": 7, "first_name": "T"}, "text": f"/start {kind}_" + enc("михайла грушевського 96"), "message_id": 1})
+    btn = [b["text"] for m, k in sent if m == "sendMessage" for r in (k.get("reply_markup") or {}).get("inline_keyboard", []) for b in r]
+    if S2["reports"] or not any("у мене 1.3" in t for t in btn):
+        bad.append(("subscriber, address not in the file", kind, S2["reports"], btn[:3]))
 print("\n".join(map(str, bad)) if bad else "quiet: all OK")
 sys.exit(1 if bad else 0)
