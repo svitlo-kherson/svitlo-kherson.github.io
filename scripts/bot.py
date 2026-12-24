@@ -120,7 +120,7 @@ def sub_keyboard(prefix):
     groups = {}
     for s_ in ids:
         groups.setdefault(s_.split(".")[0], []).append(s_)
-    ic = {"off": "🕯", "on": "💡", "g": "🗓", "sub": "🔔"}.get(prefix, "")
+    ic = {"off": "🕯", "on": "💡", "g": "🗓", "sub": "🔔", "subm": "🌅"}.get(prefix, "")
     rows = [[{"text": f"{ic} {x}", "callback_data": f"{prefix}_{x}"} for x in g] for g in groups.values()]
     rows.append([{"text": "🗓 Дізнатися свою підчергу", "web_app": {"url": SITE}}])
     return {"inline_keyboard": rows}
@@ -629,7 +629,7 @@ def settings_view(e):
             f"🔔 Звук (лише вдень, 7–22): <b>{yn(e.get('snd'))}</b>\n"
             f"💡 «Світло дали?» після відключення (раз на день): <b>{yn(e.get('bk', True))}</b>\n"
             f"🌅 Графік щоранку о 6:30: <b>{yn(e.get('mo'))}</b>\n"
-            f"🗓 Підсумок тижня в неділю: <b>{yn(e.get('wk', True))}</b>\n\n"
+            f"🗓 Підсумок тижня в неділю: <b>{yn(e.get('wk', False))}</b>\n\n"
             "Оголошення ХМВА про відключення для вашої підчерги приходять завжди — для цього ви й підписані.\n"
             "Натисніть, що змінити 👇")
     mark = lambda on, t: ("✓ " if on else "") + t  # noqa: E731
@@ -2179,7 +2179,7 @@ def handle_private(st, msg):
     if cmd in ("ranok", "tyzhden"):
         e = (st.get("sb") or {}).get(who(uid))
         if not e:
-            api("sendMessage", chat_id=chat, text="🌅 Щоб я писав вам щоранку, оберіть свою підчергу (не знаєте — напишіть адресу):", reply_markup=sub_keyboard("sub"))
+            api("sendMessage", chat_id=chat, text="🌅 Щоб я писав вам щоранку о 6:30, оберіть свою підчергу (не знаєте — напишіть адресу):", reply_markup=sub_keyboard("subm"))
         elif cmd == "ranok":
             on = bool(e.get("mo"))
             api("sendMessage", chat_id=chat, text=f"🌅 Ранкове повідомлення (6:30, графік підчерги на день): <b>{'увімкнено' if on else 'вимкнено'}</b>.",
@@ -2387,7 +2387,8 @@ def handle_callback(st, cb):
     if data in ("mo_on", "mo_off", "wk_off", "wk_on"):
         e = (st.get("sb") or {}).get(who(cb["from"]["id"]))
         if not e:
-            api("sendMessage", chat_id=chat, text="Спершу оберіть свою підчергу — тоді зможу писати вам:", reply_markup=sub_keyboard("sub"))
+            api("sendMessage", chat_id=chat, text="Спершу оберіть свою підчергу — тоді зможу писати вам:",
+                reply_markup=sub_keyboard("subm" if data == "mo_on" else "sub"))
             return
         if data.startswith("mo"):
             e["mo"] = data == "mo_on"
@@ -2402,6 +2403,16 @@ def handle_callback(st, cb):
         api("sendMessage", chat_id=chat, text=("Спершу натисніть «🔔 Сповіщення» внизу й оберіть свою підчергу." if r is None else
                                                "🔔 Добре, вдень (7–22) повідомлення будуть зі звуком, вночі — тихо. Змінити — у «⚙️ Налаштування»." if r else
                                                "🔕 Добре, повідомлення приходитимуть без звуку. Змінити — у «⚙️ Налаштування»."))
+        return
+    sm = re.match(r"subm_([\d.]+)$", data)
+    if sm and sm.group(1) in subs():               # «🌅 щоранку» before a subscription: one tap does both
+        mine = subscribe(st, cb["from"]["id"], sm.group(1))
+        e = (st.get("sb") or {}).get(who(cb["from"]["id"]))
+        if e is not None:
+            e["mo"] = True
+        api("sendMessage", chat_id=chat, text=f"🌅 <b>Готово!</b> Щоранку о 6:30 надсилатиму графік для <b>{', '.join(mine)}</b> на день.\n\n"
+                                              "🔔 А коли ХМВА оголосить відключення — одразу напишу й нагадаю за 30 хвилин. Повідомлення без звуку.",
+            reply_markup={"inline_keyboard": [[{"text": "⚙️ Налаштування: коли й що надсилати", "callback_data": "st_open"}]]})
         return
     g = re.match(r"(g|sub)_([\d.]+)$", data)
     if g and g.group(2) in subs():

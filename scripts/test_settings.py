@@ -103,5 +103,12 @@ for d in range(1, 15):
     posts.append(n)
 if max(posts) > 1 or sum(posts) < 10:
     bad.append(("chat posts per day", posts))
+# the weekly summary is opt-in: the settings must not say «так» while the button says «Увімкнути»
+import bot as _b
+_v = _b.settings_view({"s": ["1.1"]})
+_t = _v[0] if isinstance(_v, tuple) else str(_v)
+if "Підсумок тижня в неділю: <b>✅" in _t:
+    bad.append(("weekly shown as on by default", _t[-200:]))
+
 print("settings: all OK" if not bad else "settings: FAIL\n  " + "\n  ".join(map(str, bad)))
 sys.exit(1 if bad else 0)
