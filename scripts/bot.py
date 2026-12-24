@@ -3974,6 +3974,7 @@ def lesson(st, h, nk, canon, lane=False):
 
 # ---------- 🏛 renamed streets from the city council's own news (miskrada-ks.gov.ua), once a day ----------
 MR_SITE = "https://miskrada-ks.gov.ua"
+MR_TG = "kherson_miskrada"                  # the same council's Telegram channel: used when the site refuses GitHub's servers
 MR_WORDS = ("перейменовано", "перейменували", "перейменована")
 RN_KIND = r"вулиц[яі]|провулок|проспект|бульвар|площа|проїзд|набережна|узвіз|тупик|заїзд|в\'їзд"
 RN_RE = re.compile(r"(?:^|[\s🔹▫•\-–—])(" + RN_KIND + r")\s+([^;:\n()]{2,60}?)\s*(?:\(([^)]{2,80})\))?\s+перейменован\w*\s+на\s+"
@@ -4020,6 +4021,24 @@ def city_renames(st, now=None, fetch=None):
                 if u not in links:
                     links.append(u)
     except Exception as e:  # noqa: BLE001
+        e_site = e
+        links = []
+    else:
+        e_site = None
+    tg = {}
+    if e_site is not None:                 # the city site does not let GitHub's servers in (403): the same news in the council's Telegram channel
+        try:
+            import news as _news_mod
+            for w in ("перейменован", "перейменува"):
+                for pid, _when, txt in _news_mod.posts(fetch(f"https://t.me/s/{MR_TG}?q=" + urllib.parse.quote(w))):
+                    tg[f"https://t.me/{MR_TG}/{pid}"] = txt
+            links = sorted(tg)
+        except Exception as e2:  # noqa: BLE001
+            e_site = e2 if not tg else None
+        else:
+            e_site = None
+    if e_site is not None:
+        e = e_site
         print("bot: city renames not read", str(e)[:100])
         st["mr_e"] = f"{type(e).__name__}: {str(e)[:80]}"      # what the public site answered (no secrets in it)
         st.setdefault("mr_bad", today)                          # the first day it did not work: watchdog.py waits 4 days
@@ -4039,7 +4058,7 @@ def city_renames(st, now=None, fetch=None):
     for u in new_links:
         seen.append(u)
         try:
-            page = fetch(u)
+            page = tg.get(u) or fetch(u)
         except Exception as e:  # noqa: BLE001
             print("bot: city renames page", str(e)[:80])
             seen.pop()

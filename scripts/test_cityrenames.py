@@ -91,5 +91,25 @@ if n_:
 bot.city_renames(st2, now=now + datetime.timedelta(minutes=70), fetch=lambda u: n_.append(u) or "")
 if not n_ or "mr_bad" in st2 or st2.get("mr_ok") != now.date().isoformat():
     bad.append(("tried again an hour later", st2))
+# 4. the city site refuses GitHub's servers (403): the same news is read from the council's Telegram channel
+def tg_page(posts_):
+    return "".join(f'<div class="tgme_widget_message_wrap"><div data-post="kherson_miskrada/{pid}"></div>'
+                   f'<div class="tgme_widget_message_text js-message_text">{txt}</div><time datetime="2026-12-29T09:00:00+00:00"></time></div>'
+                   for pid, txt in posts_)
+tg_posts = [(500, "Про перейменування. Вулиця Стара Тестова перейменована на вулицю Нову Тестову.")]
+def fetch_tg(url):
+    if "miskrada-ks.gov.ua" in url:
+        raise OSError("HTTP Error 403: Forbidden")
+    return tg_page(tg_posts)
+st3 = {}
+bot.city_renames(st3, now=now, fetch=fetch_tg)                 # first run: remembers the channel's posts
+if st3.get("mr_seen") != ["https://t.me/kherson_miskrada/500"] or "mr_bad" in st3 or st3.get("mr_ok") != now.date().isoformat():
+    bad.append(("telegram fallback, first run", st3))
+tg_posts.append((501, f"<b>Перейменування</b><br>вулиця {old_city} перейменована на вулицю Телеграмну Нову;"))
+sent.clear()
+bot.city_renames(st3, now=now + datetime.timedelta(days=1), fetch=fetch_tg)
+learned = json.loads(bot.LEARNED.read_text(encoding="utf-8"))["aliases"]
+if learned.get(bot.norm_key("Телеграмна Нова")) != old_city:
+    bad.append(("telegram fallback learned", learned, [k["text"][:80] for m, k in sent if m == "sendMessage"]))
 print("\n".join(map(str, bad)) if bad else "city renames: all OK")
 sys.exit(1 if bad else 0)
