@@ -67,5 +67,13 @@ txt = bot.status_text(S, datetime.datetime(2026, 12, 24, 13, 30, tzinfo=K))   # 
 bot.announced, bot.ann_day = keep
 if "нічого не оголошувала" in txt or "Сьогодні вже вимикали (06:00–09:00)" not in txt:
     bad.append(("after the morning outage", txt[:200]))
+# the site's «✋ Назвати свою підчергу»: /start ad_<address> — the bot answers as if the address was typed (with its ✋ buttons)
+sent.clear()
+code = "".join({c: "abcdefghijklmnopqrstuvwxyzABCDEFG"[i] for i, c in enumerate("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя")}.get(c, c if c.isdigit() else "_")
+               for c in "михайла грушевського 96")
+bot.handle_private({"sb": {}, "reports": [], "grp": {}}, {"chat": {"id": 7, "type": "private"}, "from": {"id": 7, "first_name": "T"}, "text": "/start ad_" + code, "message_id": 1})
+btn = [b["text"] for m, k in sent if m == "sendMessage" for r in (k.get("reply_markup") or {}).get("inline_keyboard", []) for b in r]
+if not any(t.startswith("✋ У мене") for t in btn):
+    bad.append(("ad_ link from the site", btn))
 print("\n".join(map(str, bad)) if bad else "quiet: all OK")
 sys.exit(1 if bad else 0)

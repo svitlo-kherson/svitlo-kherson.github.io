@@ -1957,6 +1957,10 @@ def handle_private(st, msg):
         return
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
+    ad = re.match(r"/start\s+ad_([A-Za-z0-9_-]{1,60})$", text or "")
+    if ad:                                  # the site: «✋ Назвати свою підчергу» for a house the file does not have — as if the address was typed here
+        text = nf_decode(ad.group(1))
+        msg = {**msg, "text": text}
     mq = re.fullmatch(r"\s*(?:під)?(?:черга|чергу|черги|очередь|очереди|подочередь)\s*№?\s*([1-9])\s*", text or "", re.I)
     if mq and any(x.split(".")[0] == mq.group(1) for x in subs()):   # «черга 2»: which of its підчерги
         ss = [x for x in subs() if x.split(".")[0] == mq.group(1)]
