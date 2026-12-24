@@ -3664,6 +3664,29 @@ NY_TEXT = ("🎄 <b>З наступаючим Новим роком, херсо�
            "Світла, тепла й тиші вам у новому році!")
 
 
+XM_TEXT = ("🎄 <b>З Різдвом Христовим, херсонці!</b>\n\n"
+           "Хай у кожному домі буде світло, тепло й тиша, а поруч — рідні.\n\n"
+           "На свята сайт і бот працюють як завжди: стежать за графіком і оголошеннями ХМВА, щоб ви могли просто побути з родиною.\n\n"
+           "💛 Якщо хочете зробити сайту маленький різдвяний подарунок — кнопка нижче. "
+           "А найкращий подарунок — розповісти про нас сусідам.")
+XM_ON = False                              # waits for the owner's yes to XM_TEXT
+
+
+def xmas_post(st, now=None, send=None):
+    """25 December, 10:00–12:00: one quiet Christmas greeting in the channel with a gentle jar button and «share»."""
+    now = now or datetime.datetime.now(KYIV)
+    name = channel_name()
+    key = f"xm{now.year}"
+    if not XM_ON or not name or st.get("auto_off") or (now.month, now.day) != (12, 25) or not 10 <= now.hour < 12 or st.get(key):
+        return
+    st[key] = 1
+    share = "https://t.me/share/url?url=" + urllib.parse.quote(SITE) + "&text=" + urllib.parse.quote("Графік світла в Херсоні за адресою — зручно 💡")
+    kb = {"inline_keyboard": [[{"text": "💛 Підтримати", "url": JAR}, {"text": "📤 Поділитися з сусідами", "url": share}]]}
+    r = (send or api)("sendMessage", chat_id="@" + name, text=XM_TEXT, disable_notification=True, reply_markup=kb)
+    if isinstance(r, dict) and r.get("message_id"):
+        POSTS.append(r["message_id"])
+
+
 NY_ON = True                               # the owner approved NY_TEXT on 24.12.2026
 
 
@@ -3845,7 +3868,8 @@ def morning_digest(st, now=None):
         parts = []
         for sub in mine[:3]:
             parts.append(f"<b>Підчерга {sub}</b>\n" + "\n".join(day_lines(sub, now)))
-        text = (f"🌅 <b>Доброго ранку!</b> Сьогодні, {_day(now.date())}:\n\n" + "\n\n".join(parts) +
+        hol = {(12, 25): "🎄 <b>З Різдвом Христовим!</b> ", (1, 1): "🎄 <b>З Новим роком!</b> "}.get((now.month, now.day), "")
+        text = (f"{hol}🌅 <b>Доброго ранку!</b> Сьогодні, {_day(now.date())}:\n\n" + "\n\n".join(parts) +
                 f"\n\n💡 {tip_of_day(now.date())}\n\n<i>Коли ХМВА оголосить точний час — я напишу.</i>")
         ask_t, ask_kb = month_ask(e, now)
         text += ask_t
@@ -5429,7 +5453,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, site_lessons, triage_misses, city_renames):
+            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

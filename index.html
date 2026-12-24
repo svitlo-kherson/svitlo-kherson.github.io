@@ -2810,6 +2810,10 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
 })();
 /* New Year season (1 Dec – 14 Jan, Kyiv time): snow in the header and holiday wishes */
 window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',month:'numeric',day:'numeric'}).formatToParts(new Date());const g=t=>+pp.find(x=>x.type===t).value;const m=g('month'),d=g('day');return m===12?(d>=25?'xmas':'pre'):m===1&&d<=14?'ny':''}catch(e){return''}})();
+/* the holidays (24.12–14.01): the support block speaks festively — same jar, warmer words */
+(function(){if(!window.XMAS)return;const h=document.getElementById('thxh'),l=document.getElementById('thxl');
+ if(h)h.innerHTML='<span class="dhh" aria-hidden="true">🎄</span>Святкова кава для сусіда';
+ if(l)l.textContent='На свята сайт працює як завжди — щодня перевіряє графік за вас. Подаруйте йому каву 💛'})();
 (function(){if(!window.XMAS||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const top=document.querySelector('.top');if(!top)return;const c=document.createElement('canvas');c.className='snow';c.setAttribute('aria-hidden','true');top.prepend(c);
  const x=c.getContext('2d');let W=0,H=0,F=[],run=true,vis=true,raf=0;const dpr=Math.min(2,devicePixelRatio||1);

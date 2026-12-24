@@ -43,5 +43,15 @@ if len(calls) != 1 or calls[0]["chat_id"] != "@svitlokherson" or not calls[0]["d
 # «💛 Подякувати» under a report only when the light is back
 if "monobank" in str(bot.after_report("1.1", True, {})[1]) or "monobank" not in str(bot.after_report("1.1", False, {})[1]):
     bad.append(("thank-you button only when the light is back", ))
+# the Christmas greeting: waits for XM_ON; then once, 25 December 10:00–12:00, silent
+calls = []
+st = {}
+bot.XM_ON = False
+bot.xmas_post(st, now=datetime.datetime(2026, 12, 25, 10, 5, tzinfo=K), send=lambda m, **k: calls.append(k) or {"message_id": 1})
+bot.XM_ON = True
+for dt in (datetime.datetime(2026, 12, 24, 10, 5, tzinfo=K), datetime.datetime(2026, 12, 25, 10, 5, tzinfo=K), datetime.datetime(2026, 12, 25, 11, 30, tzinfo=K)):
+    bot.xmas_post(st, now=dt, send=lambda m, **k: calls.append(k) or {"message_id": 1})
+if len(calls) != 1 or not calls[0]["disable_notification"] or "Різдвом" not in calls[0]["text"]:
+    bad.append(("christmas post", len(calls)))
 print("\n".join(map(str, bad)) if bad else "donate: all OK")
 sys.exit(1 if bad else 0)
