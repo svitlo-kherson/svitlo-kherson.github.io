@@ -56,8 +56,8 @@ def site_searches(now):
             with urllib.request.urlopen(req, timeout=30) as r:
                 hits = json.load(r).get("hits") or []
             ev = [h for h in hits if h.get("event") and str(h.get("path", "")).startswith(("miss/", "fix/"))]
-            try:                           # the same 12 hours: the site's old summary events vs the new «miss/» ones — do the new ones arrive?
-                s12 = (now - datetime.timedelta(hours=12)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")
+            try:                           # the same 24 hours: the site's old summary events vs the new «miss/» ones — do the new ones arrive?
+                s12 = (now - datetime.timedelta(hours=24)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")
                 cnt, excl = {}, []
                 for _ in range(10):
                     q = urllib.parse.urlencode([("start", s12), ("limit", "100")] + [("exclude_paths", str(x)) for x in excl])
@@ -72,7 +72,10 @@ def site_searches(now):
                             cnt[k] = cnt.get(k, 0) + int(h.get("count") or 0)
                     if not j12.get("more"):
                         break
-                print("пошуки сайту за 12 год (відвідувачі):", ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())) or "нічого")
+                print("пошуки сайту за добу (відвідувачі):", ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())) or "нічого")
+                if cnt.get("event-пошук-не-знайшли-вулицю", 0) >= 15 and not cnt.get("miss/") and now > datetime.datetime(2026, 12, 25, 12, tzinfo=KYIV):
+                    out.append("Сайт не передає, які вулиці люди не знайшли: за добу «не знайшли вулицю» — "
+                               f"{cnt['event-пошук-не-знайшли-вулицю']}, а позначок для бота — 0 (index.html → LRN.miss)")
             except Exception as e12:  # noqa: BLE001
                 print("пошуки сайту за 12 год: не прочитано", type(e12).__name__)
             print(f"пошуки сайту: ключ GoatCounter працює; за 14 днів «не знайшли» — {sum(1 for h in ev if h['path'].startswith('miss/'))}, "
