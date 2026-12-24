@@ -161,7 +161,81 @@ def render(sub, now=None, data=None, news=None, address=""):
     return buf.getvalue()
 
 
+def tomorrow_rows(data, news, day):
+    """[(label, off, maybe)] for the picture of tomorrow: by підчерга when ХМВА already announced tomorrow
+    (announced = no light, the rest of the schedule = maybe), otherwise by черга (the schedule = maybe)."""
+    nx = news.get("next") or {}
+    items = [it for p in nx.get("posts", []) if not p.get("cancel") for it in p.get("items") or []
+             if it.get("subs") and it.get("from") and it.get("to")] if nx.get("date") == day.isoformat() else []
+    qs = {str(x.get("q")): _split([_iv(a, b) for a, b in x.get("times") or []]) for x in data.get("queues", [])}
+    if not items:
+        return [(f"{q} черга", [], qs.get(q, [])) for q in sorted(qs)], False
+    rows = []
+    for q in sorted(qs):
+        for k in (1, 2, 3):
+            sub = f"{q}.{k}"
+            an = _split(list(dict.fromkeys(_iv(it["from"], it["to"]) for it in items if sub in it["subs"] or q in it["subs"])))
+            mb = [s_ for s_ in qs.get(q, []) if not any(a < s_[1] and s_[0] < b for a, b in an)]
+            rows.append((sub, an, mb))
+    return rows, True
+
+
+def render_tomorrow(day=None, data=None, news=None):
+    """1080×1350: tomorrow for the whole city — one row per черга (or підчерга, once ХМВА announced), 24 hours each."""
+    day = day or (datetime.datetime.now(KYIV) + datetime.timedelta(days=1)).date()
+    data = data if data is not None else json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    if news is None:
+        try:
+            news = json.loads((ROOT / "news.json").read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            news = {}
+    rows, ann = tomorrow_rows(data, news, day)
+    img = Image.new("RGB", (W, H), WHITE)
+    d = ImageDraw.Draw(img)
+    for y in range(H):
+        t = y / H
+        d.line([(0, y), (W, y)], fill=(255, int(255 - 12 * t), int(255 - 59 * t)))
+    d.text((64, 52), "Світло Херсон", font=_font(46, True), fill=INK)
+    d.text((64, 114), f"Завтра: {DAYS[day.weekday()].lower()}, {day.day} {MONTHS[day.month - 1]}", font=_font(40, True), fill=INK)
+    d.text((64, 170), "ХМВА оголосила відключення" if ann else "Коли може не бути світла — за графіком", font=_font(32), fill=GREY)
+    LIGHT = "#fff1bd"                                  # paler than the card's yellow: «може не бути» must stand out
+    lw = 150 if ann else 190
+    x0, top = 64 + lw, 290
+    cw = (W - 64 - x0) / 24
+    rh = min(150, (1130 - top) / max(1, len(rows)))
+    gap = 4 if rh < 60 else 10
+    for h in range(0, 25, 3):
+        d.text((x0 + h * cw, top - 26), f"{h:02d}", font=_font(26 if rh < 60 else 28), fill=GREY, anchor="mm")
+    cov = lambda w, m: any(a <= m < b for a, b in w)  # noqa: E731
+    for i, (lab, off, mb) in enumerate(rows):
+        y = top + i * rh
+        if ann and i and lab.endswith(".1"):
+            d.line([(64, y - gap / 2), (W - 64, y - gap / 2)], fill="#d8d2bd", width=2)
+        d.text((64, y + (rh - gap) / 2), lab, font=_font(30 if rh < 60 else 38, True), fill=INK, anchor="lm")
+        for h in range(24):
+            m = h * 60 + 30
+            c = INK if cov(off, m) else ORG if cov(mb, m) else LIGHT
+            x = x0 + h * cw
+            d.rectangle((x + 1, y, x + cw - 1, y + rh - gap), fill=c)
+    y = 1160
+    lx = 64
+    for c, t in [(LIGHT, "світло є"), (INK, "немає (ХМВА)")] * (1 if ann else 0) + [(ORG, "можливо (графік)")] + ([] if ann else [(LIGHT, "світло є")]):
+        d.rounded_rectangle((lx, y, lx + 34, y + 34), 8, fill=c, outline="#d8c98f")
+        d.text((lx + 46, y + 17), t, font=_font(28), fill=GREY, anchor="lm")
+        lx += 46 + d.textlength(t, font=_font(28)) + 44
+    d.text((64, 1226), "Точний час — в оголошенні ХМВА: бот і сайт покажуть його одразу." if not ann else
+           "Час орієнтовний — диспетчер може змінити.", font=_font(27), fill=GREY)
+    d.text((64, 1280), "Свою підчергу за адресою — svitlo-kherson.github.io", font=_font(28), fill=GREY)
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["tomorrow"]:
+        Path("card-tomorrow.png").write_bytes(render_tomorrow())
+        print("card tomorrow")
+        sys.exit(0)
     s = sys.argv[1] if len(sys.argv) > 1 else "3.2"
     Path(f"card-{s}.png").write_bytes(render(s, address=" ".join(sys.argv[2:])))
     print("card", s)

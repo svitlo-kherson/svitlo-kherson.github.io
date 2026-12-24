@@ -1474,6 +1474,40 @@ def city_today(kind):
     return out[-3:]
 
 
+def _clean_post(t):
+    """«🚎 До уваги херсонців! UPD: Відновили…» → «Відновили…»: the start a reader needs, without greetings and emoji."""
+    t = " ".join((t or "").split())
+    for _ in range(3):
+        t = re.sub(r"^(?:[^\w«(]+|UPD\s*:\s*|До уваги (?:херсонців|мешканців)[^!.]*[!.]\s*|Зміни в роботі [^!.]*[!.]\s*)", "", t, flags=re.I)
+    return t
+
+
+def transport_text(now=None):
+    """Today's transport like on the site: the newest change of the day on top, then the morning list of routes."""
+    now = now or datetime.datetime.now(KYIV)
+    today = now.strftime("%Y-%m-%d")
+    nj = _news()
+    t = nj.get("transport") or {}
+    if t.get("d") != today:
+        t = {}
+    mins = lambda x: _mins(x) if re.fullmatch(r"\d{1,2}:\d{2}", str(x or "")) else -1  # noqa: E731
+    ch = sorted((p for p in nj.get("city", []) if p.get("kind") == "transport" and p.get("d", today) == today
+                 and mins(p.get("at")) > mins(t.get("at"))), key=lambda p: mins(p.get("at")))
+    out = []
+    if ch:
+        c = _clean_post(ch[-1].get("text"))
+        out.append(f"⚠️ <b>Зміни о {ch[-1].get('at')}:</b> {html.escape(c[:300])}" + ("…" if len(c) > 300 else ""))
+    if t.get("bus") or t.get("trol"):
+        head = f"🚌 <b>Зранку (о {t.get('at')}) курсували:</b>" if ch else "🚌 <b>Сьогодні курсують:</b>"
+        out.append(head + ("\n• автобуси: " + ", ".join(t["bus"]) if t.get("bus") else "") +
+                   ("\n• тролейбуси: " + ", ".join(t["trol"]) if t.get("trol") else ""))
+        if t.get("note"):
+            out.append("❗ " + html.escape(t["note"]))
+    if not out:
+        return "🚌 <b>Транспорт:</b> сьогодні офіційних повідомлень про маршрути ще не було."
+    return "\n\n".join(out) + "\n\n<i>За повідомленнями ХМВА.</i>"
+
+
 def auto_reply(st, msg, chat, uid, text):
     """Ordinary questions get a real answer at once. → (handled, note for the owner or None = do not forward)."""
     kind = next((k for k, rx in INTENTS if rx.search(text)), None)
@@ -1519,6 +1553,10 @@ def auto_reply(st, msg, chat, uid, text):
                     "Херсонобленерго (0552) 48-06-20. Натисніть «🕯 Немає світла» — сусіди побачать."))
             parts.append(status_text(sb))
         api("sendMessage", chat_id=chat, text="\n\n".join(parts), reply_markup=status_kb(mine[0]))
+        return True, None
+    if kind == "transport":
+        api("sendMessage", chat_id=chat, text=transport_text(),
+            reply_markup={"inline_keyboard": [[{"text": "🚌 Транспорт на сайті", "url": SITE + "#trn"}]]})
         return True, None
     if kind in ("water", "heat", "gas", "transport"):
         news = city_today(kind)
@@ -3590,6 +3628,37 @@ def chat_question(st, now=None):
         print("bot: chat question failed", e)
 
 
+def tomorrow_channel(st, now=None, send=None):
+    """At 20:00 one silent picture in the channel: tomorrow for every черга by the schedule (by підчерга once ХМВА announced).
+    Once a day, never at night; the owner can stop all automatic posts with auto_off."""
+    now = now or datetime.datetime.now(KYIV)
+    today = now.date().isoformat()
+    name = channel_name()
+    if not name or st.get("auto_off") or not 20 <= now.hour < 21 or st.get("tmc_d") == today:
+        return
+    st["tmc_d"] = today
+    import card
+    day = (now + datetime.timedelta(days=1)).date()
+    data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    if not any(q.get("times") for q in data.get("queues", [])):
+        return
+    nj = _news()
+    rows, ann = card.tomorrow_rows(data, nj, day)
+    if not rows:
+        return
+    png = card.render_tomorrow(day, data, nj)
+    cap = (f"🌙 <b>Завтра, {day.day} {card.MONTHS[day.month - 1]}</b> — " +
+           ("ХМВА вже оголосила відключення: ⬛ — світла не буде, 🟧 — можливо за графіком." if ann else
+            "коли може не бути світла за графіком.\nХМВА ще не оголошувала відключень на завтра — щойно оголосить, бот напише підписаним, а сайт покаже.") +
+           "\n\n🏠 Свою підчергу — за адресою на сайті. 🔔 Сповіщення — у боті @" + (links().get("bot") or "svitlokherson_bot"))
+    row = [{"text": "🏠 Графік за адресою", "url": SITE}, {"text": "🔔 Сповіщення в боті", "url": "https://t.me/svitlokherson_bot?start=pidpys"}]
+    r = (send or send_photo)("@" + name, png, caption=cap, reply_markup={"inline_keyboard": [row]}, name=f"svitlo-zavtra-{day.isoformat()}.png")
+    if isinstance(r, dict) and r.get("message_id"):
+        POSTS.append(r["message_id"])
+        st["posts"] = (st.get("posts", []) + POSTS)[-20:]
+        POSTS.clear()
+
+
 # ---------- the picture of the day (scripts/card.py) sent as a photo ----------
 def send_photo(chat, png, caption="", reply_markup=None, name="svitlo.png"):
     """sendPhoto with the PNG bytes (multipart/form-data)."""
@@ -5299,7 +5368,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, site_lessons, triage_misses, city_renames):
+            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

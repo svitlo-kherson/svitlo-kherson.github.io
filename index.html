@@ -1530,7 +1530,7 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 /* «Немає світла? Повідомте» under the answer, «✋ Назвати свою підчергу» under «no such house» */
 html body .rep2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 14px 6px;text-align:center}html body .rep2 a.r2{flex:1 1 220px}html body .rep2 small{flex-basis:100%;color:var(--mute);font-size:13px}
 html body .rep2 a.r2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;background:light-dark(#fff,#1d2129);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#1c1e24,#ffd23f)}
-html body .rep3{margin:10px 0 14px}html body .rep3 small a{color:inherit;text-decoration:underline}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
+html body .rep3{margin:10px 0 14px}html body .nbr{margin:12px 14px 0;padding:10px 12px;border-radius:12px;background:light-dark(#eef3fb,#1f2a3a);text-align:center;font-size:1rem;line-height:1.45}html body .nbr.warn{background:light-dark(#fff1d6,#3a2f12)}html body .nbr small{opacity:.75}html body .rep3 small a{color:inherit;text-decoration:underline}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
 html body .hvote{margin:14px auto 4px;padding:12px;border-radius:14px;background:light-dark(#fff8dc,#22252c);text-align:center;max-width:560px}html body .hvote p{margin:0 0 10px;font-size:16px}
 html body .hvote a.hvb{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 16px;border-radius:14px;font-weight:800;font-size:17px;text-decoration:none;background:#ffd23f;color:#1c1e24}
 /* the bottom bar slides away while one reads down the page */
@@ -2471,8 +2471,14 @@ function find0(){
 /* under every answer: tell the neighbours there is (no) light — the bot counts it for this підчерга (the same as its 🕯 / 💡 buttons) */
 {const _ba=bigAnswer;bigAnswer=function(h){_ba(h);try{const big=ans.querySelector('.big');if(!big||!h||!h.sub||big.querySelector('.rep2'))return;
   const off=!!big.querySelector('.now.off'),code=h.sub.replace('.','_');
-  const where=big.querySelector('.now');const html=`<div class="rep2"><a class="btn r2" href="https://t.me/svitlokherson_bot?start=${off?'on':'off'}_${code}" target="_blank" rel="noopener">${off?'💡 Світло вже дали? Повідомте сусідам':'🕯 Немає світла? Повідомте сусідам'}</a>${h.guess?`<a class="btn r2 r2b" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(mainOf(h.street||'')+' '+(h.num||''))}" target="_blank" rel="noopener">✋ У мене інша підчерга</a>`:''}<small>Відкриється наш бот у Telegram</small></div>`;
+  const where=big.querySelector('.now');const html=neighLine(h.sub,off)+`<div class="rep2"><a class="btn r2" href="https://t.me/svitlokherson_bot?start=${off?'on':'off'}_${code}" target="_blank" rel="noopener">${off?'💡 Світло вже дали? Повідомте сусідам':'🕯 Немає світла? Повідомте сусідам'}</a>${h.guess?`<a class="btn r2 r2b" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(mainOf(h.street||'')+' '+(h.num||''))}" target="_blank" rel="noopener">✋ У мене інша підчерга</a>`:''}<small>Відкриється наш бот у Telegram</small></div>`;
   (where||big).insertAdjacentHTML('afterend',html)}catch(e){}}}
+/* 👥 what neighbours of this підчерга told the bot during the last hour (reports.json: counts only, no personal data) */
+function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)return'';
+  const ppl=n=>`${n} ${n%10===1&&n%100!==11?'людина':n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?'людини':'людей'}`;
+  const parts=[x.off?`🕯 ${ppl(x.off)} — немає світла`:'',x.on?`💡 ${ppl(x.on)} — світло є`:''].filter(Boolean).join(' · ');
+  const strong=!offNow&&x.off>=REPMIN&&x.off>x.on;   /* many say «no light» while the schedule says there is: likely an accident */
+  return `<p class="nbr${strong?' warn':''}">${strong?`<b>Схоже, у ${esc(sub)} немає світла не за графіком.</b><br>`:''}👥 Сусіди з підчерги <b>${esc(sub)}</b> ${(window.REP.window||60)>=60?'за останню годину':`за останні ${+window.REP.window} хв`}:<br>${parts}${x.last?` <small>(востаннє о ${esc(x.last)})</small>`:''}</p>`}
 /* the same key as the bot's house_key(): «бериславське|2Б» — the street as the file writes it (plain names before corners) */
 function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace(/\s*\(.*?\)/g,''));const plain=names.filter(n=>!n.includes('/'));const pool=plain.length?plain:names;
   const cnt={};for(const n of pool)cnt[n]=(cnt[n]||0)+1;let best='',bn=0;for(const n of Object.keys(cnt).sort())if(cnt[n]>bn){best=n;bn=cnt[n]}
