@@ -111,7 +111,7 @@ def site_searches(now):
         ok, since, err = b.get("mr_ok"), b.get("mr_bad"), b.get("mr_e")
         days = (datetime.datetime.now(KYIV).date() - datetime.date.fromisoformat(since)).days if since else 0
         print(f"новини міськради: востаннє прочитано {ok or 'ще ні'}" + (f"; не відповідає з {since} ({err})" if since else ""))
-        if since and days >= 4:            # a site can be down for a day or two — only days in a row are a problem
+        if since and days >= 4 and "403" not in (err or ""):   # 403: the city site does not let GitHub's servers in — no use alarming every day            # a site can be down for a day or two — only days in a row are a problem
             out.append(f"Бот {days} дн. не може прочитати новини міськради про перейменування вулиць (востаннє вдалося: {ok or 'жодного разу'}; {err}) — "
                        "сайт miskrada-ks.gov.ua недоступний або змінився")
     except Exception:  # noqa: BLE001
