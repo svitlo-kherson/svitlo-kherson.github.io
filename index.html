@@ -1557,14 +1557,14 @@ html body .rep2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margi
 html body .rep2 a.r2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;background:light-dark(#fff,#1d2129);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#1c1e24,#ffd23f)}
 html body .rep3{margin:10px 0 14px}
 #qpick{margin:12px 0 4px;padding:14px 12px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
-#qpick .qph{margin:0 0 10px;text-align:center;font-size:22px}#qpick .qph small{font-size:15px;font-weight:600;color:var(--mute)}
+#qpick .qph{margin:0 0 10px;text-align:center;font-size:20px}#qpick .qph small{font-size:15px;font-weight:600;color:var(--mute)}
 #qpick .qpg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #qpick .qpg button{display:flex;flex-direction:column;align-items:center;padding:8px 4px 10px;border-radius:16px;font:inherit;color:#1b1b1f;cursor:pointer;border:2px solid #f0c419;background:#fff8d6;box-shadow:0 2px 0 #e2b100}
 #qpick .qpg button.nb{border-color:#e8590c;background:#fff1e6;box-shadow:0 2px 0 #c44a08}#qpick .qpg button.nb span{color:#b3420a}
 #qpick .qpn{margin:10px 0 0;text-align:center;font-size:15px;color:var(--mute)}
 #qpick .qpg button span{text-align:center;line-height:1.2}
 #qpick .qpg button.off{border-color:#3a3d46;background:#eceef2;box-shadow:0 2px 0 #9aa0aa}
-#qpick .qpg button small{font-size:14px;color:#555}#qpick .qpg button b{font-size:36px;line-height:1.1}#qpick .qpg button span{font-size:14px;font-weight:700}
+#qpick .qpg button small{font-size:14px;color:#555}#qpick .qpg button span small{font-size:13px;font-weight:600}#qpick .qpg button b{font-size:36px;line-height:1.1}#qpick .qpg button span{font-size:14px;font-weight:700}
 #qpick .qpg button:active{transform:translateY(2px);box-shadow:none}
 #qpick #qall{margin:12px 0 0;background:#1f6fb2;border-color:#1f6fb2;color:#fff}#qpick #qall b{font-size:19px}
 #qpick.open{padding:0;border:0;background:none}#qpick.open .qph,#qpick.open .qpg{display:none}
@@ -1915,7 +1915,7 @@ function cityCard(){const n=window.NEWS;if(!n)return'';const city=Array.isArray(
   const own=((window.OWN&&window.OWN.items)||[]).filter(i=>Date.parse(i.until)>Date.now()).reverse().map(i=>`<li class="own"><div><b><span aria-hidden="true">📢</span> Від сайту «Світло Херсон»</b> <small>${i.d!==kyivDay()?'вчора ':''}${esc(i.at)}</small><p>${esc(i.text)}</p></div></li>`).join('');
   if(!items.length&&!inf&&!own)return'';
   const infH=inf?`<div class="cinf"><h3>${items.length||own?'Також у місті':'Корисне в місті'}</h3><ul>${inf}</ul></div>`:'';
-  return `<div class="cityc">${items.length||own?`<h2>Сьогодні в місті</h2><ul>${own}${items.map(x=>x.html).join('')}</ul>`:''}${infH}</div>`}
+  return `<div class="cityc">${items.length||own?`<h2>📢 Новини міста</h2><ul>${own}${items.map(x=>x.html).join('')}</ul>`:''}${infH}</div>`}
 /* today's public transport (daily «на маршрутах курсують…» post of ХМВА) */
 function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t=window.NEWS&&window.NEWS.transport;
  const nm=(()=>{try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>+p.find(x=>x.type===t).value;return g('hour')*60+g('minute')}catch(e){const d=new Date();return d.getHours()*60+d.getMinutes()}})(),late=nm>=19*60||nm<5*60+30;   /* city transport stops by 18–19 o'clock: in the evening the card is gone */
@@ -2379,10 +2379,15 @@ function groups(title,text,list,forceStreet,both){
 const telify=h=>h.replace(/\(0552\)[\s\u00a0]48[\u2011-]06[\u2011-](20|06)/g,(m,x)=>`<a class="tel" href="tel:+3805524806${x}">${m}</a>`);
 function note(t1,t2){last=null;ans.innerHTML=`<div class="msg"><h2>${esc(t1)}</h2><p>${telify(esc(t2))}</p></div>`}
 const TYPEW=new Set(['вул','вулиця','вулица','ул','улица','просп','проспект','пр','прт','пр-т','пров','провулок','переулок','пер','бульв','бульвар','б-р','бр','пл','площа','площадь','узвиз','узвіз','туп','тупик','шосе','шоссе','шос','мкр','микрорайон','мікрорайон','м','г','херсон','буд','будинок','дом','д','кв','квартира']);
-function parse(){
+function parse(){parse.rep=0;
   let v=st.value.trim().replace(/([а-яіїєґ'’ʼ])-(?=\d)/gi,'$1 ')   /* «Шкільний-2» → «Шкільний 2» (no lookbehind: old phones) */.replace(/(^|[\s,])\d{5}(?=[\s,]|$)/g,' ').replace(/(^|[\s,])(україна|украина|херсонськ[а-яії]*\s+(?:обл[а-яії]*|р-н|район[а-яії]*)|херсонск[а-яи]*\s+(?:обл[а-яи]*|р-н|район[а-яи]*))\.?(?=[\s,]|$)/gi,' ').replace(/^[\s,]+/,'').replace(CITY,'').replace(/(^|[\s,])(кв|квартира)\.?\s*\d+\S*/gi,' ')
     .replace(/(^|[\s,])(корпус|корп|секція|секц|під['’ʼ]?їзд|підїзд|поверх|пов)\.?\s*№?\s*\d+\S*/gi,' ')   /* «75 корпус 2» → 75 */
     .replace(/(\d)\s*[-–]\s*([а-яіїєa-z])\s*$/i,'$1$2').replace(/(\d)\s+([а-яіїєa-z])\s*$/i,'$1$2');   /* «17 д» at the end is house 17Д, not «дом» */   /* «22-А» at the end → 22А (not «49-ї Гвардійської») */
+  /* «Перекопська 10 нема світла», «Миру свіила досі нема»: a report with the address inside — the words about light are not a street
+     (they used to find «Світлий» in Чорнобаївка). Only when a report word is there: «Світла 5» alone stays a search */
+  if(/(^|[\s,.!])(нема\S*|нету|нет|немае|дали|досі|відключ\S*|вимкн\S*|виключ\S*|зникл\S*|пропал\S*)(?=$|[\s,.!?])/i.test(v)){
+    const RW=/^(?:св[іиі]\S{0,3}л[аоуі]?|св[еє]т\S{0,2}|світл\S*|електр\S*|струм\S*|нема\S*|нету|нет|немае|дали|досі|досих|сих|пір|вже|ще|знову|зараз|відключ\S*|вимкн\S*|виключ\S*|зникл\S*|пропал\S*|у|в|на|по|з|а|і|й|та|і)$/i;
+    const k=v.split(/[\s,.!?]+/).filter(x=>x&&!RW.test(x));v=k.join(' ');if(!k.length)parse.rep=1}
   v=v.replace(/(^|[\s,])(д|б|буд|будинок|дом)\.?\s*(?=\d)/gi,'$1').replace(/([а-яіїєґa-z'’ʼ.])(\d+)\s*([а-яіїєa-z]?)\s*$/i,'$1 $2$3');
   {const ws=v.split(/\s+/).filter(Boolean),f=ws.filter(w=>!TYPEW.has(w.toLowerCase().replace(/[.,]/g,'')));v=(f.length?f:ws).join(' ')}v=v.replace(/^[,\s]+|[,\s]+$/g,'');
   let num='',m=v.match(/^(.*?\S)[,\s]+(?:№\s*)?(\d+)\s*([а-яіїєa-z])?(?:\s*\/\s*\d+)?$/i);if(m&&!/[a-zа-яіїєґ]/i.test(m[1]))m=null;
@@ -2439,6 +2444,10 @@ function find0(){
       note('Такої черги немає',`У графіку черги з 1 до ${D.queues.length}. Підчерги: ${all.join(', ')}. Або напишіть вулицю і номер будинку.`);return}}
   if(/^\s*(?:під)?черг[а-яії]*\s*$/i.test(st.value)){note('Яка у вас черга?','Напишіть номер черги чи підчерги, наприклад «2.3», — або вашу адресу: «Перекопська 146».');return}
   let {street,num:hv}=parse();LRN.ft=Date.now();LRN.pick=false;{const f=LRN.mine()[LRN.key(street)];if(f&&SKEY(f)!==SKEY(street)){const hh=matchStreet(street);if(!hh.length||APPROX)street=f}}   /* this visitor's own correction — only where the search itself finds nothing sure */
+  /* «миру свила» (no «нема»): a light-word with a typo after the street — only if the street alone is found and the whole text is not */
+  {const LW=/^(?:св[іиі]\S{0,3}л[аоуі]?|св[еє]т\S{0,2}|світл\S*)$/i,w=street.split(/\s+/),k=w.filter(x=>!LW.test(x));
+   if(k.length&&k.length<w.length&&!matchStreet(street).length&&matchStreet(k.join(' ')).length)street=k.join(' ')}
+  if(parse.rep&&!street){note('Де немає світла?','Напишіть вулицю й номер будинку, наприклад «Перекопська 146», — покажемо вашу підчергу: це графік чи аварія. Там же можна повідомити сусідам.');return}
   if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
   /* «Зеленівка, Шевченка 5» or just «Зеленівка»: a village named in the address — look only in that village.
      A village the file lists with no streets is there as «… (усе село)» */
@@ -2624,7 +2633,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const nbH=nbs.length||pn?`<span class="cr nb"><span class="crt">⚠️ Світла немає не за графіком</span>`+
       (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+
       (nbs.length?`<span class="cq">${nbs.slice(0,9).map(([sb,x])=>`<button type="button" class="qt nb" data-qgo="${esc(sb.split('.')[0])}"><small>підчерга</small><b>${esc(sb)}</b><small>${x.off} ${x.off%10===1&&x.off%100!==11?'сусід':x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'сусіди':'сусідів'}</small></button>`).join('')}</span><span class="nbs">так пишуть сусіди в боті за останню годину</span>`:'')+`</span>`:'';
-    cn.innerHTML=`<span class="cnh">Зараз у місті <small>${fmt(now%1440)}</small></span>`+
+    cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
       (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span><span class="cq">${tiles}</span></span>`:'')+nbH+
       `<span class="cr on"><span class="crt">💡 ${nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${off.length&&onQ.length?`<span class="cq">${onQ.map(n=>`<button type="button" class="qt on" data-qgo="${n}"><small>черга</small><b>${n}</b></button>`).join('')}</span>`:''}</span>`+
       (nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:'')+
@@ -2664,11 +2673,11 @@ function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs')
  t=w.querySelector('#qall');
  const cards=[...box.querySelectorAll('details.qc')],hid=cards.filter(c=>!c.classList.contains('me')&&!c.classList.contains('shown'));
  const all=box.classList.contains('all');w.hidden=!all&&!hid.length;t.setAttribute('aria-expanded',all?'true':'false');w.classList.toggle('open',all);
- w.querySelector('.qph').innerHTML=hid.length<cards.length?'🗓 Інші черги <small>— натисніть номер</small>':'🗓 Години черг <small>— натисніть свою</small>';
+ w.querySelector('.qph').innerHTML=hid.length<cards.length?'👇 Інші черги — натисніть номер':'👇 Натисніть номер своєї черги';
  w.querySelector('.qpg').innerHTML=hid.map(c=>{const n=c.dataset.q,off=c.classList.contains('off');
   /* the schedule is not the whole truth: if ≥5 neighbours of a subqueue told the bot «немає світла» this hour, say so (same rule as «Світла немає не за графіком») */
   const R=(window.REP&&window.REP.subs)||{},nb=off?[]:Object.entries(R).filter(([sb,x])=>sb.split('.')[0]===String(n)&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)).map(([sb])=>sb).sort();
-  const cls=off?'off':nb.length?'nb':'on',txt=off?'🔌 немає світла':nb.length?`⚠️ немає в ${nb.join(', ')}`:'💡 за графіком є';
+  const cls=off?'off':nb.length?'nb':'on',txt=off?'🔌 немає світла':nb.length?`⚠️ немає в ${nb.join(', ')}`:'💡 є світло<br><small>за графіком</small>';
   return `<button type="button" data-q="${n}" class="${cls}"><small>черга</small><b>${n}</b><span>${txt}</span></button>`}).join('');
  w.querySelector('.qpn').hidden=!w.querySelector('.qpg .nb');
  t.innerHTML=all?'<b>Згорнути ▴</b>':'<b>Показати всі черги ▾</b>'}
@@ -2931,14 +2940,17 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
   /* transport (the card hides itself in the evening) */
   const trn=document.getElementById('trn');
   if(trn&&!trn.hidden&&trn.innerHTML){const ch=trn.querySelector('.trn-ch b');const cnt=T(trn.querySelector('.trs')).replace(/^.*?(курсу\S*)\s*/,'').replace(/\.$/,'');
-   rows.push(ch?{i:'🚌',c:'warn',h:`<b>Транспорт: ${esc(T(ch).replace(/:$/,''))}</b>`,to:'trnw'}:{i:'🚌',h:`Транспорт: <b>${esc(cnt.replace(' і ',' · '))}</b>`,to:'trnw'})}
+   let cht='';if(ch){cht=T(ch.parentNode).replace(T(ch),'').replace(/\s*джерело\s*$/,'').trim()
+    .replace(/^Через\s+[^,.]{0,60}?\s+(?=тимчасово|призупин|змін|обмеж|не\s)/i,'').replace(/^./,c=>c.toUpperCase());cht=cht.replace(/\.$/,'');if(cht.length>70)cht=cht.slice(0,68).replace(/\s+\S*$/,'')+'…'}
+   rows.push(ch?{i:'🚌',c:'warn',h:`Транспорт: <b>⚠️ ${esc(cht||T(ch).replace(/:$/,''))}</b>`,to:'trnw'}:{i:'🚌',h:`Транспорт: <b>${esc(cnt.replace(' і ',' · '))}</b>`,to:'trnw'})}
   /* city news: water, heat, gas… */
   const cl=[...document.querySelectorAll('#cityd .cityc > ul > li')];
-  if(cl.length){const kinds=[...new Set(cl.map(li=>T(li.querySelector('b')).replace(/^[^\p{L}]+/u,'').split(/\s+\d/)[0]).filter(Boolean))].slice(0,3);
-   rows.push({i:'🏙',c:'warn',h:`У місті: <b>${esc(kinds.join(', ').toLowerCase()||cl.length+' новини')}</b>`,to:'cityd'})}
+  const hasOut=rows.some(r=>/не за графіком/.test(r.h));
+  if(cl.length){const kinds=[...new Set(cl.map(li=>T(li.querySelector('b')).replace(/^[^\p{L}]+/u,'').split(/\s+\d/)[0]).filter(Boolean))].filter(k=>!(hasOut&&/не за графіком/i.test(k))).slice(0,3);
+   if(kinds.length)rows.push({i:'🏙',c:'warn',h:`У місті: <b>${esc(kinds.join(', ').toLowerCase()||cl.length+' новини')}</b>`,to:'cityd'})}
   /* money */
   const fx=[...document.querySelectorAll('#fx tbody tr')].find(r=>/Долар/.test(r.textContent));
-  if(fx){const td=fx.querySelectorAll('td');rows.push({i:'💵',h:`Долар: купити <b>${esc(T(td[0]))}</b> · продати <b>${esc(T(td[1]))}</b>`,to:'fxw'})}
+  if(fx){const td=fx.querySelectorAll('td');rows.push({i:'💵',h:`Долар: купити <b>${esc(T(td[0]))} ₴</b> · продати <b>${esc(T(td[1]))} ₴</b>`,to:'fxw'})}
   if(!rows.length){w.hidden=true;return}
   let hm='';try{hm=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){}
   box.innerHTML=`<h2>📍 Херсон зараз<small>${hm}</small></h2>`+rows.map(r=>`<button type="button" data-to="${r.to}"${r.c?` class="${r.c}"`:''}><i aria-hidden="true">${r.i}</i><span>${r.h}</span><em aria-hidden="true">›</em></button>`).join('');
