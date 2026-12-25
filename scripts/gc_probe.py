@@ -51,3 +51,19 @@ j, s = get("stats/hits", [("start", (now - datetime.timedelta(hours=26)).strftim
 if j:
     hs = j.get("hits") or []
     print("hits 26h comma:", s, "n", len(hs), "days per hit", [len(h.get("stats") or []) for h in hs][:5], "hourly sums", [sum(sum(d.get("hourly") or []) for d in h.get("stats") or []) for h in hs][:8], "counts", [h.get("count") for h in hs][:8])
+
+# which hour index do taps land in? the path itself says the Kyiv 10-minute slot («rep/off/6.2/2512-1840»)
+rep = []
+after = None
+for _ in range(40):
+    j, s_ = get("paths", [("limit", "200")] + ([("after", str(after))] if after else []))
+    if not j: break
+    for p in j.get("paths") or []:
+        if str(p.get("path", "")).startswith("rep/"): rep.append(p["id"])
+        after = p["id"]
+    if not j.get("more"): break
+j, s_ = get("stats/hits", [("start", (now - datetime.timedelta(hours=30)).strftime("%Y-%m-%dT%H:00:00Z")), ("limit", "100"), ("include_paths", ",".join(map(str, rep[-60:])))])
+for h in (j or {}).get("hits", [])[:12]:
+    slot = str(h.get("path", "")).rsplit("/", 1)[-1]
+    nz = [(d.get("day"), i) for d in h.get("stats") or [] for i, v in enumerate(d.get("hourly") or []) if v]
+    print("tz check: Kyiv slot", slot, "→ nonzero (day, hour)", nz)
