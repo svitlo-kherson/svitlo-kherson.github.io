@@ -2446,7 +2446,11 @@ function find0(){
   let {street,num:hv}=parse();LRN.ft=Date.now();LRN.pick=false;{const f=LRN.mine()[LRN.key(street)];if(f&&SKEY(f)!==SKEY(street)){const hh=matchStreet(street);if(!hh.length||APPROX)street=f}}   /* this visitor's own correction — only where the search itself finds nothing sure */
   /* «миру свила» (no «нема»): a light-word with a typo after the street — only if the street alone is found and the whole text is not */
   {const LW=/^(?:св[іиі]\S{0,3}л[аоуі]?|св[еє]т\S{0,2}|світл\S*)$/i,w=street.split(/\s+/),k=w.filter(x=>!LW.test(x));
-   if(k.length&&k.length<w.length&&!matchStreet(street).length&&matchStreet(k.join(' ')).length)street=k.join(' ')}
+   if(k.length&&k.length<w.length&&!matchStreet(street).length){const i=w.findIndex(x=>LW.test(x)),c=w.slice(0,i).join(' ');   /* «Чорноморська Світло було хвл…»: the street, then a story */
+    if(matchStreet(k.join(' ')).length)street=k.join(' ');else if(i>0&&matchStreet(c).length)street=c}}
+  /* «чорноморска було хвл»: still nothing — drop words from the end while the start is not a street (never below one word) */
+  {const w=street.split(/\s+/);if(w.length>=2&&w.length<=6&&!matchStreet(street).length&&!parse.rep)for(let n=w.length-1;n>=1;n--){const c=w.slice(0,n).join(' ');
+    if(norm(c).length>=4&&matchStreet(c).length){street=c;break}}}
   if(parse.rep&&!street){note('Де немає світла?','Напишіть вулицю й номер будинку, наприклад «Перекопська 146», — покажемо вашу підчергу: це графік чи аварія. Там же можна повідомити сусідам.');return}
   if(norm(street).length<3){note('Напишіть назву вулиці','Хоча б 3 літери, наприклад «Ушак».');return}
   /* «Зеленівка, Шевченка 5» or just «Зеленівка»: a village named in the address — look only in that village.
