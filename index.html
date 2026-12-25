@@ -82,6 +82,13 @@ html:not(.cmp) #morew,html:not(.cmp) #qall{display:none!important}
 @media(min-width:1000px){#morew{display:none!important}}
 @media(max-width:999px){html.cmp:not(.more) :is(#sosw,#wxw,#fxw,#trk,#jobsw,#tips,#volt,#pwr,#inst,#tiles4){display:none!important}
 }
+#sumw{order:3}@media(min-width:1000px){#sumw{display:none!important}}html:not(.cmp) #sumw{display:none!important}
+.sumc{border-radius:20px;padding:12px 14px 6px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.sumc h2{margin:0 0 6px;font-size:21px;text-align:center}.sumc h2 small{font-size:.72em;font-weight:600;color:var(--mute);margin-left:6px}
+.sumc button{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:10px 4px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:17px;line-height:1.3;text-align:left;cursor:pointer}
+.sumc button:first-of-type{border-top:0}.sumc button i{font-style:normal;font-size:22px;flex:none;width:30px;text-align:center}
+.sumc button span{flex:1}.sumc button b{font-weight:800}.sumc button em{font-style:normal;color:var(--mute);flex:none}
+.sumc button.warn span{color:light-dark(#9a3b12,#ffb199)}
 #mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#nowc{order:3}#cityd{order:3}#trnw{order:3}#day{order:4}#wxw{order:5}#fxw{order:6}#trk{order:6}#jobsw{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:4}
 @media(min-width:1000px){
  main{display:block;max-width:1160px;margin:0 auto;padding:0 28px}
@@ -792,6 +799,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .mx{background:transparent;border:0;border-left:1px solid #0002;color:inherit;width:58px;font-size:22px;cursor:pointer;flex:none}
 </style>
 <section class="wrap" id="ans" aria-live="polite"></section>
+<section class="wrap" id="sumw" hidden><div class="sumc" id="sumc"></div></section>
 <section class="wrap" id="newsw"><div id="chgn"></div><div id="newsd"></div></section>
 <section class="wrap" id="nowc"><p class="citynow" id="citynow" hidden></p></section>
 <section class="wrap" id="cityd"></section>
@@ -2847,6 +2855,39 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
 })();
 /* New Year season (1 Dec – 14 Jan, Kyiv time): snow in the header and holiday wishes */
 window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',month:'numeric',day:'numeric'}).formatToParts(new Date());const g=t=>+pp.find(x=>x.type===t).value;const m=g('month'),d=g('day');return m===12?(d>=25?'xmas':'pre'):m===1&&d<=14?'ny':''}catch(e){return''}})();
+/* «📍 Херсон зараз»: one short card right under the search — light, weather, transport, the city, the money rate — each line
+   goes to its full block. Read from the blocks already drawn on the page, so it always says the same as they do. */
+(function(){const box=document.getElementById('sumc'),w=document.getElementById('sumw');if(!box||!window.CMP)return;
+ const T=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
+ const go=id=>{const el=document.getElementById(id);if(!el)return;if(!el.offsetParent){document.documentElement.classList.add('more');const b=document.getElementById('moreb');if(b){b.setAttribute('aria-expanded','true');b.querySelector('b').textContent='🧰 Згорнути ▴'}}
+  setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),60)};
+ function draw(){const rows=[];
+  /* light */
+  const offT=[...document.querySelectorAll('#citynow .qt.off')].map(b=>({q:T(b.querySelector('b')),t:T(b.querySelector('small:last-child'))}));
+  if(document.querySelector('#citynow .qt')||document.getElementById('citynow')&&!document.getElementById('citynow').hidden){
+   rows.push(offT.length?{i:'🔌',c:'warn',h:`Без світла: <b>черг${offT.length>1?'и':'а'} ${offT.map(x=>esc(x.q)).join(', ')}</b>${offT[0].t?` <em>${esc(offT[0].t)}</em>`:''}`,to:'nowc'}
+                        :{i:'💡',h:'<b>Світло є в усіх чергах</b>',to:'nowc'})}
+  /* weather */
+  const tp=T(document.querySelector('#wx .tp')),ds=T(document.querySelector('#wx .ds')).split(',')[0],hi=document.querySelectorAll('#wx .hl b'),ss=[...document.querySelectorAll('#wx .sn b')].map(T);
+  const hNow=(()=>{try{return +new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',hour:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){return new Date().getHours()}})();
+  const dark=ss[1]&&hNow*60>=(+ss[1].slice(0,2))*60+(+ss[1].slice(3,5));
+  if(tp)rows.push({i:'🌡',h:`<b>${esc(tp)}</b>, ${esc(ds.toLowerCase())}${hi[0]&&hNow<15?` · удень до ${esc(T(hi[0]))}`:''}${ss[1]&&!dark?` <em>темніє о ${esc(ss[1])}</em>`:''}`,to:'wxw'});
+  /* transport (the card hides itself in the evening) */
+  const trn=document.getElementById('trn');
+  if(trn&&!trn.hidden&&trn.innerHTML){const ch=trn.querySelector('.trn-ch b');const cnt=T(trn.querySelector('.trs')).replace(/^.*?(курсу\S*)\s*/,'').replace(/\.$/,'');
+   rows.push(ch?{i:'🚌',c:'warn',h:`<b>Транспорт: ${esc(T(ch).replace(/:$/,''))}</b>`,to:'trnw'}:{i:'🚌',h:`Транспорт: <b>${esc(cnt.replace(' і ',' · '))}</b>`,to:'trnw'})}
+  /* city news: water, heat, gas… */
+  const cl=[...document.querySelectorAll('#cityd .cityc > ul > li')];
+  if(cl.length){const kinds=[...new Set(cl.map(li=>T(li.querySelector('b')).replace(/^[^\p{L}]+/u,'').split(/\s+\d/)[0]).filter(Boolean))].slice(0,3);
+   rows.push({i:'🏙',c:'warn',h:`У місті: <b>${esc(kinds.join(', ').toLowerCase()||cl.length+' новини')}</b>`,to:'cityd'})}
+  /* money */
+  const fx=[...document.querySelectorAll('#fx tbody tr')].find(r=>/Долар/.test(r.textContent));
+  if(fx){const td=fx.querySelectorAll('td');rows.push({i:'💵',h:`Долар: купити <b>${esc(T(td[0]))}</b> · продати <b>${esc(T(td[1]))}</b>`,to:'fxw'})}
+  if(!rows.length){w.hidden=true;return}
+  let hm='';try{hm=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){}
+  box.innerHTML=`<h2>📍 Херсон зараз<small>${hm}</small></h2>`+rows.map(r=>`<button type="button" data-to="${r.to}"${r.c?` class="${r.c}"`:''}><i aria-hidden="true">${r.i}</i><span>${r.h}</span><em aria-hidden="true">›</em></button>`).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.to));w.hidden=false}
+ draw();setInterval(draw,20000);addEventListener('news',()=>setTimeout(draw,300))})();
 /* «🧰 Ще корисне ▾»: phones of the city services, transport, currency, parcels, tips — one tap away on a phone */
 (function(){const b=document.getElementById('moreb');if(!b)return;
  b.onclick=()=>{const on=document.documentElement.classList.toggle('more');b.setAttribute('aria-expanded',on?'true':'false');
