@@ -1791,7 +1791,7 @@ def street_answer(chat, text):
     """Only a street, no house number («Вишнева»): say where it is in the file (which houses — which підчерга) and ask for the number."""
     try:
         import addr
-        hits = addr.street_only(text)
+        hits = addr.street_only(text) or addr.street_only(addr.apply_learned(text))
         name, lines = street_lines(hits) if hits else ("", [])
     except Exception as e:  # noqa: BLE001
         print("bot: street lookup failed", e)
@@ -1926,6 +1926,8 @@ def addr_answer(chat, text, st=None):
             if t2 == text.strip() or not addr.looks_like_address(t2):
                 return False
             text = t2
+        if not addr.find(text):
+            text = addr.apply_learned(text)          # «вищнева 4» → «Вишнева 4» (learned.json)
         r = addr.find_any(text, sentence=True)
     except Exception as e:  # noqa: BLE001
         print("bot: address lookup failed", e)

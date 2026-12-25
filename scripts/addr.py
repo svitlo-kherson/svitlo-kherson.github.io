@@ -546,6 +546,20 @@ def best_name(words, hits, fem=False):
 LEARNED = ROOT / "learned.json"          # spellings that the bot has learned from people (see bot.py: learn_from_fix, triage_misses)
 
 
+def apply_learned(text):
+    """«вищнева 4» → «Вишнева 4»: a spelling that people taught the bot, put in before any search (also when the street is in two places,
+    so the person sees both instead of «не знайшов»). Text unchanged otherwise."""
+    try:
+        street, num = parse(text or "")
+        words = [w for w in ns_of(street or text or "").split(" ") if len(w) > 1 and w not in PREP_NS and not w.isdigit()]
+        canon = learned().get(" ".join(words)) if words else None
+        if canon and not alias_name(street or text):
+            return f"{canon} {num}".strip() if num else canon
+    except Exception:  # noqa: BLE001
+        pass
+    return text
+
+
 def learned():
     try:
         return json.loads(LEARNED.read_text(encoding="utf-8")).get("aliases", {})
