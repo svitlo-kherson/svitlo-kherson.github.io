@@ -804,7 +804,10 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 <section class="wrap" id="nowc"><p class="citynow" id="citynow" hidden></p></section>
 <section class="wrap" id="cityd"></section>
 </div><div class="colR">
-<section class="wrap" id="morew"><button type="button" class="qall mbtn" id="moreb" aria-expanded="false"><b>🧰 Ще корисне ▾</b><small>телефони служб · транспорт · курс валют · посилка · поради · вакансії</small></button>
+<section class="wrap" id="morew"><div class="mgrid" id="mgrid"><h2 class="mgh">🧰 Ще корисне <small>— натисніть</small></h2>
+<button type="button" data-go="sosw"><i aria-hidden="true">📞</i>Телефони</button><button type="button" data-go="wxw"><i aria-hidden="true">🌤</i>Погода</button><button type="button" data-go="fxw"><i aria-hidden="true">💵</i>Курс</button>
+<button type="button" data-go="trk"><i aria-hidden="true">📦</i>Посилка</button><button type="button" data-go="tips"><i aria-hidden="true">💡</i>Поради</button><button type="button" data-go="jobsw"><i aria-hidden="true">💼</i>Робота</button></div>
+<button type="button" class="qall mbtn" id="moreb" aria-expanded="false"><b>Показати все ▾</b></button>
 <p class="mtel">Світла немає не за графіком? Аварійна Херсонобленерго: <a href="tel:+380552480620">(0552) 48-06-20</a></p></section>
 <section class="wrap" id="sosw"><div class="sign"><span class="si" aria-hidden="true">📞</span><span><b>Куди дзвонити</b><small>аварія світла, швидка, поліція, вода, газ — натисніть, і телефон набере</small></span></div><div class="foot sosf" id="sosf"></div></section>
 <section class="wrap" id="wxw"><div class="sign"><span class="si" aria-hidden="true">🧰</span><span><b>Корисне на кожен день</b><small>погода, транспорт, курс валют, посилка, поради</small></span></div><div class="wx" id="wx" hidden></div></section>
@@ -1553,6 +1556,23 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 html body .rep2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 14px 6px;text-align:center}html body .rep2 a.r2{flex:1 1 220px}html body .rep2 small{flex-basis:100%;color:var(--mute);font-size:13px}
 html body .rep2 a.r2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;background:light-dark(#fff,#1d2129);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#1c1e24,#ffd23f)}
 html body .rep3{margin:10px 0 14px}
+#qpick{margin:12px 0 4px;padding:14px 12px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
+#qpick .qph{margin:0 0 10px;text-align:center;font-size:22px}#qpick .qph small{font-size:15px;font-weight:600;color:var(--mute)}
+#qpick .qpg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#qpick .qpg button{display:flex;flex-direction:column;align-items:center;padding:8px 4px 10px;border-radius:16px;font:inherit;color:#1b1b1f;cursor:pointer;border:2px solid #f0c419;background:#fff8d6;box-shadow:0 2px 0 #e2b100}
+#qpick .qpg button.off{border-color:#3a3d46;background:#eceef2;box-shadow:0 2px 0 #9aa0aa}
+#qpick .qpg button small{font-size:14px;color:#555}#qpick .qpg button b{font-size:36px;line-height:1.1}#qpick .qpg button span{font-size:14px;font-weight:700}
+#qpick .qpg button:active{transform:translateY(2px);box-shadow:none}
+#qpick #qall{margin:12px 0 0;background:#1f6fb2;border-color:#1f6fb2;color:#fff}#qpick #qall b{font-size:19px}
+#qpick.open{padding:0;border:0;background:none}#qpick.open .qph,#qpick.open .qpg{display:none}
+html:not(.cmp) #qpick{display:none!important}@media(min-width:1000px){#qpick{display:none!important}}
+#mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px;padding:14px 12px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
+#mgrid .mgh{grid-column:1/-1;margin:0 0 2px;text-align:center;font-size:22px}#mgrid .mgh small{font-size:15px;font-weight:600;color:var(--mute)}
+#mgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:84px;padding:10px 4px;border-radius:16px;border:2px solid #f0c419;background:#fff8d6;color:inherit;font:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 2px 0 #e2b100}
+#mgrid button i{font-style:normal;font-size:32px;line-height:1}
+#mgrid button:active{transform:translateY(2px);box-shadow:none}
+#morew #moreb{background:#1f6fb2;border-color:#1f6fb2;color:#fff;padding:14px 16px}#morew #moreb b{font-size:19px}
+html.more #mgrid{display:none}
 html body .citynow .cr.nb{display:flex!important;flex-direction:column;align-items:center;gap:8px;padding:12px 10px 12px!important;border-radius:16px!important;background:light-dark(#fff1d6,#3a2410)!important;box-shadow:inset 0 0 0 2px #ff8a3d!important}
 html body .citynow .cr.nb .crt{color:light-dark(#9a3b12,#ffb27a)}html body .citynow .nbn{font-size:16px;line-height:1.4;text-align:center}
 html body .citynow .nbs{font-size:14px;color:var(--mute)}
@@ -2629,12 +2649,19 @@ const openQ=new Set(),openD=new Set();
 const QSHOWN=new Set();
 window.qcard=n=>qcard(n);
 function qcard(n){const c=document.querySelector(`details.qc[data-q="${n}"]`);if(c&&window.CMP){QSHOWN.add(+n);c.classList.add('shown');qAllLbl()}return c}
-function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs');if(!box)return;let t=document.getElementById('qall');
- if(!t){t=document.createElement('button');t.type='button';t.id='qall';t.className='qall';box.after(t);
-  t.onclick=()=>{box.classList.toggle('all');qAllLbl();if(!box.classList.contains('all'))box.scrollIntoView({block:'start'})}}
+function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs');if(!box)return;let w=document.getElementById('qpick'),t;
+ /* big numbered tiles 1…6 with «є світло / немає» instead of one grey button: people see at once what to tap */
+ if(!w){w=document.createElement('div');w.id='qpick';w.innerHTML='<h2 class="qph"></h2><div class="qpg"></div><button type="button" id="qall" class="qall"></button>';box.after(w);
+  t=w.querySelector('#qall');t.onclick=()=>{box.classList.toggle('all');qAllLbl();if(!box.classList.contains('all'))box.scrollIntoView({block:'start'})};
+  w.querySelector('.qpg').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const c=qcard(b.dataset.q);if(!c)return;c.open=true;
+   try{openQ.add(+b.dataset.q)}catch(x){}setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),30)}}
+ t=w.querySelector('#qall');
  const cards=[...box.querySelectorAll('details.qc')],hid=cards.filter(c=>!c.classList.contains('me')&&!c.classList.contains('shown'));
- const all=box.classList.contains('all');t.hidden=!all&&!hid.length;t.setAttribute('aria-expanded',all?'true':'false');
- t.innerHTML=all?'<b>Згорнути ▴</b>':(hid.length<cards.length?`<b>🗓 Години інших черг ▾</b><small>ще ${hid.length} — натисніть, щоб розгорнути</small>`:`<b>🗓 Години всіх ${cards.length} черг ▾</b><small>або напишіть адресу вгорі — покажемо вашу</small>`)}
+ const all=box.classList.contains('all');w.hidden=!all&&!hid.length;t.setAttribute('aria-expanded',all?'true':'false');w.classList.toggle('open',all);
+ w.querySelector('.qph').innerHTML=hid.length<cards.length?'🗓 Інші черги <small>— натисніть номер</small>':'🗓 Години черг <small>— натисніть свою</small>';
+ w.querySelector('.qpg').innerHTML=hid.map(c=>{const n=c.dataset.q,off=c.classList.contains('off');
+  return `<button type="button" data-q="${n}" class="${off?'off':'on'}"><small>черга</small><b>${n}</b><span>${off?'🔌 немає світла':'💡 є світло'}</span></button>`}).join('');
+ t.innerHTML=all?'<b>Згорнути ▴</b>':'<b>Показати всі черги ▾</b>'}
 /* saved queue without an address: "1.1" (підчерга) or "3" (whole queue) */
 let savedQ=null;try{savedQ=String(store.get('gpv-q')||'').trim()||null}catch(e){}
 const savedQn=()=>savedQ?parseInt(savedQ,10):null;
@@ -2875,7 +2902,7 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
    goes to its full block. Read from the blocks already drawn on the page, so it always says the same as they do. */
 (function(){const box=document.getElementById('sumc'),w=document.getElementById('sumw');if(!box||!window.CMP)return;
  const T=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
- const go=id=>{const el=document.getElementById(id);if(!el)return;if(!el.offsetParent){document.documentElement.classList.add('more');const b=document.getElementById('moreb');if(b){b.setAttribute('aria-expanded','true');b.querySelector('b').textContent='🧰 Згорнути ▴'}}
+ const go=id=>{const el=document.getElementById(id);if(!el)return;if(!el.offsetParent){document.documentElement.classList.add('more');const b=document.getElementById('moreb');if(b){b.setAttribute('aria-expanded','true');b.querySelector('b').textContent='Згорнути ▴'}}
   setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),60)};
  function draw(){const rows=[];
   /* light */
@@ -2912,8 +2939,11 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
  ['wx','trn','fx','citynow','cityd'].forEach(id=>{const e=document.getElementById(id);if(e)mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})})})();
 /* «🧰 Ще корисне ▾»: phones of the city services, transport, currency, parcels, tips — one tap away on a phone */
 (function(){const b=document.getElementById('moreb');if(!b)return;
- b.onclick=()=>{const on=document.documentElement.classList.toggle('more');b.setAttribute('aria-expanded',on?'true':'false');
-  b.querySelector('b').textContent=on?'🧰 Згорнути ▴':'🧰 Ще корисне ▾'}})();
+ const set=on=>{document.documentElement.classList.toggle('more',on);b.setAttribute('aria-expanded',on?'true':'false');b.querySelector('b').textContent=on?'Згорнути ▴':'Показати все ▾'};
+ b.onclick=()=>set(!document.documentElement.classList.contains('more'));
+ /* big picture tiles: people tap pictures, not grey text — each opens «Ще корисне» and jumps to its block */
+ document.querySelectorAll('#mgrid [data-go]').forEach(t=>t.onclick=()=>{set(true);const el=document.getElementById(t.dataset.go);
+  if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),30)})})();
 /* the holidays (24.12–14.01): the support block speaks festively — same jar, warmer words */
 (function(){if(!window.XMAS)return;const h=document.getElementById('thxh'),l=document.getElementById('thxl');
  if(h)h.innerHTML='<span class="dhh" aria-hidden="true">🎄</span>Святкова кава для сусіда';
