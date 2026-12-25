@@ -43,3 +43,11 @@ j, s = get("stats/hits", [("start", start), ("limit", "100")] + [("include_paths
 print("hits include_paths:", s, "n", len((j or {}).get("hits") or []), "shape:", shape(j) if j else "-")
 j, s = get("stats/hits", [("start", (now - datetime.timedelta(hours=3)).strftime("%Y-%m-%dT%H:00:00Z")), ("limit", "100"), ("daily", "false")] + [("include_paths", str(i)) for i in ids[:5]])
 print("hits 3h:", s, "shape:", shape(j) if j else "-")
+
+j, s = get("stats/hits", [("start", start), ("limit", "100"), ("include_paths", ",".join(map(str, ids)))])
+print("hits include_paths comma:", s, "n", len((j or {}).get("hits") or []), "more", (j or {}).get("more"))
+miss = [p for p in ids][:40]
+j, s = get("stats/hits", [("start", (now - datetime.timedelta(hours=26)).strftime("%Y-%m-%dT%H:00:00Z")), ("limit", "100"), ("include_paths", ",".join(map(str, ids)))])
+if j:
+    hs = j.get("hits") or []
+    print("hits 26h comma:", s, "n", len(hs), "days per hit", [len(h.get("stats") or []) for h in hs][:5], "hourly sums", [sum(sum(d.get("hourly") or []) for d in h.get("stats") or []) for h in hs][:8], "counts", [h.get("count") for h in hs][:8])
