@@ -34,3 +34,16 @@ try:
 except OSError:
     assert len(calls) == 2
 print("ok")
+# site_lessons: after a failure it tries again in 20 minutes (not in 3 hours); success clears the error
+import datetime
+now = datetime.datetime(2026, 12, 25, 21, 2, tzinfo=bot.KYIV)
+st = {}
+def bad(excl): raise OSError("Remote end closed connection without response")
+bot.site_lessons(st, now, fetch=bad)
+assert st["site_r"]["ok"] is False and st["site_s"] is None
+n = []
+bot.site_lessons(st, now + datetime.timedelta(minutes=5), fetch=lambda e: n.append(1) or {"hits": [], "more": False})
+assert not n                                         # too soon
+bot.site_lessons(st, now + datetime.timedelta(minutes=21), fetch=lambda e: n.append(1) or {"hits": [], "more": False})
+assert n and st["site_r"]["ok"] is True and "site_retry" not in st, st
+print("ok")

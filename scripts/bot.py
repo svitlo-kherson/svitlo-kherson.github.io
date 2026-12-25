@@ -4765,6 +4765,8 @@ def site_lessons(st, now=None, fetch=None):
     tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
     if st.get("site_s") == slot or not (tok or fetch):
         return
+    if now.timestamp() < st.get("site_retry", 0):     # it failed a moment ago: try again 20 minutes later, not 3 hours
+        return
     st["site_s"] = slot
 
     def get(excl, flt=""):
@@ -4793,7 +4795,9 @@ def site_lessons(st, now=None, fetch=None):
         print("bot: site lessons not read", err.replace(tok, "***") if tok else err)
         n = (st.get("site_r") or {}).get("n", 0) + 1 if not (st.get("site_r") or {}).get("ok", True) else 1
         st["site_r"] = {"t": now.strftime("%d.%m %H:%M"), "ok": False, "n": n, "err": (err.replace(tok, "***") if tok else err).strip()[:80]}
+        st["site_s"], st["site_retry"] = None, int(now.timestamp()) + 20 * 60
         return
+    st.pop("site_retry", None)
     import addr
     files = {r["street"] for r in addr.rows()}
     m = st.setdefault("missn", {})
