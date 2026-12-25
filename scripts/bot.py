@@ -908,7 +908,7 @@ def acc_followup(st, now=None):
     return sent
 
 
-BIG_ON = False      # the owner sees the text first; then True
+BIG_ON = True       # the owner saw the text and approved it on 25.12.2026
 BIG_MIN = 15        # neighbours of one підчерга without light in the last hour (bot + site), at least BIG_BOT of them from the bot
 BIG_BOT = 3
 BIG_DAY = 3         # at most this many such posts a day
