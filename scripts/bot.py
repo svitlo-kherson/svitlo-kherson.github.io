@@ -178,6 +178,26 @@ def announced(sub, key="posts"):
     return list(dict.fromkeys(out))
 
 
+def ann_ended(sub, now=None):
+    """Today's announced outages of this підчерга that are already over: [(start_ts - 20 min, end_ts)]."""
+    now = now or time.time()
+    try:
+        if _news().get("date") != datetime.datetime.fromtimestamp(now, KYIV).date().isoformat():
+            return []
+        day = datetime.datetime.fromtimestamp(now, KYIV).replace(hour=0, minute=0, second=0, microsecond=0)
+        out = []
+        for f, t in announced(sub):
+            fh, fm = map(int, f.split(":"))
+            th, tm = map(int, t.split(":"))
+            a_ = (day + datetime.timedelta(hours=fh, minutes=fm)).timestamp() - 20 * 60
+            b_ = (day + datetime.timedelta(hours=th, minutes=tm)).timestamp() if (th, tm) != (24, 0) else (day + datetime.timedelta(days=1)).timestamp()
+            if now >= b_:
+                out.append((a_, b_))
+        return out
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def ann_day(now=None):
     """ХМВА is announcing outages today — then they, not the bare schedule, say who is really without light."""
     now = now or datetime.datetime.now(KYIV)
@@ -746,6 +766,11 @@ def live_users(st, sub, now=None):
     «світло є», the earlier «немає» are over: light is back, they no longer count."""
     now = now or time.time()
     rows = [r for r in st["reports"] if r["s"] == sub and now - r["t"] < WINDOW]
+    # «немає» written during an announced outage that is over now were about that outage, not an accident: drop them
+    # (else at 18:00 the site would show «Світла немає не за графіком» for an hour although light is back by the schedule)
+    ended = ann_ended(sub, now)
+    if ended:
+        rows = [r for r in rows if not (r["off"] and any(a_ <= r["t"] < b_ for a_, b_ in ended))]
     on_last = {}
     for r in rows:
         if not r["off"]:
