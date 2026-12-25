@@ -16,7 +16,7 @@ Chat moderation (when the bot is an admin of the group with «Delete messages»)
   * messages with links, @mentions of other channels, forwards from channels, or typical spam words
     from people who are not admins are deleted; «joined / left» service messages are deleted too.
 """
-import datetime, hashlib, html, json, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import datetime, hashlib, html, http.client, json, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -815,6 +815,32 @@ WEB_CAP = 8      # at most this many site taps per підчерга per 10 minut
 WEB_API_EVERY = 100
 
 
+GC_FILTER = [True]   # GoatCounter's «filter» (path contains): if the server ever refuses it (400), ask without it from then on
+
+
+def gc_get(query, tok, tries=2):
+    """GET GoatCounter /stats/hits?query: one more try after 5 s when the connection drops or the server answers 5xx;
+    a 400 for the «filter» parameter → the same request without it (the code filters the paths itself anyway)."""
+    if not GC_FILTER[0]:
+        query = "&".join(x for x in query.split("&") if not x.startswith("filter="))
+    for k in range(tries):
+        try:
+            req = urllib.request.Request(GC_API + "?" + query, headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 400 and GC_FILTER[0] and "filter=" in query:
+                GC_FILTER[0] = False
+                print("bot: GoatCounter does not take «filter» — asking for all paths")
+                return gc_get(query, tok, tries)
+            if e.code < 500 or k == tries - 1:
+                raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError, http.client.HTTPException):
+            if k == tries - 1:
+                raise
+        time.sleep(5)
+
+
 def web_reports(st, now=None, fetch=None):
     """Read the site's taps from GoatCounter (events «rep/off/5.3/2512-1650»: kind, підчерга, day and 10-minute slot — nothing
     about the person) every 2–3 minutes. Needs GOATCOUNTER_TOKEN; without it the site taps simply do not count."""
@@ -826,10 +852,8 @@ def web_reports(st, now=None, fetch=None):
     start = datetime.datetime.fromtimestamp(now - 2 * 3600, datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")
 
     def get(excl):
-        q = urllib.parse.urlencode([("start", start), ("limit", "100")] + [("exclude_paths", str(x)) for x in excl])
-        req = urllib.request.Request(GC_API + "?" + q, headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return json.load(r)
+        q = urllib.parse.urlencode([("start", start), ("limit", "100"), ("filter", "rep/")] + [("exclude_paths", str(x)) for x in excl])
+        return gc_get(q, tok)
     fetch = fetch or get
     rows, excl = [], []
     try:
@@ -4743,24 +4767,27 @@ def site_lessons(st, now=None, fetch=None):
         return
     st["site_s"] = slot
 
-    def get(excl):
+    def get(excl, flt=""):
         q = urllib.parse.urlencode([("start", (now - datetime.timedelta(days=14)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")),
-                                    ("limit", "100")] + [("exclude_paths", str(x)) for x in excl])
-        req = urllib.request.Request(GC_API + "?" + q, headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r)
+                                    ("limit", "100")] + ([("filter", flt)] if flt else []) + [("exclude_paths", str(x)) for x in excl])
+        return gc_get(q, tok)
+    real = fetch is None
     fetch = fetch or get
-    hits, excl = [], []
+    hits = []
     try:
-        for _ in range(15):
-            j = fetch(excl)
-            for x in j.get("hits") or []:
-                excl.append(x.get("path_id"))
-                if x.get("event") and str(x.get("path", "")).startswith(("miss/", "fix/")):
-                    hits.append((x["path"], int(x.get("count") or 0)))
-            if not j.get("more"):
-                break
-            time.sleep(0.3)
+        # only «miss/…» and «fix/…» (GoatCounter «filter»): the site's «Як у вас зараз?» taps «rep/…» are hundreds of paths,
+        # and asking for all of them made GoatCounter drop the connection (25.12)
+        for flt in (("miss/", "fix/") if real else ("",)):
+            excl = []
+            for _ in range(15):
+                j = get(excl, flt) if real else fetch(excl)
+                for x in j.get("hits") or []:
+                    excl.append(x.get("path_id"))
+                    if x.get("event") and str(x.get("path", "")).startswith(("miss/", "fix/")):
+                        hits.append((x["path"], int(x.get("count") or 0)))
+                if not j.get("more"):
+                    break
+                time.sleep(0.3)
     except Exception as e:  # noqa: BLE001
         err = str(getattr(e, "code", "") or "") + " " + str(e)[:100]
         print("bot: site lessons not read", err.replace(tok, "***") if tok else err)
