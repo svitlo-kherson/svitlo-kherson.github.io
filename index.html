@@ -1560,6 +1560,9 @@ html body .rep3{margin:10px 0 14px}
 #qpick .qph{margin:0 0 10px;text-align:center;font-size:22px}#qpick .qph small{font-size:15px;font-weight:600;color:var(--mute)}
 #qpick .qpg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #qpick .qpg button{display:flex;flex-direction:column;align-items:center;padding:8px 4px 10px;border-radius:16px;font:inherit;color:#1b1b1f;cursor:pointer;border:2px solid #f0c419;background:#fff8d6;box-shadow:0 2px 0 #e2b100}
+#qpick .qpg button.nb{border-color:#e8590c;background:#fff1e6;box-shadow:0 2px 0 #c44a08}#qpick .qpg button.nb span{color:#b3420a}
+#qpick .qpn{margin:10px 0 0;text-align:center;font-size:15px;color:var(--mute)}
+#qpick .qpg button span{text-align:center;line-height:1.2}
 #qpick .qpg button.off{border-color:#3a3d46;background:#eceef2;box-shadow:0 2px 0 #9aa0aa}
 #qpick .qpg button small{font-size:14px;color:#555}#qpick .qpg button b{font-size:36px;line-height:1.1}#qpick .qpg button span{font-size:14px;font-weight:700}
 #qpick .qpg button:active{transform:translateY(2px);box-shadow:none}
@@ -2651,7 +2654,7 @@ window.qcard=n=>qcard(n);
 function qcard(n){const c=document.querySelector(`details.qc[data-q="${n}"]`);if(c&&window.CMP){QSHOWN.add(+n);c.classList.add('shown');qAllLbl()}return c}
 function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs');if(!box)return;let w=document.getElementById('qpick'),t;
  /* big numbered tiles 1…6 with «є світло / немає» instead of one grey button: people see at once what to tap */
- if(!w){w=document.createElement('div');w.id='qpick';w.innerHTML='<h2 class="qph"></h2><div class="qpg"></div><button type="button" id="qall" class="qall"></button>';box.after(w);
+ if(!w){w=document.createElement('div');w.id='qpick';w.innerHTML='<h2 class="qph"></h2><div class="qpg"></div><p class="qpn" hidden>⚠️ — так пишуть сусіди в боті за останню годину</p><button type="button" id="qall" class="qall"></button>';box.after(w);
   t=w.querySelector('#qall');t.onclick=()=>{box.classList.toggle('all');qAllLbl();if(!box.classList.contains('all'))box.scrollIntoView({block:'start'})};
   w.querySelector('.qpg').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const c=qcard(b.dataset.q);if(!c)return;c.open=true;
    try{openQ.add(+b.dataset.q)}catch(x){}setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),30)}}
@@ -2660,7 +2663,11 @@ function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs')
  const all=box.classList.contains('all');w.hidden=!all&&!hid.length;t.setAttribute('aria-expanded',all?'true':'false');w.classList.toggle('open',all);
  w.querySelector('.qph').innerHTML=hid.length<cards.length?'🗓 Інші черги <small>— натисніть номер</small>':'🗓 Години черг <small>— натисніть свою</small>';
  w.querySelector('.qpg').innerHTML=hid.map(c=>{const n=c.dataset.q,off=c.classList.contains('off');
-  return `<button type="button" data-q="${n}" class="${off?'off':'on'}"><small>черга</small><b>${n}</b><span>${off?'🔌 немає світла':'💡 є світло'}</span></button>`}).join('');
+  /* the schedule is not the whole truth: if ≥5 neighbours of a subqueue told the bot «немає світла» this hour, say so (same rule as «Світла немає не за графіком») */
+  const R=(window.REP&&window.REP.subs)||{},nb=off?[]:Object.entries(R).filter(([sb,x])=>sb.split('.')[0]===String(n)&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)).map(([sb])=>sb).sort();
+  const cls=off?'off':nb.length?'nb':'on',txt=off?'🔌 немає світла':nb.length?`⚠️ немає в ${nb.join(', ')}`:'💡 за графіком є';
+  return `<button type="button" data-q="${n}" class="${cls}"><small>черга</small><b>${n}</b><span>${txt}</span></button>`}).join('');
+ w.querySelector('.qpn').hidden=!w.querySelector('.qpg .nb');
  t.innerHTML=all?'<b>Згорнути ▴</b>':'<b>Показати всі черги ▾</b>'}
 /* saved queue without an address: "1.1" (підчерга) or "3" (whole queue) */
 let savedQ=null;try{savedQ=String(store.get('gpv-q')||'').trim()||null}catch(e){}
