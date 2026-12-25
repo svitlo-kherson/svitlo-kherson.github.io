@@ -1553,6 +1553,11 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 html body .rep2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 14px 6px;text-align:center}html body .rep2 a.r2{flex:1 1 220px}html body .rep2 small{flex-basis:100%;color:var(--mute);font-size:13px}
 html body .rep2 a.r2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;background:light-dark(#fff,#1d2129);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#1c1e24,#ffd23f)}
 html body .rep3{margin:10px 0 14px}
+html body .citynow .cr.nb{display:flex!important;flex-direction:column;align-items:center;gap:8px;padding:12px 10px 12px!important;border-radius:16px!important;background:light-dark(#fff1d6,#3a2410)!important;box-shadow:inset 0 0 0 2px #ff8a3d!important}
+html body .citynow .cr.nb .crt{color:light-dark(#9a3b12,#ffb27a)}html body .citynow .nbn{font-size:16px;line-height:1.4;text-align:center}
+html body .citynow .nbs{font-size:14px;color:var(--mute)}
+html body .citynow .qt.nb{background:light-dark(#fff,#1a1b20);color:inherit;box-shadow:inset 0 0 0 2px #ff8a3d;min-width:86px}
+html body .citynow .qt.nb b{font-size:24px}html body .citynow .qt.nb small:last-child{color:light-dark(#9a3b12,#ffb27a);font-weight:700}
 html body .citynow .cr.off{background:repeating-linear-gradient(135deg,#0d0e11 0 12px,#14151a 12px 24px)!important;box-shadow:inset 0 0 0 2px #ff6b4a66!important;padding:12px 10px 14px!important}
 html body .citynow .cr.off .crt{color:#ffb199}
 html body .citynow .qt.off{background:#1a1b20!important;box-shadow:inset 0 0 0 2px #ff6b4a,0 0 14px #ff6b4a33!important;min-width:96px}
@@ -2567,6 +2572,7 @@ function qState(q,now){const w=status(q,now);if(!annDay())return w;
   if(ns.length){const f=ns[0][1].from,who=ns.filter(([,t])=>t.from===f).map(x=>x[0]);return{off:false,from:f,w:'Зараз світло є',t:`вимкнуть ${when(f)} — ХМВА: ${who.length===ids.length?'уся черга':who.join(', ')}`}}
   if(w.off)return{off:false,maybe:1,w:'Світло, найімовірніше, є',t:`ХМВА не оголошувала · за графіком можливе до ${fmt(w.until%1440).replace(/^00:00$/,'24:00')}`};
   return{off:false,maybe:1,w:'Зараз світло є',t:`можливе відключення ${when(w.from)} — за графіком`}}
+window.drawAllX=()=>drawAll();   /* for the code in other scopes (reports.json loader): one way to redraw the queues */
 function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=qState(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from}};try{window.skyReal&&window.skyReal()}catch(e){}
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
@@ -2582,14 +2588,24 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const tiles=S.filter(([,t])=>t.off).map(([n,t])=>{const p=t.part?esc(t.w.replace(/^Без світла:\s*/,'')):'';
       return `<button type="button" class="qt off" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?' class="pt"':''}>${p||n}</b>${until(t)?`<small>до ${until(t)}</small>`:''}</button>`}).join('');
     const W=when(nf);
+    /* light gone NOT by the schedule: many neighbours of a підчерга told the bot «немає світла» in the last hour, or the city
+       posted about an accident — the schedule alone must not say «світло є в усіх чергах» then */
+    const NBMIN=5,R=(window.REP&&window.REP.subs)||{},offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
+    const nbs=Object.entries(R).filter(([sb,x])=>!offQ.has(sb.split('.')[0])&&(x.off||0)>=NBMIN&&(x.off||0)>2*(x.on||0)).sort((a,b)=>b[1].off-a[1].off);
+    const pn=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='power'&&(p.d||kyivDay())===kyivDay()).map(p=>{const m=String(p.at||'').match(/(\d{1,2}):(\d{2})/);return {p,t:m?+m[1]*60+ +m[2]:-1}})
+      .filter(x=>x.t>=0&&now%1440>=x.t&&now%1440<x.t+300).sort((a,b)=>b.t-a.t)[0];
+    const pnT=pn?String(pn.p.text).replace(/^[^\p{L}\d]+/u,'').split(/(?<=[.!?])\s/)[0].slice(0,140):'';
+    const nbH=nbs.length||pn?`<span class="cr nb"><span class="crt">⚠️ Світла немає не за графіком</span>`+
+      (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+
+      (nbs.length?`<span class="cq">${nbs.slice(0,9).map(([sb,x])=>`<button type="button" class="qt nb" data-qgo="${esc(sb.split('.')[0])}"><small>підчерга</small><b>${esc(sb)}</b><small>${x.off} ${x.off%10===1&&x.off%100!==11?'сусід':x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'сусіди':'сусідів'}</small></button>`).join('')}</span><span class="nbs">так пишуть сусіди в боті за останню годину</span>`:'')+`</span>`:'';
     cn.innerHTML=`<span class="cnh">Зараз у місті <small>${fmt(now%1440)}</small></span>`+
-      (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span><span class="cq">${tiles}</span></span>`:'')+
-      `<span class="cr on"><span class="crt">💡 ${off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${off.length&&onQ.length?`<span class="cq">${onQ.map(n=>`<button type="button" class="qt on" data-qgo="${n}"><small>черга</small><b>${n}</b></button>`).join('')}</span>`:''}</span>`+
+      (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span><span class="cq">${tiles}</span></span>`:'')+nbH+
+      `<span class="cr on"><span class="crt">💡 ${nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${off.length&&onQ.length?`<span class="cq">${onQ.map(n=>`<button type="button" class="qt on" data-qgo="${n}"><small>черга</small><b>${n}</b></button>`).join('')}</span>`:''}</span>`+
       (nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:'')+
-      (off.length?`<span class="cnf">Натисніть на чергу — побачите її години</span>`:'');
+      (off.length||nbs.length?`<span class="cnf">Натисніть на чергу — побачите її години</span>`:'');
     cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=qcard(b.dataset.qgo);if(!el)return;
       el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')});
-    cn.hidden=false}}catch(e){}
+    cn.hidden=false}}catch(e){try{console.error('citynow',e)}catch(_){}}
   box.innerHTML=D.queues.map(q=>{const s=qState(q,now);const me=q.q===myQ;
     const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
@@ -2865,8 +2881,10 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
   /* light */
   const offT=[...document.querySelectorAll('#citynow .qt.off')].map(b=>({q:T(b.querySelector('b')),t:T(b.querySelector('small:last-child'))}));
   if(document.querySelector('#citynow .qt')||document.getElementById('citynow')&&!document.getElementById('citynow').hidden){
+   const nbT=[...document.querySelectorAll('#citynow .qt.nb b')].map(T),nbN=T(document.querySelector('#citynow .nbn'));
+   if(nbT.length||nbN)rows.push({i:'⚠️',c:'warn',h:`<b>Світла немає не за графіком</b>${nbT.length?`: ${esc(nbT.slice(0,6).join(', '))}${nbT.length>6?'…':''}`:''}${nbN&&!nbT.length?` — ${esc(nbN.replace(/\s*\(\d{1,2}:\d{2}\)$/,''))}`:''}`,to:'nowc'});
    rows.push(offT.length?{i:'🔌',c:'warn',h:`Без світла: <b>черг${offT.length>1?'и':'а'} ${offT.map(x=>esc(x.q)).join(', ')}</b>${offT[0].t?` <em>${esc(offT[0].t)}</em>`:''}`,to:'nowc'}
-                        :{i:'💡',h:'<b>Світло є в усіх чергах</b>',to:'nowc'})}
+                        :nbT.length||nbN?{i:'💡',h:'За графіком світло є в усіх чергах',to:'nowc'}:{i:'💡',h:'<b>Світло є в усіх чергах</b>',to:'nowc'})}
   /* weather */
   const tp=T(document.querySelector('#wx .tp')),ds=T(document.querySelector('#wx .ds')).split(',')[0],hi=document.querySelectorAll('#wx .hl b'),ss=[...document.querySelectorAll('#wx .sn b')].map(T);
   const hNow=(()=>{try{return +new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',hour:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){return new Date().getHours()}})();
@@ -3051,7 +3069,7 @@ function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';
 function bkBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';const k=String(sub).replace('.','_');
  return `<a class="bkb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=bk_${k}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=bk_${k}" target="_blank" rel="noopener">💡 Написати мені в Telegram, коли дадуть світло</a>`}
 async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;try{drawTgLinks()}catch(e){}
- if(was!==JSON.stringify(j)){try{last&&!ans.contains(document.activeElement)&&bigAnswer(last)}catch(e){}try{drawAll()}catch(e){}}}catch(e){}}
+ if(was!==JSON.stringify(j)||!window.REPD){window.REPD=1;try{last&&!ans.contains(document.activeElement)&&bigAnswer(last)}catch(e){}try{(window.drawAllX||drawAll)()}catch(e){}}}catch(e){}}
 /* Telegram links: open the app directly (tg://) — works even where the t.me website is blocked; fall back to t.me */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.tgl[data-tg]');if(!a)return;e.preventDefault();
  const web=a.href;let gone=false;const vis=()=>{if(document.hidden)gone=true};const bl=()=>{gone=true};document.addEventListener('visibilitychange',vis);window.addEventListener('blur',bl);
