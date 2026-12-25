@@ -1,8 +1,9 @@
 {
  "about": "Spellings that the bot learned from people: what was typed (normalized) -> the street as the file has it. No people, no houses.",
  "aliases": {
+  "вищнева": "Вишнева",
+  "националнои гварди украини": "Національної Гвардії України",
   "старомлина": "Старомлинна",
-  "ушакова": "Ушакова",
-  "вищнева": "Вишнева"
+  "ушакова": "Ушакова"
  }
 }
