@@ -1556,6 +1556,7 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 html body .rep2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 14px 6px;text-align:center}html body .rep2 a.r2{flex:1 1 220px}html body .rep2 small{flex-basis:100%;color:var(--mute);font-size:13px}
 html body .rep2 a.r2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;background:light-dark(#fff,#1d2129);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#1c1e24,#ffd23f)}
 html body .rep3{margin:10px 0 14px}
+.trn-ch.ok{background:#e9f7ec!important;border-color:#2f9e44!important;color:#1b5e2a}
 #qpick{margin:12px 0 4px;padding:14px 12px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
 #qpick .qph{margin:0 0 10px;text-align:center;font-size:20px}#qpick .qph small{font-size:15px;font-weight:600;color:var(--mute)}
 #qpick .qpg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -1927,7 +1928,8 @@ function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t
  const ch=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='transport'&&(p.d||kyivDay())===kyivDay()&&tm(p.at)>tm(t.at)).sort((a,b)=>tm(b.at)-tm(a.at))[0];
  const chT=ch?String(ch.text).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^UPD\s*:\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^(?:До уваги (?:херсонців|мешканців|жителів)[^!.]*|Зміни в роботі [^!.]*)[!.]\s*/i,'')
    .replace(/(?:^|\s)[^.!?]*(?:Прошу (?:поставитися|зрозуміти|вибачення)|Зважайте на цю інформацію|Дякуємо за розуміння|Вибачте за незручності)[^.!?]*[.!?]/gi,'').replace(/\s+/g,' ').trim():'';
- const chH=ch?`<p class="trn-note trn-ch"><b>⚠️ Зміни о ${esc(ch.at)}:</b> ${esc(chT.length>160?chT.slice(0,150).replace(/\s+\S*$/,'')+'…':chT)} <a href="${esc(ch.url)}" target="_blank" rel="noopener">джерело</a></p>`:'';
+ const chOk=ch&&/віднов|запущ|курсу(є|ють)\s+в\s+звичайному|повернул/i.test(chT)&&!/призупин|зупин(ено|ено рух)|не\s+курсу/i.test(chT.replace(/віднов\S*/gi,''));   /* good news is not a warning */
+ const chH=ch?`<p class="trn-note trn-ch${chOk?' ok':''}"><b>${chOk?'✅ Відновили':'⚠️ Зміни'} о ${esc(ch.at)}:</b> ${esc(chT.length>160?chT.slice(0,150).replace(/\s+\S*$/,'')+'…':chT)} <a href="${esc(ch.url)}" target="_blank" rel="noopener">джерело</a></p>`:'';
  {const w=document.getElementById('trnw');if(w)w.classList.toggle('keep',!!ch)}
  el.innerHTML=`<h2><span aria-hidden="true">🚌</span>Транспорт сьогодні</h2>${chH}${cnt?`<p class="trs">${ch?`Зранку (о ${esc(t.at)}) на маршрутах курсували`:'На маршрутах курсують'} ${cnt}.</p>`:''}`+
   `<details class="trd"><summary>Які маршрути ▾</summary>`+   /* the route numbers fold away: the card stays short */
@@ -2946,7 +2948,8 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
   if(trn&&!trn.hidden&&trn.innerHTML){const ch=trn.querySelector('.trn-ch b');const cnt=T(trn.querySelector('.trs')).replace(/^.*?(курсу\S*)\s*/,'').replace(/\.$/,'');
    let cht='';if(ch){cht=T(ch.parentNode).replace(T(ch),'').replace(/\s*джерело\s*$/,'').trim()
     .replace(/^Через\s+[^,.]{0,60}?\s+(?=тимчасово|призупин|змін|обмеж|не\s)/i,'').replace(/^./,c=>c.toUpperCase());cht=cht.replace(/\.$/,'');if(cht.length>70)cht=cht.slice(0,68).replace(/\s+\S*$/,'')+'…'}
-   rows.push(ch?{i:'🚌',c:'warn',h:`Транспорт: <b>⚠️ ${esc(cht||T(ch).replace(/:$/,''))}</b>`,to:'trnw'}:{i:'🚌',h:`Транспорт: <b>${esc(cnt.replace(' і ',' · '))}</b>`,to:'trnw'})}
+   const ok=ch&&ch.parentNode.classList.contains('ok');
+   rows.push(ch?{i:'🚌',c:ok?'':'warn',h:`Транспорт: <b>${ok?'✅':'⚠️'} ${esc(cht||T(ch).replace(/:$/,''))}</b>`,to:'trnw'}:{i:'🚌',h:`Транспорт: <b>${esc(cnt.replace(' і ',' · '))}</b>`,to:'trnw'})}
   /* city news: water, heat, gas… */
   const cl=[...document.querySelectorAll('#cityd .cityc > ul > li')];
   const hasOut=rows.some(r=>/не за графіком/.test(r.h));
