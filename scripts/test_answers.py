@@ -8,6 +8,8 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import bot  # noqa: E402
+bot.neighbours_off = lambda sub: (0, "")      # these checks are about the schedule; live neighbours' reports must not change them
+bot.neighbours_back = lambda sub: 0
 
 
 def main():

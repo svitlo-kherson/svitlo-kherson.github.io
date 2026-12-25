@@ -352,6 +352,12 @@ def status_text(sub, now=None):
                   f"\nХМВА для {sub} ще нічого не оголошувала.") +
                  f" За графіком найближче можливе відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})." if maybe else
                  f"\nНаступне відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])}).") if nxt else ""))
+    no, last = neighbours_off(sub) if lines[1].startswith("💡") else (0, "")
+    if no:                                 # «Зараз світло є» while neighbours say there is none: say it is the schedule, and warn
+        lines[1] = lines[1].replace("💡 <b>Зараз світло є</b>", "💡 <b>За графіком світло є</b>", 1).replace(
+            "💡 <b>Світло, найімовірніше, є</b>", "💡 <b>За графіком світло, найімовірніше, є</b>", 1)
+        lines.insert(2, f"⚠️ <b>Але {neigh(no)} з {sub} за останню годину написали, що світла немає</b>"
+                        f"{f' (востаннє о {last})' if last else ''} — схоже на аварію.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
     nb = neighbours_back(sub) if lines[1].startswith("🔌") else 0
     if nb:
         lines.insert(2, f"👥 Сусіди повідомляють, що світло <b>вже є</b> ({nb}) — можливо, відключення закінчилось раніше.")
@@ -913,6 +919,17 @@ def neighbours_back(sub):
         return 0
     on = x.get("on", 0)
     return on if on >= 2 and on > x.get("off", 0) else 0
+
+
+def neighbours_off(sub):
+    """(people, last time) when the neighbours say «немає світла» the way the site shows «Світла немає не за графіком»:
+    at least 5 in the last hour and twice as many as say «є» — from reports.json."""
+    try:
+        x = (json.loads(OUT.read_text(encoding="utf-8")).get("subs") or {}).get(sub) or {}
+    except Exception:  # noqa: BLE001
+        return 0, ""
+    off = x.get("off", 0)
+    return (off, x.get("last", "")) if off >= 5 and off > 2 * x.get("on", 0) else (0, "")
 
 
 def after_report(sub, off, st=None, invite=True):
