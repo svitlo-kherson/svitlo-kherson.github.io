@@ -1,25 +1,45 @@
-"""Diagnostics for GoatCounter reads (run by hand: gc-probe.yml). Prints only status, number of paths and time — no data."""
+"""Diagnostics for GoatCounter reads (run by hand: gc-probe.yml). Prints only status, counts and the SHAPE of answers — no data."""
 import datetime, json, os, time, urllib.error, urllib.parse, urllib.request
 tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
-API = "https://svitlo-kherson.goatcounter.com/api/v0/stats/hits"
+B = "https://svitlo-kherson.goatcounter.com/api/v0/"
+def get(path, q):
+    t = time.time()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(B + path + "?" + urllib.parse.urlencode(q), headers={"Authorization": "Bearer " + tok,
+                                    "Content-Type": "application/json"}), timeout=60) as r:
+            return json.load(r), f"200 {time.time()-t:.1f}s"
+    except urllib.error.HTTPError as e:
+        return None, f"HTTP {e.code}"
+    except Exception as e:  # noqa: BLE001
+        return None, type(e).__name__
+def shape(x, d=0):
+    if isinstance(x, dict):
+        return "{" + ", ".join(f"{k}: {shape(v, d+1)}" for k, v in list(x.items())[:12]) + "}"
+    if isinstance(x, list):
+        return f"[{len(x)}× {shape(x[0], d+1) if x else ''}]"
+    return type(x).__name__
 now = datetime.datetime.now(datetime.timezone.utc)
-for days in (1, 3, 7, 14):
-    for flt in ("", "miss/", "rep/"):
-        start = (now - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:00:00Z")
-        q = urllib.parse.urlencode([("start", start), ("limit", "100")] + ([("filter", flt)] if flt else []))
-        t = time.time()
-        try:
-            with urllib.request.urlopen(urllib.request.Request(API + "?" + q, headers={"Authorization": "Bearer " + tok,
-                                        "Content-Type": "application/json"}), timeout=60) as r:
-                j = json.load(r)
-            hits = j.get("hits") or []
-            kinds = {}
-            for h in hits:
-                k = str(h.get("path", "")).split("/")[0] if h.get("event") else "page"
-                kinds[k] = kinds.get(k, 0) + 1
-            print(f"{days:>2} d filter={flt or '-':6} → 200, {len(hits)} paths {kinds}, more={j.get('more')}, {time.time()-t:.1f}s")
-        except urllib.error.HTTPError as e:
-            print(f"{days:>2} d filter={flt or '-':6} → HTTP {e.code}, {time.time()-t:.1f}s")
-        except Exception as e:  # noqa: BLE001
-            print(f"{days:>2} d filter={flt or '-':6} → {type(e).__name__}: {str(e)[:60]}, {time.time()-t:.1f}s")
-        time.sleep(1)
+# 1. the list of paths, paged with «after»
+ids, after, pages, kinds = [], None, 0, {}
+for _ in range(40):
+    j, s = get("paths", [("limit", "200")] + ([("after", str(after))] if after else []))
+    if not j:
+        print("paths", s); break
+    pages += 1
+    if pages == 1:
+        print("paths shape:", shape(j), s)
+    for p in j.get("paths") or []:
+        k = str(p.get("path", "")).split("/")[0]
+        kinds[k] = kinds.get(k, 0) + 1
+        if str(p.get("path", "")).startswith(("miss/", "rep/")) and len(ids) < 40:
+            ids.append(p["id"])
+        after = p["id"]
+    if not j.get("more"):
+        break
+print("paths: pages", pages, "by kind", {k: v for k, v in kinds.items() if k in ("miss", "fix", "rep")}, "total", sum(kinds.values()))
+# 2. stats for some of them by include_paths, 14 days
+start = (now - datetime.timedelta(days=14)).strftime("%Y-%m-%dT%H:00:00Z")
+j, s = get("stats/hits", [("start", start), ("limit", "100")] + [("include_paths", str(i)) for i in ids])
+print("hits include_paths:", s, "n", len((j or {}).get("hits") or []), "shape:", shape(j) if j else "-")
+j, s = get("stats/hits", [("start", (now - datetime.timedelta(hours=3)).strftime("%Y-%m-%dT%H:00:00Z")), ("limit", "100"), ("daily", "false")] + [("include_paths", str(i)) for i in ids[:5]])
+print("hits 3h:", s, "shape:", shape(j) if j else "-")
