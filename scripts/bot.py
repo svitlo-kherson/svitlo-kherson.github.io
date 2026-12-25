@@ -198,6 +198,19 @@ def ann_ended(sub, now=None):
         return []
 
 
+def after_end(sub, now=None, within=3 * 3600):
+    """«18:00» — the end of today's announced outage of this підчерга that ended last, if less than `within` ago and the
+    підчерга is not in another announced outage now: «немає» after it means light was not given back (not a new accident)."""
+    now = now or time.time()
+    try:
+        if sched_now(sub, datetime.datetime.fromtimestamp(now, KYIV))[0] == "ann":
+            return ""
+        ends = [b_ for _, b_ in ann_ended(sub, now) if now - b_ < within]
+    except Exception:  # noqa: BLE001
+        return ""
+    return datetime.datetime.fromtimestamp(max(ends), KYIV).strftime("%H:%M").replace("00:00", "24:00") if ends else ""
+
+
 def ann_day(now=None):
     """ХМВА is announcing outages today — then they, not the bare schedule, say who is really without light."""
     now = now or datetime.datetime.now(KYIV)
@@ -352,12 +365,13 @@ def status_text(sub, now=None):
                   f"\nХМВА для {sub} ще нічого не оголошувала.") +
                  f" За графіком найближче можливе відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})." if maybe else
                  f"\nНаступне відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])}).") if nxt else ""))
-    no, last = neighbours_off(sub) if lines[1].startswith("💡") else (0, "")
+    no, last, aft = neighbours_off(sub) if lines[1].startswith("💡") else (0, "", "")
     if no:                                 # «Зараз світло є» while neighbours say there is none: say it is the schedule, and warn
         lines[1] = lines[1].replace("💡 <b>Зараз світло є</b>", "💡 <b>За графіком світло є</b>", 1).replace(
             "💡 <b>Світло, найімовірніше, є</b>", "💡 <b>За графіком світло, найімовірніше, є</b>", 1)
-        lines.insert(2, f"⚠️ <b>Але {neigh(no)} з {sub} за останню годину написали, що світла немає</b>"
-                        f"{f' (востаннє о {last})' if last else ''} — схоже на аварію.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
+        lines.insert(2, (f"⚠️ <b>Але після {aft} світло, схоже, не повернули:</b> {neigh(no)} з {sub} написали, що світла немає"
+                         if aft else f"⚠️ <b>Але {neigh(no)} з {sub} за останню годину написали, що світла немає</b>") +
+                        f"{f' (востаннє о {last})' if last else ''}{'' if aft else ' — схоже на аварію'}.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
     nb = neighbours_back(sub) if lines[1].startswith("🔌") else 0
     if nb:
         lines.insert(2, f"👥 Сусіди повідомляють, що світло <b>вже є</b> ({nb}) — можливо, відключення закінчилось раніше.")
@@ -894,6 +908,84 @@ def acc_followup(st, now=None):
     return sent
 
 
+BIG_ON = False      # the owner sees the text first; then True
+BIG_MIN = 15        # neighbours of one підчерга without light in the last hour (bot + site), at least BIG_BOT of them from the bot
+BIG_BOT = 3
+BIG_DAY = 3         # at most this many such posts a day
+
+
+def big_text(items, closed=""):
+    """items: [(sub, people, after)] → the channel post. after = «18:00» when light was not given back after an announced outage."""
+    late, acc = {}, []
+    for sub, n, af in items:
+        (late.setdefault(af, []) if af else acc).append((sub, n))
+    head = [f"⚠️ <b>Світло не повернули після {af}: {', '.join(s_ for s_, _ in l)}</b>" for af, l in late.items()]
+    if acc:
+        head.append(f"⚠️ <b>Світла немає не за графіком: {', '.join(s_ for s_, _ in acc)}</b>")
+    who_ = ", ".join(f"{s_} — {n}" for s_, n, _ in items)
+    text = ("\n".join(head) + f"\n\nЗа останню годину так написали сусіди: {who_}.\n"
+            "📞 Аварійна Херсонобленерго: (0552) 48-06-20\n\n"
+            "У вас так само або вже дали? Натисніть у боті «🔌 Немає світла» чи на сайті «Як у вас зараз?» — так усі бачать, де насправді немає світла.")
+    if closed:
+        text += f"\n\n✅ <b>{closed} — сусіди пишуть, що світло повернули.</b>"
+    return text
+
+
+def big_acc_channel(st, now=None, send=None):
+    """A big accident (BIG_MIN neighbours of a підчерга, light due by the schedule and announcements) → one silent post in the channel;
+    more підчерги meanwhile → the same post is edited; when the neighbours say light is back → «✅ 19:40 — світло повернули» added.
+    By day only (8–21), at most BIG_DAY posts a day, nothing while the owner stopped automatic posts (auto_off)."""
+    now = now or datetime.datetime.now(KYIV)
+    send = send or api
+    name = channel_name()
+    b = st.setdefault("big", {})
+    today, t = now.date().isoformat(), now.timestamp()
+    if b.get("d") != today:
+        b.clear()
+        b.update(d=today, n=0)
+    if not BIG_ON or not name or st.get("auto_off"):
+        return
+    live = []
+    for sub in subs():
+        off, on = live_users(st, sub, t)
+        if len(off) >= BIG_MIN and len(live_users(st, sub, t, web=False)[0]) >= BIG_BOT and len(off) > 2 * len(on) \
+                and sched_now(sub, now)[0] in ("on", "maybe") and not ended_recently(sub, now):
+            live.append((sub, len(off), after_end(sub, t)))
+    cur = b.get("cur")
+    if cur and t - cur["t"] > 4 * 3600:
+        cur = b["cur"] = None                     # too old to edit: a new accident gets a new post
+    if cur and not cur.get("closed"):
+        subs_now = {s_ for s_, _, _ in live}
+        gone = [x for x in cur["items"] if x[0] not in subs_now and count_off(st, x[0]) < 5]
+        new = [x for x in live if x[0] not in {y[0] for y in cur["items"]}]
+        if new and 8 <= now.hour < 21:
+            cur["items"] = [x for x in cur["items"] if x[0] in subs_now or x not in gone] + new
+            try:
+                send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"]), disable_web_page_preview=True)
+            except Exception as e:  # noqa: BLE001
+                print("bot: big accident edit failed", str(e)[:80])
+        elif len(gone) == len(cur["items"]):
+            cur["closed"] = f"{now:%H:%M}"
+            try:
+                send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"], cur["closed"]),
+                     disable_web_page_preview=True)
+            except Exception as e:  # noqa: BLE001
+                print("bot: big accident close failed", str(e)[:80])
+        return
+    if not live or not 8 <= now.hour < 21 or b.get("n", 0) >= BIG_DAY:
+        return
+    live.sort(key=lambda x: -x[1])
+    try:
+        r = send("sendMessage", chat_id="@" + name, text=big_text(live), disable_notification=True, disable_web_page_preview=True,
+                 reply_markup={"inline_keyboard": [[{"text": "📍 Моя підчерга і графік", "url": "https://svitlo-kherson.github.io/"},
+                                                    {"text": "🔌 Повідомити в боті", "url": "https://t.me/svitlokherson_bot?start=nl_"}]]})
+        b["cur"] = {"mid": r["message_id"], "t": int(t), "items": live}
+        b["n"] = b.get("n", 0) + 1
+        bump(st, "ap_big")
+    except Exception as e:  # noqa: BLE001
+        print("bot: big accident post failed", str(e)[:80])
+
+
 def count_off(st, sub):
     return len(live_users(st, sub)[0])
 
@@ -927,9 +1019,9 @@ def neighbours_off(sub):
     try:
         x = (json.loads(OUT.read_text(encoding="utf-8")).get("subs") or {}).get(sub) or {}
     except Exception:  # noqa: BLE001
-        return 0, ""
+        return 0, "", ""
     off = x.get("off", 0)
-    return (off, x.get("last", "")) if off >= 5 and off > 2 * x.get("on", 0) else (0, "")
+    return (off, x.get("last", ""), x.get("after", "")) if off >= 5 and off > 2 * x.get("on", 0) else (0, "", "")
 
 
 def after_report(sub, off, st=None, invite=True):
@@ -3096,7 +3188,7 @@ def bump(st, key, n=1):
 
 
 AUTO_NAMES = {"prompt": "питання/опитування дня", "cq": "«Питання дня» в «Балачках»", "greet": "привітання нових",
-              "cv": "«мають дати світло — у вас є?»", "acc": "«схоже на аварію»"}
+              "cv": "«мають дати світло — у вас є?»", "acc": "«схоже на аварію»", "big": "велика аварія — пост у каналі"}
 
 
 def auto_mark(st, kind, mid, thread=None):
@@ -5038,7 +5130,7 @@ def write_out(st, me):
             houses[k] = list(h_)
     out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, "subs": {
         k: {"off": len(v["off"]), "on": len(v["on"]),
-            "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M")}
+            "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {})}
         for k, v in sorted(by.items())}}
     old = None
     try:
@@ -5843,7 +5935,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

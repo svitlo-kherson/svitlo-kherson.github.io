@@ -2572,7 +2572,7 @@ function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)
   const ppl=n=>`${n} ${n%10===1&&n%100!==11?'людина':n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?'людини':'людей'}`;
   const parts=[x.off?`🔌 ${ppl(x.off)} — немає світла`:'',x.on?`💡 ${ppl(x.on)} — світло є`:''].filter(Boolean).join(' · ');
   const strong=nbStrong(sub,offNow);   /* the same rule as «Світла немає не за графіком»: likely an accident */
-  return `<p class="nbr${strong?' warn':''}">${strong?`<b>⚠️ Схоже, у ${esc(sub)} немає світла не за графіком.</b> Аварійна: <a href="tel:+380552480620">(0552)&nbsp;48-06-20</a><br>`:''}👥 Сусіди з підчерги <b>${esc(sub)}</b> ${(window.REP.window||60)>=60?'за останню годину':`за останні ${+window.REP.window} хв`}:<br>${parts}${x.last?` <small>(востаннє о ${esc(x.last)})</small>`:''}</p>`}
+  return `<p class="nbr${strong?' warn':''}">${strong?`<b>⚠️ Схоже, у ${esc(sub)} ${x.after?`світло не повернули після ${esc(x.after)}`:'немає світла не за графіком'}.</b> Аварійна: <a href="tel:+380552480620">(0552)&nbsp;48-06-20</a><br>`:''}👥 Сусіди з підчерги <b>${esc(sub)}</b> ${(window.REP.window||60)>=60?'за останню годину':`за останні ${+window.REP.window} хв`}:<br>${parts}${x.last?` <small>(востаннє о ${esc(x.last)})</small>`:''}</p>`}
 /* the same key as the bot's house_key(): «бериславське|2Б» — the street as the file writes it (plain names before corners) */
 function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace(/\s*\(.*?\)/g,''));const plain=names.filter(n=>!n.includes('/'));const pool=plain.length?plain:names;
   const cnt={};for(const n of pool)cnt[n]=(cnt[n]||0)+1;let best='',bn=0;for(const n of Object.keys(cnt).sort())if(cnt[n]>bn){best=n;bn=cnt[n]}
@@ -2649,9 +2649,14 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const pn=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='power'&&(p.d||kyivDay())===kyivDay()).map(p=>{const m=String(p.at||'').match(/(\d{1,2}):(\d{2})/);return {p,t:m?+m[1]*60+ +m[2]:-1}})
       .filter(x=>x.t>=0&&now%1440>=x.t&&now%1440<x.t+300).sort((a,b)=>b.t-a.t)[0];
     const pnT=pn?String(pn.p.text).replace(/^[^\p{L}\d]+/u,'').split(/(?<=[.!?])\s/)[0].slice(0,140):'';
-    const nbH=nbs.length||pn?`<span class="cr nb"><span class="crt">⚠️ Світла немає не за графіком</span>`+
+    /* two different things: light not given back after an announced outage («після 18:00», reports.json subs.after) and an accident */
+    const nbTile=([sb,x])=>`<button type="button" class="qt nb" data-qgo="${esc(sb.split('.')[0])}"><small>підчерга</small><b>${esc(sb)}</b><small>${x.off} ${x.off%10===1&&x.off%100!==11?'сусід':x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'сусіди':'сусідів'}${x.last?' · '+esc(x.last):''}</small></button>`;
+    const NBS='<span class="nbs">так пишуть сусіди в боті й на сайті за останню годину</span>';
+    const late={};nbs.filter(([,x])=>x.after).forEach(e=>(late[e[1].after]=late[e[1].after]||[]).push(e));const acc=nbs.filter(([,x])=>!x.after);
+    const nbH=Object.entries(late).map(([af,l])=>`<span class="cr nb" data-nb="late"><span class="crt">⚠️ Світло не повернули після ${esc(af)}</span><span class="cq">${l.slice(0,9).map(nbTile).join('')}</span>${NBS}</span>`).join('')+
+     (acc.length||pn?`<span class="cr nb" data-nb="acc"><span class="crt">⚠️ Світла немає не за графіком</span>`+
       (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+
-      (nbs.length?`<span class="cq">${nbs.slice(0,9).map(([sb,x])=>`<button type="button" class="qt nb" data-qgo="${esc(sb.split('.')[0])}"><small>підчерга</small><b>${esc(sb)}</b><small>${x.off} ${x.off%10===1&&x.off%100!==11?'сусід':x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'сусіди':'сусідів'}${x.last?' · '+esc(x.last):''}</small></button>`).join('')}</span><span class="nbs">так пишуть сусіди в боті за останню годину</span>`:'')+`</span>`:'';
+      (acc.length?`<span class="cq">${acc.slice(0,9).map(nbTile).join('')}</span>${NBS}`:'')+`</span>`:'');
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
       (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span><span class="cq">${tiles}</span></span>`:'')+nbH+
       `<span class="cr on"><span class="crt">💡 ${nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${off.length&&onQ.length?`<span class="cq">${onQ.map(n=>`<button type="button" class="qt on" data-qgo="${n}"><small>черга</small><b>${n}</b></button>`).join('')}</span>`:''}</span>`+
@@ -2685,7 +2690,7 @@ window.qcard=n=>qcard(n);
 function qcard(n){const c=document.querySelector(`details.qc[data-q="${n}"]`);if(c&&window.CMP){QSHOWN.add(+n);c.classList.add('shown');qAllLbl()}return c}
 function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs');if(!box)return;let w=document.getElementById('qpick'),t;
  /* big numbered tiles 1…6 with «є світло / немає» instead of one grey button: people see at once what to tap */
- if(!w){w=document.createElement('div');w.id='qpick';w.innerHTML='<h2 class="qph"></h2><div class="qpg"></div><p class="qpn" hidden>⚠️ — так пишуть сусіди в боті за останню годину</p><button type="button" id="qall" class="qall"></button>';box.after(w);
+ if(!w){w=document.createElement('div');w.id='qpick';w.innerHTML='<h2 class="qph"></h2><div class="qpg"></div><p class="qpn" hidden>⚠️ — так пишуть сусіди в боті й на сайті за останню годину</p><button type="button" id="qall" class="qall"></button>';box.after(w);
   t=w.querySelector('#qall');t.onclick=()=>{box.classList.toggle('all');qAllLbl();if(!box.classList.contains('all'))box.scrollIntoView({block:'start'})};
   w.querySelector('.qpg').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const c=qcard(b.dataset.q);if(!c)return;c.open=true;
    try{openQ.add(+b.dataset.q)}catch(x){}setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),30)}}
@@ -2947,7 +2952,8 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
   const offT=[...document.querySelectorAll('#citynow .qt.off')].map(b=>({q:T(b.querySelector('b')),t:T(b.querySelector('small:last-child'))}));
   if(document.querySelector('#citynow .qt')||document.getElementById('citynow')&&!document.getElementById('citynow').hidden){
    const nbT=[...document.querySelectorAll('#citynow .qt.nb b')].map(T),nbN=T(document.querySelector('#citynow .nbn'));
-   if(nbT.length||nbN)rows.push({i:'⚠️',c:'warn',h:`<b>Світла немає не за графіком</b>${nbT.length?`: ${esc(nbT.slice(0,6).join(', '))}${nbT.length>6?'…':''}`:''}${nbN&&!nbT.length?` — ${esc(nbN.replace(/\s*\(\d{1,2}:\d{2}\)$/,''))}`:''}`,to:'nowc'});
+   document.querySelectorAll('#citynow .cr.nb').forEach(g=>{const st=[...g.querySelectorAll('.qt.nb b')].map(T),n=T(g.querySelector('.nbn')),ttl=T(g.querySelector('.crt')).replace(/^[^\p{L}]+/u,'');
+    rows.push({i:'⚠️',c:'warn',nb:1,h:`<b>${esc(ttl)}</b>${st.length?`: ${esc(st.slice(0,6).join(', '))}${st.length>6?'…':''}`:''}${n&&!st.length?` — ${esc(n.replace(/\s*\(\d{1,2}:\d{2}\)$/,''))}`:''}`,to:'nowc'})});
    rows.push(offT.length?{i:'🔌',c:'warn',h:`Без світла: <b>черг${offT.length>1?'и':'а'} ${offT.map(x=>esc(x.q)).join(', ')}</b>${offT[0].t?` <em>${esc(offT[0].t)}</em>`:''}`,to:'nowc'}
                         :nbT.length||nbN?{i:'💡',h:'За графіком світло є в усіх чергах',to:'nowc'}:{i:'💡',h:'<b>Світло є в усіх чергах</b>',to:'nowc'})}
   /* weather */
@@ -2965,7 +2971,7 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
    rows.push(ch?{i:'🚌',c:ok?'':'warn',h:`Транспорт: <b>${ok?'✅':'⚠️'} ${esc(cht||T(ch).replace(/:$/,''))}</b>`,to:'trnw'}:{i:'🚌',h:`Транспорт: <b>${esc(cnt.replace(' і ',' · '))}</b>`,to:'trnw'})}
   /* city news: water, heat, gas… */
   const cl=[...document.querySelectorAll('#cityd .cityc > ul > li')];
-  const hasOut=rows.some(r=>/не за графіком/.test(r.h));
+  const hasOut=rows.some(r=>r.nb&&/не за графіком/.test(r.h));
   if(cl.length){const kinds=[...new Set(cl.map(li=>T(li.querySelector('b')).replace(/^[^\p{L}]+/u,'').split(/\s+\d/)[0]).filter(Boolean))].filter(k=>!(hasOut&&/не за графіком/i.test(k))).slice(0,3);
    if(kinds.length)rows.push({i:'🏙',c:'warn',h:`У місті: <b>${esc(kinds.join(', ').toLowerCase()||cl.length+' новини')}</b>`,to:'cityd'})}
   /* money */

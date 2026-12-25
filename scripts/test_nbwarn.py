@@ -15,4 +15,7 @@ for subs, warn in [({"5.1": {"off": 5, "on": 0, "last": "17:45"}}, True), ({"5.1
         assert "За графіком світло" in first and "написали, що світла немає" in t and "48-06-20" in t, t[:300]
     else:
         assert "написали, що світла немає" not in t, t[:300]
+tmp.write_text(json.dumps({"subs": {"5.1": {"off": 9, "on": 0, "last": "18:20", "after": "18:00"}}}), encoding="utf-8")
+t = bot.status_text("5.1", now.replace(hour=18, minute=30))
+assert "після 18:00 світло, схоже, не повернули" in t and "аварію" not in t.split("\n")[2], t[:300]
 print("ok")
