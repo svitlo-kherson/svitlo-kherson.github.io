@@ -47,3 +47,11 @@ assert not n                                         # too soon
 bot.site_lessons(st, now + datetime.timedelta(minutes=21), fetch=lambda e: n.append(1) or {"hits": [], "more": False})
 assert n and st["site_r"]["ok"] is True and "site_retry" not in st, st
 print("ok")
+# an old failure recorded before the retry timer existed: the next call tries at once, even in the same 3-hour slot
+st = {"site_s": "2026-12-25-7", "site_r": {"ok": False, "n": 2}}
+n = []
+bot.site_lessons(st, now + datetime.timedelta(minutes=30), fetch=lambda e: n.append(1) or {"hits": [], "more": False})
+assert n and st["site_r"]["ok"]
+n.clear(); bot.site_lessons(st, now + datetime.timedelta(minutes=40), fetch=lambda e: n.append(1) or {"hits": [], "more": False})
+assert not n                                         # ok now: once per slot again
+print("ok2")

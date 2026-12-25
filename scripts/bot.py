@@ -4763,9 +4763,12 @@ def site_lessons(st, now=None, fetch=None):
     now = now or datetime.datetime.now(KYIV)
     slot = f"{now:%Y-%m-%d}-{now.hour // 3}"
     tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
-    if st.get("site_s") == slot or not (tok or fetch):
+    if not (tok or fetch):
         return
-    if now.timestamp() < st.get("site_retry", 0):     # it failed a moment ago: try again 20 minutes later, not 3 hours
+    if not (st.get("site_r") or {}).get("ok", True):   # the last read failed: try again 20 minutes later, not in the next 3-hour slot
+        if now.timestamp() < st.get("site_retry", 0):
+            return
+    elif st.get("site_s") == slot:
         return
     st["site_s"] = slot
 
