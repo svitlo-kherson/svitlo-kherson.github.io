@@ -761,11 +761,13 @@ def notify_subs(st, fresh, now):
     return sent_n
 
 
-def live_users(st, sub, now=None):
+def live_users(st, sub, now=None, web=True):
     """(people without light, people with light) of this підчерга in the report window. When two different neighbours later say
     «світло є», the earlier «немає» are over: light is back, they no longer count."""
     now = now or time.time()
     rows = [r for r in st["reports"] if r["s"] == sub and now - r["t"] < WINDOW]
+    if web:
+        rows += [r for r in web_rows(st) if r["s"] == sub and now - r["t"] < WINDOW]
     # «немає» written during an announced outage that is over now were about that outage, not an accident: drop them
     # (else at 18:00 the site would show «Світла немає не за графіком» for an hour although light is back by the schedule)
     ended = ann_ended(sub, now)
@@ -777,6 +779,113 @@ def live_users(st, sub, now=None):
             on_last[r["u"]] = max(on_last.get(r["u"], 0), r["t"])
     cut = sorted(on_last.values(), reverse=True)[1] if len(on_last) >= 2 else 0
     return {r["u"] for r in rows if r["off"] and r["t"] >= cut}, set(on_last)
+
+
+def web_rows(st):
+    """Taps on the site («💡 Світло є / 🔌 Світла немає», no Telegram) as report rows: each tap is one pseudo-neighbour
+    (st["web"] holds counts per 10-minute slot read from GoatCounter by web_reports; one phone taps a підчерга at most once in 30 min)."""
+    out = []
+    for e in st.get("web") or []:
+        for i in range(min(int(e.get("n") or 0), WEB_CAP)):
+            out.append({"u": f"w{e['t']}{int(e['off'])}{e['s']}{i}", "s": e["s"], "off": bool(e["off"]), "t": int(e["t"]), "w": 1})
+    return out
+
+
+WEB_CAP = 8      # at most this many site taps per підчерга per 10 minutes count (someone tapping from many browsers changes little)
+WEB_API_EVERY = 100
+
+
+def web_reports(st, now=None, fetch=None):
+    """Read the site's taps from GoatCounter (events «rep/off/5.3/2512-1650»: kind, підчерга, day and 10-minute slot — nothing
+    about the person) every 2–3 minutes. Needs GOATCOUNTER_TOKEN; without it the site taps simply do not count."""
+    now = now or time.time()
+    tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
+    if not (tok or fetch) or now - st.get("web_t", 0) < WEB_API_EVERY:
+        return
+    st["web_t"] = int(now)
+    start = datetime.datetime.fromtimestamp(now - 2 * 3600, datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")
+
+    def get(excl):
+        q = urllib.parse.urlencode([("start", start), ("limit", "100")] + [("exclude_paths", str(x)) for x in excl])
+        req = urllib.request.Request(GC_API + "?" + q, headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.load(r)
+    fetch = fetch or get
+    rows, excl = [], []
+    try:
+        for _ in range(6):
+            j = fetch(excl)
+            for x in j.get("hits") or []:
+                excl.append(x.get("path_id"))
+                m = re.match(r"rep/(off|on)/([1-6]\.[1-3])/(\d{2})(\d{2})-(\d{2})(\d{2})$", str(x.get("path", "")))
+                if not (x.get("event") and m):
+                    continue
+                dd, mm, hh, mi = map(int, m.group(3, 4, 5, 6))
+                kn = datetime.datetime.fromtimestamp(now, KYIV)
+                try:
+                    t = datetime.datetime(kn.year - (1 if mm == 12 and kn.month == 1 else 0), mm, dd, hh, mi, tzinfo=KYIV).timestamp() + 300
+                except ValueError:
+                    continue
+                if 0 <= now - t < WINDOW + 600 and int(x.get("count") or 0) > 0:
+                    rows.append({"s": m.group(2), "off": m.group(1) == "off", "t": int(min(t, now)), "n": int(x["count"])})
+            if not j.get("more"):
+                break
+            time.sleep(0.3)
+    except Exception as e:  # noqa: BLE001
+        err = str(getattr(e, "code", "") or "") + " " + str(e)[:80]
+        print("bot: site taps not read", err.replace(tok, "***") if tok else err)
+        return
+    st["web"] = rows
+    if rows:
+        st["lb_dirty"] = 1
+    print(f"bot: site taps — {sum(r['n'] for r in rows)} in {len(rows)} slots")
+
+
+ASK_AFTER = 60 * 60
+
+
+def acc_followup(st, now=None):
+    """A person wrote «немає світла» while by the schedule there should be light (an accident): an hour later, one quiet message —
+    «how is it now?» with the same two buttons. Their answer clears the old «немає» or keeps it, so the site stays true.
+    Not at night, not during a scheduled/announced outage (remind_back asks then), at most twice a day per person."""
+    now = now or datetime.datetime.now(KYIV)
+    t = now.timestamp()
+    ask = st.get("ask") or {}
+    for h in [h for h, a in ask.items() if t - a.get("t", 0) > 3 * 3600]:
+        ask.pop(h, None)
+    if not ask or st.get("auto_off") or not 8 <= now.hour < 21:
+        return 0
+    today = now.date().isoformat()
+    an = st.setdefault("askn", {})
+    for k in [k for k, v in an.items() if v[0] != today]:
+        an.pop(k, None)
+    sent = 0
+    for h, a in list(ask.items()):
+        if not ASK_AFTER <= t - a["t"] <= ASK_AFTER + 40 * 60:
+            continue
+        ask.pop(h, None)
+        sub = a["s"]
+        k = sched_now(sub, now)
+        if k[0] in ("ann", "sched") or (an.get(h) or [today, 0])[1] >= 2:
+            continue
+        uid = _dec(a.get("c", ""))
+        if not uid:
+            continue
+        an[h] = [today, (an.get(h) or [today, 0])[1] + 1]
+        try:
+            api("sendMessage", chat_id=uid, disable_notification=True,
+                text=(f"🔌 Годину тому ви написали, що в підчерзі <b>{sub}</b> немає світла.\n\n"
+                      "<b>Як зараз?</b> Натисніть — сусіди на сайті й у боті побачать, чи дали світло."),
+                reply_markup={"inline_keyboard": [[{"text": "💡 Світло вже є", "callback_data": f"on_{sub}"},
+                                                   {"text": "🔌 Ще немає", "callback_data": f"off_{sub}"}]]})
+            sent += 1
+            bump(st, "ask_acc")
+        except Exception as ex:  # noqa: BLE001
+            if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
+                (st.get("sb") or {}).pop(h, None)
+            else:
+                print("bot: follow-up failed", str(ex)[:80])
+    return sent
 
 
 def count_off(st, sub):
@@ -907,6 +1016,11 @@ def add_report(st, uid, sub, off):
         return False
     st["reports"] = [r for r in st["reports"] if not (r["u"] == h and r["s"] == sub and now - r["t"] < WINDOW)]
     st["reports"].append({"u": h, "s": sub, "off": bool(off), "t": int(now)})
+    ask = st.setdefault("ask", {})
+    if off:
+        ask[h] = {"c": _enc(uid), "s": sub, "t": int(now)}    # acc_followup: «an hour ago you wrote no light — how now?»
+    else:
+        ask.pop(h, None)
     day = datetime.datetime.now(KYIV).date().isoformat()
     dd = st.get("day") if (st.get("day") or {}).get("d") == day else {"d": day, "n": 0}
     dd["n"] = dd.get("n", 0) + 1
@@ -3197,6 +3311,8 @@ def accidents(st, now=None):
             acc.pop(sub, None)
             a = None
         n = count_off(st, sub)
+        if n >= ACC_MIN and len(live_users(st, sub, web=False)[0]) < 2:
+            n = 0                              # site taps alone never post to the chat or message people
         k = sched_now(sub, now)
         late = ended_recently(sub, now)
         # within the schedule window ХМВА may announce late: wait until it has run for half an hour
@@ -4886,7 +5002,7 @@ def write_out(st, me):
     prune_group(st)
     st["reports"] = [r for r in st["reports"] if now - r["t"] < KEEP]
     by = {}
-    for r in st["reports"]:
+    for r in st["reports"] + web_rows(st):
         if now - r["t"] >= WINDOW:
             continue
         s = by.setdefault(r["s"], {"off": set(), "on": set(), "last": 0})
@@ -5710,7 +5826,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

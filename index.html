@@ -1556,6 +1556,13 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 html body .rep2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 14px 6px;text-align:center}html body .rep2 a.r2{flex:1 1 220px}html body .rep2 small{flex-basis:100%;color:var(--mute);font-size:13px}
 html body .rep2 a.r2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;background:light-dark(#fff,#1d2129);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#1c1e24,#ffd23f)}
 html body .rep3{margin:10px 0 14px}
+.ask{margin:12px 0 4px;padding:12px;border-radius:16px;background:#fff8d6;border:2px solid #f0c419;text-align:center;color:#1b1b1f}
+.ask>b{display:block;font-size:20px;margin-bottom:8px;color:#1b1b1f}.ask small{display:block;margin-top:8px;font-size:15px;color:#555;line-height:1.35}
+.askb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.askb button,.askc{min-height:56px;border-radius:14px;font:inherit;font-size:17px;line-height:1.15;padding:6px 4px;font-weight:800;cursor:pointer;color:#1b1b1f;border:2px solid #1b1b1f;background:#ffd23f;box-shadow:0 3px 0 #1b1b1f}
+.askb button[data-ask=off]{background:#2b2e36;color:#fff;border-color:#2b2e36;box-shadow:0 3px 0 #000}
+.askb button:active,.askc:active{transform:translateY(3px);box-shadow:none}
+.ask.done{background:#e9f7ec;border-color:#2f9e44}.ask.done>b{font-size:17px;color:#1b5e2a}.askc{margin-top:10px;width:100%}
 .trn-ch.ok{background:#e9f7ec!important;border-color:#2f9e44!important;color:#1b5e2a}.trn-ch.ok a{color:#1b5e2a!important}
 #qpick{margin:12px 0 4px;padding:14px 12px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
 #qpick .qph{margin:0 0 10px;text-align:center;font-size:20px}#qpick .qph small{font-size:15px;font-weight:600;color:var(--mute)}
@@ -2322,7 +2329,7 @@ function bigAnswer(h){try{LRN.found(h)}catch(e){}
   <div class="t">ХМВА не оголошувала відключення для ${esc(h.sub||String(q.q))}</div><div class="c">за графіком воно можливе до ${fmt(s.mUntil%1440).replace('00:00','24:00')}</div>`:s.maybe?`<div class="w">Зараз світло є</div>
   <div class="t">Наступне можливе — ${when(s.from,1)}</div><div class="c">за графіком; точний час буде в оголошенні ХМВА</div>`:`<div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
-  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off&&!byNews?`<div class="why">Чому: відключення за графіком — світло дають по черзі, щоб вистачило всім.</div>`:''}${s.off?backLine(h.sub):''}${s.off&&h.sub?bkBtn(h.sub):''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}`}</div></div>
+  <div class="c">через ${dur((s.off?s.until:s.from)-now)}${byNews?' · за оголошенням ХМВА':''}</div>${s.off&&!byNews?`<div class="why">Чому: відключення за графіком — світло дають по черзі, щоб вистачило всім.</div>`:''}${s.off?backLine(h.sub):''}${s.off&&h.sub?bkBtn(h.sub):''}${!s.off&&s.from-now<=60?'<div class="soon">⚠ Скоро вимкнуть — зарядіть телефон</div>':''}`}</div></div>${askBox(h.sub,s.off)}
   ${(()=>{const its=newsFor(h.sub,q.q);if(its.length)return `<div class="nb"><b>📢 Сьогодні оголосили для вашої підчерги ${esc(h.sub||String(q.q))}:</b>${its.map(i=>`<span>з ${esc(i.from)} до ${esc(i.to)}</span>`).join('')}<small>За повідомленням ХМВА о ${esc(its[0].at)}. Час орієнтовний.</small></div>`;
     return newsItems().length?'':''})()}
   ${eveLine(h.sub,q)}
@@ -2551,9 +2558,10 @@ function find0(){
     <a class="btn hvb" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(st.value)}" target="_blank" rel="noopener">✋ Назвати свою підчергу</a></div>${lightRep(st.value,nh?nh[0]:guess&&guess.sub)}`)
 }
 /* under every answer: tell the neighbours there is (no) light — the bot counts it for this підчерга (the same as its 🔌 / 💡 buttons) */
-{const _ba=bigAnswer;bigAnswer=function(h){_ba(h);try{const big=ans.querySelector('.big');if(!big||!h||!h.sub||big.querySelector('.rep2'))return;
+{const _ba=bigAnswer;bigAnswer=function(h){_ba(h);try{const big=ans.querySelector('.big');if(!big||!h||!h.sub||big.dataset.nb)return;big.dataset.nb=1;
   const off=!!big.querySelector('.now.off'),code=h.sub.replace('.','_');
-  const where=big.querySelector('.now');const html=neighLine(h.sub,off)+`<div class="rep2"><a class="btn r2" href="https://t.me/svitlokherson_bot?start=${off?'on':'off'}_${code}" target="_blank" rel="noopener">${off?'💡 Світло вже дали? Повідомте сусідам':'🔌 Немає світла? Повідомте сусідам'}</a>${h.guess?`<a class="btn r2 r2b" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(mainOf(h.street||'')+' '+(h.num||''))}" target="_blank" rel="noopener">✋ У мене інша підчерга</a>`:''}<small>Відкриється наш бот у Telegram</small></div>`;
+  const where=big.querySelector('.now');/* reporting itself is the «Як у вас зараз?» box (one tap, no Telegram); here only the neighbours' line and «another підчерга» */
+  const html=neighLine(h.sub,off)+(h.guess?`<div class="rep2"><a class="btn r2 r2b" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(mainOf(h.street||'')+' '+(h.num||''))}" target="_blank" rel="noopener">✋ У мене інша підчерга</a><small>Відкриється наш бот у Telegram</small></div>`:'');
   (where||big).insertAdjacentHTML('afterend',html)}catch(e){}}}
 /* 👥 what neighbours of this підчерга told the bot during the last hour (reports.json: counts only, no personal data) */
 function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)return'';
@@ -3124,6 +3132,23 @@ function factLine(sub){const f=window.REP&&window.REP.facts&&sub?window.REP.fact
  return p.length?`📊 За тиждень, зі слів сусідів: ${p.join(', ')}.`:''}
 function backLine(sub){const x=repOf(sub);if(!x||x.on<2||x.on<=x.off)return'';
  return `<div class="why">💡 <b>Сусіди пишуть, що світло вже є</b> (${x.on}) — можливо, відключення закінчилось раніше.</div>`}
+/* «Як у вас зараз?» — one tap on the site, no Telegram: a GoatCounter event «rep/off/5.3/2512-1650» (kind, підчерга, 10-minute slot —
+   nothing about the person); the bot reads them every 2 minutes and counts them with the neighbours' reports. One phone — once per
+   підчерга in 30 minutes (it can still change its answer) */
+function askKey(sub){return 'gpv-ask-'+sub}
+function askGet(sub){try{const a=JSON.parse(localStorage.getItem(askKey(sub))||'null');return a&&Date.now()-a.t<30*60e3?a:null}catch(e){return null}}
+function askBox(sub,offNow){if(!sub)return'';const a=askGet(sub);
+ if(a)return `<div class="ask done"><b>✓ Дякуємо! Ви повідомили о ${esc(a.at)}: ${a.off?'🔌 світла немає':'💡 світло є'}.</b>
+  <small>Сусіди з ${esc(sub)} побачать за 2–3 хвилини.</small>${a.off?`<button type="button" class="askc" data-ask="on" data-sub="${esc(sub)}">💡 Світло вже дали</button>`:''}</div>`;
+ return `<div class="ask"><b>Як у вас зараз?</b><div class="askb"><button type="button" data-ask="on" data-sub="${esc(sub)}">💡 Світло є</button><button type="button" data-ask="off" data-sub="${esc(sub)}">🔌 Світла немає</button></div>
+  <small>Одне натискання — і сусіди з підчерги ${esc(sub)} побачать, як є насправді. Без реєстрації.</small></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const sub=b.dataset.sub,off=b.dataset.ask==='off';
+ const gc=window.goatcounter,k=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=t=>(k.find(x=>x.type===t)||{}).value||'00';
+ const slot=`${g('day')}${g('month')}-${g('hour')}${String(Math.floor(+g('minute')/10)*10).padStart(2,'0')}`;
+ if(!gc||!gc.count){const bt=(window.REP&&window.REP.bot)||'svitlokherson_bot';location.href=`https://t.me/${bt}?start=${off?'off':'on'}_${String(sub).replace('.','_')}`;return}   /* counter blocked — the bot */
+ try{gc.count({path:`rep/${off?'off':'on'}/${sub}/${slot}`,title:off?'немає світла':'світло є',event:true})}catch(x){}
+ try{localStorage.setItem(askKey(sub),JSON.stringify({t:Date.now(),off,at:`${g('hour')}:${g('minute')}`}))}catch(x){}
+ const box=b.closest('.ask');if(box)box.outerHTML=askBox(sub,off)});
 function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';
  return `<a class="repb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🔌 У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли багато людей з підчерги ${esc(sub)} повідомлять, тут побачать усі. Не відкривається? Знайдіть у Telegram бота <b>@${esc(b)}</b> і напишіть йому «${esc(sub)} немає світла».</small>`}
 function bkBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';const k=String(sub).replace('.','_');
