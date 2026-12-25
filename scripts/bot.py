@@ -811,28 +811,28 @@ def web_rows(st):
     return out
 
 
-WEB_CAP = 8      # at most this many site taps per підчерга per 10 minutes count (someone tapping from many browsers changes little)
+WEB_CAP = 15     # at most this many site taps per підчерга per hour count (someone tapping from many browsers changes little)
 WEB_API_EVERY = 100
 
 
 GC_FILTER = [True]   # GoatCounter's «filter» (path contains): if the server ever refuses it (400), ask without it from then on
 
 
-def gc_get(query, tok, tries=2):
+def gc_get(query, tok, kind="stats/hits", tries=2):
     """GET GoatCounter /stats/hits?query: one more try after 5 s when the connection drops or the server answers 5xx;
     a 400 for the «filter» parameter → the same request without it (the code filters the paths itself anyway)."""
     if not GC_FILTER[0]:
         query = "&".join(x for x in query.split("&") if not x.startswith("filter="))
     for k in range(tries):
         try:
-            req = urllib.request.Request(GC_API + "?" + query, headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+            req = urllib.request.Request(GC_BASE + kind + "?" + query, headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 400 and GC_FILTER[0] and "filter=" in query:
                 GC_FILTER[0] = False
                 print("bot: GoatCounter does not take «filter» — asking for all paths")
-                return gc_get(query, tok, tries)
+                return gc_get(query, tok, kind, tries)
             if e.code < 500 or k == tries - 1:
                 raise
         except (urllib.error.URLError, ConnectionError, TimeoutError, OSError, http.client.HTTPException):
@@ -841,48 +841,79 @@ def gc_get(query, tok, tries=2):
         time.sleep(5)
 
 
+GC_BASE = "https://svitlo-kherson.goatcounter.com/api/v0/"
+
+
+def gc_paths(st, tok, max_age=30 * 60, fetch=None, now=None):
+    """{path: id} of GoatCounter paths we read («rep/off/5.3», «miss/…», «fix/…»), listed page by page with «after» (short URLs),
+    kept in st["gcp"] for max_age. Reading stats then asks only for these ids («include_paths=1,2,3»): asking for every path and paging
+    with «exclude_paths» made the URL so long that GoatCounter dropped the connection (25.12)."""
+    now = now or time.time()
+    c = st.get("gcp") or {}
+    if c.get("p") is not None and now - c.get("t", 0) < max_age:
+        return c["p"]
+    fetch = fetch or (lambda q: gc_get(q, tok, "paths"))
+    out, after = {}, None
+    for _ in range(60):
+        j = fetch(urllib.parse.urlencode([("limit", "200")] + ([("after", str(after))] if after else [])))
+        for x in j.get("paths") or []:
+            after = x.get("id")
+            p_ = str(x.get("path", ""))
+            if x.get("event") and (re.fullmatch(r"rep/(off|on)/[1-6]\.[1-3]", p_) or p_.startswith(("miss/", "fix/"))):
+                out[p_] = x["id"]
+        if not j.get("more") or after is None:
+            break
+    st["gcp"] = {"t": int(now), "p": out}
+    return out
+
+
+def gc_hits(ids, start, tok, fetch=None):
+    """Stats of these path ids since start: several short requests of 40 ids each («include_paths» with commas)."""
+    fetch = fetch or (lambda q: gc_get(q, tok))
+    hits, ids = [], list(ids)
+    for k in range(0, len(ids), 40):
+        j = fetch(urllib.parse.urlencode([("start", start), ("limit", "100"), ("include_paths", ",".join(map(str, ids[k:k + 40])))]))
+        hits += j.get("hits") or []
+    return hits
+
+
 def web_reports(st, now=None, fetch=None):
-    """Read the site's taps from GoatCounter (events «rep/off/5.3/2512-1650»: kind, підчерга, day and 10-minute slot — nothing
-    about the person) every 2–3 minutes. Needs GOATCOUNTER_TOKEN; without it the site taps simply do not count."""
+    """Read the site's taps from GoatCounter every ~2 minutes: events «rep/off/5.3» / «rep/on/5.3» (kind and підчерга — nothing
+    about the person), counted per hour of Kyiv time («hourly»). Taps of this hour and of the previous one become report rows
+    (live_users keeps them for an hour). Needs GOATCOUNTER_TOKEN; without it the site taps simply do not count.
+    fetch(kind, query) — for tests: kind is "paths" or "hits"."""
     now = now or time.time()
     tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
     if not (tok or fetch) or now - st.get("web_t", 0) < WEB_API_EVERY:
         return
     st["web_t"] = int(now)
-    start = datetime.datetime.fromtimestamp(now - 2 * 3600, datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")
-
-    def get(excl):
-        q = urllib.parse.urlencode([("start", start), ("limit", "100"), ("filter", "rep/")] + [("exclude_paths", str(x)) for x in excl])
-        return gc_get(q, tok)
-    fetch = fetch or get
-    rows, excl = [], []
+    kn = datetime.datetime.fromtimestamp(now, KYIV)
+    h0 = kn.replace(minute=0, second=0, microsecond=0)
+    start = (h0 - datetime.timedelta(hours=1)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")
     try:
-        for _ in range(6):
-            j = fetch(excl)
-            for x in j.get("hits") or []:
-                excl.append(x.get("path_id"))
-                m = re.match(r"rep/(off|on)/([1-6]\.[1-3])/(\d{2})(\d{2})-(\d{2})(\d{2})$", str(x.get("path", "")))
-                if not (x.get("event") and m):
-                    continue
-                dd, mm, hh, mi = map(int, m.group(3, 4, 5, 6))
-                kn = datetime.datetime.fromtimestamp(now, KYIV)
-                try:
-                    t = datetime.datetime(kn.year - (1 if mm == 12 and kn.month == 1 else 0), mm, dd, hh, mi, tzinfo=KYIV).timestamp() + 300
-                except ValueError:
-                    continue
-                if 0 <= now - t < WINDOW + 600 and int(x.get("count") or 0) > 0:
-                    rows.append({"s": m.group(2), "off": m.group(1) == "off", "t": int(min(t, now)), "n": int(x["count"])})
-            if not j.get("more"):
-                break
-            time.sleep(0.3)
+        paths = gc_paths(st, tok, fetch=(lambda q: fetch("paths", q)) if fetch else None, now=now)
+        ids = {v: k for k, v in paths.items() if k.startswith("rep/")}
+        hits = gc_hits(ids, start, tok, fetch=(lambda q: fetch("hits", q)) if fetch else None) if ids else []
     except Exception as e:  # noqa: BLE001
         err = str(getattr(e, "code", "") or "") + " " + str(e)[:80]
         print("bot: site taps not read", err.replace(tok, "***") if tok else err)
         return
+    rows = []
+    for x in hits:
+        m = re.fullmatch(r"rep/(off|on)/([1-6]\.[1-3])", str(x.get("path") or ids.get(x.get("path_id"), "")))
+        if not m:
+            continue
+        by_day = {d.get("day"): d.get("hourly") or [] for d in x.get("stats") or []}
+        for hs, t in ((h0, h0.timestamp() + (now - h0.timestamp()) / 2),                     # this hour: in its middle so far
+                      (h0 - datetime.timedelta(hours=1), h0.timestamp() - 15 * 60)):          # the previous hour: its last quarter
+            hr = by_day.get(hs.date().isoformat()) or []
+            n = int(hr[hs.hour]) if len(hr) > hs.hour else 0
+            if n > 0 and now - t < WINDOW:
+                rows.append({"s": m.group(2), "off": m.group(1) == "off", "t": int(t), "n": n})
     st["web"] = rows
     if rows:
         st["lb_dirty"] = 1
-    print(f"bot: site taps — {sum(r['n'] for r in rows)} in {len(rows)} slots")
+    print(f"bot: site taps — {sum(r['n'] for r in rows)} in {len(rows)} groups")
 
 
 ASK_AFTER = 60 * 60
@@ -4772,27 +4803,28 @@ def site_lessons(st, now=None, fetch=None):
         return
     st["site_s"] = slot
 
-    def get(excl, flt=""):
-        q = urllib.parse.urlencode([("start", (now - datetime.timedelta(days=14)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")),
-                                    ("limit", "100")] + ([("filter", flt)] if flt else []) + [("exclude_paths", str(x)) for x in excl])
-        return gc_get(q, tok)
     real = fetch is None
-    fetch = fetch or get
     hits = []
     try:
-        # only «miss/…» and «fix/…» (GoatCounter «filter»): the site's «Як у вас зараз?» taps «rep/…» are hundreds of paths,
-        # and asking for all of them made GoatCounter drop the connection (25.12)
-        for flt in (("miss/", "fix/") if real else ("",)):
+        if real:
+            # the ids of «miss/…» and «fix/…» first, then their stats by id (short requests) — see gc_paths
+            paths = gc_paths(st, tok, max_age=0)
+            ids = {v: k for k, v in paths.items() if k.startswith(("miss/", "fix/"))}
+            start = (now - datetime.timedelta(days=14)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")
+            for x in gc_hits(ids, start, tok):
+                pth = str(x.get("path") or ids.get(x.get("path_id"), ""))
+                if pth.startswith(("miss/", "fix/")):
+                    hits.append((pth, int(x.get("count") or 0)))
+        else:
             excl = []
             for _ in range(15):
-                j = get(excl, flt) if real else fetch(excl)
+                j = fetch(excl)
                 for x in j.get("hits") or []:
                     excl.append(x.get("path_id"))
                     if x.get("event") and str(x.get("path", "")).startswith(("miss/", "fix/")):
                         hits.append((x["path"], int(x.get("count") or 0)))
                 if not j.get("more"):
                     break
-                time.sleep(0.3)
     except Exception as e:  # noqa: BLE001
         err = str(getattr(e, "code", "") or "") + " " + str(e)[:100]
         print("bot: site lessons not read", err.replace(tok, "***") if tok else err)

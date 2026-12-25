@@ -3149,8 +3149,8 @@ function factLine(sub){const f=window.REP&&window.REP.facts&&sub?window.REP.fact
  return p.length?`📊 За тиждень, зі слів сусідів: ${p.join(', ')}.`:''}
 function backLine(sub){const x=repOf(sub);if(!x||x.on<2||x.on<=x.off)return'';
  return `<div class="why">💡 <b>Сусіди пишуть, що світло вже є</b> (${x.on}) — можливо, відключення закінчилось раніше.</div>`}
-/* «Як у вас зараз?» — one tap on the site, no Telegram: a GoatCounter event «rep/off/5.3/2512-1650» (kind, підчерга, 10-minute slot —
-   nothing about the person); the bot reads them every 2 minutes and counts them with the neighbours' reports. One phone — once per
+/* «Як у вас зараз?» — one tap on the site, no Telegram: a GoatCounter event «rep/off/5.3» (kind and підчерга — nothing about the
+   person; GoatCounter counts them per hour); the bot reads them every 2 minutes and counts them with the neighbours' reports. One phone — once per
    підчерга in 30 minutes (it can still change its answer) */
 function askKey(sub){return 'gpv-ask-'+sub}
 function askGet(sub){try{const a=JSON.parse(localStorage.getItem(askKey(sub))||'null');return a&&Date.now()-a.t<30*60e3?a:null}catch(e){return null}}
@@ -3161,9 +3161,8 @@ function askBox(sub,offNow){if(!sub)return'';const a=askGet(sub);
   <small>Одне натискання — і сусіди з підчерги ${esc(sub)} побачать, як є насправді. Без реєстрації.</small></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const sub=b.dataset.sub,off=b.dataset.ask==='off';
  const gc=window.goatcounter,k=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=t=>(k.find(x=>x.type===t)||{}).value||'00';
- const slot=`${g('day')}${g('month')}-${g('hour')}${String(Math.floor(+g('minute')/10)*10).padStart(2,'0')}`;
  if(!gc||!gc.count){const bt=(window.REP&&window.REP.bot)||'svitlokherson_bot';location.href=`https://t.me/${bt}?start=${off?'off':'on'}_${String(sub).replace('.','_')}`;return}   /* counter blocked — the bot */
- try{gc.count({path:`rep/${off?'off':'on'}/${sub}/${slot}`,title:off?'немає світла':'світло є',event:true})}catch(x){}
+ try{gc.count({path:`rep/${off?'off':'on'}/${sub}`,title:off?'немає світла':'світло є',event:true})}catch(x){}
  try{localStorage.setItem(askKey(sub),JSON.stringify({t:Date.now(),off,at:`${g('hour')}:${g('minute')}`}))}catch(x){}
  const box=b.closest('.ask');if(box)box.outerHTML=askBox(sub,off)});
 function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';

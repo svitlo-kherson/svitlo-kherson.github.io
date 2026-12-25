@@ -5,24 +5,33 @@ import bot
 K = bot.KYIV
 now = datetime.datetime(2026, 12, 25, 16, 55, tzinfo=K)
 T = now.timestamp()
-pages = [{"hits": [
-    {"path_id": 1, "path": "rep/off/5.3/2512-1640", "event": True, "count": 3},
-    {"path_id": 2, "path": "rep/off/5.3/2512-1650", "event": True, "count": 30},      # capped
-    {"path_id": 3, "path": "rep/on/2.1/2512-1630", "event": True, "count": 2},
-    {"path_id": 4, "path": "rep/off/5.3/2512-1440", "event": True, "count": 5},       # too old
-    {"path_id": 5, "path": "rep/off/9.9/2512-1650", "event": True, "count": 5},       # not a підчерга
-    {"path_id": 6, "path": "miss/вазоваа", "event": True, "count": 5}], "more": False}]
+paths = {"paths": [{"id": 1, "path": "rep/off/5.3", "event": True, "title": ""}, {"id": 2, "path": "rep/on/2.1", "event": True, "title": ""},
+                   {"id": 3, "path": "rep/off/9.9", "event": True, "title": ""}, {"id": 4, "path": "miss/вазоваа", "event": True, "title": ""},
+                   {"id": 5, "path": "rep/off/5.3/2512-1650", "event": True, "title": ""}, {"id": 6, "path": "/", "event": False, "title": ""}],
+         "more": False}
+hourly = lambda d: [d.get(h, 0) for h in range(24)]
+hits = {"hits": [
+    {"path_id": 1, "path": "rep/off/5.3", "count": 33, "stats": [{"day": "2026-12-25", "hourly": hourly({15: 3, 16: 30}), "daily": 33}]},
+    {"path_id": 2, "path": "rep/on/2.1", "count": 2, "stats": [{"day": "2026-12-25", "hourly": hourly({14: 5, 16: 2}), "daily": 7}]}],
+    "more": False}
+asked = []
+def fetch(kind, q):
+    asked.append((kind, q))
+    return paths if kind == "paths" else hits
+T2 = now.replace(minute=20).timestamp()     # 16:20: the 15:00 hour still counts (its taps are 15:45 → 35 min ago)
 st = {"reports": []}
-bot.web_reports(st, now=T, fetch=lambda excl: pages[0])
+bot.web_reports(st, now=T2, fetch=fetch)
+assert [k for k, _ in asked] == ["paths", "hits"] and "include_paths=1%2C2" in asked[1][1] and "exclude_paths" not in asked[1][1], asked
 assert sorted((r["s"], r["off"], r["n"]) for r in st["web"]) == [("2.1", False, 2), ("5.3", True, 3), ("5.3", True, 30)], st["web"]
-off, on = bot.live_users(st, "5.3", T)
-assert len(off) == 3 + bot.WEB_CAP, len(off)
-assert len(bot.live_users(st, "5.3", T, web=False)[0]) == 0
-assert len(bot.live_users(st, "2.1", T)[1]) == 2
-st2 = dict(st, web_t=0)
-bot.web_reports(st2, now=T + 30, fetch=lambda excl: {"hits": [], "more": False})     # too soon after the last read? no: web_t reset
-st["web_t"] = int(T)
-bot.web_reports(st, now=T + 30, fetch=lambda excl: (_ for _ in ()).throw(AssertionError("read too often")))
+off, on = bot.live_users(st, "5.3", T2)
+assert len(off) == 3 + bot.WEB_CAP, len(off)                        # this hour capped
+assert len(bot.live_users(st, "5.3", T2, web=False)[0]) == 0
+assert len(bot.live_users(st, "2.1", T2)[1]) == 2                     # 14:00 is too old
+st["web_t"] = int(T2)
+bot.web_reports(st, now=T2 + 30, fetch=lambda k, q: (_ for _ in ()).throw(AssertionError("read too often")))
+asked.clear(); st["web_t"] = 0
+bot.web_reports(st, now=T2 + 300, fetch=fetch)
+assert [k for k, _ in asked] == ["hits"], asked                      # the list of paths is kept for 30 minutes
 
 # follow-up an hour after an accident report, once, only by day, not during a scheduled outage
 sent = []
