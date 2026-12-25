@@ -2871,7 +2871,8 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
   const tp=T(document.querySelector('#wx .tp')),ds=T(document.querySelector('#wx .ds')).split(',')[0],hi=document.querySelectorAll('#wx .hl b'),ss=[...document.querySelectorAll('#wx .sn b')].map(T);
   const hNow=(()=>{try{return +new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',hour:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){return new Date().getHours()}})();
   const dark=ss[1]&&hNow*60>=(+ss[1].slice(0,2))*60+(+ss[1].slice(3,5));
-  if(tp)rows.push({i:'🌡',h:`<b>${esc(tp)}</b>, ${esc(ds.toLowerCase())}${hi[0]&&hNow<15?` · удень до ${esc(T(hi[0]))}`:''}${ss[1]&&!dark?` <em>темніє о ${esc(ss[1])}</em>`:''}`,to:'wxw'});
+  const tip=T(document.querySelector('#wx .tip'));const tipS=/^[☂❄⛈💨🥶🧥]/u.test(tip)?tip.split(' —')[0].split(' -')[0]:'';
+  if(tp)rows.push({i:'🌡',h:`<b>${esc(tp)}</b>, ${esc(ds.toLowerCase())}${hi[0]&&hNow<15?` · удень до ${esc(T(hi[0]))}`:''}${tipS?` · ${esc(tipS)}`:''}${ss[1]&&!dark?` <em>темніє о ${esc(ss[1])}</em>`:''}`,to:'wxw'});
   /* transport (the card hides itself in the evening) */
   const trn=document.getElementById('trn');
   if(trn&&!trn.hidden&&trn.innerHTML){const ch=trn.querySelector('.trn-ch b');const cnt=T(trn.querySelector('.trs')).replace(/^.*?(курсу\S*)\s*/,'').replace(/\.$/,'');
@@ -2887,7 +2888,10 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
   let hm='';try{hm=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){}
   box.innerHTML=`<h2>📍 Херсон зараз<small>${hm}</small></h2>`+rows.map(r=>`<button type="button" data-to="${r.to}"${r.c?` class="${r.c}"`:''}><i aria-hidden="true">${r.i}</i><span>${r.h}</span><em aria-hidden="true">›</em></button>`).join('');
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.to));w.hidden=false}
- draw();setInterval(draw,20000);addEventListener('news',()=>setTimeout(draw,300))})();
+ draw();setInterval(draw,20000);addEventListener('news',()=>setTimeout(draw,300));
+ /* the weather, transport and rates come a moment later: redraw as soon as they appear, not 20 s later */
+ let q_=0;const mo=new MutationObserver(()=>{clearTimeout(q_);q_=setTimeout(draw,150)});
+ ['wx','trn','fx','citynow','cityd'].forEach(id=>{const e=document.getElementById(id);if(e)mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})})})();
 /* «🧰 Ще корисне ▾»: phones of the city services, transport, currency, parcels, tips — one tap away on a phone */
 (function(){const b=document.getElementById('moreb');if(!b)return;
  b.onclick=()=>{const on=document.documentElement.classList.toggle('more');b.setAttribute('aria-expanded',on?'true':'false');
