@@ -10,6 +10,9 @@ on:
       text:
         description: "Текст поста"
         required: true
+      no_fb:
+        description: "1 — не дублювати у Facebook (напр. закріплений пост про Viber-канал)"
+        required: false
 
 permissions:
   contents: read
@@ -22,8 +25,8 @@ jobs:
       - name: Пост
         env:
           VIBER_TOKEN: ${{ secrets.VIBER_TOKEN }}
-          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
-          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          FB_PAGE_ID: ${{ inputs.no_fb != '1' && secrets.FB_PAGE_ID || '' }}
+          FB_PAGE_TOKEN: ${{ inputs.no_fb != '1' && secrets.FB_PAGE_TOKEN || '' }}
           PIC: ${{ inputs.pic }}
           TEXT: ${{ inputs.text }}
         run: python3 scripts/viber_once.py
