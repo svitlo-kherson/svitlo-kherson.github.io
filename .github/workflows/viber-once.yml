@@ -1,0 +1,27 @@
+name: "📳 Разовий пост у Viber"
+
+# Вручну, лише на прохання власника: картинка з репозиторію (img/vb/…) з текстом або просто текст.
+on:
+  workflow_dispatch:
+    inputs:
+      pic:
+        description: "Картинка в репозиторії, напр. img/vb/segodni-2026-12-26.png (порожньо — лише текст)"
+        required: false
+      text:
+        description: "Текст поста"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Пост
+        env:
+          VIBER_TOKEN: ${{ secrets.VIBER_TOKEN }}
+          PIC: ${{ inputs.pic }}
+          TEXT: ${{ inputs.text }}
+        run: python3 scripts/viber_once.py

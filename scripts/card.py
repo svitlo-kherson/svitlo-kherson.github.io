@@ -199,7 +199,7 @@ def tomorrow_groups(rows, ann):
     return [((g[0][0].split(".")[0] if len(g[0]) == 3 else " · ".join(g[0])), g[1], g[2]) for g in out]   # all three: «2 черга»
 
 
-def render_tomorrow(day=None, data=None, news=None):
+def render_tomorrow(day=None, data=None, news=None, title="Завтра"):
     """Tomorrow for the whole city, wide enough that Telegram shows it whole: one line per черга (or group of підчерги once
     ХМВА announced) with the hours written out in big digits, and a thin 24-hour strip under them."""
     day = day or (datetime.datetime.now(KYIV) + datetime.timedelta(days=1)).date()
@@ -219,7 +219,7 @@ def render_tomorrow(day=None, data=None, news=None):
     img = Image.new("RGB", (WW, HH), "#fffaf0")
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, WW, 190), fill=INK)
-    d.text((56, 40), f"Завтра, {DAYS[day.weekday()].lower()}, {day.day} {MONTHS[day.month - 1]}", font=_font(54, True), fill=YEL)
+    d.text((56, 40), f"{title}, {DAYS[day.weekday()].lower()}, {day.day} {MONTHS[day.month - 1]}", font=_font(54, True), fill=YEL)
     d.text((56, 118), "Коли ХМВА оголосила відключення" if ann else "Коли може не бути світла — за графіком", font=_font(36), fill="#f6f4ec")
     x_lab, x_t = 56, 320
 
