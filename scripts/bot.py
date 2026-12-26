@@ -3550,6 +3550,11 @@ def weekly_owner(st, now=None):
     probs = []
     if st.get("inl_err"):
         probs.append("пошук у чатах через @бота — " + str(st["inl_err"])[:80])
+    try:
+        import viber
+        vbn = viber.subscribers()
+    except Exception:  # noqa: BLE001
+        vbn = None
     rows = [("👥 Людей писали боту", ppl), ("🔎 Відповідей за адресою", c.get("ans", 0)),
             ("🔌 Повідомлень «немає світла»", c.get("rep", 0)), ("⚠️ Виявлено аварій", c.get("acc", 0)),
             ("💬 Відповідей у чаті сусідів", c.get("grp", 0)), ("💡 «Напишіть, коли дадуть світло»", c.get("bk", 0)),
@@ -3558,6 +3563,7 @@ def weekly_owner(st, now=None):
     text = ("📊 <b>Тиждень у цифрах</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) +
             (f"\n\n🔔 Підписаних на сповіщення: <b>{len(st.get('sb') or {})}</b>" if st.get("sb") else "") +
             (f"\n📣 Канал: <b>{mem['channel']}</b> · 💬 чат: <b>{mem['chat']}</b>" if mem.get("channel") and mem.get("chat") else "") +
+            (f"\n📳 Viber-канал: <b>{vbn}</b>" if vbn is not None else "") +
             (f"\n🏠 Будинків, яких немає у файлі, але сусіди підказали підчергу: <b>{houses}</b>" if houses else "") +
             (f"\n\n🔍 Адрес не знайшов: <b>{c['nf']}</b> — вони в цьому чаті з міткою #адреса_не_визначена." if c.get("nf") else "") +
             (f"\n🤔 Не зрозумів: <b>{c['unk']}</b> — мітка #незрозуміло." if c.get("unk") else "") +

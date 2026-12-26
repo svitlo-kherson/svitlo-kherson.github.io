@@ -83,6 +83,18 @@ def post(st, html_text, foot=True, opener=None, force=False):
     return True
 
 
+def subscribers(opener=None):
+    """How many people are in the Viber channel (for the owner's Sunday summary); None if unknown."""
+    tok = token()
+    if not tok:
+        return None
+    try:
+        n = call("get_account_info", {}, tok, opener).get("subscribers_count")
+        return int(n) if n is not None else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def post_picture(st, url, html_text, opener=None):
     """A picture post (url must end in .png/.jpg and be public) with its text under it (Viber allows 768 characters)."""
     tok = token()
