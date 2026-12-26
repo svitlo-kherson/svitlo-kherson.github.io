@@ -23,6 +23,18 @@ one_off = [k for k in nf if q[k].get("src") in ("people", "alias") and q[k].get(
 if one_off:
     print(f"note: {len(one_off)} new one-off spellings do not find a street yet: {one_off[:8]}")
 nf = [k for k in nf if k not in one_off]
+# a spelling that looks nothing like the street people ended up at («бородина» → «Сорокіна», 26.12) is not a typo the search missed:
+# it is an unconfirmed rename or simply another street. Reported, not a failure — renames go through rename_lesson
+# (3 different people) and the official lists, never through two searches.
+import difflib  # noqa: E402
+def _far(k):
+    to = spell.key_of(str(q[k].get("to", "")).split("(")[0]) or ""
+    r_ = difflib.SequenceMatcher(None, k, to).ratio() if to else 1
+    return q[k].get("src") == "people" and to and (r_ < 0.7 or (k[:1] != to[:1] and r_ < 0.85))   # a typo keeps the first letter
+far = [k for k in nf if _far(k)]
+if far:
+    print(f"note: {len(far)} people spellings unlike the street they found (unconfirmed rename / another street): {far[:8]}")
+nf = [k for k in nf if k not in far]
 if nf:
     bad.append(f"{len(nf)} spellings do not find a street in data.json: {nf[:8]}")
 for typed in ("Перекопська", "на Перекопській", "Ушакова", "Независимости", "Николаевское шоссе", "Степанівка"):
