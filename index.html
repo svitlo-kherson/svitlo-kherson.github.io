@@ -2500,7 +2500,9 @@ function fileSub(road,num){const nm=String(road||'').split(/\s+/).filter(w=>w&&!
   const want=String(num).replace(/^\d+/,''),ok=hits.filter(h=>{const v=houseScore(h.houses,n,want);return v===3||v===1});
   const ss=[...new Set(ok.map(h=>h.sub||String(h.q)))];return ss.length===1?{sub:ss[0],row:ok[0],name:disp(ok[0].street,ok[0].d)}:null}
 async function nearFile(q){
-  try{const g=(await (await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ua&bounded=1&viewbox=32.40,46.78,32.85,46.52&accept-language=uk&q=${encodeURIComponent(q+', Херсон')}`)).json())[0];
+  /* found by GPS a moment ago: the phone's own point is better than looking the address up again */
+  const gp=window.GPSPOS&&Date.now()-window.GPSPOS.t<180e3&&window.GPSPOS.q===q?window.GPSPOS:null;
+  try{const g=gp?{lat:gp.lat,lon:gp.lon,display_name:'1'}:(await (await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ua&bounded=1&viewbox=32.40,46.78,32.85,46.52&accept-language=uk&q=${encodeURIComponent(q+', Херсон')}`)).json())[0];
     if(!g)return null;const lat=+g.lat,lon=+g.lon,house=/\d/.test(String(g.display_name||'').split(',')[0]);
     const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
     const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(`[out:json][timeout:8];nwr(around:${house?200:300},${lat},${lon})["addr:housenumber"]["addr:street"];out center 150;`),{signal:ac.signal});clearTimeout(t);if(!r.ok)return null;
@@ -2516,7 +2518,7 @@ function nearBox(msg,q,hv){if(!msg||!msg.querySelector('h2'))return;const box=do
     const all=res.house&&L.length>=2&&cnt[top]===L.length;
     box.innerHTML=`<p>${all?`📍 Усі найближчі до вас будинки з графіка — у підчерзі <b>${esc(top)}</b>. <b>Найімовірніше, у вас теж ${esc(top)}.</b> Перевірте: чи зникає у вас світло саме в ці години.`:`📍 Найближчі будинки з графіка${res.house?'':' біля цієї вулиці'} — у вас, найімовірніше, одна з цих підчерг:`}</p>
       <p class="nearl">${L.slice(0,4).map(x=>`${esc(x.name)}, ${esc(x.num)} — <b>${esc(x.sub)}</b> <small>(${x.m}\u00a0м)</small>`).join('<br>')}</p>${all?`<button type="button" class="btn gbt">Показати графік ${esc(top)} ›</button>`:''}`;
-    const b=box.querySelector('.gbt');if(b){const x=L.find(y=>y.sub===top);b.onclick=()=>{bigAnswer({...x.row,street:q.replace(/\s*\d[^\s]*\s*$/,'')||x.row.street,num:hv||'',range:'',guess:`за найближчими будинками з графіка (${x.name}, ${x.num} — ${x.m} м від вас)`});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
+    const b=box.querySelector('.gbt');if(b){const x=L.find(y=>y.sub===top);b.onclick=()=>{bigAnswer({...x.row,street:q==='gps'?x.row.street:q.replace(/\s*\d[^\s]*\s*$/,'')||x.row.street,num:hv||'',range:'',guess:`за найближчими будинками з графіка (${x.name}, ${x.num} — ${x.m} м від вас)`});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
     try{window.gcEvent&&window.gcEvent(all?'Карта: поруч одна підчерга':'Карта: поруч різні підчерги')}catch(_){}})}
 function find0(){
   hideSug();{const qa=queueOf(st.value);if(qa){queueAnswer(qa);return}
@@ -2570,12 +2572,12 @@ function find0(){
   const kn=!hits.length?knownGone(street):approx?knownGone(street,1):'';if(kn){last=null;ans.innerHTML=`<div class="msg nf"><h2>Вулиці «${esc(kn)}» немає в нинішньому графіку</h2>${lightRep(st.value)}
     <p class="nfp">Херсонобленерго не вписало цю вулицю в нинішній «Графік екстрених відключень». Тому сайт не може сказати вашу підчергу — ви написали правильно.</p><ol>
     <li><b>Зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')} — запитайте підчергу для свого будинку.</li>
-    <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама підчерга.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;if(hv)nearBox(ans.querySelector('.msg.nf'),st.value.trim(),hv);return}
+    <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама підчерга.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;if(hv||window.GPSPOS&&window.GPSPOS.q===st.value.trim())nearBox(ans.querySelector('.msg.nf'),st.value.trim(),hv);return}
   if(!hits.length){LRN.miss(street);last=null;ans.innerHTML=`<div class="msg nf"><h2>«${esc(street.trim())}» немає у списку Херсонобленерго</h2>${lightRep(st.value)}
     <p class="nfp">Сайт бере адреси з офіційного файлу Херсонобленерго, а деяких вулиць там просто немає. Що можна зробити:</p><ol>
     <li><b>Перевірте, як написано.</b> Можна лише початок назви — «Кулик», або стару назву вулиці.</li>
     <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама черга.</li>
-    <li><b>Або зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')}.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;if(hv)nearBox(ans.querySelector('.msg.nf'),st.value.trim(),hv);return}
+    <li><b>Або зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')}.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;if(hv||window.GPSPOS&&window.GPSPOS.q===st.value.trim())nearBox(ans.querySelector('.msg.nf'),st.value.trim(),hv);return}
   const num=parseInt(hv,10);
   if(approx&&!REDO){const c0=hv?hits.filter(h=>hasHouse(h.houses,num)):[];let cs=c0.length?c0:hits;
     if(new Set(cs.map(h=>h.ns)).size>1&&!/(?:пров|перев|тупик|проїзд|узвіз|узвоз|спуск)/i.test(street)){const lw=x=>norm(x).split(' ').filter(Boolean).pop()||'';
@@ -2694,12 +2696,14 @@ function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace
    bestFix(async pos=>{
      const {latitude:la,longitude:lo,accuracy:acc}=pos.coords;
      if(la<46.52||la>46.78||lo<32.40||lo>32.85){done();msg('Схоже, ви зараз не в Херсоні. Напишіть адресу вручну.',1);return}
+     window.GPSPOS={lat:la,lon:lo,t:Date.now(),q:''};
      let a=await rev(la.toFixed(6),lo.toFixed(6));
      if(!a||!a.num){lab.textContent='Шукаємо номер будинку…';const h=await nearHouse(la,lo,a?a.road:'');if(h)a=h}
      done();
-     if(!a){msg('Не вдалося дізнатися назву вулиці. Напишіть адресу вручну.',1);return}
+     if(!a){msg('Не вдалося дізнатися назву вулиці. Напишіть адресу вручну — або подивіться найближчі будинки з графіка нижче.',1);
+       window.GPSPOS.q='gps';last=null;ans.innerHTML='<div class="msg nf"><h2>Ви тут — найближчі будинки з графіка</h2></div>';nearBox(ans.querySelector('.msg.nf'),'gps','');ans.scrollIntoView({behavior:'smooth',block:'start'});return}
      const num=String(a.num).split(/[;,]/)[0].trim();
-     st.value=`${a.road}${num?' '+num:''}`;
+     st.value=`${a.road}${num?' '+num:''}`;window.GPSPOS.q=st.value.trim();
      const rn=a.road.replace(/^вулиця\s+/i,"");
      try{window.gcEvent&&window.gcEvent(num?'GPS: знайшли будинок':'GPS: лише вулиця')}catch(_){}
      find();
