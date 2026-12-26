@@ -55,7 +55,13 @@ if __name__ == "__main__":          # Actions → «Facebook: перевірка
     except urllib.error.HTTPError as e:
         raise SystemExit(f"токен не прийнято: HTTP {e.code}")
     scopes = set(d.get("scopes") or [])
+    try:      # whose token it is: /me answers as the Page for a Page token (print only whether it matches, no names)
+        with urllib.request.urlopen(API + "me?" + urllib.parse.urlencode({"fields": "id", "access_token": tok}), timeout=30) as r:
+            me = str(json.loads(r.read().decode()).get("id", ""))
+    except urllib.error.HTTPError:
+        me = ""
+    print("token acts as the page:", me == pid)
     print("valid:", d.get("is_valid"), "| type:", d.get("type"), "| expires:", "never" if not d.get("expires_at") else "in %d days" % ((d["expires_at"] - time.time()) // 86400))
     print("can post:", "pages_manage_posts" in scopes, "| page id matches:", str(d.get("profile_id", "")) == pid)
-    if not (d.get("is_valid") and d.get("type") == "PAGE" and "pages_manage_posts" in scopes):
+    if not (d.get("is_valid") and me == pid and "pages_manage_posts" in scopes):
         raise SystemExit("потрібен токен СТОРІНКИ з дозволом pages_manage_posts")
