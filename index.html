@@ -1556,6 +1556,9 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 html body .rep2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 14px 6px;text-align:center}html body .rep2 a.r2{flex:1 1 220px}html body .rep2 small{flex-basis:100%;color:var(--mute);font-size:13px}
 html body .rep2 a.r2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;font-weight:800;font-size:16px;text-decoration:none;background:light-dark(#fff,#1d2129);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#1c1e24,#ffd23f)}
 html body .rep3{margin:10px 0 14px}
+#fw .gpsalt{order:3}.gpsalt{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#fff8d6;border:2px solid #f0c419;color:#1b1b1f;text-align:center}
+.gpsalt b{display:block;margin-bottom:6px;font-size:16px}.gpsalt button{display:block;width:100%;margin:6px 0;min-height:46px;border-radius:12px;border:2px solid #1b1b1f;background:#fff;color:#1b1b1f;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.gpsalt small{display:block;font-size:14px;color:#555;margin-top:4px}
 .acts.up{padding:14px 0 6px}#add small{display:block;font-size:14px;font-weight:600;opacity:.9;margin-top:2px}#add{line-height:1.2;padding-top:10px;padding-bottom:10px}
 .now.nbw{box-shadow:inset 0 0 0 4px #e8590c}.nbr.warn a{color:inherit;font-weight:800;white-space:nowrap}
 .ask{margin:12px 0 4px;padding:12px;border-radius:16px;background:#fff8d6;border:2px solid #f0c419;text-align:center;color:#1b1b1f}
@@ -2394,6 +2397,10 @@ const TYPEW=new Set(['вул','вулиця','вулица','ул','улица',
 function parse(){parse.rep=0;
   let v=st.value.trim().replace(/([а-яіїєґ'’ʼ])-(?=\d)/gi,'$1 ')   /* «Шкільний-2» → «Шкільний 2» (no lookbehind: old phones) */.replace(/(^|[\s,])\d{5}(?=[\s,]|$)/g,' ').replace(/(^|[\s,])(україна|украина|херсонськ[а-яії]*\s+(?:обл[а-яії]*|р-н|район[а-яії]*)|херсонск[а-яи]*\s+(?:обл[а-яи]*|р-н|район[а-яи]*))\.?(?=[\s,]|$)/gi,' ').replace(/^[\s,]+/,'').replace(CITY,'').replace(/(^|[\s,])(кв|квартира)\.?\s*\d+\S*/gi,' ')
     .replace(/(^|[\s,])(корпус|корп|секція|секц|під['’ʼ]?їзд|підїзд|поверх|пов)\.?\s*№?\s*\d+\S*/gi,' ')   /* «75 корпус 2» → 75 */
+    .replace(/(\d)\s*,?\s*к\.?\s*\d+(?=[\s,]|$)/gi,'$1')                       /* «16 к2» — корпус 2 of house 16 */
+    .replace(/(\d[а-яіїєa-z]?)\s+\d+\s*(?:-?[йи]\s*)?(?:корпус|корп)\S*/gi,'$1')   /* «49 3 корпус» → 49 */
+    .replace(/(^|[\s,])(вул|просп)(?=[а-яіїєґ]{4,})/gi,'$1')                      /* «вулракетна» — «вул» glued to the name */
+    .replace(/([а-яіїєґ’'ʼ]{3,})(\d+[а-яa-z]?)(?=\s+[а-яіїєґ])/gi,'$1 $2')        /* «армії20 степанівка» — a number glued in the middle */
     .replace(/(\d)\s*[-–]\s*([а-яіїєa-z])\s*$/i,'$1$2').replace(/(\d)\s+([а-яіїєa-z])\s*$/i,'$1$2');   /* «17 д» at the end is house 17Д, not «дом» */   /* «22-А» at the end → 22А (not «49-ї Гвардійської») */
   /* «Перекопська 10 нема світла», «Миру свіила досі нема»: a report with the address inside — the words about light are not a street
      (they used to find «Світлий» in Чорнобаївка). Only when a report word is there: «Світла 5» alone stays a search */
@@ -2589,6 +2596,20 @@ function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace
    try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);if(r.ok){const p=((await r.json()).features||[])[0];const q=p&&p.properties||{};const road=q.street||(q.type==='street'?q.name:'');if(road)return{road,num:q.housenumber||''}}}catch(e){}
    return null}
  /* OSM often knows the street but not the house: take the nearest building with a number (within ~70 m) */
+ async function nearList(lat,lon,acc){
+   try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),9000);const R=Math.round(Math.min(150,Math.max(50,(acc||50)*1.5)));
+     const q=`[out:json][timeout:8];nwr(around:${R},${lat},${lon})["addr:housenumber"]["addr:street"];out center 60;`;
+     const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{signal:ac.signal});clearTimeout(t);if(!r.ok)return[];
+     const els=(await r.json()).elements||[];
+     const d=e=>{const y=e.lat??(e.center&&e.center.lat),x=e.lon??(e.center&&e.center.lon);return y==null?1e9:((y-lat)*111e3)**2+((x-lon)*76e3)**2};
+     const seen=new Set(),out=[];for(const e of els.filter(e=>e.tags&&e.tags['addr:housenumber']).sort((a,b)=>d(a)-d(b))){
+       const k=(e.tags['addr:street']+' '+String(e.tags['addr:housenumber']).split(/[;,]/)[0]).replace(/^вулиця\s+/i,'').trim();if(!seen.has(k)){seen.add(k);out.push(k)}if(out.length>=4)break}
+     return out}catch(e){return[]}}
+ /* GPS gives a rough place first (Wi-Fi, towers: ±100–1000 m), then the satellites: wait up to 10 s for a good fix */
+ function bestFix(ok,bad){let best=null,done_=false,id=null;const end=()=>{if(done_)return;done_=true;try{navigator.geolocation.clearWatch(id)}catch(e){}best?ok(best):bad({code:2})};
+   const t1=setTimeout(end,10000);
+   id=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.coords.accuracy)best=p;if(p.coords.accuracy<=25){clearTimeout(t1);end()}},
+     e=>{if(e.code===1){done_=true;clearTimeout(t1);try{navigator.geolocation.clearWatch(id)}catch(x){}bad(e)}},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
  async function nearHouse(lat,lon,road){
    try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),9000);
      const q=`[out:json][timeout:8];nwr(around:70,${lat},${lon})["addr:housenumber"]["addr:street"];out center 40;`;
@@ -2600,8 +2621,8 @@ function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace
      return best?{road:best.tags['addr:street'],num:best.tags['addr:housenumber']}:null}catch(e){return null}}
  gb.onclick=()=>{
    if(!('geolocation' in navigator)){msg('Цей браузер не вміє визначати місцезнаходження. Напишіть адресу вручну.',1);return}
-   gb.disabled=true;lab.textContent='Шукаємо, зачекайте…';msg('');
-   navigator.geolocation.getCurrentPosition(async pos=>{
+   gb.disabled=true;lab.textContent='Шукаємо, зачекайте… (до 10 секунд)';msg('');document.querySelectorAll('.gpsalt').forEach(x=>x.remove());
+   bestFix(async pos=>{
      const {latitude:la,longitude:lo,accuracy:acc}=pos.coords;
      if(la<46.52||la>46.78||lo<32.40||lo>32.85){done();msg('Схоже, ви зараз не в Херсоні. Напишіть адресу вручну.',1);return}
      let a=await rev(la.toFixed(6),lo.toFixed(6));
@@ -2613,10 +2634,16 @@ function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace
      const rn=a.road.replace(/^вулиця\s+/i,"");
      try{window.gcEvent&&window.gcEvent(num?'GPS: знайшли будинок':'GPS: лише вулиця')}catch(_){}
      find();
-     msg(num?`Ми знайшли: ${rn}, ${num}. Не та адреса? Натисніть ✕ у полі й напишіть свою.`:`Ми знайшли вулицю: ${rn}, але не номер будинку. Оберіть свій будинок нижче або допишіть номер у полі. Не та вулиця? Натисніть ✕ у полі й напишіть адресу.`,acc>60);
+     msg(num?`Ми знайшли: ${rn}, ${num}${acc>60?` (телефон визначив місце неточно, ±${Math.round(acc)} м)`:''}.`:`Ми знайшли вулицю: ${rn}, але не номер будинку. Оберіть свій будинок нижче або допишіть номер у полі.`,acc>60);
+     /* the nearest other addresses as buttons: at a corner or with a rough fix the first guess is often the neighbour's house */
+     nearList(la,lo,acc).then(l=>{l=l.filter(x=>norm(x)!==norm(`${rn} ${num}`)).slice(0,3);if(!l.length)return;
+       const w=document.createElement('div');w.className='gpsalt';w.innerHTML='<b>Не ваша адреса? Оберіть:</b>'+l.map(x=>`<button type="button">${esc(x)}</button>`).join('')+'<small>або натисніть ✕ у полі й напишіть свою</small>';
+       w.querySelectorAll('button').forEach(b=>b.onclick=()=>{st.value=b.textContent;w.remove();try{window.gcEvent&&window.gcEvent('GPS: обрали іншу адресу')}catch(_){}find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
+       gm.after(w)});
+     try{window.gcEvent&&window.gcEvent('GPS: точність '+(acc<=25?'до 25 м':acc<=60?'до 60 м':acc<=150?'до 150 м':'гірше 150 м'))}catch(_){}
      if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'});else st.focus()},
    e=>{done();try{window.gcEvent&&window.gcEvent(e.code===1?'GPS: не дозволили':'GPS: не вдалося')}catch(_){}msg(e.code===1?'Ви не дозволили визначити місцезнаходження. Можна дозволити в налаштуваннях телефону або просто написати адресу.':'Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або напишіть адресу.',1)},
-   {enableHighAccuracy:true,timeout:20000,maximumAge:60000})}}
+   )}}
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();window.LASTSUBMIT=Date.now();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
 /* a queue card on a day ХМВА announces: who of its підчерги is really without light now */

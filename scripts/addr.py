@@ -260,6 +260,9 @@ def parse(text):
     v = re.sub(r"(?:^|(?<=[\s,]))(?:200\s*[-–]?\s*)?(?:лет|летия|летие|років|рокив|роки|річчя|річчя|риччя|рiччя)\s+херсон[а-яіїєa-z]*", "200-річчя Херсона", v, flags=re.I)
     v = re.sub(r"(^|[\s,])(кв|квартира)\.?\s*\d+\S*", " ", v, flags=re.I)
     v = re.sub(r"(^|[\s,])(корпус|корп|секція|секц|під['’ʼ]?їзд|підїзд|поверх|пов)\.?\s*№?\s*\d+\S*", " ", v, flags=re.I)
+    v = re.sub(r"(\d)\s*,?\s*к\.?\s*\d+(?=[\s,]|$)", r"\1", v, flags=re.I)            # «16 к2» — корпус 2 of house 16
+    v = re.sub(r"(\d[а-яіїєa-z]?)\s+\d+\s*(?:-?[йи]\s*)?(?:корпус|корп)\S*", r"\1", v, flags=re.I)   # «49 3 корпус»
+    v = re.sub(r"(^|[\s,])(вул|просп)(?=[а-яіїєґ]{4,})", r"\1", v, flags=re.I)     # «вулракетна» — «вул» glued to the name
     v = re.sub(r"(\d)\s*[-–]\s*([а-яіїєa-z])\s*$", r"\1\2", v, flags=re.I)
     v = re.sub(r"(\d)\s+([а-яіїєa-z])\s*$", r"\1\2", v, flags=re.I)       # «17 д» at the end is house 17Д
     v = re.sub(r"(^|[\s,])(д|б|буд|будинок|дом)\.?\s*(?=\d)", r"\1", v, flags=re.I)
@@ -297,6 +300,16 @@ def ask_strip(text):
     t = ASK.sub(" ", text or "")
     t = re.sub(r"(?<![\w])(?:у|в|на|по|для)\s*$", "", re.sub(r"^\s*(?:у|в|на|по|для)(?![\w])", "", t.strip()))
     return re.sub(r"\s+", " ", t).strip(" ,.-—:")
+
+
+_depth = [0]
+QWORD = re.compile(r"(?i)коли|чому|де|як|скільки|що|чи|когда|почему|где|как|сколько|что|навіщо|зачем")
+LWORD = re.compile(r"(?i)св[іиi]\S{0,3}л[аоуі]?|св[еє]т\S{0,2}|світл\S*|електр\S*|электр\S*|нема\S*|нету|нет|дали|дадуть|вода|води|воды|газ\S*|тепл\S*|"
+                   r"зник\S*|відключ\S*|выключ\S*|досі|досих|ще|уже|вже|було|була|був|темно")
+FIRST_NAME = re.compile(r"(?i)(?:івана|ивана|петра|павла|георгія|георгия|юрія|юрия|володимира|владимира|миколи|николая|олександра|александра|"
+                        r"сергія|сергея|андрія|андрея|василя|василия|михайла|михаила|тараса|степана|богдана|дмитра|дмитрия|григорія|григория|"
+                        r"олексія|алексея|якова|федора|леоніда|леонида|бориса|віктора|виктора|анатолія|анатолия|ярослава|романа|ігоря|игоря|"
+                        r"лесі|леси|марії|марии|ольги|ганни|анни|катерини|екатерины|олени|елены|софії|софии|героя|академіка|академика)")
 
 
 def street_only(text, data=None):
@@ -362,6 +375,28 @@ def street_only(text, data=None):
             pass
     if not hits and TITLES.search(t):     # «академіка Тарле»: the file has just «Тарле»
         hits = lookup(TITLES.sub(" ", t))
+    if not hits and _depth[0] < 2:        # «миру свила», «бучми девятиетажка» (a story after the street), «георгия вазова» (a first name)
+        ws = [w for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ0-9-]+", t) if w.lower() not in PREP_NS]
+        # a question («коли», «чому», «де»…) is not an address; the words about light, water and gas are not a street
+        if 2 <= len(ws) <= 4 and not any(QWORD.fullmatch(w) for w in ws):
+            ws2 = [w for w in ws if not LWORD.fullmatch(w)]
+            parts = [" ".join(ws2[:k]) for k in range(len(ws2), 0, -1)] if len(ws2) < len(ws) else []
+            parts += [" ".join(ws[:k]) for k in range(len(ws) - 1, 0, -1)]
+            if FIRST_NAME.fullmatch(ws[0]):
+                parts.append(" ".join(ws[1:]))
+            _depth[0] += 1
+            try:
+                for part in dict.fromkeys(parts):
+                    if len(part.replace(" ", "")) < 4 or not TITLES.sub(" ", part).strip() or LWORD.fullmatch(part):
+                        continue
+                    hh = street_only(part, data)
+                    w = max(ns_of(part).split(" "), key=len)
+                    # every row found carries that word nearly whole («чорноморска» ~ «чорноморська», but «центр» is not «центральна»)
+                    if hh and len(w) >= 4 and all(any(t_.startswith(w[:-1]) and len(t_) - len(w) <= 2 for t_ in r["tk"]) for r in hh):
+                        hits = hh
+                        break
+            finally:
+                _depth[0] -= 1
     if not hits:                          # any typo in a street that exists, when it can only be one street
         try:
             hits = typo_rows(parse(t)[0], data)
