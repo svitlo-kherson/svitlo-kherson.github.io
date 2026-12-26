@@ -635,6 +635,9 @@ def typo_rows(street, data=None):
         names = {base(r) for r in hits}
         if len(names) == 1:
             return hits
+        plain = [r for r in hits if "/" not in r["street"]]     # «шовкуненко»: ШовкуненкаО, not the corner «Левітана/Шовкуненка»
+        if plain and len({base(r) for r in plain}) == 1:
+            return plain
     return []
 
 def nearest_streets(phrase, data=None, limit=3):
