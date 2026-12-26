@@ -992,7 +992,7 @@ def big_fix_text(items, now):
     return f"ℹ️ <b>Уточнення {now:%H:%M}: {who_} {', '.join(subs_)}{win} — це за графіком, а не аварія.</b>"
 
 
-BIG_FIX_ON = False   # adding that correction automatically — the owner sees the text first
+BIG_FIX_ON = True    # the owner saw the text and approved it on 26.12.2026
 
 
 def big_text(items, closed=""):
