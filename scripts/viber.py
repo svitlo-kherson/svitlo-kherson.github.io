@@ -80,7 +80,17 @@ def post(st, html_text, foot=True, opener=None, force=False):
     v = st.setdefault("vb", {})
     v["n"] = v.get("n", 0) + 1
     v["t"] = int(time.time())
+    _fb(st, text)
     return True
+
+
+def _fb(st, text, picture=None):
+    """Everything that reached the Viber channel goes to the Facebook Page too (fb.py; no-op without its secrets)."""
+    try:
+        import fb
+        fb.mirror(st, text, picture)
+    except Exception as e:  # noqa: BLE001
+        print("fb: failed", type(e).__name__)
 
 
 def subscribers(opener=None):
@@ -120,6 +130,7 @@ def post_picture(st, url, html_text, opener=None, thumb=None):
     v = st.setdefault("vb", {})
     v["n"] = v.get("n", 0) + 1
     v["t"] = int(time.time())
+    _fb(st, text, url)
     return True
 
 
