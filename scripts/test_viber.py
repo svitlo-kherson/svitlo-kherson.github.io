@@ -40,15 +40,17 @@ assert viber.announcements(st, news, now.replace(hour=22, minute=40), opener=ope
 print("ok")
 # bot.vb_ann: the first day (no morning post in Viber yet) posts today's board once, by day only
 import bot
-bot.vb_today_pic = lambda *a, **k: None   # the picture is tested in test_vbpic.py; never write into the repo from a test
+pics = []
+bot.vb_today_pic = lambda st, now, board="": pics.append(board)   # the picture itself: test_vbpic.py; never write into the repo from a test
 bot._news = lambda: {"date": "2026-12-26", "posts": []}
 bot.board_text = lambda now, st: "💡 <b>Світло в Херсоні — 26 грудня</b>\n\n<i>Оновлено о 14:12 · пост оновлюється сам</i>\n🔔 x"
 posted = []
 viber.post = lambda st, t, **k: posted.append(t) or True
 st = {"board": {"d": "2026-12-26"}}
 bot.vb_ann(st, datetime.datetime(2026, 12, 26, 14, 15, tzinfo=bot.KYIV))
-assert len(posted) == 1 and "Світло в Херсоні" in posted[0] and "оновлюється сам" not in posted[0], posted
-bot.vb_ann(st, datetime.datetime(2026, 12, 26, 14, 20, tzinfo=bot.KYIV)); assert len(posted) == 1
+# one morning picture post (its fallback text is the board without Telegram-only lines), no separate text post
+assert not posted and len(pics) == 1 and "Світло в Херсоні" in pics[0] and "оновлюється сам" not in pics[0], (posted, pics)
+bot.vb_ann(st, datetime.datetime(2026, 12, 26, 14, 20, tzinfo=bot.KYIV)); assert len(pics) == 1
 st2 = {"board": {"d": "2026-12-26"}}
-bot.vb_ann(st2, datetime.datetime(2026, 12, 26, 22, 15, tzinfo=bot.KYIV)); assert len(posted) == 1      # not at night
+bot.vb_ann(st2, datetime.datetime(2026, 12, 26, 22, 15, tzinfo=bot.KYIV)); assert len(pics) == 1      # not at night
 print("ok2")

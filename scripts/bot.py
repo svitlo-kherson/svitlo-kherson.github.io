@@ -236,9 +236,8 @@ def vb_ann(st, now=None):
             # no morning post in Viber today yet (the first day, or it failed at 07:00): post today's board now, by day only
             if 7 <= now.hour < 21 and (st.get("board") or {}).get("d") == today and v.get("catch_d") != today:
                 st.setdefault("vb", {})["catch_d"] = today
-                if vb(vb_board_text(board_text(now, st)), st):
-                    viber.announcements(st, _news(), now)      # remembers what the post already has
-                    vb_today_pic(st, now)
+                vb_today_pic(st, now, vb_board_text(board_text(now, st)))
+                viber.announcements(st, _news(), now)          # remembers what the post already has
             return
         viber.announcements(st, _news(), now)
         viber.headsup(st, _news(), now)
@@ -4448,7 +4447,7 @@ RAW = "https://raw.githubusercontent.com/svitlo-kherson/svitlo-kherson.github.io
 VB_IMG = "img/vb"
 
 
-def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True):
+def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallback_text=None):
     """Viber takes a picture only by a public link: save it into the repo (save.sh pushes img/vb), post it once it is online."""
     import viber
     if not (viber.token() and viber.ON):
@@ -4463,6 +4462,8 @@ def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True):
     (ROOT / f).write_bytes(to_jpeg(png, 1280, 85, 1000_000))
     (ROOT / th).write_bytes(to_jpeg(png, 400, 70, 100_000))
     st["vb_pic"] = {"f": f, "th": th, "t": text, "since": int(now.timestamp()), "fb": fallback}
+    if fallback_text:
+        st["vb_pic"]["ft"] = fallback_text
     return True
 
 
@@ -4482,8 +4483,9 @@ def to_jpeg(png, width, quality, limit):
         q -= 10
 
 
-def vb_today_pic(st, now):
-    """After the morning text in Viber: today as a picture (easy to forward to the family); if it never comes online — nothing."""
+def vb_today_pic(st, now, board=""):
+    """The ONE morning post in Viber (and Facebook): today as a picture with a short text under it. People asked for fewer
+    messages there (Viber can't send only «your» підчерга), so no separate long text; it is the fallback if the picture fails."""
     try:
         import card
         day = now.date()
@@ -4492,9 +4494,11 @@ def vb_today_pic(st, now):
             return
         nj = _news()
         png = card.render_tomorrow(day, data, {"next": nj} if nj.get("date") == day.isoformat() else {}, title="Сьогодні")
-        cap = (f"🖼 Графік на сьогодні, {day.day} {card.MONTHS[day.month - 1]} — картинкою, щоб зберегти чи переслати рідним.\n"
-               "⬛ — оголосила ХМВА, світла не буде; 🟧 — можливо за графіком.")
-        vb_pic_queue(st, png, cap, day, now, prefix="sogodni", fallback=False)
+        cap = (f"🌅 Світло в Херсоні — {day.day} {card.MONTHS[day.month - 1]}\n"
+               "⬛ — оголосила ХМВА, світла не буде; 🟧 — можливо за графіком. Нові оголошення ХМВА — тут удень.\n"
+               "🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot\n"
+               f"💛 Сайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: {JAR}")
+        vb_pic_queue(st, png, cap, day, now, prefix="sogodni", fallback=True, fallback_text=board or None)
     except Exception as e:  # noqa: BLE001
         print("bot: viber today picture failed", type(e).__name__)
 
@@ -4519,11 +4523,11 @@ def vb_pic(st, now=None, online=None):
     if (online or _online)(url):
         ok = viber.post_picture(st, url, pend["t"], thumb=RAW + pend["th"] if pend.get("th") else None)
         if not ok and pend.get("fb", True):
-            vb(pend["t"], st)
+            vb(pend.get("ft") or pend["t"], st)
         st.pop("vb_pic", None)
     elif late:
         if now.hour < 22 and pend.get("fb", True):
-            vb(pend["t"], st)
+            vb(pend.get("ft") or pend["t"], st)
         st.pop("vb_pic", None)
 
 
@@ -5777,13 +5781,12 @@ def daily_board(st, now=None):
         b = {"d": today}
         try:
             b["ch"] = api("sendMessage", chat_id="@" + name, text=text, reply_markup=board_kb(), disable_notification=True)["message_id"]
-            if vb(vb_board_text(text), st):
-                try:
-                    import viber
-                    viber.announcements(st, _news(), now)       # the first call of the day only remembers what the morning post had
-                except Exception:  # noqa: BLE001
-                    pass
-                vb_today_pic(st, now)
+            vb_today_pic(st, now, vb_board_text(text))
+            try:
+                import viber
+                viber.announcements(st, _news(), now)           # the first call of the day only remembers what the morning post had
+            except Exception:  # noqa: BLE001
+                pass
         except Exception as e:  # noqa: BLE001
             print("bot: board failed", e)
             return

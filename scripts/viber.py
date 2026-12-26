@@ -168,7 +168,7 @@ def announcements(st, news, now, opener=None):
     return n
 
 
-HU_ON = True           # «⏰ in 30 minutes» posts (approved by the owner 26.12)
+HU_ON = False          # «⏰ in 30 minutes» posts: off 26.12 — Viber readers asked for fewer messages (no per-підчерга there)
 
 
 def _qs(subs):
