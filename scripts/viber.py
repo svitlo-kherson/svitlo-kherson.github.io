@@ -15,7 +15,7 @@ import re
 import time
 import urllib.request
 
-ON = False            # the owner sees the first texts before anything is posted
+ON = True             # the owner saw the texts and said yes on 26.12.2026 at 14:12
 API = "https://chatapi.viber.com/pa/"
 SITE = "https://svitlo-kherson.github.io/"
 FOOT = "\n\n🏠 Свій графік за адресою: " + SITE

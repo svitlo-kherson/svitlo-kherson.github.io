@@ -38,3 +38,16 @@ assert viber.announcements(st, news, now, opener=opener) == 0               # on
 news["posts"].append({"at": "22:30", "items": [{"subs": ["2.1"], "from": "23:00", "to": "24:00"}]})
 assert viber.announcements(st, news, now.replace(hour=22, minute=40), opener=opener) == 0   # not at night
 print("ok")
+# bot.vb_ann: the first day (no morning post in Viber yet) posts today's board once, by day only
+import bot
+bot._news = lambda: {"date": "2026-12-26", "posts": []}
+bot.board_text = lambda now, st: "💡 <b>Світло в Херсоні — 26 грудня</b>\n\n<i>Оновлено о 14:12 · пост оновлюється сам</i>\n🔔 x"
+posted = []
+viber.post = lambda st, t, **k: posted.append(t) or True
+st = {"board": {"d": "2026-12-26"}}
+bot.vb_ann(st, datetime.datetime(2026, 12, 26, 14, 15, tzinfo=bot.KYIV))
+assert len(posted) == 1 and "Світло в Херсоні" in posted[0] and "оновлюється сам" not in posted[0], posted
+bot.vb_ann(st, datetime.datetime(2026, 12, 26, 14, 20, tzinfo=bot.KYIV)); assert len(posted) == 1
+st2 = {"board": {"d": "2026-12-26"}}
+bot.vb_ann(st2, datetime.datetime(2026, 12, 26, 22, 15, tzinfo=bot.KYIV)); assert len(posted) == 1      # not at night
+print("ok2")

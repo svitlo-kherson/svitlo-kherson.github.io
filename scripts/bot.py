@@ -165,8 +165,17 @@ def vb_ann(st, now=None):
     try:
         import viber
         v = st.get("vb") or {}
-        if viber.ON and viber.token() and v.get("ann_d") == now.date().isoformat() and not st.get("auto_off"):
-            viber.announcements(st, _news(), now)
+        if not (viber.ON and viber.token()) or st.get("auto_off"):
+            return
+        today = now.date().isoformat()
+        if v.get("ann_d") != today:
+            # no morning post in Viber today yet (the first day, or it failed at 07:00): post today's board now, by day only
+            if 7 <= now.hour < 21 and (st.get("board") or {}).get("d") == today and v.get("catch_d") != today:
+                st.setdefault("vb", {})["catch_d"] = today
+                if vb(vb_board_text(board_text(now, st)), st):
+                    viber.announcements(st, _news(), now)      # remembers what the post already has
+            return
+        viber.announcements(st, _news(), now)
     except Exception as e:  # noqa: BLE001
         print("bot: viber announcements failed", type(e).__name__)
 
