@@ -969,6 +969,32 @@ BIG_BOT = 3
 BIG_DAY = 3         # at most this many such posts a day
 
 
+def near_off(k, now, mins=20):
+    """sched_now said «on», but the next outage (schedule or announcement) starts within `mins` minutes: light switched off a little
+    early is not an accident — and ХМВА often announces it a few minutes after it began (26.12: 09:00 outage, post at 09:06)."""
+    try:
+        if k[0] != "on" or not k[1]:
+            return False
+        h, m = map(int, k[1].split(":"))
+        return 0 <= (h * 60 + m - (now.hour * 60 + now.minute)) % 1440 <= mins
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def big_fix_text(items, now):
+    """The correction added to a big-accident post when the same підчерги turn out to be in a scheduled/announced outage."""
+    subs_ = [x[0] for x in items if sched_now(x[0], now)[0] in ("ann", "sched", "maybe")]
+    if not subs_:
+        return ""
+    k = sched_now(subs_[0], now)
+    win = f" з {k[1]} до {k[2]}" if len(k) >= 3 and k[1] else ""
+    who_ = "ХМВА оголосила відключення" if k[0] == "ann" else "за графіком зараз відключення"
+    return f"ℹ️ <b>Уточнення {now:%H:%M}: {who_} {', '.join(subs_)}{win} — це за графіком, а не аварія.</b>"
+
+
+BIG_FIX_ON = False   # adding that correction automatically — the owner sees the text first
+
+
 def big_text(items, closed=""):
     """items: [(sub, people, after)] → the channel post. after = «18:00» when light was not given back after an announced outage."""
     late, acc = {}, []
@@ -1004,14 +1030,26 @@ def big_acc_channel(st, now=None, send=None):
     for sub in subs():
         off, on = live_users(st, sub, t)
         if len(off) >= BIG_MIN and len(live_users(st, sub, t, web=False)[0]) >= BIG_BOT and len(off) > 2 * len(on) \
-                and sched_now(sub, now)[0] in ("on", "maybe") and not ended_recently(sub, now):
+                and sched_now(sub, now)[0] == "on" and not near_off(sched_now(sub, now), now) and not ended_recently(sub, now):
             live.append((sub, len(off), after_end(sub, t)))
     cur = b.get("cur")
     if cur and t - cur["t"] > 4 * 3600:
         cur = b["cur"] = None                     # too old to edit: a new accident gets a new post
+    if cur and not cur.get("closed") and BIG_FIX_ON:
+        fx = big_fix_text(cur["items"], now)
+        if fx:
+            cur["closed"] = f"{now:%H:%M}"
+            try:
+                send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"]) + "\n\n" + fx,
+                     disable_web_page_preview=True)
+            except Exception as e:  # noqa: BLE001
+                print("bot: big accident correction failed", str(e)[:80])
+            return
     if cur and not cur.get("closed"):
         subs_now = {s_ for s_, _, _ in live}
-        gone = [x for x in cur["items"] if x[0] not in subs_now and count_off(st, x[0]) < 5]
+        # light back = few «немає» AND light due now; a підчерга in a scheduled/announced outage is not «light back» (that is big_fix_text)
+        gone = [x for x in cur["items"] if x[0] not in subs_now and count_off(st, x[0]) < 5
+                and sched_now(x[0], now)[0] not in ("ann", "sched", "maybe")]
         new = [x for x in live if x[0] not in {y[0] for y in cur["items"]}]
         if new and 8 <= now.hour < 21:
             cur["items"] = [x for x in cur["items"] if x[0] in subs_now or x not in gone] + new
@@ -3479,7 +3517,7 @@ def accidents(st, now=None):
         late = ended_recently(sub, now)
         # within the schedule window ХМВА may announce late: wait until it has run for half an hour
         early_maybe = k[0] == "maybe" and (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440 < 30
-        if not (a and a.get("mid")) and n >= ACC_MIN and k[0] in ("on", "maybe") and not late and not early_maybe:
+        if not (a and a.get("mid")) and n >= ACC_MIN and k[0] in ("on", "maybe") and not late and not early_maybe and not near_off(k, now):
             if k[0] == "maybe":
                 text = (f"⚠️ <b>{sub}: світла немає</b> — {neigh(n)} повідомили. За графіком відключення можливе до {k[2]}, "
                         "але ХМВА його не оголошувала. Можливо, оголосять пізніше або це аварія.\n\n")

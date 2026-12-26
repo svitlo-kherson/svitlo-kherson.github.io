@@ -52,3 +52,24 @@ n = len(posts); bot.big_acc_channel(st, later, send); assert len(posts) == n   #
 st = {"reports": rep("4.1", 2, 0, now.timestamp())[0], "web": [{"s": "4.1", "off": True, "t": int(now.timestamp()) - 60 * i, "n": 8} for i in (0, 10, 20)]}
 bot.big_acc_channel(st, now, send); assert len(posts) == n
 print("ok")
+# 26.12: «maybe» (the schedule says an outage, ХМВА has not announced yet) and «just before an outage» are not accidents
+posts.clear()
+st = {"reports": rep("4.3", 10, 0, now.timestamp())[0], "web": [{"s": "4.3", "off": True, "t": int(now.timestamp()) - 60 * i, "n": 8} for i in (0, 10)]}
+real_sched = bot.sched_now
+bot.sched_now = lambda sub, now=None: ("maybe", "09:00", "12:00")
+bot.big_acc_channel(st, now, send); assert not posts
+bot.sched_now = lambda sub, now=None: ("on", f"{(now.hour + (1 if now.minute >= 50 else 0)) % 24:02d}:{(now.minute + 10) % 60:02d}", "ann")
+bot.big_acc_channel(st, now, send); assert not posts                   # the outage starts in 10 minutes
+# an open post whose підчерги turn out to be in an announced outage → one correction (only once the owner switched it on)
+bot.sched_now = lambda sub, now=None: ("on", "", "ann")
+bot.big_acc_channel(st, now, send); assert posts and posts[-1][0] == "sendMessage"
+bot.sched_now = lambda sub, now=None: ("ann", "09:00", "12:00")
+n = len(posts)
+bot.BIG_FIX_ON = False
+bot.big_acc_channel(st, now, send); assert len(posts) == n
+bot.BIG_FIX_ON = True
+bot.big_acc_channel(st, now, send)
+assert posts[-1][0] == "editMessageText" and "це за графіком, а не аварія" in posts[-1][1]["text"] and "09:00 до 12:00" in posts[-1][1]["text"], posts[-1]
+n = len(posts); bot.big_acc_channel(st, now, send); assert len(posts) == n
+bot.sched_now = real_sched
+print("ok2")
