@@ -1,0 +1,28 @@
+name: "📘 Разовий пост у Facebook"
+
+# Вручну, лише на прохання власника: пост на сторінці «Світло Херсон» (текст і, за бажання, картинка з репозиторію).
+on:
+  workflow_dispatch:
+    inputs:
+      pic:
+        description: "Картинка в репозиторії (порожньо — лише текст)"
+        required: false
+      text:
+        description: "Текст поста"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Пост
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          PIC: ${{ inputs.pic }}
+          TEXT: ${{ inputs.text }}
+        run: python3 scripts/fb_once.py
