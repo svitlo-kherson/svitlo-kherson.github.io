@@ -1570,7 +1570,7 @@ html body #nowc>.citynow{max-width:none;margin-left:0;margin-right:0}
 html body .citynow .nbs,html body .citynow .cnf{font-size:15px;color:light-dark(#4e4b44,#c4c1b8)}
 html body .citynow .qt small{font-size:15px;opacity:1}
 html body .citynow .qt.nb{min-width:92px;padding:8px 10px}html body .citynow .qt.nb small:last-child{line-height:1.25}
-html body .citynow .qt.nb small:first-child,html body .citynow .qt.off small:first-child,html body .citynow .qt.on small:first-child{color:light-dark(#3a3a3a,#d9d6cc)}
+html body .citynow .qt.nb small:first-child,html body .citynow .qt.off small:first-child{color:light-dark(#3a3a3a,#d9d6cc)}html body .citynow .qt.on small{color:#4a3d10!important;opacity:1}
 html body .citynow .qt.nb small:last-child{font-size:15px}
 .tgk-new{font-style:normal;font-size:12px;font-weight:800;vertical-align:middle;padding:2px 7px;border-radius:999px;background:#ffd23f;color:#141519;margin-left:4px}
 #fw .gpsalt{order:3}.gpsalt{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#fff8d6;border:2px solid #f0c419;color:#1b1b1f;text-align:center}
@@ -2692,7 +2692,8 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     /* light gone NOT by the schedule: many neighbours of a підчерга told the bot «немає світла» in the last hour, or the city
        posted about an accident — the schedule alone must not say «світло є в усіх чергах» then */
     const NBMIN=5,R=(window.REP&&window.REP.subs)||{},offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
-    const nbs=Object.entries(R).filter(([sb,x])=>!offQ.has(sb.split('.')[0])&&(x.off||0)>=NBMIN&&(x.off||0)>2*(x.on||0)).sort((a,b)=>b[1].off-a[1].off);
+    const offSubs=new Set(S.filter(([,t])=>t.off&&t.part).flatMap(([,t])=>String(t.w||'').match(/\d+\.\d+/g)||[]));
+    const nbs=Object.entries(R).filter(([sb,x])=>!offQ.has(sb.split('.')[0])&&!offSubs.has(sb)&&(x.off||0)>=NBMIN&&(x.off||0)>2*(x.on||0)).sort((a,b)=>b[1].off-a[1].off);
     const pn=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='power'&&(p.d||kyivDay())===kyivDay()).map(p=>{const m=String(p.at||'').match(/(\d{1,2}):(\d{2})/);return {p,t:m?+m[1]*60+ +m[2]:-1}})
       .filter(x=>x.t>=0&&now%1440>=x.t&&now%1440<x.t+300).sort((a,b)=>b.t-a.t)[0];
     const pnT=pn?String(pn.p.text).replace(/^[^\p{L}\d]+/u,'').split(/(?<=[.!?])\s/)[0].slice(0,140):'';
@@ -3287,7 +3288,7 @@ function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'')
    <span class="tgk-t">🔔 Першими дізнавайтеся, <b>коли не буде світла</b>: оголошення ХМВА, зміни графіка, вода, тепло й транспорт. Коротко і без спаму.</span>
    <span class="tgk-b">Отримувати новини&nbsp;<span aria-hidden="true">→</span></span></a>`:'';
  const vbr=`<a class="tgk tgk-vb" href="${VIBER}" target="_blank" rel="noopener" data-gc="viber-card">
-   <span class="tgk-h"><span class="tgk-i" aria-hidden="true" style="color:#fff"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="vertical-align:-.15em"><path d="M12 2.5c-5 0-8.7 2.6-8.7 7.6 0 2.9 1.2 4.8 3.2 6v3.4l2.9-2.5c.8.2 1.7.3 2.6.3 5 0 8.7-2.6 8.7-7.2S17 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 7.3c.4-.2.8-.1 1 .3l.7 1.2c.2.4.1.8-.2 1l-.4.3c.4 1 1.2 1.8 2.2 2.3l.3-.4c.3-.3.7-.4 1-.2l1.2.7c.4.2.5.7.2 1-.6.9-1.5 1.2-2.4.8-2-.9-3.5-2.4-4.4-4.4-.4-.9-.1-1.9.8-2.6z" fill="currentColor"/></svg></span><span><b>Ми є у Viber${Date.now()<Date.parse('2027-01-20')?' <em class="tgk-new">новинка</em>':''}</b><small>для тих, у кого Viber</small></span></span>
+   <span class="tgk-h"><span class="tgk-i" aria-hidden="true" style="color:#fff"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="vertical-align:-.15em"><path d="M12 2.5c-5 0-8.7 2.6-8.7 7.6 0 2.9 1.2 4.8 3.2 6v3.4l2.9-2.5c.8.2 1.7.3 2.6.3 5 0 8.7-2.6 8.7-7.2S17 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 7.3c.4-.2.8-.1 1 .3l.7 1.2c.2.4.1.8-.2 1l-.4.3c.4 1 1.2 1.8 2.2 2.3l.3-.4c.3-.3.7-.4 1-.2l1.2.7c.4.2.5.7.2 1-.6.9-1.5 1.2-2.4.8-2-.9-3.5-2.4-4.4-4.4-.4-.9-.1-1.9.8-2.6z" fill="currentColor"/></svg></span><span><b>Ми є у Viber</b><small>для тих, у кого Viber</small></span></span>
    <span class="tgk-t">Те саме, що в Telegram: оголошення ХМВА, <b>нагадування за 30 хвилин</b> до відключення й увімкнення, графік на завтра картинкою. Зручно батькам і бабусям.</span>
    <span class="tgk-b">Відкрити у&nbsp;Viber&nbsp;<span aria-hidden="true">→</span></span></a>`;
  const html=`<div class="tgk2">${chat}${chan}${vbr}</div>`;
