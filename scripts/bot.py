@@ -1178,8 +1178,11 @@ def big_acc_channel(st, now=None, send=None):
         gone = [x for x in cur["items"] if x[0] not in subs_now and count_off(st, x[0]) < 5
                 and sched_now(x[0], now)[0] not in ("ann", "sched", "maybe")]
         new = [x for x in live if x[0] not in {y[0] for y in cur["items"]}]
-        if new and 8 <= now.hour < 21:
-            cur["items"] = [x for x in cur["items"] if x[0] in subs_now or x not in gone] + new
+        # keep the neighbours' count honest: it was taken when it crossed BIG_MIN; refresh it once it grew by 5+
+        cnt = {x[0]: x[1] for x in live}
+        grew = [y for y in cur["items"] if cnt.get(y[0], 0) >= y[1] + 5]
+        if (new or grew) and 8 <= now.hour < 21:
+            cur["items"] = [(y[0], max(y[1], cnt.get(y[0], 0)), *y[2:]) for y in cur["items"] if y[0] in subs_now or y not in gone] + new
             try:
                 send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"]), disable_web_page_preview=True)
             except Exception as e:  # noqa: BLE001
@@ -1397,6 +1400,7 @@ def links_text():
             + (f"📣 Канал: {l['channel']}\n" if l["channel"] else "")
             + (f"💬 Чат: {l['chat']}\n" if l["chat"] else "")
             + (f"📳 Viber-канал: {l['viber']}\n" if l.get("viber") else "")
+            + (f"📘 Facebook: {l['facebook']}\n" if l.get("facebook") else "")
             + "🤖 Бот: https://t.me/svitlokherson_bot\n"
             "⚙️ Перевірка сайту: https://github.com/svitlo-kherson/svitlo-kherson.github.io/actions")
 
@@ -1405,9 +1409,9 @@ def links():
     """Public channel / chat links of the site (scripts/links.json), e.g. https://t.me/svitlo_kherson."""
     try:
         d = json.loads(LINKS.read_text(encoding="utf-8"))
-        return {k: str(d.get(k) or "").strip() for k in ("channel", "chat", "viber")}
+        return {k: str(d.get(k) or "").strip() for k in ("channel", "chat", "viber", "facebook")}
     except Exception:  # noqa: BLE001
-        return {"channel": "", "chat": "", "viber": ""}
+        return {"channel": "", "chat": "", "viber": "", "facebook": ""}
 
 
 def gone_msg(e):
