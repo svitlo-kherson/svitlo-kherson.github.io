@@ -176,7 +176,7 @@ def clock_check(pw, url):
 def sky_check(pw, url):
     """Header picture: houses of 6 черги on any screen; a tap on a house switches its lights and says which черга."""
     b = pw.chromium.launch()
-    for w in (320, 393, 1366, 1920):
+    for w in (320, 360, 393, 1366, 1920):
         c = b.new_context(viewport={"width": w, "height": 800})
         pg = c.new_page()
         pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
@@ -185,6 +185,9 @@ def sky_check(pw, url):
         n = pg.evaluate("[...document.querySelectorAll('.sky .hz')].filter(g=>g.querySelector('.bd').getAttribute('d')).length")
         if n != 6:
             bad(f"картинка з будинками ({w}px): груп будинків {n} замість 6"); c.close(); continue
+        seen = pg.evaluate("[...document.querySelectorAll('.sky .hzn')].filter(g=>{const r=g.getBoundingClientRect();return r.width&&r.left>=0&&r.right<=innerWidth}).length")
+        if w >= 360 and seen != 6:
+            bad(f"картинка з будинками ({w}px): на екрані видно {seen} цифр черг замість 6")
         mism = pg.evaluate("""(()=>{const q=[...document.querySelectorAll('.qc')].map(c=>c.classList.contains('off'));
           return [...document.querySelectorAll('.sky .hz')].filter((g,i)=>i<q.length&&g.classList.contains('off')!==q[i]).map(g=>g.dataset.g)})()""")
         if mism and not pg.evaluate("!!window.ALERT"):
@@ -193,11 +196,13 @@ def sky_check(pw, url):
           for(let x=s.left+5;x<s.right;x+=7){const e=document.elementFromPoint(x,s.bottom-14);const h=e&&e.closest&&e.closest('.hz');if(h)return[x,s.bottom-14,h.dataset.g,h.classList.contains('off')]}return null})()""")
         if not r:
             bad(f"картинка з будинками ({w}px): немає будинку, на який можна натиснути"); c.close(); continue
-        pg.mouse.click(r[0], r[1]); pg.wait_for_timeout(200)
+        pg.mouse.click(r[0], r[1]); pg.wait_for_timeout(1000)
+        # a tap blinks the windows and then shows the черга's REAL state, with a line in words
         now = pg.evaluate(f"document.querySelector('.sky .hz[data-g=\"{r[2]}\"]').classList.contains('off')")
         tip = pg.text_content(".skytip") or ""
-        if now == r[3] or f"Черга {r[2]}" not in tip:
-            bad(f"картинка з будинками ({w}px): натискання на будинок не перемикає світло")
+        q_off = pg.evaluate(f"!!(window.SKYQ&&window.SKYQ('{r[2]}')||{{}}).off||!!window.ALERT")
+        if f"Черга {r[2]}" not in tip or now != q_off or ("світла немає" in tip) != now:
+            bad(f"картинка з будинками ({w}px): натискання на будинок не показує стан черги ({tip!r})")
         c.close()
     b.close()
     ok("картинка з будинками: на кожному екрані 6 черг, будинки клацаються")
