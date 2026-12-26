@@ -1,0 +1,23 @@
+name: "📣 Разовий пост у Telegram-канал"
+
+# Вручну, лише на прохання власника: тихий пост (Telegram HTML) у каналі.
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "Текст поста (Telegram HTML)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Пост
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TEXT: ${{ inputs.text }}
+        run: python3 scripts/tg_once.py
