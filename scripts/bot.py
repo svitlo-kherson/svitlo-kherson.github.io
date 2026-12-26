@@ -5225,6 +5225,11 @@ def rename_lesson(st, h, nk, canon, lane=False):
         near = addr.nearest_streets(nk)
         if near and near[0][0] <= max(2, len(nk) // 4):
             return                                              # a typo of a street that exists — the spelling rules decide
+        for pair in addr.aliases() or []:                       # «сирофимовича» is Серафимовича (→ Ганни Барвінок, official), so
+            for x in pair:                                       # whatever street people went to next, it must not become a rule
+                xk = addr.ns_of(x)
+                if abs(len(xk) - len(nk)) <= 3 and addr.lev(nk, xk) <= max(2, len(nk) // 4):
+                    return
         ren = st.setdefault("ren", {})
         c = ren.setdefault(nk, {})
         if c.get("_no"):

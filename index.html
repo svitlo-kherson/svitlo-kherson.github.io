@@ -89,7 +89,7 @@ html:not(.cmp) #morew,html:not(.cmp) #qall{display:none!important}
 .sumc button:first-of-type{border-top:0}.sumc button i{font-style:normal;font-size:22px;flex:none;width:30px;text-align:center}
 .sumc button span{flex:1}.sumc button b{font-weight:800}.sumc button em{font-style:normal;color:var(--mute);flex:none}
 .sumc button.warn span{color:light-dark(#9a3b12,#ffb199)}
-#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#nowc{order:3}#cityd{order:3}#trnw{order:3}#day{order:4}#wxw{order:5}#fxw{order:6}#trk{order:6}#jobsw{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:4}
+#mine{order:1}#fw{order:2}#ans{order:3}#newsw{order:3}#nowc{order:3}#cityd{order:3}#trnw{order:3}#day{order:4}#wxw{order:5}#fxw{order:6}#trk{order:6}#jobsw{order:7}#tips{order:8}#volt{order:9}#pwr{order:9}#inst{order:10}.thx{order:5}html.more .thx{order:11}
 @media(min-width:1000px){
  main{display:block;max-width:1160px;margin:0 auto;padding:0 28px}
  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:0 28px;align-items:start}
@@ -802,7 +802,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 <section class="wrap" id="ans" aria-live="polite"></section>
 <section class="wrap" id="sumw" hidden><div class="sumc" id="sumc"></div></section>
 <section class="wrap" id="newsw"><div id="chgn"></div><div id="newsd"></div></section>
-<section class="wrap" id="nowc"><div class="wxwarn" id="wxwarn" role="note" hidden></div><p class="citynow" id="citynow" hidden></p></section>
+<section class="wrap" id="nowc"><p class="citynow" id="citynow" hidden></p><div class="wxwarn" id="wxwarn" role="note" hidden></div></section>
 <section class="wrap" id="cityd"></section>
 </div><div class="colR">
 <section class="wrap" id="morew"><div class="mgrid" id="mgrid"><h2 class="mgh">🧰 Ще корисне <small>— натисніть</small></h2>
@@ -1568,7 +1568,7 @@ html body .hchips .hc3w{flex:1 0 100%;text-align:center;font-size:15.5px;font-we
 html body .hchips .hc3w a.hc3{display:inline!important;flex:none!important;padding:0 2px!important}
 html body .hchips a.hc4{color:light-dark(#1259c3,#8ab8ff)!important}
 .tgk-fb .tgk-i{background:#1877f2}.tgk-fb .tgk-b{background:#1877f2!important;color:#fff!important;box-shadow:none!important}.tgk-fb .tgk-h small{color:light-dark(#1259c3,#8ab8ff)}
-.wxwarn{margin:0 0 12px;border-radius:16px;padding:10px 14px;background:#fff4c2;color:#3d3200;box-shadow:inset 0 0 0 2px #f0c94a}
+.wxwarn{margin:12px 0 0;border-radius:16px;padding:10px 14px;background:#fff4c2;color:#3d3200;box-shadow:inset 0 0 0 2px #f0c94a}
 .wxwarn.lv2{background:#ffe2c2;color:#4a2400;box-shadow:inset 0 0 0 2px #f39a3d}.wxwarn.lv3{background:#ffd6d6;color:#4a0000;box-shadow:inset 0 0 0 2px #e05555}
 .wxwarn[hidden]{display:none}.wxwarn p{display:flex;gap:10px;align-items:flex-start;font-size:17px;line-height:1.4;margin:0;text-align:left}
 .wxwarn p+p{margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.12)}.wxwarn .we{flex:0 0 34px;font-size:26px;line-height:1.1;text-align:center}
@@ -3022,7 +3022,9 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
    const nbT=[...document.querySelectorAll('#citynow .qt.nb b')].map(T),nbN=T(document.querySelector('#citynow .nbn'));
    document.querySelectorAll('#citynow .cr.nb').forEach(g=>{const st=[...g.querySelectorAll('.qt.nb b')].map(T),n=T(g.querySelector('.nbn')),ttl=T(g.querySelector('.crt')).replace(/^[^\p{L}]+/u,'');
     rows.push({i:'⚠️',c:'warn',nb:1,h:`<b>${esc(ttl)}</b>${st.length?`: ${esc(st.slice(0,6).join(', '))}${st.length>6?'…':''}`:''}${n&&!st.length?` — ${esc(n.replace(/\s*\(\d{1,2}:\d{2}\)$/,''))}`:''}`,to:'nowc'})});
-   rows.push(offT.length?{i:'🔌',c:'warn',h:`Без світла: <b>черг${offT.length>1?'и':'а'} ${offT.map(x=>esc(x.q)).join(', ')}</b>${offT[0].t?` <em>${esc(offT[0].t)}</em>`:''}`,to:'nowc'}
+   const qw=offT.map(x=>x.q),sb=qw.filter(q=>q.includes('.')).join(', '),wh=qw.filter(q=>!q.includes('.'));
+   const offL=[sb?(sb.includes(',')?'підчерги ':'підчерга ')+sb:'',wh.length?(wh.length>1?'черги ':'черга ')+wh.join(', '):''].filter(Boolean).join(' і ');
+   rows.push(offT.length?{i:'🔌',c:'warn',h:`Без світла: <b>${esc(offL)}</b>${offT[0].t?` <em>${esc(offT[0].t)}</em>`:''}`,to:'nowc'}
                         :nbT.length||nbN?{i:'💡',h:'За графіком світло є в усіх чергах',to:'nowc'}:{i:'💡',h:'<b>Світло є в усіх чергах</b>',to:'nowc'})}
   /* weather */
   const tp=T(document.querySelector('#wx .tp')),ds=T(document.querySelector('#wx .ds')).split(',')[0],hi=document.querySelectorAll('#wx .hl b'),ss=[...document.querySelectorAll('#wx .sn b')].map(T);
@@ -3310,7 +3312,7 @@ function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'')
    <span class="tgk-b">Отримувати новини&nbsp;<span aria-hidden="true">→</span></span></a>`:'';
  const vbr=`<a class="tgk tgk-vb" href="${VIBER}" target="_blank" rel="noopener" data-gc="viber-card">
    <span class="tgk-h"><span class="tgk-i" aria-hidden="true" style="color:#fff"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="vertical-align:-.15em"><path d="M12 2.5c-5 0-8.7 2.6-8.7 7.6 0 2.9 1.2 4.8 3.2 6v3.4l2.9-2.5c.8.2 1.7.3 2.6.3 5 0 8.7-2.6 8.7-7.2S17 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 7.3c.4-.2.8-.1 1 .3l.7 1.2c.2.4.1.8-.2 1l-.4.3c.4 1 1.2 1.8 2.2 2.3l.3-.4c.3-.3.7-.4 1-.2l1.2.7c.4.2.5.7.2 1-.6.9-1.5 1.2-2.4.8-2-.9-3.5-2.4-4.4-4.4-.4-.9-.1-1.9.8-2.6z" fill="currentColor"/></svg></span><span><b>Ми є у Viber</b><small>для тих, у кого Viber</small></span></span>
-   <span class="tgk-t">Те саме, що в Telegram: оголошення ХМВА, <b>нагадування за 30 хвилин</b> до відключення й увімкнення, графік на завтра картинкою. Зручно батькам і бабусям.</span>
+   <span class="tgk-t">Графік на сьогодні й завтра <b>картинкою</b>, оголошення ХМВА, попередження синоптиків. Небагато повідомлень — зручно батькам і бабусям.</span>
    <span class="tgk-b">Відкрити у&nbsp;Viber&nbsp;<span aria-hidden="true">→</span></span></a>`;
  const fbk=`<a class="tgk tgk-fb" href="https://www.facebook.com/svitlokherson" target="_blank" rel="noopener" data-gc="fb-card">
    <span class="tgk-h"><span class="tgk-i" aria-hidden="true" style="color:#fff"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21z" fill="currentColor"/></svg></span><span><b>Ми є у Facebook</b><small>сторінка «Світло Херсон»</small></span></span>
