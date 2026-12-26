@@ -1039,6 +1039,7 @@ def big_acc_channel(st, now=None, send=None):
         fx = big_fix_text(cur["items"], now)
         if fx:
             cur["closed"] = f"{now:%H:%M}"
+            bump(st, "ap_bigfix")
             try:
                 send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"]) + "\n\n" + fx,
                      disable_web_page_preview=True)
@@ -3279,7 +3280,7 @@ def bump(st, key, n=1):
 
 
 AUTO_NAMES = {"prompt": "питання/опитування дня", "cq": "«Питання дня» в «Балачках»", "greet": "привітання нових",
-              "cv": "«мають дати світло — у вас є?»", "acc": "«схоже на аварію»", "big": "велика аварія — пост у каналі"}
+              "cv": "«мають дати світло — у вас є?»", "acc": "«схоже на аварію»", "big": "велика аварія — пост у каналі", "bigfix": "уточнення до поста про аварію (було за графіком)"}
 
 
 def auto_mark(st, kind, mid, thread=None):
