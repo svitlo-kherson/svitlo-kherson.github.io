@@ -1395,6 +1395,7 @@ def links_text():
             f"🌐 Сайт: {SITE}\n"
             + (f"📣 Канал: {l['channel']}\n" if l["channel"] else "")
             + (f"💬 Чат: {l['chat']}\n" if l["chat"] else "")
+            + (f"📳 Viber-канал: {l['viber']}\n" if l.get("viber") else "")
             + "🤖 Бот: https://t.me/svitlokherson_bot\n"
             "⚙️ Перевірка сайту: https://github.com/svitlo-kherson/svitlo-kherson.github.io/actions")
 
@@ -1403,9 +1404,9 @@ def links():
     """Public channel / chat links of the site (scripts/links.json), e.g. https://t.me/svitlo_kherson."""
     try:
         d = json.loads(LINKS.read_text(encoding="utf-8"))
-        return {k: str(d.get(k) or "").strip() for k in ("channel", "chat")}
+        return {k: str(d.get(k) or "").strip() for k in ("channel", "chat", "viber")}
     except Exception:  # noqa: BLE001
-        return {"channel": "", "chat": ""}
+        return {"channel": "", "chat": "", "viber": ""}
 
 
 def gone_msg(e):
