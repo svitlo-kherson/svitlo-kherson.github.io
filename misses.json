@@ -62,13 +62,20 @@
    "q": "комарова",
    "users": 2,
    "last": "2026-12-26",
-   "status": "in the file: Забалківська(Комарова) / Комарова / Комкова/Комарова"
+   "status": "learned",
+   "fixed_as": "Комарова"
   },
   {
    "q": "вищнева",
    "users": 2,
    "last": "2026-12-26",
    "status": "needs a look: Вишнева / Вишневий"
+  },
+  {
+   "q": "привокзална",
+   "users": 2,
+   "last": "2026-12-26",
+   "status": "no close street in the file (a renamed street? not in the file?)"
   },
   {
    "q": "сенявина",
