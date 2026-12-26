@@ -320,6 +320,69 @@ def jobs(now):
     return out[:8]
 
 
+# official warnings of dangerous weather (Херсонський обласний центр з гідрометеорології): «❗️Попередження про небезпечні
+# метеорологічні явища на 27 грудня 2026 року: По Херсонській області та м.Херсону - Вночі та вранці туман, видимість 200-500 м
+# (I рівень небезпечності - жовтий 🟡).» -> {"day": "2026-12-27", "text": "Вночі та вранці туман, видимість 200–500 м", "level": 1, ...}
+METEO_CH = "kherson_pogoda"
+WARN = re.compile(r"Попередження\s+про\s+небезпечн", re.I)
+LEVEL = re.compile(r"\(?\s*\b([IІ]{1,3})\s*рів\w*\s+небезпечност\w*[^)]*\)?", re.I)
+WKINDS = [("ice", r"ожеледиц|ожеледь|налипанн|мокрого снігу"), ("snow", r"сніг|хуртовин|заметіл|завірюх"),
+          ("frost", r"мороз|заморозк"), ("storm", r"гроз|\bград|шквал"), ("heat", r"спек|пожежн\w* небезпек"),
+          ("fog", r"туман"), ("wind", r"вітр|вітер"), ("rain", r"дощ|злив")]
+SEVERE = {"ice", "snow", "frost", "storm", "heat"}          # these get their own post in the channels; the rest — one line
+
+
+def warning(text, when):
+    """One warning post -> dict or None (forecasts, radiation reports, reviews are not warnings)."""
+    head = re.split(r"🇺🇦|Прогноз погоди|#", text)[0]
+    if not WARN.search(head):
+        return None
+    day = when.date()
+    m = re.search(r"\b(\d{1,2})\s+(" + "|".join(MONTHS) + r")", head, re.I)
+    if m:
+        try:
+            day = datetime.date(when.year, MONTHS.index(m.group(2).lower()) + 1, int(m.group(1)))
+            if day < when.date() - datetime.timedelta(days=60):
+                day = day.replace(year=when.year + 1)
+        except ValueError:
+            pass
+    body = head.split(":", 1)[1] if ":" in head else head
+    body = re.sub(r"\s+", " ", body)
+    lv = LEVEL.search(body)
+    level = len(lv.group(1)) if lv else 1
+    body = LEVEL.sub(" ", body)
+    body = re.sub(r"(?:^|\s)(?:по|у|в)\s+Херсонськ\w+\s+област\w+\s+та\s+м\.\s*Херсон\w*\s*(?:[-–—]\s*)?", " ", body, flags=re.I)
+    body = re.sub(r"\s+20\d\d\s+року", "", body)
+    body = re.sub(r"(\d)\s*-\s*(\d)", r"\1–\2", body)
+    body = re.sub(r"\s+-\s+", " — ", body)
+    body = re.sub(r"\s+([.,])", r"\1", body).strip(" .;—-")
+    body = re.sub(r"\s{2,}", " ", body)
+    if len(body) < 5:
+        return None
+    body = body[0].upper() + body[1:]
+    low = body.lower()
+    kinds = [k for k, rx in WKINDS if re.search(rx, low)]
+    am = bool(re.search(r"вночі|вранці|першій половині|до ранку", low)) and not re.search(r"вдень|ввечері|протягом доби|другій половині|по обіді", low)
+    return {"day": day.isoformat(), "text": cut(body, 220), "level": min(level, 3), "kinds": kinds, "am": am}
+
+
+def weather(now, page=None):
+    """Warnings for today and tomorrow, the newest post per day (a refined warning replaces the earlier one). None: no answer."""
+    try:
+        page = page if page is not None else fetch(f"https://t.me/s/{METEO_CH}")
+    except Exception as e:  # noqa: BLE001
+        print(f"news: weather skipped ({e})")
+        return None
+    today = now.date()
+    days = (today.isoformat(), (today + datetime.timedelta(days=1)).isoformat())
+    best = {}
+    for pid, when, text in posts(page):
+        w = warning(text, when)
+        if w and w["day"] in days and (w["day"] not in best or best[w["day"]]["id"] < pid):
+            best[w["day"]] = dict(w, id=pid, url=f"https://t.me/{METEO_CH}/{pid}", at=f"{when:%H:%M}", d=f"{when:%Y-%m-%d}")
+    return [best[d] for d in sorted(best)]
+
+
 def reparsed(p):
     """A post kept from the earlier file: read its text again, so an improved parser fixes it too (not only fresh posts)."""
     if p.get("cancel") or not p.get("text"):
@@ -467,8 +530,11 @@ def main():
     jb = jobs(now)
     if jb is None:                                  # the channel did not answer: keep what we had
         jb = [j for j in (old or {}).get("jobs", []) if j.get("d", "") >= (today - datetime.timedelta(days=14)).isoformat()]
+    wx = weather(now)
+    if wx is None:                                  # the weather channel did not answer: keep what is still ahead
+        wx = [w for w in (old or {}).get("weather", []) if w.get("day", "") >= today.isoformat()]
     data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
-            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": [], "jobs": jb}
+            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": [], "jobs": jb, "weather": wx}
     # «Корисне в місті» (payments, aid) is switched off: officials' posts there were mostly meetings, not help people can use
     if old == data:
         print("news: no change")

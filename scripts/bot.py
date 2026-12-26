@@ -155,9 +155,78 @@ def vb_board_text(html_text):
     import viber
     t = viber.plain(html_text)
     t = re.split(r"\n[^\n]*Оновлено о \d\d:\d\d", t)[0].rstrip()
-    return (t + "\n\n📢 Нові оголошення ХМВА — окремими повідомленнями тут, а за 30 хвилин до кожної зміни — нагадування."
+    return (t + "\n\n📢 Нові оголошення ХМВА — окремими повідомленнями тут."
             "\n🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot"
             f"\n\n💛 Сайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: {JAR}")
+
+
+# dangerous-weather warnings of the regional hydrometeorological centre (news.json "weather", made by news.py from t.me/kherson_pogoda):
+# one line in the morning board (Telegram) and the morning picture (Viber/Facebook); a post of its own only for the dangerous kinds
+WEATHER_ON = True     # approved by the owner 26.12
+WX_SEVERE = {"ice", "snow", "frost", "storm", "heat"}
+WX_EMO = {"ice": "🧊", "snow": "❄️", "frost": "🥶", "storm": "⛈", "heat": "🔥", "fog": "🌫", "wind": "💨", "rain": "🌧"}
+WX_TIP = {"ice": "🚶 Взуття з рифленою підошвою, дрібні кроки, тримайтеся поручнів. Літнім людям краще без потреби не виходити.\n🚗 Водіям — менша швидкість і більша дистанція.",
+          "snow": "🚶 Обережно на тротуарах і сходах, виходьте заздалегідь.\n🚗 Водіям — менша швидкість і більша дистанція.",
+          "frost": "🧣 Одягайтеся шарами, провідайте літніх сусідів. Не обігрівайте житло газовою плитою чи генератором у приміщенні.",
+          "storm": "⚡ Не стійте під деревами й біля рекламних щитів, заздалегідь зарядіть телефон і павербанк.",
+          "heat": "💧 Пийте воду, уникайте сонця з 11 до 17 години, не паліть багаття.",
+          "fog": "🚶 Вдягніть щось світле або світловідбивне, переходьте дорогу лише на переходах.\n🚗 Водіям — ближнє світло й менша швидкість.",
+          "wind": "🌳 Обходьте дерева, дроти й рекламні щити, приберіть речі з балкона.",
+          "rain": "☔ Обходьте калюжі біля дротів і ям, взуття — що не промокає."}
+WX_LEVEL = {1: "І рівень небезпечності (жовтий)", 2: "ІІ рівень небезпечності (помаранчевий)", 3: "ІІІ рівень небезпечності (червоний)"}
+
+
+def wx_live(now, nj=None):
+    """Warnings still worth telling: today's (a night/morning one only till 13:00) and, from 12:00, tomorrow's."""
+    nj = nj if nj is not None else _news()
+    today, tm = now.date().isoformat(), (now.date() + datetime.timedelta(days=1)).isoformat()
+    return [w for w in nj.get("weather") or [] if w.get("text") and
+            (w.get("day") == today and not (w.get("am") and now.hour >= 13) or w.get("day") == tm and now.hour >= 12)]
+
+
+def _lowfirst(t):
+    return t[:1].lower() + t[1:] if len(t) > 1 and not t[1:2].isupper() else t
+
+
+def wx_line(now, nj=None):
+    """Today's warning as one line for the morning board, or ""."""
+    if not WEATHER_ON:
+        return ""
+    for w in wx_live(now, nj):
+        if w["day"] == now.date().isoformat():
+            return f"{WX_EMO.get((w.get('kinds') or [''])[0], '⚠️')} <b>Синоптики попереджають:</b> {html.escape(_lowfirst(w['text']))}."
+    return ""
+
+
+def wx_text(w, now):
+    d = datetime.date.fromisoformat(w["day"])
+    when = ("сьогодні" if d == now.date() else "завтра") + f", {_day(d)}"
+    ks = w.get("kinds") or []
+    tips = [WX_TIP[k] for k in ks if k in WX_TIP][:2]
+    return (f"{WX_EMO.get(ks[0] if ks else '', '⚠️')} <b>Синоптики попереджають: {when}</b>\n{html.escape(w['text'])}.\n"
+            f"⚠️ {WX_LEVEL.get(w.get('level', 1), WX_LEVEL[1])}." + ("\n\n" + "\n".join(tips) if tips else "") +
+            "\n\n<i>Джерело: Херсонський обласний центр з гідрометеорології</i>")
+
+
+def weather_post(st, now=None):
+    """A dangerous warning (ice, snow, frost, storm, heat, or level II–III) gets one quiet post in the channels (Telegram, Viber,
+    Facebook) by day: once per warning and per day+kind, at most one such post a day. Fog/wind/rain of level I — only the morning line."""
+    now = now or datetime.datetime.now(KYIV)
+    if not WEATHER_ON or st.get("auto_off") or not channel_name() or not 7 <= now.hour < 21:
+        return
+    w8 = st.setdefault("wxp", {})
+    if w8.get("d") == now.date().isoformat():
+        return
+    for w in wx_live(now):
+        ks = set(w.get("kinds") or [])
+        key = w["day"] + ":" + ",".join(sorted(ks & WX_SEVERE) or ["lvl"])
+        if w.get("id") in w8.get("ids", []) or key in w8.get("keys", []) or not (ks & WX_SEVERE or w.get("level", 1) >= 2):
+            continue
+        w8["d"] = now.date().isoformat()
+        w8["ids"] = (w8.get("ids", []) + [w.get("id")])[-30:]
+        w8["keys"] = (w8.get("keys", []) + [key])[-30:]
+        to_channel(wx_text(w, now), silent=True)
+        return
 
 
 HOWTO_ON = True       # weekly «how to find your підчерга» (approved by the owner 26.12)
@@ -4494,7 +4563,8 @@ def vb_today_pic(st, now, board=""):
             return
         nj = _news()
         png = card.render_tomorrow(day, data, {"next": nj} if nj.get("date") == day.isoformat() else {}, title="Сьогодні")
-        cap = (f"🌅 Світло в Херсоні — {day.day} {card.MONTHS[day.month - 1]}\n"
+        wl = wx_line(now)
+        cap = (f"🌅 Світло в Херсоні — {day.day} {card.MONTHS[day.month - 1]}\n" + (re.sub(r"</?b>", "", html.unescape(wl)) + "\n" if wl else "") +
                "⬛ — оголосила ХМВА, світла не буде; 🟧 — можливо за графіком. Нові оголошення ХМВА — тут удень.\n"
                "🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot\n"
                f"💛 Сайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: {JAR}")
@@ -5743,7 +5813,8 @@ def board_text(now, st=None):
     same_day = nj.get("date") == today.isoformat()
     t_ann = ann(nj.get("posts", [])) if same_day else []
     n_ann = ann((nj.get("next") or {}).get("posts", [])) if same_day else []
-    lines = [f"💡 <b>Світло в Херсоні — {_day(today)}</b>", "",
+    wl = wx_line(now, nj)
+    lines = [f"💡 <b>Світло в Херсоні — {_day(today)}</b>"] + ([wl] if wl else []) + ["",
              "🗓 <b>За графіком можливі відключення, черги:</b>"] + rows + [
              "<i>Точно вимикають лише ті черги, які оголосила ХМВА ↓</i>", "", "📢 <b>Оголошення ХМВА сьогодні:</b>"]
     lines += t_ann or ["поки немає"]
@@ -6280,7 +6351,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

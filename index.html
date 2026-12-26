@@ -802,7 +802,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 <section class="wrap" id="ans" aria-live="polite"></section>
 <section class="wrap" id="sumw" hidden><div class="sumc" id="sumc"></div></section>
 <section class="wrap" id="newsw"><div id="chgn"></div><div id="newsd"></div></section>
-<section class="wrap" id="nowc"><p class="citynow" id="citynow" hidden></p></section>
+<section class="wrap" id="nowc"><div class="wxwarn" id="wxwarn" role="note" hidden></div><p class="citynow" id="citynow" hidden></p></section>
 <section class="wrap" id="cityd"></section>
 </div><div class="colR">
 <section class="wrap" id="morew"><div class="mgrid" id="mgrid"><h2 class="mgh">🧰 Ще корисне <small>— натисніть</small></h2>
@@ -1568,6 +1568,11 @@ html body .hchips .hc3w{flex:1 0 100%;text-align:center;font-size:15.5px;font-we
 html body .hchips .hc3w a.hc3{display:inline!important;flex:none!important;padding:0 2px!important}
 html body .hchips a.hc4{color:light-dark(#1259c3,#8ab8ff)!important}
 .tgk-fb .tgk-i{background:#1877f2}.tgk-fb .tgk-b{background:#1877f2!important;color:#fff!important;box-shadow:none!important}.tgk-fb .tgk-h small{color:light-dark(#1259c3,#8ab8ff)}
+.wxwarn{margin:0 0 12px;border-radius:16px;padding:10px 14px;background:#fff4c2;color:#3d3200;box-shadow:inset 0 0 0 2px #f0c94a}
+.wxwarn.lv2{background:#ffe2c2;color:#4a2400;box-shadow:inset 0 0 0 2px #f39a3d}.wxwarn.lv3{background:#ffd6d6;color:#4a0000;box-shadow:inset 0 0 0 2px #e05555}
+.wxwarn[hidden]{display:none}.wxwarn p{display:flex;gap:10px;align-items:flex-start;font-size:17px;line-height:1.4;margin:0;text-align:left}
+.wxwarn p+p{margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.12)}.wxwarn .we{flex:0 0 34px;font-size:26px;line-height:1.1;text-align:center}
+.wxwarn small{display:block;font-size:14px;opacity:.85;margin-top:3px}.wxwarn a{color:inherit;text-decoration:underline}
 html body .tgk-h{justify-content:center}html body .tgk-h>span:last-child{text-align:left}
 html body .tgk-live{justify-content:center;text-align:center;line-height:1.35}html body .tgk-live i{align-self:center}
 html body #nowc>.citynow{max-width:none;margin-left:0;margin-right:0}
@@ -1979,7 +1984,17 @@ function drawJobs(){setTimeout(()=>window.eqTips&&window.eqTips(),50);const el=d
  el.innerHTML=`<details class="jobs"${open}><summary><i aria-hidden="true">💼</i><span>Вакансії в Херсоні <small>${j.length} ${j.length>=5?'нових':'нові'}: ${esc(j.slice(0,2).map(x=>{const t=String(x.title||'').toLowerCase();return t.length>26?t.slice(0,25)+'…':t}).join(', ')).replace(/…$/,'')}…</small><em class="cta"><span class="o">👆 Показати ${j.length} ${j.length>=5?'вакансій':'вакансії'} ▾</span><span class="c">Згорнути ▴</span></em></span></summary>
   <ul>${j.map((x,i)=>`<li${i>2&&!window.JALL?' class="jmore" hidden':''}><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(cap(x.title))}</b><span class="jo">${esc(x.org)}</span>${x.pay?`<span class="jp">💰 ${esc(x.pay)}</span>`:''}</a></li>`).join('')}</ul>${j.length>3&&!window.JALL?`<button type="button" class="jall" onclick="window.JALL=1;this.parentNode.querySelectorAll('.jmore').forEach(e=>e.hidden=false);this.remove()">👇 Ще ${j.length-3} ${j.length-3>=5?'вакансій':j.length-3===1?'вакансія':'вакансії'}</button>`:''}
   <p class="jn">Натисніть на вакансію — відкриється повний опис і як подати резюме. Усі вакансії: <a class="tgl" href="https://telegram.me/robotaKS" data-tg="tg://resolve?domain=robotaKS" target="_blank" rel="noopener">канал «Вакансії | Херсонська громада»</a>.</p></details>`}
-function drawNews(){try{drawTrn()}catch(e){}try{drawJobs()}catch(e){}const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
+/* dangerous-weather warnings of the regional hydrometeorological centre (news.json "weather", from t.me/kherson_pogoda) */
+const WXE={ice:'🧊',snow:'❄️',frost:'🥶',storm:'⛈',heat:'🔥',fog:'🌫',wind:'💨',rain:'🌧'};
+const WXM=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+function drawWx(){const el=document.getElementById('wxwarn');if(!el)return;const t=kyivDay(),h=Math.floor(kyivMin()/60);
+ const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);const tm=d.toISOString().slice(0,10);
+ const ws=(window.WXW||[]).filter(w=>w&&w.text&&w.day&&(w.day===t&&!(w.am&&h>=13)||w.day===tm&&h>=12)).slice(0,2);
+ if(!ws.length){el.hidden=true;el.innerHTML='';return}
+ const low=x=>x.length>1&&x[1]!==x[1].toUpperCase()?x[0].toLowerCase()+x.slice(1):x;
+ el.innerHTML=ws.map(w=>`<p><span class="we" aria-hidden="true">${WXE[(w.kinds||[])[0]]||'⚠️'}</span><span><b>${w.day===t?'Сьогодні':'Завтра'}, ${+w.day.slice(8)} ${WXM[+w.day.slice(5,7)-1]} — синоптики попереджають:</b> ${esc(low(String(w.text)))}.<small>Рівень небезпеки: ${['','жовтий','помаранчевий','червоний'][w.level||1]||'жовтий'} · джерело: <a href="${esc(w.url||'https://t.me/kherson_pogoda')}" target="_blank" rel="noopener">обласний гідрометцентр</a></small></span></p>`).join('');
+ el.className='wxwarn lv'+Math.min(3,Math.max(...ws.map(w=>w.level||1)));el.hidden=false}
+function drawNews(){try{drawWx()}catch(e){}try{drawTrn()}catch(e){}try{drawJobs()}catch(e){}const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
   el.querySelectorAll('.newsc').forEach(box=>{const rk=x=>(x.classList.contains('me')?0:10)+(x.classList.contains('on')?0:x.classList.contains('wait')?1:x.classList.contains('tx')?2:3);
     const it=[...box.querySelectorAll(':scope>.nr')];const end=box.querySelector(':scope>small');it.sort((a,b)=>rk(a)-rk(b)).forEach(x=>box.insertBefore(x,end))});
   el.querySelectorAll('details.nr').forEach(d=>{const fill=()=>{const b=d.querySelector('.nb2');if(!b.innerHTML&&window.subStreets)b.innerHTML=window.subStreets(d.dataset.subs.split(','))};if(d.open)fill();
@@ -3173,7 +3188,7 @@ function applyNews(n){try{
   if(n&&n.date===today){window.NEWS=n;window.NEXT=nx&&nx.date>today&&nx.posts.length?nx:null}
   else if(nx&&nx.date===today){window.NEWS={...n,date:today,posts:nx.posts,city:(n.city||[]).map(p=>p.d?p:{...p,d:n.date})};window.NEXT=null}  /* after midnight, before the bot's next check */
   else{window.NEWS=n&&n.city?{...n,date:today,posts:[],city:n.city.map(p=>p.d?p:{...p,d:n.date})}:null;window.NEXT=null}
-  drawNews();window.dispatchEvent(new Event('news'))}catch(e){}}
+  window.WXW=n&&Array.isArray(n.weather)?n.weather:[];drawNews();window.dispatchEvent(new Event('news'))}catch(e){}}
 /* show the last known news at once (saved on this phone), then refresh from the network */
 let newsShown=false;
 async function loadNews(){if(!newsShown){newsShown=true;try{const c=localStorage.getItem('gpv-news');if(c)applyNews(JSON.parse(c))}catch(e){}}
