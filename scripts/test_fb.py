@@ -2,6 +2,7 @@
 import io, json, os, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fb
+fb.urllib.request.urlopen = lambda *a, **k: (_ for _ in ()).throw(OSError("offline"))   # no page-token lookup in tests
 os.environ.pop("FB_PAGE_ID", None); os.environ.pop("FB_PAGE_TOKEN", None)
 assert fb.mirror({}, "x") is False
 os.environ["FB_PAGE_ID"] = "123"; os.environ["FB_PAGE_TOKEN"] = "SECRET"

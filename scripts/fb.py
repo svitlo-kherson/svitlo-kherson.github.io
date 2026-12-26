@@ -8,8 +8,26 @@ ON = True
 API = "https://graph.facebook.com/v22.0/"
 
 
+_PAGE = {}
+
+
 def creds():
-    return os.environ.get("FB_PAGE_ID", "").strip(), os.environ.get("FB_PAGE_TOKEN", "").strip()
+    """(page id, a token that acts as the Page). FB_PAGE_TOKEN may also be the owner's long-lived user token: then the Page's
+    own token is asked for once (GET /{page}?fields=access_token) and kept in memory, never printed or saved."""
+    pid, tok = os.environ.get("FB_PAGE_ID", "").strip(), os.environ.get("FB_PAGE_TOKEN", "").strip()
+    if not (pid and tok):
+        return pid, tok
+    if tok not in _PAGE:
+        _PAGE[tok] = tok
+        try:
+            q = urllib.parse.urlencode({"fields": "access_token", "access_token": tok})
+            with urllib.request.urlopen(API + pid + "?" + q, timeout=30) as r:
+                pt = json.loads(r.read().decode()).get("access_token")
+            if pt:
+                _PAGE[tok] = pt
+        except Exception:  # noqa: BLE001
+            pass
+    return pid, _PAGE[tok]
 
 
 def call(path, params, opener=None):
