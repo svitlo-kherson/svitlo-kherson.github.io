@@ -1560,6 +1560,8 @@ html body .hchips{flex-wrap:wrap!important}html body .hchips a.hc3{flex:1 0 100%
 .tgk-vb .tgk-i{background:#7360f2}
 .tgk-vb .tgk-b{background:linear-gradient(135deg,#8f5db7,#7360f2)!important;color:#fff!important;box-shadow:none!important}
 .tgk-vb .tgk-h small{color:light-dark(#5a46c8,#b9adff)}
+html body .tgk-h{justify-content:center}html body .tgk-h>span:last-child{text-align:left}
+html body .tgk-live{justify-content:center;text-align:center;line-height:1.35}html body .tgk-live i{align-self:center}
 .tgk-new{font-style:normal;font-size:12px;font-weight:800;vertical-align:middle;padding:2px 7px;border-radius:999px;background:#ffd23f;color:#141519;margin-left:4px}
 #fw .gpsalt{order:3}.gpsalt{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#fff8d6;border:2px solid #f0c419;color:#1b1b1f;text-align:center}
 .gpsalt b{display:block;margin-bottom:6px;font-size:16px}.gpsalt button{display:block;width:100%;margin:6px 0;min-height:46px;border-radius:12px;border:2px solid #1b1b1f;background:#fff;color:#1b1b1f;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
@@ -3267,7 +3269,7 @@ function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'')
  const chat=ct?`<a class="tgl tgk tgk-chat" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener">
    <span class="tgk-h"><span class="tgk-i" aria-hidden="true">💬</span><span><b>Чат сусідів Херсона</b><small>${mb.chat?`${mb.chat} ${pl3(mb.chat,['сусід','сусіди','сусідів'])} уже тут`:'сусіди з усього міста'}</small></span></span>
    <span class="tgk-t">Напишіть, де немає світла, — бот одразу скаже, це графік чи аварія. А ще: продам, віддам, підвезу, допоможу.</span>
-   ${hot.length?`<span class="tgk-live"><i aria-hidden="true"></i>Зараз пишуть: немає світла у ${hot.join(', ')}</span>`:''}
+   ${hot.length?`<span class="tgk-live"><i aria-hidden="true"></i><span>Пишуть, що немає світла:<br><b>${hot.length>1?'підчерги':'підчерга'} ${hot.join(', ')}</b></span></span>`:''}
    <span class="tgk-b">Приєднатися до&nbsp;чату&nbsp;<span aria-hidden="true">→</span></span></a>`:'';
  const chan=ch?`<a class="tgl tgk tgk-ch" href="https://telegram.me/${ch}" data-tg="tg://resolve?domain=${ch}" target="_blank" rel="noopener">
    <span class="tgk-h"><span class="tgk-i" aria-hidden="true">📣</span><span><b>Наш Telegram-канал</b><small>${mb.channel?`${mb.channel} ${pl3(mb.channel,['підписник','підписники','підписників'])}`:'новини без спаму'}</small></span></span>
