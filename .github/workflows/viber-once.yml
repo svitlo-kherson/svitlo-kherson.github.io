@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       pic:
-        description: "Картинка в репозиторії, напр. img/vb/segodni-2026-12-26.png (порожньо — лише текст)"
+        description: "Картинка в репозиторії, напр. img/vb/zavtra-2026-12-27.jpeg (лише JPEG) (порожньо — лише текст)"
         required: false
       text:
         description: "Текст поста"

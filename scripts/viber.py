@@ -95,10 +95,11 @@ def subscribers(opener=None):
         return None
 
 
-def post_picture(st, url, html_text, opener=None):
-    """A picture post (url must end in .png/.jpg and be public) with its text under it (Viber allows 768 characters)."""
+def post_picture(st, url, html_text, opener=None, thumb=None):
+    """A picture post with its text under it (768 characters). Viber's channel posts take ONLY a public JPEG ≤1 MB whose link
+    ends in .jpeg (a PNG is accepted by the API but shows as an empty grey picture); thumb: a JPEG ≤100 KB."""
     tok = token()
-    if not tok or not ON:
+    if not tok or not ON or not url.endswith(".jpeg"):
         return False
     text = plain(html_text)
     if SITE not in text and len(text) + len(FOOT) <= 760:
@@ -106,7 +107,10 @@ def post_picture(st, url, html_text, opener=None):
     if len(text) > 768:
         return False
     try:
-        r = call("post", {"from": sender(st, tok, opener), "type": "picture", "media": url, "text": text}, tok, opener)
+        body = {"from": sender(st, tok, opener), "type": "picture", "media": url, "text": text}
+        if thumb:
+            body["thumbnail"] = thumb
+        r = call("post", body, tok, opener)
     except Exception as e:  # noqa: BLE001
         print("viber: picture failed", type(e).__name__, str(getattr(e, "code", "")))
         return False

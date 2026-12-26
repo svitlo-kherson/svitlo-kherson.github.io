@@ -4451,12 +4451,31 @@ def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True):
         return
     d = ROOT / VB_IMG
     d.mkdir(parents=True, exist_ok=True)
-    for old in d.glob("*.png"):
+    for old in list(d.glob("*.png")) + list(d.glob("*.jpeg")):
         old.unlink()
-    f = f"{VB_IMG}/{prefix}-{day.isoformat()}.png"
-    (ROOT / f).write_bytes(png)
-    st["vb_pic"] = {"f": f, "t": text, "since": int(now.timestamp()), "fb": fallback}
+    # Viber's channel posts take ONLY a JPEG (≤1 MB, the link ending in .jpeg) and a thumbnail JPEG ≤100 KB
+    f = f"{VB_IMG}/{prefix}-{day.isoformat()}.jpeg"
+    th = f"{VB_IMG}/{prefix}-{day.isoformat()}-mini.jpeg"
+    (ROOT / f).write_bytes(to_jpeg(png, 1280, 85, 1000_000))
+    (ROOT / th).write_bytes(to_jpeg(png, 400, 70, 100_000))
+    st["vb_pic"] = {"f": f, "th": th, "t": text, "since": int(now.timestamp()), "fb": fallback}
     return True
+
+
+def to_jpeg(png, width, quality, limit):
+    """PNG bytes → a JPEG no wider than width and under limit bytes (quality steps down if needed)."""
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(png)).convert("RGB")
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    q = quality
+    while True:
+        b = io.BytesIO()
+        im.save(b, "JPEG", quality=q, optimize=True, progressive=False)
+        if b.tell() <= limit or q <= 40:
+            return b.getvalue()
+        q -= 10
 
 
 def vb_today_pic(st, now):
@@ -4494,7 +4513,7 @@ def vb_pic(st, now=None, online=None):
     url = RAW + pend["f"]
     late = now.timestamp() - pend.get("since", 0) > 1800 or now.hour >= 22
     if (online or _online)(url):
-        ok = viber.post_picture(st, url, pend["t"])
+        ok = viber.post_picture(st, url, pend["t"], thumb=RAW + pend["th"] if pend.get("th") else None)
         if not ok and pend.get("fb", True):
             vb(pend["t"], st)
         st.pop("vb_pic", None)
