@@ -1,0 +1,20 @@
+name: Viber — налаштування (вручну, один раз)
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: cloudflared (тимчасовий тунель, без акаунта)
+        run: curl -sSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cloudflared
+      - name: Підтвердити адресу у Viber (лише статуси)
+        env:
+          VIBER_TOKEN: ${{ secrets.VIBER_TOKEN }}
+        run: python scripts/viber_setup.py

@@ -1,0 +1,117 @@
+"""The Viber channel «Світло Херсон»: the same posts as the Telegram channel, as plain text (Viber Channels Post API, free).
+
+Viber bots cost EUR 100 a month since 05.02.2024; a channel posted to through the Channels Post API costs nothing.
+One-way: people read the posts and open the site for their address; nobody writes to it.
+
+  VIBER_TOKEN   — GitHub secret: the channel's token (Viber → channel info → «Developer Tools»). Never printed.
+  ON            — False until the owner has seen the texts and said yes.
+Setup once (the API wants a webhook that answers 200 before the first post): .github/workflows/viber-setup.yml.
+Logs print only status codes and counts — never the token, member names or ids.
+"""
+import html
+import json
+import os
+import re
+import time
+import urllib.request
+
+ON = False            # the owner sees the first texts before anything is posted
+API = "https://chatapi.viber.com/pa/"
+SITE = "https://svitlo-kherson.github.io/"
+FOOT = "\n\n🏠 Свій графік за адресою: " + SITE
+
+
+def token():
+    return os.environ.get("VIBER_TOKEN", "").strip()
+
+
+def call(method, body, tok=None, opener=None):
+    """POST JSON to the Viber channel API; returns the answer (status 0 = ok)."""
+    tok = tok or token()
+    data = json.dumps(dict(body, auth_token=tok)).encode()
+    req = urllib.request.Request(API + method, data=data, headers={"Content-Type": "application/json"})
+    with (opener or urllib.request.urlopen)(req, timeout=20) as r:
+        return json.load(r)
+
+
+def plain(html_text):
+    """Telegram HTML → Viber plain text: links as «text: url», tags dropped, entities decoded."""
+    t = html_text or ""
+    t = re.sub(r'<a\s+href="([^"]+)"[^>]*>(.*?)</a>',
+               lambda m: m.group(2) if re.sub(r"<[^>]+>", "", m.group(2)).strip() in (m.group(1), m.group(1).rstrip("/")) else f"{m.group(2)}: {m.group(1)}",
+               t, flags=re.S)
+    t = re.sub(r"<br\s*/?>", "\n", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    t = html.unescape(t)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
+def sender(st, tok=None, opener=None):
+    """The channel super admin's id (Viber wants it as «from»), kept in st["vb_from"] — not printed anywhere."""
+    if st.get("vb_from"):
+        return st["vb_from"]
+    a = call("get_account_info", {}, tok, opener)
+    for m in a.get("members") or []:
+        if m.get("role") == "superadmin" and m.get("id"):
+            st["vb_from"] = m["id"]
+            return m["id"]
+    raise RuntimeError(f"no super admin in the channel (status {a.get('status')})")
+
+
+def post(st, html_text, foot=True, opener=None, force=False):
+    """One text post in the Viber channel. Quiet no-op without the token or before ON. Returns True when posted."""
+    tok = token()
+    if not tok or not (ON or force):
+        return False
+    text = plain(html_text)
+    if foot and SITE not in text:
+        text += FOOT
+    text = text[:6900]
+    try:
+        r = call("post", {"from": sender(st, tok, opener), "type": "text", "text": text}, tok, opener)
+    except Exception as e:  # noqa: BLE001
+        print("viber: post failed", type(e).__name__, str(getattr(e, "code", "")))
+        return False
+    if r.get("status") != 0:
+        print("viber: post refused, status", r.get("status"))
+        if r.get("status") in (2, 3, 7):          # bad token / not a super admin / no such id: forget the cached sender
+            st.pop("vb_from", None)
+        return False
+    v = st.setdefault("vb", {})
+    v["n"] = v.get("n", 0) + 1
+    v["t"] = int(time.time())
+    return True
+
+
+def announcements(st, news, now, opener=None):
+    """Each new ХМВА announcement of today → one short post (Viber cannot edit the morning post as Telegram does).
+    The first call of a day only remembers what is already there (it went into the morning post)."""
+    v = st.setdefault("vb", {})
+    today = now.date().isoformat()
+    if news.get("date") != today:
+        return 0
+    seen = v.get("ann") if v.get("ann_d") == today else None
+    posts = news.get("posts") or []
+    keys = [str(p.get("at", "")) + "|" + ",".join(sorted({s for it in p.get("items") or [] for s in it.get("subs") or []})) for p in posts]
+    if seen is None:
+        v["ann_d"], v["ann"] = today, keys
+        return 0
+    n = 0
+    for p, k in zip(posts, keys):
+        if k in seen:
+            continue
+        seen.append(k)
+        lines = []
+        for it in p.get("items") or []:
+            qs = sorted({s.split(".")[0] for s in it.get("subs") or []})
+            subs = ", ".join(it.get("subs") or [])
+            if it.get("from") and subs:
+                lines.append(f"• черга {', '.join(qs)} (підчерги {subs}) — з {it['from']} до {it.get('to', '')}")
+        if p.get("cancel"):
+            lines.append("• частину відключень скасовано")
+        if not lines:
+            continue
+        if 7 <= now.hour < 22 and post(st, f"📢 ХМВА оголосила відключення на сьогодні ({p.get('at', '')}):\n" + "\n".join(lines), opener=opener):
+            n += 1
+    v["ann"] = seen[-40:]
+    return n

@@ -28,6 +28,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      VIBER_TOKEN: ${{ secrets.VIBER_TOKEN }}        # the Viber channel (scripts/viber.py); empty = no Viber
       TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
       GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}   # what the site's visitors could not find (scripts/bot.py site_lessons); optional
     steps:

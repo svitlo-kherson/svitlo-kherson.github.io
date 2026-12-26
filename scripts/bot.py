@@ -111,14 +111,64 @@ def who_in(uid, salt):
     return hashlib.sha256(f"{TOKEN[-12:]}:{salt}:{uid}".encode()).hexdigest()[:12]
 
 
+CUR_ST = {}
+
+
 def load():
+    global CUR_ST
     try:
         st = json.loads(STATE.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         st = {}
     st.setdefault("offset", 0)
     st.setdefault("reports", [])
+    CUR_ST = st
     return st
+
+
+def vb(html_text, st=None):
+    """The same post in the Viber channel (scripts/viber.py): plain text, quiet no-op without VIBER_TOKEN or before viber.ON."""
+    try:
+        import viber
+        return viber.post(st if st is not None else CUR_ST, html_text)
+    except Exception as e:  # noqa: BLE001
+        print("bot: viber mirror failed", type(e).__name__)
+        return False
+
+
+def vb_tomorrow_text(day, data, nj):
+    """«Завтра» for Viber as text (no picture there): one line per черга or group of підчерги."""
+    import card
+    rows, ann = card.tomorrow_rows(data, nj, day)
+    hm = lambda iv: ", ".join(f"{card._hm(a)}–{card._hm(b)}" for a, b in iv)
+    lines = []
+    for lab, off, mb in card.tomorrow_groups(rows, ann):
+        parts = ([f"⬛ немає світла {hm(off)}"] if off else []) + ([f"🟧 можливо {hm(mb)}"] if mb else [])
+        lines.append(f"{lab}: " + ("; ".join(parts) if parts else "світло є"))
+    head = (f"🌙 Завтра, {day.day} {card.MONTHS[day.month - 1]} — " +
+            ("ХМВА вже оголосила відключення." if ann else "коли може не бути світла за графіком. ХМВА ще не оголошувала відключень на завтра."))
+    return head + "\n\n" + "\n".join(lines) + "\n\n⬛ — світла не буде, 🟧 — можливо за графіком."
+
+
+def vb_board_text(html_text):
+    """The morning post for Viber: the Telegram board without its Telegram-only lines (it is not edited there)."""
+    import viber
+    t = viber.plain(html_text)
+    t = re.split(r"\n[^\n]*Оновлено о \d\d:\d\d", t)[0].rstrip()
+    return (t + "\n\n📢 Нові оголошення ХМВА — окремими повідомленнями тут. Час орієнтовний."
+            "\n🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot")
+
+
+def vb_ann(st, now=None):
+    """Each new ХМВА announcement of today → a short Viber post (the morning post there cannot be edited)."""
+    now = now or datetime.datetime.now(KYIV)
+    try:
+        import viber
+        v = st.get("vb") or {}
+        if viber.ON and viber.token() and v.get("ann_d") == now.date().isoformat() and not st.get("auto_off"):
+            viber.announcements(st, _news(), now)
+    except Exception as e:  # noqa: BLE001
+        print("bot: viber announcements failed", type(e).__name__)
 
 
 def sub_keyboard(prefix):
@@ -1043,6 +1093,7 @@ def big_acc_channel(st, now=None, send=None):
             try:
                 send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"]) + "\n\n" + fx,
                      disable_web_page_preview=True)
+                vb(fx, st)
             except Exception as e:  # noqa: BLE001
                 print("bot: big accident correction failed", str(e)[:80])
             return
@@ -1063,6 +1114,7 @@ def big_acc_channel(st, now=None, send=None):
             try:
                 send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"], cur["closed"]),
                      disable_web_page_preview=True)
+                vb(f"✅ {cur['closed']} — сусіди пишуть, що світло повернули: {', '.join(x[0] for x in cur['items'])}.", st)
             except Exception as e:  # noqa: BLE001
                 print("bot: big accident close failed", str(e)[:80])
         return
@@ -1074,6 +1126,7 @@ def big_acc_channel(st, now=None, send=None):
                  reply_markup={"inline_keyboard": [[{"text": "📍 Моя підчерга і графік", "url": "https://svitlo-kherson.github.io/"},
                                                     {"text": "🔌 Повідомити в боті", "url": "https://t.me/svitlokherson_bot?start=nl_"}]]})
         b["cur"] = {"mid": r["message_id"], "t": int(t), "items": live}
+        vb(big_text(live), st)
         b["n"] = b.get("n", 0) + 1
         bump(st, "ap_big")
     except Exception as e:  # noqa: BLE001
@@ -1347,6 +1400,8 @@ def to_channel(html_text, photo=None, poll=None, silent=False):
                 extra = "\n💬 І в чаті, тема «Новини»."
             except Exception:  # noqa: BLE001
                 pass
+        if not poll and html_text and vb(html_text):
+            extra += "\n🟣 І у Viber-каналі."
         return f"\n📣 У каналі: https://t.me/{name}/{r['message_id']}{extra}"
     except Exception as e:  # noqa: BLE001
         return f"\n⚠️ У канал не вдалося: {html.escape(str(e))[:200]}"
@@ -4235,6 +4290,7 @@ def newyear_post(st, now=None, send=None):
     st[key] = 1
     kb = {"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]}
     r = (send or api)("sendMessage", chat_id="@" + name, text=NY_TEXT, disable_notification=True, reply_markup=kb)
+    vb(NY_TEXT + f"\n\n💛 Підтримати: {JAR}", st)
     if isinstance(r, dict) and r.get("message_id"):
         POSTS.append(r["message_id"])
 
@@ -4293,6 +4349,10 @@ def tomorrow_channel(st, now=None, send=None):
         POSTS.append(r["message_id"])
         st["posts"] = (st.get("posts", []) + POSTS)[-20:]
         POSTS.clear()
+    try:
+        vb(vb_tomorrow_text(day, data, nj), st)
+    except Exception as e:  # noqa: BLE001
+        print("bot: viber tomorrow failed", type(e).__name__)
 
 
 # ---------- the picture of the day (scripts/card.py) sent as a photo ----------
@@ -5545,6 +5605,12 @@ def daily_board(st, now=None):
         b = {"d": today}
         try:
             b["ch"] = api("sendMessage", chat_id="@" + name, text=text, reply_markup=board_kb(), disable_notification=True)["message_id"]
+            if vb(vb_board_text(text), st):
+                try:
+                    import viber
+                    viber.announcements(st, _news(), now)       # the first call of the day only remembers what the morning post had
+                except Exception:  # noqa: BLE001
+                    pass
         except Exception as e:  # noqa: BLE001
             print("bot: board failed", e)
             return
@@ -6038,7 +6104,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
