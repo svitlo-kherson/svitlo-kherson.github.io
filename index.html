@@ -2726,7 +2726,7 @@ function qState(q,now){const w=status(q,now);if(!annDay())return w;
   if(w.off)return{off:false,maybe:1,w:'Світло, найімовірніше, є',t:`ХМВА не оголошувала · за графіком можливе до ${fmt(w.until%1440).replace(/^00:00$/,'24:00')}`};
   return{off:false,maybe:1,w:'Зараз світло є',t:`можливе відключення ${when(w.from)} — за графіком`}}
 window.drawAllX=()=>drawAll();   /* for the code in other scopes (reports.json loader): one way to redraw the queues */
-function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=qState(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from}};try{window.skyReal&&window.skyReal()}catch(e){}
+function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=qState(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from,ann:annDay()}};try{window.skyReal&&window.skyReal()}catch(e){}
   const now=kyivNow();
   let dd='';try{dd=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'}).format(new Date())}catch(e){}
   document.getElementById('ddate').textContent=dd?dd.charAt(0).toUpperCase()+dd.slice(1):'';
@@ -2910,13 +2910,14 @@ function skyPlay(el){const GG=()=>[...el.querySelectorAll('.hz')];let touched=0,
  const qinfo=n=>{try{const st=window.SKYQ&&window.SKYQ(n);if(!st)return null;const f=m=>{m%=1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
    return st.off?{off:1,t:'за графіком світла немає до '+f(st.until)}:{off:0,t:'за графіком світло є до '+f(st.from)}}catch(e){return null}};
  const real=f=>{if(!f&&(Date.now()-touched<90e3||busy))return;for(const g of GG()){const i=qinfo(g.dataset.g);g.classList.toggle('off',!!window.ALERT||!!(i&&i.off))}};window.skyReal=real;
- const say=(x,txt,ms)=>{const r=el.getBoundingClientRect();tip.textContent=txt;tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(r.width-w-6,x-r.left-w/2))+'px';clearTimeout(tt);tt=setTimeout(()=>tip.hidden=true,ms||4200)};
+ const say=(x,txt,ms)=>{const r=el.getBoundingClientRect(),k=(r.width/el.offsetWidth)||1,W=el.offsetWidth;tip.textContent=txt;tip.style.width='';tip.style.left='0px';tip.hidden=false;const w=Math.min(tip.offsetWidth+1,W-12);tip.style.width=w+'px';tip.style.left=Math.max(6,Math.min(W-w-6,(x-r.left)/k-w/2))+'px';clearTimeout(tt);tt=setTimeout(()=>tip.hidden=true,ms||4200)};   /* the sky is zoomed on a wide screen: page pixels / k */
  const hm=m=>{m=((m%1440)+1440)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
  /* a tap on a house: its lights blink, then show the real state of that черга, and a line says it in words */
  const tell=(h,x)=>{const n=h.dataset.g;let st=null;try{st=window.SKYQ&&window.SKYQ(n)}catch(e){}const off=!!window.ALERT||!!(st&&st.off);
   h.classList.add('flk');setTimeout(()=>{h.classList.remove('flk');h.classList.toggle('off',off)},760);
   const mine=typeof savedQ==='string'&&savedQ&&savedQ.split('.')[0]===String(n)?' (ваша)':'';
-  say(x,`🏠 Черга ${n}${mine}: `+(off?`🔌 світла немає${st&&st.until!=null?' до '+hm(st.until):''}`:`💡 світло є${st&&st.from!=null&&isFinite(st.from)?' · вимкнуть о '+hm(st.from):''}`))};
+  const ann=!!(st&&st.ann)||!!window.ALERT,tu=st&&st.until!=null?hm(st.until):'',tf=st&&st.from!=null&&isFinite(st.from)?hm(st.from):'';   /* only ХМВА's announcement is sure; the schedule says «можливо» */
+  say(x,`🏠 Черга ${n}${mine}: `+(off?(ann?`🔌 світла немає${tu?' до '+tu:''}`:`🔌 за графіком можливе відключення${tu?' до '+tu:''}`):(ann?`💡 світло є${tf?' · вимкнуть о '+tf:''}`:`💡 світло є${tf?' · за графіком можливе з '+tf:''}`)))};
  let hintN=0;try{hintN=+(localStorage.getItem('gpv-skyhint')||0)}catch(e){}
  const noHint=()=>{el.classList.remove('hint');try{localStorage.setItem('gpv-skyhint','9')}catch(e){}};
  if(hintN<3)setTimeout(()=>{if(touched)return;const c=el.querySelector('.hz[data-g="1"] .hzn')||el.querySelector('.hzn');if(!c)return;const r=c.getBoundingClientRect();

@@ -201,7 +201,7 @@ def sky_check(pw, url):
         now = pg.evaluate(f"document.querySelector('.sky .hz[data-g=\"{r[2]}\"]').classList.contains('off')")
         tip = pg.text_content(".skytip") or ""
         q_off = pg.evaluate(f"!!(window.SKYQ&&window.SKYQ('{r[2]}')||{{}}).off||!!window.ALERT")
-        if f"Черга {r[2]}" not in tip or now != q_off or ("світла немає" in tip) != now:
+        if f"Черга {r[2]}" not in tip or now != q_off or ("🔌" in tip) != now:
             bad(f"картинка з будинками ({w}px): натискання на будинок не показує стан черги ({tip!r})")
         c.close()
     b.close()
