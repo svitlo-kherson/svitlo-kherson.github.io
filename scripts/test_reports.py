@@ -5,6 +5,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import bot  # noqa: E402
+bot.ann_ended = lambda *a, **k: []   # today's real announcements must not change these synthetic cases (tested in test_annended.py)
 
 T = int(time.time())
 

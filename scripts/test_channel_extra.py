@@ -13,7 +13,7 @@ news = {"date": "2026-12-26", "posts": [
 out = []
 viber.post = lambda st, t, **k: out.append(t) or True
 st = {}
-viber.HU_ON = False
+viber.HU_ON = False                                                   # the switch works
 assert viber.headsup(st, news, at(14, 35)) == 0 and not out          # off until the owner says yes
 viber.HU_ON = True
 assert viber.headsup(st, news, at(14, 35)) == 1
@@ -33,7 +33,8 @@ bot.to_channel = lambda t, **k: posted.append(t) or ""
 bot.channel_name = lambda: "svitlokherson"
 mon = datetime.datetime(2026, 12, 28, 10, 5, tzinfo=K)
 st = {}
-bot.weekly_extra(st, mon); assert not posted                          # off
+bot.HOWTO_ON = bot.SAFETY_ON = bot.MONTH_ON = False
+bot.weekly_extra(st, mon); assert not posted                          # the switch works
 bot.HOWTO_ON = bot.SAFETY_ON = bot.MONTH_ON = True
 bot.weekly_extra(st, mon); assert len(posted) == 1 and "Як дізнатися свою підчергу" in posted[0]
 bot.weekly_extra(st, mon); assert len(posted) == 1                    # once

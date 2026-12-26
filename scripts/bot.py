@@ -155,13 +155,14 @@ def vb_board_text(html_text):
     import viber
     t = viber.plain(html_text)
     t = re.split(r"\n[^\n]*Оновлено о \d\d:\d\d", t)[0].rstrip()
-    return (t + "\n\n📢 Нові оголошення ХМВА — окремими повідомленнями тут. Час орієнтовний."
-            "\n🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot")
+    return (t + "\n\n📢 Нові оголошення ХМВА — окремими повідомленнями тут, а за 30 хвилин до кожної зміни — нагадування."
+            "\n🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot"
+            f"\n\n💛 Сайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: {JAR}")
 
 
-HOWTO_ON = False      # weekly «how to find your підчерга» — the owner sees the texts first
-SAFETY_ON = False     # weekly winter safety tip
-MONTH_ON = False      # the month in numbers
+HOWTO_ON = True       # weekly «how to find your підчерга» (approved by the owner 26.12)
+SAFETY_ON = True      # weekly winter safety tip
+MONTH_ON = True       # the month in numbers
 MONTHS_NOM = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"]
 HOWTO = ("❓ <b>Як дізнатися свою підчергу за 10 секунд</b>\n\n"
          "1️⃣ Відкрийте сайт svitlo-kherson.github.io\n"
@@ -4423,9 +4424,56 @@ def tomorrow_channel(st, now=None, send=None):
         st["posts"] = (st.get("posts", []) + POSTS)[-20:]
         POSTS.clear()
     try:
-        vb(vb_tomorrow_text(day, data, nj), st)
+        vb_pic_queue(st, png, vb_tomorrow_text(day, data, nj), day, now)
     except Exception as e:  # noqa: BLE001
         print("bot: viber tomorrow failed", type(e).__name__)
+        vb(vb_tomorrow_text(day, data, nj), st)
+
+
+RAW = "https://raw.githubusercontent.com/svitlo-kherson/svitlo-kherson.github.io/main/"
+VB_IMG = "img/vb"
+
+
+def vb_pic_queue(st, png, text, day, now):
+    """Viber takes a picture only by a public link: save it into the repo (save.sh pushes img/vb), post it once it is online."""
+    import viber
+    if not (viber.token() and viber.ON):
+        return
+    d = ROOT / VB_IMG
+    d.mkdir(parents=True, exist_ok=True)
+    for old in d.glob("*.png"):
+        old.unlink()
+    f = f"{VB_IMG}/zavtra-{day.isoformat()}.png"
+    (ROOT / f).write_bytes(png)
+    st["vb_pic"] = {"f": f, "t": text, "since": int(now.timestamp())}
+
+
+def _online(url):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=15) as r:
+            return r.status == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def vb_pic(st, now=None, online=None):
+    """The queued picture → Viber as soon as GitHub serves it; after 30 minutes (or at night) the text alone, so nothing is lost."""
+    pend = st.get("vb_pic")
+    if not pend:
+        return
+    now = now or datetime.datetime.now(KYIV)
+    import viber
+    url = RAW + pend["f"]
+    late = now.timestamp() - pend.get("since", 0) > 1800 or now.hour >= 22
+    if (online or _online)(url):
+        ok = viber.post_picture(st, url, pend["t"])
+        if not ok:
+            vb(pend["t"], st)
+        st.pop("vb_pic", None)
+    elif late:
+        if now.hour < 22:
+            vb(pend["t"], st)
+        st.pop("vb_pic", None)
 
 
 # ---------- the picture of the day (scripts/card.py) sent as a photo ----------
@@ -6177,7 +6225,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

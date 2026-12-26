@@ -83,6 +83,30 @@ def post(st, html_text, foot=True, opener=None, force=False):
     return True
 
 
+def post_picture(st, url, html_text, opener=None):
+    """A picture post (url must end in .png/.jpg and be public) with its text under it (Viber allows 768 characters)."""
+    tok = token()
+    if not tok or not ON:
+        return False
+    text = plain(html_text)
+    if SITE not in text and len(text) + len(FOOT) <= 760:
+        text += FOOT
+    if len(text) > 768:
+        return False
+    try:
+        r = call("post", {"from": sender(st, tok, opener), "type": "picture", "media": url, "text": text}, tok, opener)
+    except Exception as e:  # noqa: BLE001
+        print("viber: picture failed", type(e).__name__, str(getattr(e, "code", "")))
+        return False
+    if r.get("status") != 0:
+        print("viber: picture refused, status", r.get("status"))
+        return False
+    v = st.setdefault("vb", {})
+    v["n"] = v.get("n", 0) + 1
+    v["t"] = int(time.time())
+    return True
+
+
 def announcements(st, news, now, opener=None):
     """Each new ХМВА announcement of today → one short post (Viber cannot edit the morning post as Telegram does).
     The first call of a day only remembers what is already there (it went into the morning post)."""
@@ -117,7 +141,7 @@ def announcements(st, news, now, opener=None):
     return n
 
 
-HU_ON = False          # «⏰ in 30 minutes» posts — the owner sees the text first
+HU_ON = True           # «⏰ in 30 minutes» posts (approved by the owner 26.12)
 
 
 def _qs(subs):
