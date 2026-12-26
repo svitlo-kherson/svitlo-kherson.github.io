@@ -115,3 +115,62 @@ def announcements(st, news, now, opener=None):
             n += 1
     v["ann"] = seen[-40:]
     return n
+
+
+HU_ON = False          # «⏰ in 30 minutes» posts — the owner sees the text first
+
+
+def _qs(subs):
+    return ", ".join(sorted({s.split(".")[0] for s in subs}, key=lambda x: int(x) if x.isdigit() else 99))
+
+
+def headsup_text(t, offs, ons):
+    """offs: [(subs, to)], ons: [subs] at the time t («15:00»)."""
+    lines = [f"⏰ О {t} (за оголошенням ХМВА):"]
+    for subs, to in offs:
+        lines.append(f"🔌 вимкнуть світло — черги {_qs(subs)} (підчерги {', '.join(subs)}), орієнтовно до {to}. Зарядіть телефон і павербанк.")
+    for subs in ons:
+        lines.append(f"💡 мають дати світло — черги {_qs(subs)} (підчерги {', '.join(subs)}).")
+    if ons:
+        lines.append("\nНе дали? Повідомте сусідам — на сайті «Як у вас зараз?» або в Telegram-боті @svitlokherson_bot.")
+    return "\n".join(lines)
+
+
+def headsup(st, news, now, opener=None):
+    """Viber has no bot to warn each person, so the channel warns everyone 30 minutes before each announced change:
+    one post per moment («О 15:00: вимкнуть 2, 5 · мають дати 3, 6»). Not at night, not right after the announcement itself
+    (it has just said the same), each moment once."""
+    if not HU_ON or not 7 <= now.hour < 22 or news.get("date") != now.date().isoformat():
+        return 0
+    v = st.setdefault("vb", {})
+    done = v.get("hu") if v.get("hu_d") == now.date().isoformat() else []
+    ev = {}
+    for p in news.get("posts") or []:
+        if p.get("cancel"):
+            continue
+        for it in p.get("items") or []:
+            if not (it.get("subs") and it.get("from") and it.get("to")):
+                continue
+            e = ev.setdefault(it["from"], {"off": {}, "on": [], "at": []})
+            e["off"].setdefault(it["to"], []).extend(it["subs"])
+            e["at"].append(p.get("at", ""))
+            if it["to"] not in ("24:00", "00:00"):
+                ev.setdefault(it["to"], {"off": {}, "on": [], "at": []})["on"].extend(it["subs"])
+    n = 0
+    mins = lambda hm: int(hm[:2]) * 60 + int(hm[3:5])
+    nowm = now.hour * 60 + now.minute
+    for t in sorted(ev):
+        if t in done or not (mins(t) - 30 <= nowm < mins(t) - 5):
+            continue
+        e = ev[t]
+        ann = [mins(a) for a in e["at"] if re.fullmatch(r"\d\d:\d\d", a or "")]
+        if e["off"] and ann and min(mins(t) - a for a in ann) < 40 and not e["on"]:
+            done.append(t)                       # the announcement came just now: it already said this
+            continue
+        offs = [(sorted(set(s)), to) for to, s in sorted(e["off"].items())]
+        ons = [sorted(set(e["on"]))] if e["on"] else []
+        done.append(t)
+        if post(st, headsup_text(t, offs, ons), opener=opener):
+            n += 1
+    v["hu_d"], v["hu"] = now.date().isoformat(), done
+    return n

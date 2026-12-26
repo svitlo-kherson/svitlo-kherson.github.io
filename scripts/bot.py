@@ -159,6 +159,69 @@ def vb_board_text(html_text):
             "\n🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot")
 
 
+HOWTO_ON = False      # weekly «how to find your підчерга» — the owner sees the texts first
+SAFETY_ON = False     # weekly winter safety tip
+MONTH_ON = False      # the month in numbers
+MONTHS_NOM = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"]
+HOWTO = ("❓ <b>Як дізнатися свою підчергу за 10 секунд</b>\n\n"
+         "1️⃣ Відкрийте сайт svitlo-kherson.github.io\n"
+         "2️⃣ Напишіть вулицю й номер будинку (можна стару назву) — або натисніть «📍 Знайти мою адресу»\n"
+         "3️⃣ Натисніть «⭐ Запам’ятати адресу» — наступного разу графік відкриється сам\n\n"
+         "🔔 Щоб бот сам попереджав про відключення саме у вашій підчерзі — Telegram-бот @svitlokherson_bot, безкоштовно.")
+SAFETY = [
+    "Генератор — лише надворі, подалі від вікон і дверей. Вихлопні гази містять чадний газ: він без запаху. Ніколи не вмикайте генератор у квартирі, на балконі чи в під’їзді.",
+    "Не обігрівайтеся газовою плитою чи духовкою: це чадний газ і пожежа. Болить голова, нудить, хилить на сон — відчиніть вікно, вийдіть на повітря і телефонуйте 103.",
+    "Свічка — тільки на негорючій підставці й під наглядом, подалі від штор. Безпечніше — ліхтарик на батарейках.",
+    "Щойно дали світло — поставте на зарядку телефон і павербанк. Ліхтарик і запасні батарейки тримайте в одному відомому всім місці.",
+    "Під час відключення не відчиняйте холодильник без потреби: зачинений, він тримає холод кілька годин.",
+    "За 15–20 хвилин до відключення за графіком не їдьте ліфтом. Застрягли — телефонуйте в диспетчерську (номер на табличці в ліфті) або 101.",
+    "Ожеледиця: взуття з рифленою підошвою, ходіть повільно й не тримайте руки в кишенях. Літнім людям у таку погоду краще попросити рідних допомогти з покупками.",
+    "Тримайте вдома запас питної води: без світла насоси у багатоповерхівках можуть не працювати.",
+]
+
+
+def weekly_extra(st, now=None):
+    """Monday ~10:00 «how to find your підчерга», Wednesday ~12:00 a winter safety tip, the 1st of a month ~12:00 the month
+    in numbers — in the Telegram channel (silent) and the Viber channel. Each once; nothing while auto_off."""
+    now = now or datetime.datetime.now(KYIV)
+    if st.get("auto_off") or not channel_name():
+        return
+    w = st.setdefault("wx2", {})
+    day = now.date().isoformat()
+    if HOWTO_ON and now.weekday() == 0 and 10 <= now.hour < 11 and w.get("howto") != day:
+        w["howto"] = day
+        to_channel(HOWTO, silent=True)
+    if SAFETY_ON and now.weekday() == 2 and 12 <= now.hour < 13 and w.get("safety") != day:
+        w["safety"] = day
+        i = w.get("safety_i", 0) % len(SAFETY)
+        w["safety_i"] = i + 1
+        to_channel("🛟 <b>Безпека взимку</b>\n\n" + SAFETY[i], silent=True)
+    if MONTH_ON and now.day == 1 and 12 <= now.hour < 13 and w.get("month") != day:
+        w["month"] = day
+        t = month_text(st, now)
+        if t:
+            to_channel(t, silent=True)
+
+
+def month_text(st, now):
+    """«Грудень у цифрах»: hours without light by ХМВА's announcements, per черга, average per day (st["hist"])."""
+    last = now.replace(day=1) - datetime.timedelta(days=1)
+    pre = last.strftime("%Y-%m-")
+    days = {d: v for d, v in (st.get("hist") or {}).items() if d.startswith(pre)}
+    if len(days) < 5:
+        return ""
+    per_q = {}
+    for v in days.values():
+        for sub, m in v.items():
+            per_q.setdefault(sub.split(".")[0], []).append(m)
+    rows = [f"черга {q}: {sum(ms) / len(ms) / 60:.1f} год на день".replace(".", ",") for q, ms in sorted(per_q.items())]
+    worst = max(days.items(), key=lambda kv: sum(kv[1].values()))
+    return (f"📊 <b>{MONTHS_NOM[last.month - 1].capitalize()} у цифрах</b> (за оголошеннями ХМВА, {len(days)} днів)\n\n"
+            "Скільки в середньому не було світла:\n" + "\n".join(rows) +
+            f"\n\nНайважчий день — {int(worst[0][8:])}.{worst[0][5:7]}." +
+            f"\n\nСайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: <a href=\"{JAR}\">підтримати</a> 💛")
+
+
 def vb_ann(st, now=None):
     """Each new ХМВА announcement of today → a short Viber post (the morning post there cannot be edited)."""
     now = now or datetime.datetime.now(KYIV)
@@ -176,6 +239,7 @@ def vb_ann(st, now=None):
                     viber.announcements(st, _news(), now)      # remembers what the post already has
             return
         viber.announcements(st, _news(), now)
+        viber.headsup(st, _news(), now)
     except Exception as e:  # noqa: BLE001
         print("bot: viber announcements failed", type(e).__name__)
 
@@ -6113,7 +6177,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
