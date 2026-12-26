@@ -2493,6 +2493,31 @@ const dParts=d=>{const t=String(d||'').trim();if(!t||/^(м\.?\s*)?херсон$/
 function dGroups(list){const ds=[...new Set(list.map(h=>h.d))],P=ds.map(dParts),g=ds.map((_,i)=>i),f=i=>g[i]===i?i:(g[i]=f(g[i]));
   for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++)if(!P[i].length||!P[j].length||P[i].every(x=>P[j].includes(x))||P[j].every(x=>P[i].includes(x)))g[f(i)]=f(j);
   const m=new Map();ds.forEach((d,i)=>m.set(d,f(i)));return m}
+/* a street or house the file does not have: find it on the map (OpenStreetMap) and look at the nearest houses that ARE in the file */
+const NOISEW=/^(?:вулиця|вул\.?|проспект|просп\.?|пр-т|провулок|пров\.?|шосе|бульвар|бул\.?|площа|пл\.?|узвіз|проїзд|тупик|набережна)$/i;
+function fileSub(road,num){const nm=String(road||'').split(/\s+/).filter(w=>w&&!NOISEW.test(w)).join(' '),n=parseInt(num,10);if(!nm||!n)return null;
+  const keep=APPROX;let hits=[];try{hits=matchStreet(nm)}catch(e){}const ap=APPROX;APPROX=keep;if(!hits.length||ap)return null;
+  const want=String(num).replace(/^\d+/,''),ok=hits.filter(h=>{const v=houseScore(h.houses,n,want);return v===3||v===1});
+  const ss=[...new Set(ok.map(h=>h.sub||String(h.q)))];return ss.length===1?{sub:ss[0],row:ok[0],name:disp(ok[0].street,ok[0].d)}:null}
+async function nearFile(q){
+  try{const g=(await (await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ua&bounded=1&viewbox=32.40,46.78,32.85,46.52&accept-language=uk&q=${encodeURIComponent(q+', Херсон')}`)).json())[0];
+    if(!g)return null;const lat=+g.lat,lon=+g.lon,house=/\d/.test(String(g.display_name||'').split(',')[0]);
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
+    const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(`[out:json][timeout:8];nwr(around:${house?200:300},${lat},${lon})["addr:housenumber"]["addr:street"];out center 150;`),{signal:ac.signal});clearTimeout(t);if(!r.ok)return null;
+    const dist=e=>{const y=e.lat??(e.center&&e.center.lat),x=e.lon??(e.center&&e.center.lon);return y==null?1e9:Math.sqrt(((y-lat)*111e3)**2+((x-lon)*76e3)**2)};
+    const list=[],seen=new Set();for(const e of ((await r.json()).elements||[]).sort((a,b)=>dist(a)-dist(b))){
+      const num=String(e.tags['addr:housenumber']).split(/[;,]/)[0].trim(),k=e.tags['addr:street']+'|'+num;if(seen.has(k))continue;seen.add(k);
+      const f=fileSub(e.tags['addr:street'],num);if(f){list.push({...f,num,m:Math.round(dist(e))});if(list.length>=5)break}}
+    return{house,list}}catch(e){return null}}
+function nearBox(msg,q,hv){if(!msg||!msg.querySelector('h2'))return;const box=document.createElement('div');box.className='guess nearf';
+  box.innerHTML='<p>🔎 Шукаємо на карті найближчі будинки, які є в графіку…</p>';msg.querySelector('h2').after(box);
+  nearFile(q).then(res=>{if(!box.isConnected)return;if(!res||!res.list.length){box.remove();return}
+    const L=res.list,cnt={};for(const x of L)cnt[x.sub]=(cnt[x.sub]||0)+1;const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+    const all=res.house&&L.length>=2&&cnt[top]===L.length;
+    box.innerHTML=`<p>${all?`📍 Усі найближчі до вас будинки з графіка — у підчерзі <b>${esc(top)}</b>. <b>Найімовірніше, у вас теж ${esc(top)}.</b> Перевірте: чи зникає у вас світло саме в ці години.`:`📍 Найближчі будинки з графіка${res.house?'':' біля цієї вулиці'} — у вас, найімовірніше, одна з цих підчерг:`}</p>
+      <p class="nearl">${L.slice(0,4).map(x=>`${esc(x.name)}, ${esc(x.num)} — <b>${esc(x.sub)}</b> <small>(${x.m}\u00a0м)</small>`).join('<br>')}</p>${all?`<button type="button" class="btn gbt">Показати графік ${esc(top)} ›</button>`:''}`;
+    const b=box.querySelector('.gbt');if(b){const x=L.find(y=>y.sub===top);b.onclick=()=>{bigAnswer({...x.row,street:q.replace(/\s*\d[^\s]*\s*$/,'')||x.row.street,num:hv||'',range:'',guess:`за найближчими будинками з графіка (${x.name}, ${x.num} — ${x.m} м від вас)`});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
+    try{window.gcEvent&&window.gcEvent(all?'Карта: поруч одна підчерга':'Карта: поруч різні підчерги')}catch(_){}})}
 function find0(){
   hideSug();{const qa=queueOf(st.value);if(qa){queueAnswer(qa);return}
     if(/^\s*(?:(?:під)?черг[а-яії]*\s*)?№?\s*\d+(?:\s*[.,]\s*\d+)?\s*(?:(?:під)?черг[а-яії]*)?\s*$/i.test(st.value)){const all=D.queues.flatMap(x=>x.subs.map(y=>y.id));
@@ -2545,14 +2570,17 @@ function find0(){
   const kn=!hits.length?knownGone(street):approx?knownGone(street,1):'';if(kn){last=null;ans.innerHTML=`<div class="msg nf"><h2>Вулиці «${esc(kn)}» немає в нинішньому графіку</h2>${lightRep(st.value)}
     <p class="nfp">Херсонобленерго не вписало цю вулицю в нинішній «Графік екстрених відключень». Тому сайт не може сказати вашу підчергу — ви написали правильно.</p><ol>
     <li><b>Зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')} — запитайте підчергу для свого будинку.</li>
-    <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама підчерга.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;return}
+    <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама підчерга.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;if(hv)nearBox(ans.querySelector('.msg.nf'),st.value.trim(),hv);return}
   if(!hits.length){LRN.miss(street);last=null;ans.innerHTML=`<div class="msg nf"><h2>«${esc(street.trim())}» немає у списку Херсонобленерго</h2>${lightRep(st.value)}
     <p class="nfp">Сайт бере адреси з офіційного файлу Херсонобленерго, а деяких вулиць там просто немає. Що можна зробити:</p><ol>
     <li><b>Перевірте, як написано.</b> Можна лише початок назви — «Кулик», або стару назву вулиці.</li>
     <li><b>Напишіть сусідню вулицю.</b> У сусідніх будинках зазвичай та сама черга.</li>
-    <li><b>Або зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')}.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;return}
+    <li><b>Або зателефонуйте</b> в Херсонобленерго: ${telify('(0552)\u00a048\u201106\u201120')}.</li></ol>${nfReport(st.value,'Повідомити нам')}</div>`;if(hv)nearBox(ans.querySelector('.msg.nf'),st.value.trim(),hv);return}
   const num=parseInt(hv,10);
-  if(approx&&!REDO){const c0=hv?hits.filter(h=>hasHouse(h.houses,num)):[],cs=c0.length?c0:hits;
+  if(approx&&!REDO){const c0=hv?hits.filter(h=>hasHouse(h.houses,num)):[];let cs=c0.length?c0:hits;
+    if(new Set(cs.map(h=>h.ns)).size>1&&!/(?:пров|перев|тупик|проїзд|узвіз|узвоз|спуск)/i.test(street)){const lw=x=>norm(x).split(' ').filter(Boolean).pop()||'';
+      const g=w=>/(?:ий|ій|ой|ый)$/.test(w)?'m':/[ая]$/.test(w)?'f':/[еє]$/.test(w)?'n':'';const gt=g(lw(street));
+      const cg=gt?cs.filter(h=>g(lw(String(h.street).replace(/\s*\(.*?\)/g,'').split('/')[0]))===gt):[];if(cg.length&&new Set(cg.map(h=>h.ns)).size===1)cs=cg}
     if(new Set(cs.map(h=>h.ns)).size===1){const nm=cs[0].street,typed=street.trim(),keep=st.value;REDO=true;st.value=nm+(hv?' '+hv:'');
       try{find0()}finally{REDO=false}
       if(ans.querySelector('.msg.nf')&&!ans.querySelector('.vnf')){st.value=keep}else ans.insertAdjacentHTML('afterbegin',`<p class="fixn">🔎 Ви написали «${esc(typed)}» — показуємо <b>${esc(disp(nm))}</b>.</p>`);return}}
@@ -2576,7 +2604,11 @@ function find0(){
   const uq=[],sq=new Set();for(const h of ok){const k=h.sub||String(h.q);if(!sq.has(k)){sq.add(k);uq.push(h)}}
   if(uq.length===1){bigAnswer(uq[0]);return}
   if(uq.length>1){const G=dGroups(uq);const sameD=new Set(uq.map(h=>G.get(h.d))).size<=1;
-    if(sameD)groups('Ваш будинок записаний у '+(uq.length===2?'двох':uq.length)+' підчергах','Херсонобленерго записало будинок № '+hv+' і в '+uq.map(h=>h.sub||h.q).join(', і в ')+'. Яка з них ваша — видно з того, коли у вас зникає світло. Порівняйте з годинами нижче і натисніть свою, потім «Запам\u2019ятати адресу». Не впевнені — подзвоніть (0552) 48\u201106\u201120.',ok,false,true);
+    if(sameD){groups('Ваш будинок записаний у '+(uq.length===2?'двох':uq.length)+' підчергах','Херсонобленерго записало будинок № '+hv+' і в '+uq.map(h=>h.sub||h.q).join(', і в ')+'. Яка з них ваша — видно з того, коли у вас зникає світло. Порівняйте з годинами нижче і натисніть свою, потім «Запам\u2019ятати адресу». Не впевнені — подзвоніть (0552) 48\u201106\u201120.',ok,false,true);
+      /* 👥 neighbours from this very house already told the bot which one is theirs (3+ people) */
+      const nh2=window.REP&&REP.houses&&REP.houses[houseKey(hits,hv)],m2=ans.querySelector('.msg'),r2=nh2&&uq.find(h=>(h.sub||String(h.q))===nh2[0]);
+      if(r2&&m2&&m2.querySelector('h2')){m2.querySelector('h2').insertAdjacentHTML('afterend',`<div class="guess"><p>👥 Сусіди з цього будинку підказали: <b>підчерга ${esc(nh2[0])}</b> (${+nh2[1]} ${+nh2[1]<5?'людини':'людей'}).</p><button type="button" class="btn gbt gbn">Показати графік ${esc(nh2[0])} ›</button></div>`);
+        m2.querySelector('.gbn').onclick=()=>{bigAnswer({...r2,num:hv,guess:'за підказкою сусідів з вашого будинку'});ans.scrollIntoView({behavior:'smooth',block:'start'})}}}
     else groups('Де ваш будинок?','Така адреса є і в Херсоні, і в селі. Натисніть на свою — під номером підчерги написано, де це:',ok);return}
   /* the file skips some houses (e.g. «62-94, 98…» — no 96): tell the підчерга of the neighbours on the same side of the street */
   const pool=[...new Set([...hits,...sameStreet(hits,street)])];
@@ -2593,6 +2625,7 @@ function find0(){
   const nearH=near.length?`<p class="nearl">Поруч у файлі: ${[...new Map(near.map(x=>[x.n,x])).values()].map(x=>`№\u00a0${x.n}\u00a0— <b>${sOf(x).map(esc).join(' або ')}</b>`).join(' · ')}</p>`:'';
   const gH=guess?`<div class="guess"><p>${esc(guess.lead)} <b>${esc(guess.sub)}</b>. <b>Найімовірніше, у вас теж ${esc(guess.sub)}.</b></p><button type="button" class="btn gbt">Показати графік ${esc(guess.sub)} ›</button>${nearH}</div>`:nearH;
   const nh=window.REP&&REP.houses&&REP.houses[houseKey(hits,hv)];   /* neighbours' answer first: then no second guess to confuse */
+  if(!guess&&!nh)nearBox(msg,st.value.trim(),hv);
   if(gH&&!nh){msg.querySelector('h2').insertAdjacentHTML('afterend',gH);const b=msg.querySelector('.gbt');if(b)b.onclick=()=>{bigAnswer({...guess.row,num:hv,guess:guess.why});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
   /* 👥 neighbours from this very house told the bot their підчерга (3+ people) */
   if(nh){const [nsub,nn]=nh,row=hits.find(x=>x.sub===nsub)||hits[0];
