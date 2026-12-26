@@ -238,6 +238,7 @@ def vb_ann(st, now=None):
                 st.setdefault("vb", {})["catch_d"] = today
                 if vb(vb_board_text(board_text(now, st)), st):
                     viber.announcements(st, _news(), now)      # remembers what the post already has
+                    vb_today_pic(st, now)
             return
         viber.announcements(st, _news(), now)
         viber.headsup(st, _news(), now)
@@ -4443,7 +4444,7 @@ RAW = "https://raw.githubusercontent.com/svitlo-kherson/svitlo-kherson.github.io
 VB_IMG = "img/vb"
 
 
-def vb_pic_queue(st, png, text, day, now):
+def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True):
     """Viber takes a picture only by a public link: save it into the repo (save.sh pushes img/vb), post it once it is online."""
     import viber
     if not (viber.token() and viber.ON):
@@ -4452,9 +4453,27 @@ def vb_pic_queue(st, png, text, day, now):
     d.mkdir(parents=True, exist_ok=True)
     for old in d.glob("*.png"):
         old.unlink()
-    f = f"{VB_IMG}/zavtra-{day.isoformat()}.png"
+    f = f"{VB_IMG}/{prefix}-{day.isoformat()}.png"
     (ROOT / f).write_bytes(png)
-    st["vb_pic"] = {"f": f, "t": text, "since": int(now.timestamp())}
+    st["vb_pic"] = {"f": f, "t": text, "since": int(now.timestamp()), "fb": fallback}
+    return True
+
+
+def vb_today_pic(st, now):
+    """After the morning text in Viber: today as a picture (easy to forward to the family); if it never comes online — nothing."""
+    try:
+        import card
+        day = now.date()
+        data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+        if not any(q.get("times") for q in data.get("queues", [])):
+            return
+        nj = _news()
+        png = card.render_tomorrow(day, data, {"next": nj} if nj.get("date") == day.isoformat() else {}, title="Сьогодні")
+        cap = (f"🖼 Графік на сьогодні, {day.day} {card.MONTHS[day.month - 1]} — картинкою, щоб зберегти чи переслати рідним.\n"
+               "⬛ — оголосила ХМВА, світла не буде; 🟧 — можливо за графіком.")
+        vb_pic_queue(st, png, cap, day, now, prefix="sogodni", fallback=False)
+    except Exception as e:  # noqa: BLE001
+        print("bot: viber today picture failed", type(e).__name__)
 
 
 def _online(url):
@@ -4476,11 +4495,11 @@ def vb_pic(st, now=None, online=None):
     late = now.timestamp() - pend.get("since", 0) > 1800 or now.hour >= 22
     if (online or _online)(url):
         ok = viber.post_picture(st, url, pend["t"])
-        if not ok:
+        if not ok and pend.get("fb", True):
             vb(pend["t"], st)
         st.pop("vb_pic", None)
     elif late:
-        if now.hour < 22:
+        if now.hour < 22 and pend.get("fb", True):
             vb(pend["t"], st)
         st.pop("vb_pic", None)
 
@@ -5741,6 +5760,7 @@ def daily_board(st, now=None):
                     viber.announcements(st, _news(), now)       # the first call of the day only remembers what the morning post had
                 except Exception:  # noqa: BLE001
                     pass
+                vb_today_pic(st, now)
         except Exception as e:  # noqa: BLE001
             print("bot: board failed", e)
             return

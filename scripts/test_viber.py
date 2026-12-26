@@ -40,6 +40,7 @@ assert viber.announcements(st, news, now.replace(hour=22, minute=40), opener=ope
 print("ok")
 # bot.vb_ann: the first day (no morning post in Viber yet) posts today's board once, by day only
 import bot
+bot.vb_today_pic = lambda *a, **k: None   # the picture is tested in test_vbpic.py; never write into the repo from a test
 bot._news = lambda: {"date": "2026-12-26", "posts": []}
 bot.board_text = lambda now, st: "💡 <b>Світло в Херсоні — 26 грудня</b>\n\n<i>Оновлено о 14:12 · пост оновлюється сам</i>\n🔔 x"
 posted = []

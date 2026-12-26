@@ -27,3 +27,14 @@ import importlib; importlib.reload(viber)
 viber.ON = True
 assert viber.post_picture({}, "u.png", "я" * 800) is False
 print("ok")
+# morning picture: no text fallback (the text was already posted at 07:00)
+viber.post_picture = lambda st, url, t, **k: pics.append((url, t)) or True
+texts.clear(); pics.clear()
+st = {}
+bot.vb_pic_queue(st, b"PNG", "🖼 сьогодні", datetime.date(2026, 12, 27), now, prefix="sogodni", fallback=False)
+bot.vb_pic(st, now + datetime.timedelta(minutes=31), online=lambda u: False)
+assert not texts and "vb_pic" not in st
+bot.vb_pic_queue(st, b"PNG", "🖼 сьогодні", datetime.date(2026, 12, 27), now, prefix="sogodni", fallback=False)
+bot.vb_pic(st, now, online=lambda u: True)
+assert pics and pics[-1][0].endswith("img/vb/sogodni-2026-12-27.png")
+print("ok morning")
