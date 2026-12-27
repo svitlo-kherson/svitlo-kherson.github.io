@@ -5993,7 +5993,7 @@ def ab_line(html_=True):
     a = AB_NOW
     if not a:
         return ""
-    who_ = f"за повідомленням ХМВА о {a['at']}" if a.get("why") == "official" else \
+    who_ = f"за офіційним повідомленням о {a['at']}" if a.get("why") == "official" else \
         ("за повідомленнями сусідів" + (f" (підчерги {', '.join(a['subs'])})" if a.get("subs") else ""))
     b_, _b = ("<b>", "</b>") if html_ else ("", "")
     return (f"🔴 {b_}Зараз аварійні відключення в Херсоні — графік може не діяти{_b} ({who_}).\n"
@@ -6008,7 +6008,7 @@ AB_POST_DAY = 3
 
 
 def ab_post_text(a):
-    who_ = f"за повідомленням ХМВА о {a['at']}" if a.get("why") == "official" else \
+    who_ = f"за офіційним повідомленням о {a['at']}" if a.get("why") == "official" else \
         ("за повідомленнями сусідів" + (f": підчерги {', '.join(a['subs'][:6])}" if a.get("subs") else ""))
     return (f"🔴 <b>Зараз аварійні відключення в Херсоні — графік може не діяти</b>\n"
             f"<i>{html.escape(who_)}</i>\n\n"

@@ -57,7 +57,7 @@ assert board.split("\n")[2].startswith("🔴"), board
 NJ["city"] = [power(18, 45, "Через аварію значна частина міста без світла. Фахівці працюють.")]
 a = bot.acc_bar(st, at(18, 50))
 assert a["why"] == "official" and a["at"] == "18:45" and a["since"] == "18:40", a
-assert "ХМВА о 18:45" in bot.ab_line()
+assert "повідомленням о 18:45" in bot.ab_line()
 # reports age out, no new signal → after AB_QUIET the bar goes
 st["reports"] = []
 NJ["city"] = []
@@ -110,7 +110,7 @@ bot.ab_channel(st, at(23, 0), send); assert not calls                        # n
 bot.ab_channel(st, at(19, 20), send)
 ms = [c[0] for c in calls]
 assert ms == ["sendMessage", "pinChatMessage", "deleteMessage"] and calls[0][1]["disable_notification"], ms
-assert calls[2][1]["message_id"] == 501 and "ХМВА о 17:56" in calls[0][1]["text"] and "1549" in calls[0][1]["text"]
+assert calls[2][1]["message_id"] == 501 and "повідомленням о 17:56" in calls[0][1]["text"] and "1549" in calls[0][1]["text"]
 assert len(vbs) == 1 and "зникне" not in vbs[0]
 bot.ab_channel(st, at(19, 22), send); assert len(calls) == 3                 # nothing new
 bot.AB_NOW = dict(bot.AB_NOW, at="19:30")
