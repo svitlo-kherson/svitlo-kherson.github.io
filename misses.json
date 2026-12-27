@@ -2,6 +2,12 @@
  "about": "Streets that people wrote and the bot could not find (two or more different people, last 14 days). No house numbers, no names.",
  "streets": [
   {
+   "q": "привокзална",
+   "users": 5,
+   "last": "2026-12-28",
+   "status": "no close street in the file (a renamed street? not in the file?)"
+  },
+  {
    "q": "вазова",
    "users": 4,
    "last": "2026-12-22",
@@ -15,12 +21,6 @@
    "fixed_as": "Ушакова"
   },
   {
-   "q": "привокзална",
-   "users": 4,
-   "last": "2026-12-27",
-   "status": "no close street in the file (a renamed street? not in the file?)"
-  },
-  {
    "q": "-річчя херсона",
    "users": 3,
    "last": "2026-12-25",
@@ -29,9 +29,15 @@
   {
    "q": "националнои гварди украини",
    "users": 3,
-   "last": "2026-12-27",
+   "last": "2026-12-28",
    "status": "learned",
    "fixed_as": "Національної Гвардії України"
+  },
+  {
+   "q": "бородина",
+   "users": 3,
+   "last": "2026-12-28",
+   "status": "needs a look: Сорокіна / Городній"
   },
   {
    "q": "молодіжна",
@@ -79,30 +85,6 @@
    "fixed_as": "Ливарна"
   },
   {
-   "q": "вищнева",
-   "users": 2,
-   "last": "2026-12-27",
-   "status": "needs a look: Вишнева / Вишневий"
-  },
-  {
-   "q": "сенявина",
-   "users": 2,
-   "last": "2026-12-27",
-   "status": "in the file: Кольцова/Сенявіна / Національної Гвардії України (Сенявіна) / Національної Гвардії України(Сенявіна Адмірала)"
-  },
-  {
-   "q": "бородина",
-   "users": 2,
-   "last": "2026-12-27",
-   "status": "needs a look: Сорокіна / Городній"
-  },
-  {
-   "q": "береславске",
-   "users": 2,
-   "last": "2026-12-27",
-   "status": "needs a look: Бериславське / Бериславський"
-  },
-  {
    "q": "солдатський",
    "users": 2,
    "last": "2026-12-27",
@@ -116,21 +98,39 @@
    "status": "not checked yet"
   },
   {
+   "q": "вищнева",
+   "users": 2,
+   "last": "2026-12-28",
+   "status": "needs a look: Вишнева / Вишневий"
+  },
+  {
+   "q": "сенявина",
+   "users": 2,
+   "last": "2026-12-28",
+   "status": "in the file: Кольцова/Сенявіна / Національної Гвардії України (Сенявіна) / Національної Гвардії України(Сенявіна Адмірала)"
+  },
+  {
+   "q": "береславске",
+   "users": 2,
+   "last": "2026-12-28",
+   "status": "needs a look: Бериславське / Бериславський"
+  },
+  {
    "q": "шпака",
    "users": 2,
-   "last": "2026-12-27",
+   "last": "2026-12-28",
    "status": "not checked yet"
   },
   {
    "q": "молочна балка",
    "users": 2,
-   "last": "2026-12-27",
+   "last": "2026-12-28",
    "status": "not checked yet"
   },
   {
    "q": "дорофева",
    "users": 2,
-   "last": "2026-12-27",
+   "last": "2026-12-28",
    "status": "not checked yet"
   }
  ]
