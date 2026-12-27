@@ -16,9 +16,18 @@
  "open_removed": true,
  "safety_v2": true,
  "auto": 1859,
- "general_h": "dde0cbfc876f",
+ "general_h": "a03e1381ea97",
  "docs": 1868,
  "school": 1870,
  "meet": 2322,
- "ideas": 2592
+ "ideas": 2592,
+ "closed": [
+  "talk",
+  "meet",
+  "school",
+  "docs",
+  "auto"
+ ],
+ "move_ads": true,
+ "v3": true
 }
