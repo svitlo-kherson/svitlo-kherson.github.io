@@ -15,16 +15,16 @@
    "fixed_as": "Ушакова"
   },
   {
+   "q": "привокзална",
+   "users": 4,
+   "last": "2026-12-27",
+   "status": "no close street in the file (a renamed street? not in the file?)"
+  },
+  {
    "q": "-річчя херсона",
    "users": 3,
    "last": "2026-12-25",
    "status": "in the file: 200-річчя Херсона"
-  },
-  {
-   "q": "привокзална",
-   "users": 3,
-   "last": "2026-12-27",
-   "status": "no close street in the file (a renamed street? not in the file?)"
   },
   {
    "q": "националнои гварди украини",
@@ -91,6 +91,12 @@
    "status": "in the file: Кольцова/Сенявіна / Національної Гвардії України (Сенявіна) / Національної Гвардії України(Сенявіна Адмірала)"
   },
   {
+   "q": "бородина",
+   "users": 2,
+   "last": "2026-12-27",
+   "status": "needs a look: Сорокіна / Городній"
+  },
+  {
    "q": "береславске",
    "users": 2,
    "last": "2026-12-27",
@@ -105,6 +111,24 @@
   },
   {
    "q": "тарле",
+   "users": 2,
+   "last": "2026-12-27",
+   "status": "not checked yet"
+  },
+  {
+   "q": "шпака",
+   "users": 2,
+   "last": "2026-12-27",
+   "status": "not checked yet"
+  },
+  {
+   "q": "молочна балка",
+   "users": 2,
+   "last": "2026-12-27",
+   "status": "not checked yet"
+  },
+  {
+   "q": "дорофева",
    "users": 2,
    "last": "2026-12-27",
    "status": "not checked yet"
