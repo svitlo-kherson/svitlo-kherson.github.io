@@ -45,13 +45,33 @@ def call(path, params, opener=None):
         return {"error": {"code": err.get("code", e.code), "type": err.get("type", "")}}
 
 
-def mirror(st, text, picture=None, opener=None):
-    """text: the plain text Viber got (with its site footer); picture: a public JPEG link. True when posted."""
+def upload(path, fields, data, opener=None):
+    """POST a picture as bytes (multipart/form-data): no public link needed."""
+    import uuid
+    pid, tok = creds()
+    bd = uuid.uuid4().hex
+    parts = [f"--{bd}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode() for k, v in {**fields, "access_token": tok}.items()]
+    parts.append(f"--{bd}\r\nContent-Disposition: form-data; name=\"source\"; filename=\"svitlo.png\"\r\nContent-Type: image/png\r\n\r\n".encode() + data + b"\r\n")
+    body = b"".join(parts) + f"--{bd}--\r\n".encode()
+    req = urllib.request.Request(API + path, data=body, headers={"Content-Type": f"multipart/form-data; boundary={bd}"})
+    try:
+        with (opener or urllib.request.urlopen)(req, timeout=60) as r:
+            return json.loads(r.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        return {"error": {"code": e.code, "type": ""}}
+
+
+def mirror(st, text, picture=None, opener=None, png=None):
+    """text: the plain text Viber got (with its site footer); picture: a public JPEG link, or png: the picture's bytes
+    (Facebook only, e.g. an announcement card). True when posted."""
     pid, tok = creds()
     if not (ON and pid and tok and text):
         return False
-    r = (call(f"{pid}/photos", {"url": picture, "caption": text}, opener) if picture
+    r = (upload(f"{pid}/photos", {"caption": text}, png, opener) if png else
+         call(f"{pid}/photos", {"url": picture, "caption": text}, opener) if picture
          else call(f"{pid}/feed", {"message": text}, opener))
+    if png and r.get("error"):                              # the picture failed: the text alone, nothing is lost
+        r = call(f"{pid}/feed", {"message": text}, opener)
     if r.get("error"):
         e = r["error"]
         print("fb: post refused, code", e.get("code"), e.get("type"))

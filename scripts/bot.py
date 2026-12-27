@@ -4506,7 +4506,7 @@ def tomorrow_channel(st, now=None, send=None):
         st["posts"] = (st.get("posts", []) + POSTS)[-20:]
         POSTS.clear()
     try:
-        vb_pic_queue(st, card.render_tomorrow_tall(day, data, nj), vb_tomorrow_text(day, data, nj), day, now)   # Viber: tall, or it cuts the sides
+        vb_pic_queue(st, card.render_tomorrow_tall(day, data, nj), vb_tomorrow_text(day, data, nj), day, now, fb_png=png)   # Viber: tall, or it cuts the sides
     except Exception as e:  # noqa: BLE001
         print("bot: viber tomorrow failed", type(e).__name__)
         vb(vb_tomorrow_text(day, data, nj), st)
@@ -4516,7 +4516,7 @@ RAW = "https://raw.githubusercontent.com/svitlo-kherson/svitlo-kherson.github.io
 VB_IMG = "img/vb"
 
 
-def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallback_text=None):
+def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallback_text=None, fb_png=None):
     """Viber takes a picture only by a public link: save it into the repo (save.sh pushes img/vb), post it once it is online."""
     import viber
     if not (viber.token() and viber.ON):
@@ -4531,6 +4531,10 @@ def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallba
     (ROOT / f).write_bytes(to_jpeg(png, 1280, 85, 1000_000))
     (ROOT / th).write_bytes(to_jpeg(png, 400, 70, 100_000))
     st["vb_pic"] = {"f": f, "th": th, "t": text, "since": int(now.timestamp()), "fb": fallback}
+    if fb_png:                                    # Facebook shows a wide picture whole (and cuts a tall one): its own copy
+        ff = f"{VB_IMG}/{prefix}-{day.isoformat()}-fb.jpeg"
+        (ROOT / ff).write_bytes(to_jpeg(fb_png, 1280, 85, 1000_000))
+        st["vb_pic"]["fbf"] = ff
     if fallback_text:
         st["vb_pic"]["ft"] = fallback_text
     return True
@@ -4562,13 +4566,15 @@ def vb_today_pic(st, now, board=""):
         if not any(q.get("times") for q in data.get("queues", [])):
             return
         nj = _news()
-        png = card.render_tomorrow_tall(day, data, {"next": nj} if nj.get("date") == day.isoformat() else {}, title="Сьогодні")   # tall: Viber cuts wide sides
+        nx = {"next": nj} if nj.get("date") == day.isoformat() else {}
+        png = card.render_tomorrow_tall(day, data, nx, title="Сьогодні")      # tall: Viber cuts the sides of a wide one
+        wide = card.render_tomorrow(day, data, nx, title="Сьогодні")          # wide: Facebook shows it whole
         wl = wx_line(now)
         cap = (f"🌅 Світло в Херсоні — {day.day} {card.MONTHS[day.month - 1]}\n" + (re.sub(r"</?b>", "", html.unescape(wl)) + "\n" if wl else "") +
                "⬛ — оголосила ХМВА, світла не буде; 🟧 — можливо за графіком. Нові оголошення ХМВА — тут удень.\n"
                "🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot\n"
                f"💛 Сайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: {JAR}")
-        vb_pic_queue(st, png, cap, day, now, prefix="sogodni", fallback=True, fallback_text=board or None)
+        vb_pic_queue(st, png, cap, day, now, prefix="sogodni", fallback=True, fallback_text=board or None, fb_png=wide)
     except Exception as e:  # noqa: BLE001
         print("bot: viber today picture failed", type(e).__name__)
 
@@ -4591,7 +4597,8 @@ def vb_pic(st, now=None, online=None):
     url = RAW + pend["f"]
     late = now.timestamp() - pend.get("since", 0) > 1800 or now.hour >= 22
     if (online or _online)(url):
-        ok = viber.post_picture(st, url, pend["t"], thumb=RAW + pend["th"] if pend.get("th") else None)
+        ok = viber.post_picture(st, url, pend["t"], thumb=RAW + pend["th"] if pend.get("th") else None,
+                                fb_url=RAW + pend["fbf"] if pend.get("fbf") else None)
         if not ok and pend.get("fb", True):
             vb(pend.get("ft") or pend["t"], st)
         st.pop("vb_pic", None)

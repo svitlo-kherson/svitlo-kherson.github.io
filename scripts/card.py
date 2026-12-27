@@ -268,6 +268,42 @@ def render_tomorrow(day=None, data=None, news=None, title="Завтра"):
     return buf.getvalue()
 
 
+def render_announce(items, day, at=""):
+    """One ХМВА announcement as a picture for Facebook (a text post there is a small grey line nobody sees):
+    big hours, then each черга with its підчерги. items: [{"subs": [...], "from": "12:00", "to": "15:00"}]."""
+    W = 1200
+    rows = []
+    for it in items:
+        if not (it.get("subs") and it.get("from")):
+            continue
+        byq = {}
+        for x in it["subs"]:
+            byq.setdefault(x.split(".")[0], []).append(x)
+        rows.append((f"{it['from']} – {it.get('to', '')}", [(q, byq[q]) for q in sorted(byq, key=lambda q: int(q) if q.isdigit() else 99)]))
+    H = 210 + sum(110 + 64 * len(qs) for _, qs in rows) + 120
+    img = Image.new("RGB", (W, max(H, 630)), "#fffaf0")
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W, 170), fill=INK)
+    d.text((56, 34), "ХМВА оголосила відключення", font=_font(54, True), fill=YEL)
+    d.text((56, 108), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (f" · оголошення о {at}" if at else ""), font=_font(34), fill="#f6f4ec")
+    y = 210
+    for t, qs in rows:
+        d.rounded_rectangle((40, y, W - 40, y + 84), 20, fill=INK)
+        d.text((76, y + 42), "без світла", font=_font(34), fill="#f6f4ec", anchor="lm")
+        d.text((W - 76, y + 42), t, font=_font(56, True), fill=YEL, anchor="rm")
+        y += 108
+        for q, subs in qs:
+            d.text((76, y + 26), f"{q} черга", font=_font(44, True), fill=INK, anchor="lm")
+            d.text((330, y + 26), ("підчерги " if len(subs) > 1 else "підчерга ") + ", ".join(subs), font=_font(38), fill=GREY, anchor="lm")
+            y += 64
+        y += 14
+    yb = max(y + 10, img.height - 90)
+    d.text((56, yb + 30), "Свою підчергу за адресою: svitlo-kherson.github.io", font=_font(36, True), fill=INK, anchor="lm")
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
 def render_tomorrow_tall(day=None, data=None, news=None, title="Завтра"):
     """The same as render_tomorrow, but TALL (900×≥1300) for Viber: Viber shows a picture in a tall frame and cuts off the sides
     of a wide one (27.12: the черга numbers were cut). Each черга: its name on one line, its hours under it."""

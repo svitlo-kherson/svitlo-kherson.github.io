@@ -58,7 +58,7 @@ def sender(st, tok=None, opener=None):
     raise RuntimeError(f"no super admin in the channel (status {a.get('status')})")
 
 
-def post(st, html_text, foot=True, opener=None, force=False):
+def post(st, html_text, foot=True, opener=None, force=False, fb_png=None):
     """One text post in the Viber channel. Quiet no-op without the token or before ON. Returns True when posted."""
     tok = token()
     if not tok or not (ON or force):
@@ -80,15 +80,15 @@ def post(st, html_text, foot=True, opener=None, force=False):
     v = st.setdefault("vb", {})
     v["n"] = v.get("n", 0) + 1
     v["t"] = int(time.time())
-    _fb(st, text)
+    _fb(st, text, png=fb_png)
     return True
 
 
-def _fb(st, text, picture=None):
+def _fb(st, text, picture=None, png=None):
     """Everything that reached the Viber channel goes to the Facebook Page too (fb.py; no-op without its secrets)."""
     try:
         import fb
-        fb.mirror(st, text, picture)
+        fb.mirror(st, text, picture, png=png)
     except Exception as e:  # noqa: BLE001
         print("fb: failed", type(e).__name__)
 
@@ -105,7 +105,7 @@ def subscribers(opener=None):
         return None
 
 
-def post_picture(st, url, html_text, opener=None, thumb=None):
+def post_picture(st, url, html_text, opener=None, thumb=None, fb_url=None):
     """A picture post with its text under it (768 characters). Viber's channel posts take ONLY a public JPEG ≤1 MB whose link
     ends in .jpeg (a PNG is accepted by the API but shows as an empty grey picture); thumb: a JPEG ≤100 KB."""
     tok = token()
@@ -130,7 +130,7 @@ def post_picture(st, url, html_text, opener=None, thumb=None):
     v = st.setdefault("vb", {})
     v["n"] = v.get("n", 0) + 1
     v["t"] = int(time.time())
-    _fb(st, text, url)
+    _fb(st, text, fb_url or url)                    # Facebook: its own (wide) picture when there is one
     return True
 
 
@@ -201,7 +201,13 @@ def announcements(st, news, now, opener=None):
             lines.append("\n✅ Частину відключень скасовано")
         if not lines:
             continue
-        if 7 <= now.hour < 22 and post(st, f"📢 ХМВА оголосила на сьогодні (о {p.get('at', '')}):\n" + "\n".join(lines), opener=opener):
+        png = None
+        try:                                                    # Facebook gets it as a picture: a text post there is hardly seen
+            import card
+            png = card.render_announce(p.get("items") or [], now.date(), p.get("at", "")) if any(i.get("from") for i in p.get("items") or []) else None
+        except Exception as e:  # noqa: BLE001
+            print("viber: announce card failed", type(e).__name__)
+        if 7 <= now.hour < 22 and post(st, f"📢 ХМВА оголосила на сьогодні (о {p.get('at', '')}):\n" + "\n".join(lines), opener=opener, fb_png=png):
             n += 1
     if len(ids) > 40:
         v["annid"] = dict(list(ids.items())[-40:])
