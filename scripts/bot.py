@@ -6010,7 +6010,7 @@ def ab_line(html_=True):
 # The same bar in the Telegram channel and Viber (27.12, the owner asked for it). Channel: one quiet post, pinned silently — it sits
 # on top of the channel like the bar on the site; when the bar goes, it is unpinned and deleted. Viber can't pin or delete: one
 # quiet post when it starts and one «✅» when it ends — and none at all when the big-accident post already told Viber about it.
-AB_POST_ON = False     # off until the owner approves the texts
+AB_POST_ON = True      # the owner saw the texts and approved them on 27.12.2026 («пусть везде и всегда будет актуальная инфа»)
 AB_POST_DAY = 3
 
 
@@ -6081,7 +6081,7 @@ def ab_channel(st, now=None, send=None):
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar pin failed", str(e)[:80])
     big = (st.get("big") or {}).get("cur") or {}
-    if not (big and now.timestamp() - big.get("t", 0) < 4 * 3600):   # the big-accident post already went to Viber
+    if not (big and now.timestamp() - big.get("t", 0) < 3600):       # the big-accident post went to Viber within the hour
         p["vb"] = bool(vb(ab_post_text(AB_NOW).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", ""), st))
 
 

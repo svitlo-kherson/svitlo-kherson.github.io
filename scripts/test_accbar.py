@@ -107,8 +107,6 @@ bot.vb = lambda t, st=None: vbs.append(t) or True
 bot.bump = lambda st, k: None
 st = {}
 bot.AB_NOW = {"why": "official", "at": "17:56", "since": "19:18", "subs": ["2.2"]}
-bot.AB_POST_ON = False
-bot.ab_channel(st, at(19, 20), send); assert not calls                       # off until approved
 bot.AB_POST_ON = True
 bot.ab_channel(st, at(23, 0), send); assert not calls                        # not at night
 bot.ab_channel(st, at(19, 20), send)
@@ -127,9 +125,13 @@ assert len(vbs) == 2 and vbs[1].startswith("✅"), vbs
 assert not st["abp"].get("mid")
 # the big-accident post already told Viber: no Viber copy
 st = {"big": {"cur": {"t": int(at(19, 0).timestamp())}}}
+bot.AB_POST_ON = True
 bot.AB_NOW = {"why": "neighbours", "since": "19:18", "subs": ["2.2", "5.2"]}
 vbs.clear()
 bot.ab_channel(st, at(19, 20), send); assert not vbs
+st2 = {"big": {"cur": {"t": int(at(17, 0).timestamp())}}}
+bot.ab_channel(st2, at(19, 20), send); assert len(vbs) == 1   # 2+ hours after the big post: Viber gets it
+vbs.clear()
 bot.AB_NOW = {}
 bot.ab_channel(st, at(20, 20), send); assert not vbs                         # and no «✅» there either
 print("accbar channel ok")
