@@ -44,5 +44,12 @@ assert addr.find_in_sentence("немає світла з 17 години, Пер
 assert addr.find_any("бородина 5", sentence=True) is None                  # not «Сорокіна»
 print("shortoff 27.12 evening ok")
 
+# 27.12 night: status questions get an answer, not «незрозуміло»
+for t in ("Где свет?", "Свет дадут сегодня?", "А світло буде?", "Що зі світлом?", "Что со светом?", "2.1 что со светом?", "Почему отключили", "Авария?", "Це аварія?", "Доколе"):
+    assert bot.STATUS_Q.search(t), t
+for t in ("Перекопська 146", "4.3 немає", "Ушакова 75 светла нет", "Дякую"):
+    assert not bot.STATUS_Q.search(t), t
+_t = "3 1 теж не має світла"
+assert bot.SUB_SP.sub(lambda m_: m_.group(0).replace(f"{m_.group(1)} {m_.group(2)}", f"{m_.group(1)}.{m_.group(2)}"), _t, count=1).startswith("3.1 ")
 print("\n".join(map(str, bad)) or "short off: all OK")
 sys.exit(1 if bad else 0)

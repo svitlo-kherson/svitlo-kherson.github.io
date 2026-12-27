@@ -143,4 +143,18 @@ bot.AB_NOW = {"why": "neighbours", "since": "20:56", "subs": ["6.2"]}
 assert bot.ab_head("6.1", "💡 є").startswith("⚡") and bot.ab_head("1.3", "💡 є") == "💡 є"
 bot.AB_NOW = {}
 assert bot.ab_head("1.3", "💡 є") == "💡 є"
+# no «о 00:00 вимкнуть світло» reminders while the city is dark
+_sent = []
+bot.api = lambda m, **k: _sent.append((m, k)) or {"message_id": 1}
+
+bot._dec = lambda c: 777
+bot.month_ask = lambda e, now: ("", [])
+bot.channel_invite = lambda st, e, uid, now: ("", [])
+bot._news = lambda: {"date": "2026-12-27", "posts": [{"at": "17:00", "items": [{"subs": ["1.1"], "from": "18:00", "to": "21:00"}]}]}
+_st = {"sb": {"h1": {"s": ["1.1"], "c": "x", "ld": 30}}}
+bot.AB_NOW = {"why": "official", "at": "16:00", "since": "16:10", "subs": []}
+bot.remind_soon(_st, at(17, 35)); assert not [m for m, k in _sent if m == "sendMessage"], _sent
+bot.AB_NOW = {}
+_st = {"sb": {"h1": {"s": ["1.1"], "c": "x", "ld": 30}}}
+bot.remind_soon(_st, at(17, 35)); assert [m for m, k in _sent if m == "sendMessage"], "the reminder must still work without an accident"
 print("accbar channel ok")

@@ -755,8 +755,8 @@ def back_notify(st, now=None):
                 continue
         d.pop(h, None)
         chat = _dec(e.get("c", ""))
-        if not chat:
-            continue
+        if not chat or ab_affects(sub):
+            continue                          # an accident: no «вже мали дати — у вас є?»
         try:
             api("sendMessage", chat_id=chat,
                 text=f"💡 Для підчерги <b>{sub}</b> світло вже мали дати.\n\nУ вас воно є? Натисніть — сусіди побачать, що відбувається насправді.",
@@ -2241,7 +2241,14 @@ def city_answer(st, chat):
     return True
 
 
-def impatient_answer(st, chat, uid, text):
+# «Що зі світлом?», «Где свет?», «Свет дадут сегодня?», «А світло буде?», «Почему отключили», «Це аварія?», «Доколе» (27.12)
+STATUS_Q = re.compile(r"(?:що|шо|что|чо|як|как)\s+(?:там\s+)?(?:зі?|із|со|с)\s+(?:світл|свет)|(?:^|\W)(?:де|где)\s+(?:світло|свет)\b"
+                      r"|(?:світло|свет)\s+(?:сьогодні\s+|сегодня\s+)?(?:буде|будет|дадуть|дадут|включать|увімкнуть|ввімкнуть)\b"
+                      r"|(?:^|\W)(?:чому|почему|чого|чего)\s+(?:знову\s+|опять\s+)?(?:вимкнули|відключили|отключили|выключили|вирубили|вырубили)\W*$"
+                      r"|^\W*(?:це\s+|это\s+)?(?:аварі[яї]|авари[яи])\W*\??\W*$|^\W*(?:доколе|скільки\s+можна|сколько\s+можно)\W*$", re.I)
+
+
+def impatient_answer(st, chat, uid, text, city=False):
     """«Що ти мовчиш?», «Ало», «Яка причина?», «Коли дадуть?» during an outage (27.12: people felt ignored): what we know for their
     підчерга right now, and who knows the reason."""
     mine = known_subs(st, uid, text)
@@ -2249,6 +2256,8 @@ def impatient_answer(st, chat, uid, text):
         h = who(uid)
         rep = [r for r in st.get("reports") or [] if r.get("u") == h and time.time() - r.get("t", 0) < 6 * 3600]
         mine = [rep[-1]["s"]] if rep else []
+    if not mine and city and city_answer(st, chat):
+        return True                                 # no підчерга known: the whole city at a glance
     if not mine:
         api("sendMessage", chat_id=chat, text="🙏 Я тут! Я бот — бачу графік, оголошення ХМВА й повідомлення сусідів.\n\n"
                                                "Напишіть свою <b>підчергу</b> (наприклад «5.2») або адресу — скажу, що з вашим світлом зараз." , reply_markup=MENU)
@@ -2260,6 +2269,8 @@ def impatient_answer(st, chat, uid, text):
             parts.append(f"🔌 <b>{sb}</b>: відключення {'за оголошенням ХМВА' if k[0] == 'ann' else 'за графіком'} — світло мають дати орієнтовно о <b>{k[2]}</b>.")
         elif n:
             parts.append(f"⚠️ <b>{sb}</b>: світла немає <b>не за графіком</b> — так написали <b>{n}</b> {'сусід' if n == 1 else 'сусідів'} за годину. Схоже на аварію.")
+        elif ab_affects(sb):
+            parts.append(f"⚡ <b>{sb}</b>: зараз <b>аварійні відключення</b> — світла може не бути, хоч за графіком воно мало б бути.")
         else:
             parts.append(f"💡 <b>{sb}</b>: за графіком світло зараз має бути. Немає — натисніть «🔌 Немає світла», сусіди побачать.")
     api("sendMessage", chat_id=chat, text="🙏 Я тут! " + "\n".join(parts) +
@@ -3058,7 +3069,12 @@ def handle_private(st, msg):
             return
         if IMPATIENT.match(text) and impatient_answer(st, chat, uid, text):
             return
+        if STATUS_Q.search(text) and not NOLIGHT.search(text) and impatient_answer(st, chat, uid, text, city=True):
+            forward_to_admins(msg, st, "спитали, що зі світлом — відповів станом підчерги / міста")
+            return
     if text and not text.startswith("/") and NOLIGHT.search(text) and uid not in admins():
+        if not SUB_RE.search(text):
+            text = SUB_SP.sub(lambda m_: m_.group(0).replace(f"{m_.group(1)} {m_.group(2)}", f"{m_.group(1)}.{m_.group(2)}"), text, count=1)   # «3 1 теж не має світла»
         if nolight_answer(st, msg, chat, uid, text):
             return
     if text and not text.startswith("/") and uid not in admins() and notsub_answer(st, msg, chat, uid, text):
@@ -6588,6 +6604,8 @@ def remind_soon(st, now=None):
             done.add(key)
             if hit[2] < lead + 5:
                 continue                         # the announcement itself came just now — no second message
+            if ab_affects(sub):
+                continue                         # 27.12: an accident — no light anyway, «о 00:00 вимкнуть» only angers people
             uid = _dec(e.get("c", ""))
             if not uid:
                 continue
@@ -6655,6 +6673,8 @@ def remind_back(st, now=None):
             if key in done:
                 continue
             done.add(key)
+            if ab_affects(sub):
+                continue                       # an accident: «світло мають повернути о …» would not come true
             bkd = st.setdefault("bkd", {})
             if not e.get("bk", True) or bkd.get(h) == today or e.get("bkn", 0) >= 3:
                 continue                       # «дали?» at most once a day per person; three unanswered in a row — not asked again
@@ -6692,8 +6712,8 @@ def chat_back_ask(st, now=None):
     if cv.get("mid") and now.timestamp() - cv.get("t0", 0) > 3 * 3600 and not cv.get("gone"):
         try_delete(chat, cv["mid"])            # old questions do not hang in the topic
         cv["gone"] = 1
-    if st.get("auto_off") or not tp.get("light") or not chat or not 9 <= now.hour < 21:
-        return
+    if st.get("auto_off") or not tp.get("light") or not chat or not 9 <= now.hour < 21 or (AB_NOW and AB_NOW.get("why") == "official"):
+        return                                 # the whole city is dark: nobody asks «світло мали дати — у вас є?»
     nj = _news()
     today = now.date().isoformat()
     if nj.get("date") != today:
