@@ -1,0 +1,80 @@
+"""The «Світло» topic of the chat, after reading a week of it (27.12): підчерги written as people write them, one bot answer
+per підчерга in 20 minutes (the next reports get ✍ and the count grows), no «має бути» lecture, a calm «що таке аварія».
+Run: python scripts/test_chatreply.py"""
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bot  # noqa: E402
+
+bad = []
+for t, want in (("5.2зникло світло", ["5.2"]), ("5_2 нет света", ["5.2"]), ("6 2 світла немає!!!", ["6.2"]), ("3:3 без світла", ["3.3"]),
+                ("Підчерга 6.2нема світла", ["6.2"]), ("4,3 где свет?", ["4.3"]), ("ХБК не мае світла з 16.30", []),
+                ("нема с 9.45, графік 5.2", ["5.2"]), ("о 6:30 вимкнули", []), ("Пр. 200лет 20 без света с 19.00", []), ("4.4 дали", [])):
+    if bot.subs_in(t) != want:
+        bad.append(("subs_in", t, bot.subs_in(t)))
+
+sent = []
+mid = [100]
+
+
+def api(m, **k):
+    sent.append((m, k))
+    mid[0] += 1
+    return {"message_id": mid[0]}
+
+
+bot.api = api
+bot.forward_to_admins = lambda *a, **k: None
+bot.sched_now = lambda sb: ("on", "19:00", "sched")
+bot.count_off = lambda st, sb: 3
+st = {"sb": {}, "reports": [], "grp": {}}
+tp = {"light": 8}
+
+
+def msg(uid, text, n):
+    return {"chat": {"id": -1}, "from": {"id": uid}, "text": text, "message_id": n, "message_thread_id": 8}
+
+
+bot.light_reply(st, msg(1, "4.3 немає світла", 1), tp)
+first = [k for m, k in sent if m == "sendMessage"]
+if len(first) != 1 or "має бути" in first[0]["text"] or "1549" not in first[0]["text"]:
+    bad.append(("first answer", first))
+sent.clear()
+bot.light_reply(st, msg(2, "4.3світла немає", 2), tp)
+kinds = [m for m, k in sent]
+if "sendMessage" in kinds or "setMessageReaction" not in kinds or "editMessageText" not in kinds:
+    bad.append(("second report in 20 min must be ✍ + edit, not a new answer", kinds))
+sent.clear()
+bot.light_reply(st, msg(3, "6.2 немає", 3), tp)                 # another підчерга — its own answer
+if [m for m, k in sent].count("sendMessage") != 1:
+    bad.append(("other підчерга", [m for m, k in sent]))
+sent.clear()
+st["lrb"]["4.3"]["t"] = time.time() - 1500                      # 25 minutes later — a fresh answer again
+bot.light_reply(st, msg(4, "4.3 досі немає", 4), tp)
+if [m for m, k in sent].count("sendMessage") != 1:
+    bad.append(("after 20 min", [m for m, k in sent]))
+
+# «світла нема» with nothing else: a gentle ask once, then only 👀
+sent.clear()
+bot.light_reply(st, msg(5, "Світла нема", 5), tp)
+a = [k["text"] for m, k in sent if m == "sendMessage"]
+if not a or "Не зміг" in a[0] or "підчергу" not in a[0]:
+    bad.append(("gentle ask", a))
+sent.clear()
+st["grp"][bot.who(5)]["lr"] = 0
+bot.light_reply(st, msg(5, "Світла досі нема", 6), tp)
+if [m for m, k in sent] != ["setMessageReaction"]:
+    bad.append(("second ask the same day must be 👀 only", [m for m, k in sent]))
+
+# what an accident is — once in 3 hours
+sent.clear()
+if not bot.acc_faq(st, msg(6, "Подскажите, что означает авария?", 7), tp) or "Укренерго" not in sent[-1][1]["text"]:
+    bad.append(("faq", sent[-1:]))
+sent.clear()
+if bot.acc_faq(st, msg(7, "Какая авария? Не выдумывайте", 8), tp) or sent:
+    bad.append(("faq repeated within 3 hours",))
+
+print("\n".join(map(str, bad)) or "chat reply: all OK")
+sys.exit(1 if bad else 0)

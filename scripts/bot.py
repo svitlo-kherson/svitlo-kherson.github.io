@@ -3303,7 +3303,8 @@ def handle_group(msg, st=None):
             except Exception as e:  # noqa: BLE001
                 print("bot: ideas topic", e)
         try:
-            if not (ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)):
+            if not (ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
+                    or (msg.get("message_thread_id") == tp.get("light") and not subs_in(msg.get("text") or "") and acc_faq(st, msg, tp))):
                 light_reply(st, msg, tp)
             accidents(st)
         except Exception as e:  # noqa: BLE001
@@ -3331,6 +3332,18 @@ ONLIGHT = re.compile(ONLIGHT.pattern + "|" + LIGHT_ON.pattern + r"|^\W*(?:ура
 
 
 STATE_WORDS = re.compile(r"[\s,.!;:-]+(?:немає|нема|нет|не\s*ма[єе]|без|дали|дал[иа]|є\b|есть|світл|свет|з\s*\d|с\s*\d|від\s*\d|вже|уже|досі|до\s+сих|зник|пропал|вимкн|відключ|отключ|включ|увімк).*$", re.I)
+
+
+SUB_RE = re.compile(r"(?<![\d.,:])([1-6])\s*[.,_:]\s*([1-3])(?![\d.,:]?\d)")          # «5.2зникло», «5_2», «3:3», «4,3»
+SUB_SP = re.compile(r"(?:^|\b(?:під)?черг[аиі]?\s*)([1-6])\s+([1-3])(?=\s*(?:$|[^\d\s.,:]))", re.I)  # «6 2 світла немає», «підчерга 6 2»
+
+
+def subs_in(text):
+    """Підчерги named in a chat message, as people really write them (27.12: «5.2зникло світло», «5_2 нет света», «6 2 світла
+    немає», «3:3 без світла» got «не зміг визначити»). Times stay times: «з 16.30», «о 9:45» do not count."""
+    t = re.sub(r"\b(?:з|с|о|об|до|від|после|після|в)\s*\d{1,2}\s*[.:,]\s*\d{2}\b", " ", text, flags=re.I)
+    found = [f"{a}.{b}" for a, b in SUB_RE.findall(t)] or [f"{a}.{b}" for a, b in SUB_SP.findall(t.strip())]
+    return [x for x in dict.fromkeys(found) if x in subs()]
 
 
 def addr_in(text, sentence=False):
@@ -3377,6 +3390,46 @@ def street_hint(text):
     return body, part
 
 
+def react(msg, emoji):
+    try:
+        api("setMessageReaction", chat_id=msg["chat"]["id"], message_id=msg["message_id"], reaction=[{"type": "emoji", "emoji": emoji}])
+    except Exception:  # noqa: BLE001
+        pass
+
+
+ACC_Q = re.compile(r"(?:що|шо|что|чо)\s+(?:так\w*\s+|означа\w*\s+|значить\s+|за\s+)?(?:ця\s+|эта\s+)?(?:авар|ава\b)|"
+                   r"(?:яка|какая|какие|які)\s+(?:ще\s+|ещё\s+|еще\s+)?авар\w*\s*\?|авар\w*\s*[-—–]\s*(?:це|это)\s+що|"
+                   r"(?:хто|кто)\s+(?:вимика|выключа|отключа|відключа)\w*|(?:ви|вы)\s+(?:обленерго|облэнерго)", re.I)
+ACC_A = ("ℹ️ <b>Що таке аварійне відключення</b>\n\n"
+         "Це відключення <b>не за графіком</b>: пошкодили мережу (обстріл, обрив, перевантаження в мороз) "
+         "або Укренерго наказало терміново зменшити споживання. Тому точного часу, коли дадуть, часто не знає навіть обленерго.\n\n"
+         "📞 Що зробити: залиште заявку — <b>1549</b> (цілодобово) або Херсонобленерго <b>(0552) 48-06-20</b>.\n"
+         "✍️ Напишіть тут свою підчергу й «немає» — сусіди побачать, а сайт покаже аварію всім.\n\n"
+         "<i>Ми — сусідський сервіс, не обленерго: світло не вимикаємо, а збираємо графік і повідомлення сусідів в одному місці.</i>")
+
+
+def acc_faq(st, msg, tp):
+    """«Что означает авария?», «какая авария?», «кто выключает?», «вы обленерго?» — one calm explanation, at most every 3 hours
+    per topic (27.12: many people in the chat take the bot for Херсонобленерго and argue with it)."""
+    text = (msg.get("text") or "").strip()
+    if not text or len(text) > 400 or not ACC_Q.search(text):
+        return False
+    th = msg.get("message_thread_id")
+    seen = st.setdefault("accq", {})
+    if time.time() - seen.get(str(th), 0) < 3 * 3600:
+        return False
+    seen[str(th)] = int(time.time())
+    params = dict(chat_id=msg["chat"]["id"], text=ACC_A, disable_notification=True,
+                  reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
+    if th:
+        params["message_thread_id"] = th
+    try:
+        api("sendMessage", **params)
+    except Exception as e:  # noqa: BLE001
+        print("bot: acc faq", e)
+    return True
+
+
 def light_reply(st, msg, tp):
     """A neighbour wrote about light in the chat: answer under the message — their підчерга, what the schedule says,
     how many neighbours report the same. Light reports count for the site, like the ones sent to the bot."""
@@ -3398,7 +3451,7 @@ def light_reply(st, msg, tp):
     g = st.setdefault("grp", {}).setdefault(who(uid), {})
     if time.time() - g.get("lr", 0) < 90:          # one answer per person in 1.5 minutes
         return False
-    sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
+    sm = subs_in(text)
     r = None if sm else addr_in(text, sentence=True)
     use = list(dict.fromkeys(sm or ([r["sub"]] if r else [])))[:3]
     site_q = ""
@@ -3416,8 +3469,14 @@ def light_reply(st, msg, tp):
         if sh:                                    # only a street: say where it is in the file and ask for the number
             body, site_q = sh
         else:
-            body = ("🙈 Не зміг визначити підчергу. Напишіть <b>вулицю з номером будинку</b> (наприклад «Кулика 114») або <b>підчергу</b> (наприклад «4.2») — "
-                    "і я скажу, чи це за графіком, а сусіди побачать.")
+            if time.time() - g.get("nf", 0) < 6 * 3600:        # asked once already today: no second lecture, just «seen»
+                g["lr"] = int(time.time())
+                react(msg, "👀")
+                return True
+            g["nf"] = int(time.time())
+            body = ("😔 Прикро. Щоб сусіди побачили, де немає світла, допишіть <b>підчергу</b> (наприклад «4.3») "
+                    "або <b>вулицю з номером</b> (наприклад «Кулика 114»).\n"
+                    "Не знаєте підчергу? Натисніть «Графік на сайті» нижче.")
     else:
         lines = []
         if r:
@@ -3431,9 +3490,10 @@ def light_reply(st, msg, tp):
             if off:
                 why = (f"ХМВА оголосила відключення до <b>{k[2]}</b>." if k[0] == "ann" else
                        f"зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
-                       f"⚠️ ХМВА не оголошувала відключення (за графіком можливе до <b>{k[2]}</b>) — схоже на відключення без оголошення "
-                       "або аварію. Аварійна: <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
-                       "⚠️ за графіком світло <b>має бути</b> — схоже на аварію. Аварійна: <b>(0552) 48-06-20</b>.")
+                       f"😔 ХМВА не оголошувала відключення (за графіком можливе до <b>{k[2]}</b>) — схоже на відключення без оголошення "
+                       "або аварію. 📞 <b>1549</b> або <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
+                       "😔 світла немає, хоча за графіком мало б бути — схоже на <b>аварійне відключення</b>.\n"
+                       "📞 Залиште заявку: <b>1549</b> або <b>(0552) 48-06-20</b> — що більше заявок, то швидше бачать масштаб.")
                 info = ((st.get("acc") or {}).get(sb) or {}).get("info")
                 lines.append(f"🔌 {head}{why}" + (f"\n👥 Без світла в {sb} повідомили: <b>{n}</b>" if n > 1 else "") +
                              (f"\n📞 Сусіди дізналися ({info[1]}): «{html.escape(info[0])}»" if info and k[0] in ("on", "maybe") else ""))
@@ -3443,6 +3503,18 @@ def light_reply(st, msg, tp):
             else:
                 lines.append(f"🗓 {head}{sched_line(sb)}.")
         body = "\n".join(lines)
+        lrb = st.setdefault("lrb", {})
+        prev = lrb.get(use[0]) if len(use) == 1 and not r else None
+        if prev and time.time() - prev.get("t", 0) < 1200 and prev.get("off") == bool(off) and prev.get("th") == thread:
+            g["lr"] = int(time.time())
+            react(msg, "✍")                                # 27.12: 278 near-identical answers a week — noise people got angry at
+            try:
+                api("editMessageText", chat_id=msg["chat"]["id"], message_id=prev["mid"], text=body,
+                    reply_markup=prev.get("kb"))
+            except Exception:  # noqa: BLE001
+                pass                                       # same text («message is not modified») — fine
+            bump(st, "grp")
+            return True
     g["lr"] = int(time.time())
     q = use[0] if use else ""
     qs = q or site_q
@@ -3454,6 +3526,11 @@ def light_reply(st, msg, tp):
         if thread:
             params["message_thread_id"] = thread
         r_ = api("sendMessage", **params)
+        if use and len(use) == 1 and not r and isinstance(r_, dict) and r_.get("message_id") and (off or on):
+            lrb = st.setdefault("lrb", {})
+            lrb[use[0]] = {"mid": r_["message_id"], "t": int(time.time()), "off": bool(off), "th": thread, "kb": kb}
+            for k_ in [k_ for k_, v in lrb.items() if time.time() - v.get("t", 0) > 7200]:
+                lrb.pop(k_, None)
         lrm = st.setdefault("lrm", {})
         if use:
             lrm[str(msg["message_id"])] = use[0]
@@ -3839,7 +3916,7 @@ def light_info(st, msg, tp):
     lrm = st.get("lrm") or {}
     sub = lrm.get(str(rt)) if rt else None
     if not sub:
-        sm = [f"{a}.{b}" for a, b in re.findall(r"\b([1-6])\s*[.,]\s*([1-9])\b", text) if f"{a}.{b}" in subs()]
+        sm = subs_in(text)
         sub = sm[0] if sm else None
     if not sub:
         return False
