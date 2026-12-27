@@ -152,7 +152,9 @@ def announcements(st, news, now, opener=None):
         v["ann_d"], v["ann"] = today, keys
         v["annid"] = {str(p.get("id")): subs_of(p) for p in posts if p.get("id")}
         return 0
-    ids = v.setdefault("annid", {})
+    if "annid" not in v:                                        # a state from before 27.12: the posts already told are known by id
+        v["annid"] = {str(p.get("id")): subs_of(p) for p, k in zip(posts, keys) if p.get("id") and k in seen}
+    ids = v["annid"]
     nowm = now.hour * 60 + now.minute
     n = 0
     for p, k in zip(posts, keys):
