@@ -308,10 +308,21 @@ def vb_ann(st, now=None):
                 vb_today_pic(st, now, vb_board_text(board_text(now, st)))
                 viber.announcements(st, _news(), now)          # remembers what the post already has
             return
-        viber.announcements(st, _news(), now)
+        viber.announcements(st, _news(), now, pic=lambda text, tall, wide: vb_ann_pic(st, text, tall, wide, now))
         viber.headsup(st, _news(), now)
     except Exception as e:  # noqa: BLE001
         print("bot: viber announcements failed", type(e).__name__)
+
+
+def vb_ann_pic(st, text, tall, wide, now):
+    """A ХМВА announcement → Viber as a tall picture with the text under it (Facebook gets the wide one). Only when no other picture
+    is waiting; if it is not online in 8 minutes, the text goes alone (an announcement must not be late)."""
+    if st.get("vb_pic"):
+        return False
+    if not vb_pic_queue(st, tall, text, now.date(), now, prefix="ann-" + now.strftime("%H%M"), fb_png=wide):
+        return False
+    st["vb_pic"]["late"] = 480
+    return True
 
 
 def sub_keyboard(prefix):
@@ -4810,7 +4821,7 @@ def vb_pic(st, now=None, online=None):
     now = now or datetime.datetime.now(KYIV)
     import viber
     url = RAW + pend["f"]
-    late = now.timestamp() - pend.get("since", 0) > 1800 or now.hour >= 22
+    late = now.timestamp() - pend.get("since", 0) > pend.get("late", 1800) or now.hour >= 22
     if (online or _online)(url):
         ok = viber.post_picture(st, url, pend["t"], thumb=RAW + pend["th"] if pend.get("th") else None,
                                 fb_url=RAW + pend["fbf"] if pend.get("fbf") else None)

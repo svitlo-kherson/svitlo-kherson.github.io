@@ -137,7 +137,7 @@ def post_picture(st, url, html_text, opener=None, thumb=None, fb_url=None):
 SETTLE_MIN = 6        # minutes a new ХМВА post waits before it goes to Viber (they often fix a post right away)
 
 
-def announcements(st, news, now, opener=None):
+def announcements(st, news, now, opener=None, pic=None):
     """Each new ХМВА announcement of today → one short post (Viber cannot edit the morning post as Telegram does).
     The first call of a day only remembers what is already there (it went into the morning post)."""
     v = st.setdefault("vb", {})
@@ -207,7 +207,20 @@ def announcements(st, news, now, opener=None):
             png = card.render_announce(p.get("items") or [], now.date(), p.get("at", "")) if any(i.get("from") for i in p.get("items") or []) else None
         except Exception as e:  # noqa: BLE001
             print("viber: announce card failed", type(e).__name__)
-        if 7 <= now.hour < 22 and post(st, f"📢 ХМВА оголосила на сьогодні (о {p.get('at', '')}):\n" + "\n".join(lines), opener=opener, fb_png=png):
+        text = f"📢 ХМВА оголосила на сьогодні (о {p.get('at', '')}):\n" + "\n".join(lines)
+        # 27.12: as a picture in Viber too (big hours are seen at once). A picture needs a minute or two to go online, so when the
+        # outage starts in less than 20 minutes the text goes at once instead
+        starts = [int(it["from"][:2]) * 60 + int(it["from"][3:5]) for it in p.get("items") or [] if it.get("from")]
+        soon = any(0 <= (m - nowm) % 1440 < 20 for m in starts)
+        if 7 <= now.hour < 22 and pic and png and not soon:
+            try:
+                import card
+                if pic(text, card.render_announce_tall(p.get("items") or [], now.date(), p.get("at", "")), png):
+                    n += 1
+                    continue
+            except Exception as e:  # noqa: BLE001
+                print("viber: announce picture failed", type(e).__name__)
+        if 7 <= now.hour < 22 and post(st, text, opener=opener, fb_png=png):
             n += 1
     if len(ids) > 40:
         v["annid"] = dict(list(ids.items())[-40:])

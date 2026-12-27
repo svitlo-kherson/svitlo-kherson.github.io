@@ -268,6 +268,45 @@ def render_tomorrow(day=None, data=None, news=None, title="Завтра"):
     return buf.getvalue()
 
 
+def render_announce_tall(items, day, at=""):
+    """The same announcement, TALL for Viber (it shows a picture in a tall frame and cuts the sides of a wide one):
+    big hours, then each черга on its line and its підчерги under it."""
+    W = 900
+    rows = []
+    for it in items:
+        if not (it.get("subs") and it.get("from")):
+            continue
+        byq = {}
+        for x in it["subs"]:
+            byq.setdefault(x.split(".")[0], []).append(x)
+        rows.append((f"{it['from']} – {it.get('to', '')}", [(q, byq[q]) for q in sorted(byq, key=lambda q: int(q) if q.isdigit() else 99)]))
+    H = 310 + sum(166 + 118 * len(qs) for _, qs in rows) + 170
+    img = Image.new("RGB", (W, max(H, round(W * 1.1))), "#fffaf0")
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W, 210), fill=INK)
+    d.text((50, 40), "ХМВА оголосила", font=_font(62, True), fill=YEL)
+    d.text((50, 120), "відключення", font=_font(48, True), fill=YEL)
+    y = 240
+    d.text((50, y), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (f" · о {at}" if at else ""), font=_font(36), fill=GREY)
+    y += 70
+    for t, qs in rows:
+        d.rounded_rectangle((36, y, W - 36, y + 120), 24, fill=INK)
+        d.text((70, y + 34), "без світла", font=_font(32), fill="#f6f4ec", anchor="lm")
+        d.text((W // 2, y + 82), t, font=_font(64, True), fill=YEL, anchor="mm")
+        y += 146
+        for q, subs in qs:
+            d.text((70, y + 28), f"{q} черга", font=_font(54, True), fill=INK, anchor="lm")
+            d.text((70, y + 82), ("підчерги " if len(subs) > 1 else "підчерга ") + ", ".join(subs), font=_font(40), fill=GREY, anchor="lm")
+            y += 118
+        y += 20
+    yb = max(y + 20, img.height - 120)
+    d.text((W // 2, yb + 30), "Свою підчергу — за адресою:", font=_font(36), fill=INK, anchor="mm")
+    d.text((W // 2, yb + 80), "svitlo-kherson.github.io", font=_font(44, True), fill=INK, anchor="mm")
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
 def render_announce(items, day, at=""):
     """One ХМВА announcement as a picture for Facebook (a text post there is a small grey line nobody sees):
     big hours, then each черга with its підчерги. items: [{"subs": [...], "from": "12:00", "to": "15:00"}]."""
