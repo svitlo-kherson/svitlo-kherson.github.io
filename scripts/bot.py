@@ -164,7 +164,7 @@ def vb_board_text(html_text):
 # one line in the morning board (Telegram) and the morning picture (Viber/Facebook); a post of its own only for the dangerous kinds
 WEATHER_ON = True     # approved by the owner 26.12
 WX_SEVERE = {"ice", "snow", "frost", "storm", "heat"}
-WX_EMO = {"ice": "🧊", "snow": "❄️", "frost": "🥶", "storm": "⛈", "heat": "🔥", "fog": "🌫", "wind": "💨", "rain": "🌧"}
+WX_EMO = {"ice": "🧊", "snow": "❄️", "frost": "🥶", "storm": "⛈️", "heat": "🔥", "fog": "🌫️", "wind": "💨", "rain": "🌧️"}   # \ufe0f: colour on Windows
 WX_TIP = {"ice": "🚶 Взуття з рифленою підошвою, дрібні кроки, тримайтеся поручнів. Літнім людям краще без потреби не виходити.\n🚗 Водіям — менша швидкість і більша дистанція.",
           "snow": "🚶 Обережно на тротуарах і сходах, виходьте заздалегідь.\n🚗 Водіям — менша швидкість і більша дистанція.",
           "frost": "🧣 Одягайтеся шарами, провідайте літніх сусідів. Не обігрівайте житло газовою плитою чи генератором у приміщенні.",
