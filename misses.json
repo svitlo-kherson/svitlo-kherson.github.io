@@ -102,6 +102,12 @@
    "last": "2026-12-27",
    "status": "learned",
    "fixed_as": "Солдатський"
+  },
+  {
+   "q": "тарле",
+   "users": 2,
+   "last": "2026-12-27",
+   "status": "not checked yet"
   }
  ]
 }
