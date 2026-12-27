@@ -234,6 +234,13 @@ def main():
             print("правило light", "оновлено" if r.get("ok") else r.get("description"))
         done["closed"], done["move_ads"], done["v3"] = closed, True, True
         save()
+    if done.get("v3") and not done.get("v4"):
+        # 27.12, 15:20: the owner reopened «Балачки», «Пенсії», «Авто» — their «тему закрито» notes go, the bot posts there again
+        for mid in (3983, 3985):          # the notes in «Пенсії» and «Авто» (the one in «Балачки» was already removed by hand)
+            call("deleteMessage", chat_id=chat, message_id=mid)
+        done["closed"] = [k for k in done.get("closed", []) if k in ("school", "meet")]
+        done["v4"] = True
+        save()
     # members: may write, send photos and videos, invite; may NOT send voice/audio/round videos/files (spam, other people's
     # recordings, wartime safety), create topics, pin, change the chat, send polls or link previews
     call("setChatPermissions", chat_id=chat, use_independent_chat_permissions=True, permissions={
