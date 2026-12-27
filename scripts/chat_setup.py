@@ -31,9 +31,13 @@ PLAN = [
      "Тому тема лише для читання; питання — у «🤝 Допомога сусідам»."),
     ("market", "🛒 Продам · Куплю · Обміняю · Віддам", 7322096,
      "🛒 <b>Продам · Куплю · Обміняю · Віддам</b>\n\nОдне оголошення — одне повідомлення, бажано з фото:\n\n"
-     "<b>Що:</b> павербанк 20 000 мА·год\n<b>Ціна:</b> 800 грн / обмін / віддам\n<b>Район:</b> Шуменський\n<b>Контакт:</b> пишіть в особисті\n\n"
+     "<b>Що:</b> павербанк 20 000 мА·год\n<b>Ціна:</b> 800 грн · або <b>обмін:</b> на цукор, крупу, ліки · або <b>віддам</b>\n"
+     "<b>Район:</b> Шуменський\n<b>Контакт:</b> пишіть в особисті\n\n"
+     "🔄 Обмін — це нормально: олію на крупу, дитячі речі на продукти, що завгодно.\n"
      "✅ Генератори, павербанки, ліхтарі, обігрівачі, речі, продукти, послуги.\n"
-     "🚫 Без посилань на сайти й канали, без перепродажу «оптом», без повторів частіше ніж раз на день. Бот видаляє спам."),
+     "🚫 <b>Гуманітарну допомогу не продаємо</b> — за це кримінальна відповідальність (ст. 201-2 ККУ). Її можна лише віддати.\n"
+     "🚫 Без посилань на сайти й канали, без перепродажу «оптом», без повторів частіше ніж раз на день. Бот видаляє спам.\n\n"
+     "📣 Щовечора кілька свіжих оголошень бачать і в каналі @svitlokherson."),
     ("help", "🤝 Допомога сусідам", 9367192,
      "🤝 <b>Допомога сусідам</b>\n\nПотрібна допомога або можете допомогти: зарядити телефон, принести воду, підвезти, посидіти з літньою людиною.\n\n"
      "Пишіть: <b>що потрібно + район + як зв’язатися</b>.\n\n"
@@ -241,6 +245,13 @@ def main():
         done["closed"] = [k for k in done.get("closed", []) if k in ("school", "meet")]
         done["v4"] = True
         save()
+    if done.get("market") and not done.get("v5"):
+        # 27.12: exchange is welcome, humanitarian aid is never sold — the pinned rule of «Продам · Обміняю» says so
+        r = call("editMessageText", chat_id=chat, message_id=done["market"] + 1, text=rules["market"][1])
+        print("правило market", "оновлено" if r.get("ok") or "not modified" in str(r.get("description")) else r.get("description"))
+        if r.get("ok") or "not modified" in str(r.get("description")):
+            done["v5"] = True
+            save()
     # members: may write, send photos and videos, invite; may NOT send voice/audio/round videos/files (spam, other people's
     # recordings, wartime safety), create topics, pin, change the chat, send polls or link previews
     call("setChatPermissions", chat_id=chat, use_independent_chat_permissions=True, permissions={

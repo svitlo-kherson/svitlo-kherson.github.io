@@ -1581,6 +1581,17 @@ def move_ad(st, msg, tp):
         return False
     key, title, why = k
     chat = msg["chat"]["id"]
+    text = (msg.get("text") or msg.get("caption") or "")
+    if key == "market" and HUM.search(text) and SALE.search(text) and not FREE.search(text):
+        try_delete(chat, msg["message_id"])               # a sale of humanitarian aid is not moved anywhere
+        try:
+            n = api("sendMessage", chat_id=chat, text=HUM_NOTE, disable_notification=True)
+            if isinstance(n, dict) and n.get("message_id"):
+                st.setdefault("tmp_del", []).append([chat, n["message_id"], int(time.time()) + 180])
+        except Exception:  # noqa: BLE001
+            pass
+        bump(st, "hum")
+        return True
     try:
         r = api("forwardMessage", chat_id=chat, from_chat_id=chat, message_id=msg["message_id"], message_thread_id=tp[key], disable_notification=True)
     except Exception as e:  # noqa: BLE001
@@ -1589,6 +1600,8 @@ def move_ad(st, msg, tp):
     if not (isinstance(r, dict) and r.get("message_id")):
         return False
     try_delete(chat, msg["message_id"])
+    if key == "market":                                   # the moved ad counts for the evening «what neighbours offer» too
+        market_check(st, dict(msg, message_id=r["message_id"], message_thread_id=tp["market"]), tp)
     name = html.escape(((msg.get("from") or {}).get("first_name") or "").strip()[:40])
     try:
         n = api("sendMessage", chat_id=chat, disable_notification=True,
@@ -3416,7 +3429,7 @@ def handle_group(msg, st=None):
             except Exception as e:  # noqa: BLE001
                 print("bot: ideas topic", e)
         try:
-            if not (move_ad(st, msg, tp) or ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
+            if not (move_ad(st, msg, tp) or market_check(st, msg, tp) or ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
                     or (msg.get("message_thread_id") == tp.get("light") and not subs_in(msg.get("text") or "") and acc_faq(st, msg, tp))):
                 light_reply(st, msg, tp)
             accidents(st)
@@ -4545,6 +4558,64 @@ def docs_tip(st, msg, tp):
 # ---------- «🐾 Тварини»: a lost/found post without a photo or a district — a kind reminder of what helps to find ----------
 PET_POST = re.compile(r"загуб\w*|загубил\w*|пропа\w*|зник\w*|втік|втекл\w*|убіг\w*|потерял\w*|сбежал\w*|знайш\w*|знайден\w*|найден\w*|прибил\w*|прибився|бігає\s+(?:пес|соба|кіт|кіш)", re.I)
 PLACE_HINT = re.compile(r"район\w*|мкр|мікрорайон\w*|(?<![\w])вул\w*|(?<![\w])ул\.|біля|возле|коло|площ\w*|парк\w*|ринк\w*|школ\w*|\d{1,3}\b|Шуменськ\w*|Таврійськ\w*|Корабел\w*|Острів\w*|Житлоселищ\w*|Центр\w*|Північн\w*|Забалк\w*|ХБК|Зимівник\w*|Східн\w*", re.I)
+
+
+# ---------- «🛒 Продам · Куплю · Обміняю · Віддам»: no selling of humanitarian aid; the evening «what neighbours offer» in the channel ----------
+HUM = re.compile(r"гуманітар\w*|гуманитар\w*|гумпоміч\w*|гумпомощ\w*|(?<![\w])гумк\w*|(?<![\w])гума(?![\w])|набір\s+(?:від|з)\s+(?:ООН|Червон|ЧХ)|паек|пайок|продуктов\w*\s+набір", re.I)
+SALE = re.compile(r"(?<![\w])(?:прода\w*|ціна|цена|за\s+\d+|\d+\s*(?:грн|гривень|₴|uah)|грн|₴)(?![\w])", re.I)
+FREE = re.compile(r"віддам|віддаю|отдам|отдаю|безкоштовно|бесплатно|даром|задарма", re.I)
+HUM_NOTE = ("🛒 Прибрав оголошення: <b>гуманітарну допомогу продавати не можна</b> — за це кримінальна відповідальність (ст. 201-2 ККУ).\n"
+            "Її можна лише віддати тим, кому вона потрібніша. Свої речі й продукти — продавайте чи міняйте, будь ласка 💛")
+
+
+def market_check(st, msg, tp):
+    """In «Продам · Обміняю»: a sale of humanitarian aid is removed with a calm note (3 min); every other ad is remembered (a short
+    first line, no contacts) for the evening post in the channel."""
+    if not tp.get("market") or msg.get("message_thread_id") != tp["market"]:
+        return False
+    text = (msg.get("text") or msg.get("caption") or "").strip()
+    if not text:
+        return False
+    chat = msg["chat"]["id"]
+    if HUM.search(text) and SALE.search(text) and not FREE.search(text):
+        try_delete(chat, msg["message_id"])
+        try:
+            n = api("sendMessage", chat_id=chat, message_thread_id=tp["market"], text=HUM_NOTE, disable_notification=True)
+            if isinstance(n, dict) and n.get("message_id"):
+                st.setdefault("tmp_del", []).append([chat, n["message_id"], int(time.time()) + 180])
+        except Exception:  # noqa: BLE001
+            pass
+        bump(st, "hum")
+        return True
+    first = re.sub(r"\s+", " ", text.split("\n")[0])
+    first = re.sub(r"@\w+|https?://\S+|\+?\d[\d\s()-]{8,}\d", "", first).strip(" ,.-—:")[:70]
+    if len(first) >= 6:
+        mk = st.setdefault("mk", [])
+        mk.append([msg["message_id"], int(time.time()), first, bool(msg.get("photo"))])
+        st["mk"] = [x for x in mk if time.time() - x[1] < 86400][-60:]
+    return False
+
+
+def market_digest(st, now=None):
+    """19:00–20:00 once a day in the channel, silent: up to 8 fresh ads from the neighbours' chat (first line + a link) — only
+    when there are at least 3. «Продам, обміняю, віддам» is what a city needs besides the light (27.12: the owner's wish)."""
+    now = now or datetime.datetime.now(KYIV)
+    name, tp = channel_name(), topics()
+    today = now.date().isoformat()
+    if not name or st.get("auto_off") or not tp.get("market") or not 19 <= now.hour < 20 or st.get("mkd") == today:
+        return
+    base = links().get("chat", "").rstrip("/")
+    fresh = [x for x in st.get("mk") or [] if now.timestamp() - x[1] < 86400]
+    st["mkd"] = today
+    if len(fresh) < 3 or not base:
+        return
+    rows = [f"• {'📷 ' if x[3] else ''}{html.escape(x[2])} — <a href=\"{base}/{tp['market']}/{x[0]}\">дивитися</a>" for x in fresh[-8:]]
+    text = ("🛒 <b>Сусіди продають, міняють і віддають</b>\n\n" + "\n".join(rows) +
+            "\n\nСвоє оголошення — у чаті, тема «Продам · Куплю · Обміняю · Віддам». Без посередників і безкоштовно.\n"
+            "<i>Гуманітарну допомогу не продаємо — лише віддаємо.</i>")
+    to_channel(text, silent=True)
+    st["posts"] = (st.get("posts", []) + POSTS)[-20:]
+    POSTS.clear()
 
 
 def pets_help(st, msg, tp):
@@ -6621,7 +6692,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
