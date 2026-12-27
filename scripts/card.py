@@ -268,6 +268,73 @@ def render_tomorrow(day=None, data=None, news=None, title="Завтра"):
     return buf.getvalue()
 
 
+def render_tomorrow_tall(day=None, data=None, news=None, title="Завтра"):
+    """The same as render_tomorrow, but TALL (900×≥1300) for Viber: Viber shows a picture in a tall frame and cuts off the sides
+    of a wide one (27.12: the черга numbers were cut). Each черга: its name on one line, its hours under it."""
+    day = day or (datetime.datetime.now(KYIV) + datetime.timedelta(days=1)).date()
+    data = data if data is not None else json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
+    if news is None:
+        try:
+            news = json.loads((ROOT / "news.json").read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            news = {}
+    rows, ann = tomorrow_rows(data, news, day)
+    groups = tomorrow_groups(rows, ann)
+    WW, top = 900, 230
+    tmp = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+
+    def fit(text, size, bold, maxw):
+        while size > 22 and tmp.textlength(text, font=_font(size, bold)) > maxw:
+            size -= 2
+        return _font(size, bold)
+    F = 38                                                     # one big size for every time; a long row goes on two lines
+    w0m = tmp.textlength("без світла: ", font=_font(28))
+
+    def chunks(segs):
+        out, cur = [], []
+        for a, b in segs:
+            t = f"{_hm(a)}–{_hm(b)}"
+            if cur and tmp.textlength("  ".join(cur + [t]), font=_font(F, True)) > WW - 88 - w0m:
+                out.append(cur); cur = []
+            cur.append(t)
+        return out + ([cur] if cur else [])
+    layout = [[(w, c, ch) for w, segs, c in (("без світла", off, INK), ("можливо", mb, "#b5530f")) if segs for ch in [chunks(segs)]]
+              for _, off, mb in groups]
+    heights = [76 + 50 * max(1, sum(len(ch) for _, _, ch in L)) for L in layout]
+    HH = max(top + sum(heights) + 150, int(WW * 1.45))
+    img = Image.new("RGB", (WW, HH), "#fffaf0")
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, WW, 200), fill=INK)
+    t1 = f"{title}, {DAYS[day.weekday()].lower()}, {day.day} {MONTHS[day.month - 1]}"
+    d.text((44, 44), t1, font=fit(t1, 52, True, WW - 88), fill=YEL)
+    t2 = "Коли ХМВА оголосила відключення" if ann else "Коли може не бути світла — за графіком"
+    d.text((44, 124), t2, font=fit(t2, 34, False, WW - 88), fill="#f6f4ec")
+    y = top
+    for i, ((lab, off, mb), h) in enumerate(zip(groups, heights)):  # noqa: B007
+        if i % 2 == 0:
+            d.rounded_rectangle((24, y - 8, WW - 24, y + h - 18), 18, fill="#fff0c7")
+        big = len(lab) <= 2
+        lab_t = f"{lab} черга" if big else ("Підчерги " if "·" in lab or "," in lab else "Підчерга ") + lab
+        d.text((44, y + 22), lab_t, font=fit(lab_t, 44 if big else 36, True, WW - 88), fill=INK, anchor="lm")
+        yy = y + 22 + 54
+        if not layout[i]:
+            d.text((44, yy), "без відключень", font=_font(38, True), fill="#2e7d32", anchor="lm")
+        for word, col, ch in layout[i]:
+            d.text((44, yy), word + ": ", font=_font(28), fill=col, anchor="lm")
+            for k, part in enumerate(ch):
+                d.text((44 + w0m, yy), "  ".join(part), font=_font(F, True), fill=col, anchor="lm")
+                yy += 50
+        y += h
+    yb = max(y + 20, HH - 130)
+    t_ = "Без світла — за оголошенням ХМВА. «Можливо» — інші години графіка." if ann else "Точний час буде в оголошенні ХМВА — бот і сайт покажуть його одразу."
+    d.text((44, yb), t_, font=fit(t_, 28, False, WW - 130), fill=GREY)
+    t3 = "Свою підчергу за адресою: svitlo-kherson.github.io"
+    d.text((44, yb + 50), t3, font=fit(t3, 32, True, WW - 130), fill=INK)
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["tomorrow"]:
         Path("card-tomorrow.png").write_bytes(render_tomorrow())

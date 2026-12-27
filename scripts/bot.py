@@ -4506,7 +4506,7 @@ def tomorrow_channel(st, now=None, send=None):
         st["posts"] = (st.get("posts", []) + POSTS)[-20:]
         POSTS.clear()
     try:
-        vb_pic_queue(st, png, vb_tomorrow_text(day, data, nj), day, now)
+        vb_pic_queue(st, card.render_tomorrow_tall(day, data, nj), vb_tomorrow_text(day, data, nj), day, now)   # Viber: tall, or it cuts the sides
     except Exception as e:  # noqa: BLE001
         print("bot: viber tomorrow failed", type(e).__name__)
         vb(vb_tomorrow_text(day, data, nj), st)
@@ -4562,7 +4562,7 @@ def vb_today_pic(st, now, board=""):
         if not any(q.get("times") for q in data.get("queues", [])):
             return
         nj = _news()
-        png = card.render_tomorrow(day, data, {"next": nj} if nj.get("date") == day.isoformat() else {}, title="Сьогодні")
+        png = card.render_tomorrow_tall(day, data, {"next": nj} if nj.get("date") == day.isoformat() else {}, title="Сьогодні")   # tall: Viber cuts wide sides
         wl = wx_line(now)
         cap = (f"🌅 Світло в Херсоні — {day.day} {card.MONTHS[day.month - 1]}\n" + (re.sub(r"</?b>", "", html.unescape(wl)) + "\n" if wl else "") +
                "⬛ — оголосила ХМВА, світла не буде; 🟧 — можливо за графіком. Нові оголошення ХМВА — тут удень.\n"

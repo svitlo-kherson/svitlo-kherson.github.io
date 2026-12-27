@@ -43,3 +43,11 @@ bot.vb_pic_queue(st, PNG, "🖼 сьогодні", datetime.date(2026, 12, 27), 
 bot.vb_pic(st, now, online=lambda u: True)
 assert pics and pics[-1][0].endswith("img/vb/sogodni-2026-12-27.jpeg")
 print("ok morning")
+
+# Viber cuts the sides of a wide picture: its cards are tall (27.12)
+import card as _card, datetime as _dt, io as _io
+from PIL import Image as _Im
+for _d, _n in ((_dt.date(2026, 12, 28), {}), (_dt.date(2026, 12, 27), {"next": {"date": "2026-12-27", "posts": [{"at": "09:26", "items": [{"subs": ["1.1", "1.2", "1.3"], "from": "09:00", "to": "12:00"}]}]}})):
+    _im = _Im.open(_io.BytesIO(_card.render_tomorrow_tall(_d, None, _n, title="Сьогодні")))
+    assert _im.width == 900 and _im.height >= 1.4 * _im.width, _im.size
+print("ok tall")
