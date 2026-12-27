@@ -134,4 +134,13 @@ bot.ab_channel(st2, at(19, 20), send); assert len(vbs) == 1   # 2+ hours after t
 vbs.clear()
 bot.AB_NOW = {}
 bot.ab_channel(st, at(20, 20), send); assert not vbs                         # and no «✅» there either
+# the answer opens with the accident, not with «💡 За графіком світло є»
+bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
+h = bot.ab_head("1.3", "💡 <b>За графіком світло є</b>\nНаступне можливе — о 00:00.")
+assert h.startswith("⚡ <b>Зараз аварійні відключення") and "За графіком світло є — але графік зараз може не діяти" in h and h.count("48-06-20") == 1, h
+assert bot.ab_head("1.3", "🔌 <b>Світла немає</b> до 21:00") == "🔌 <b>Світла немає</b> до 21:00"
+bot.AB_NOW = {"why": "neighbours", "since": "20:56", "subs": ["6.2"]}
+assert bot.ab_head("6.1", "💡 є").startswith("⚡") and bot.ab_head("1.3", "💡 є") == "💡 є"
+bot.AB_NOW = {}
+assert bot.ab_head("1.3", "💡 є") == "💡 є"
 print("accbar channel ok")

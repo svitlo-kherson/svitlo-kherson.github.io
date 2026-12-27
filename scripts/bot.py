@@ -628,7 +628,27 @@ def status_parts(sub, now=None):
         head += "\n" + ev
     elif ev:
         details = ev + "\n\n" + details          # the short answer is full already: tomorrow goes first in the details
-    return head, details
+    return ab_head(sub, head), details
+
+
+def ab_affects(sub):
+    """The red bar is up for this підчерга: an official accident post (the whole city) or neighbours of its черга."""
+    a = AB_NOW
+    if not a or not sub:
+        return False
+    return a.get("why") == "official" or str(sub).split(".")[0] in {str(x).split(".")[0] for x in a.get("subs") or []}
+
+
+def ab_head(sub, head):
+    """27.12: during an accident the answer must not open with «💡 За графіком світло є» — the first line says the accident,
+    the schedule comes after it, softly. Heads that already say «немає світла» stay as they are."""
+    if not ab_affects(sub) or not head.startswith("💡"):
+        return head
+    first, _, rest = head.partition("\n")
+    plain = re.sub(r"</?b>", "", first).replace("💡", "", 1).strip()
+    return ("⚡ <b>Зараз аварійні відключення — світла може не бути</b>\n"
+            f"💡 {plain} — але графік зараз може не діяти." + (f"\n{rest}" if rest else "") +
+            ("" if "48-06-20" in rest else "\n📞 Немає світла: 1549 або (0552) 48-06-20"))
 
 
 def saved_facts():
@@ -2677,7 +2697,7 @@ def addr_answer(chat, text, st=None):
                 note = f"ℹ️ Читаю «{html_escape(typed)}» як «{html_escape(r['street'])}». Якщо це не ваша вулиця — напишіть її ще раз.\n\n" + note
         head, details = status_parts(sub)
         kb["inline_keyboard"].append([{"text": "❤️ Подякувати", "callback_data": "don"}])
-        if ab_line():
+        if ab_line() and not head.startswith("⚡"):
             note = ab_line() + "\n\n" + note
         api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{shown}</b> — підчерга <b>{sub}</b>\n\n" + note +
             f"<blockquote expandable>{details}</blockquote>", reply_markup=kb)

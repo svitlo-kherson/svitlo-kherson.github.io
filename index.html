@@ -2880,9 +2880,11 @@ function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs')
   /* the schedule is not the whole truth: if ≥5 neighbours of a subqueue told the bot «немає світла» this hour, say so (same rule as «Світла немає не за графіком») */
   const R=(window.REP&&window.REP.subs)||{},nb=off?[]:Object.entries(R).filter(([sb,x])=>sb.split('.')[0]===String(n)&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)).map(([sb])=>sb).sort();
   const A=window.ANN_OFF,part=off&&A&&!A.q.has(String(n))?[...A.s].filter(x=>x.split('.')[0]===String(n)).sort():[];   /* ХМВА switched off only some підчерги: say which */
-  const cls=off?'off':nb.length?'nb':'on',txt=off?(part.length?`🔌 немає в ${part.join(', ')}`:'🔌 немає світла'):nb.length?`⚠️ немає в ${nb.join(', ')}`:'💡 є світло<br><small>за графіком</small>';
+  const ac=!off&&!nb.length&&!!(window.accOff&&window.accOff(n));   /* 27.12: the red bar is up — not «є світло» */
+  const cls=off?'off':nb.length||ac?'nb':'on',txt=off?(part.length?`🔌 немає в ${part.join(', ')}`:'🔌 немає світла'):nb.length?`⚠️ немає в ${nb.join(', ')}`:ac?'⚡ аварійні<br><small>відключення</small>':'💡 є світло<br><small>за графіком</small>';
   return `<button type="button" data-q="${n}" class="${cls}"><small>черга</small><b>${n}</b><span>${txt}</span></button>`}).join('');
- w.querySelector('.qpn').hidden=!w.querySelector('.qpg .nb');
+ {const q=w.querySelector('.qpn'),hasW=/⚠️/.test(w.querySelector('.qpg').innerHTML),hasA=/⚡ аварійні/.test(w.querySelector('.qpg').innerHTML);q.hidden=!hasW&&!hasA;
+  q.innerHTML=[hasW?'⚠️ — так пишуть сусіди в боті й на сайті за останню годину':'',hasA?'⚡ — аварійні відключення: світла може не бути, графік зараз не діє':''].filter(Boolean).join('<br>')}
  t.innerHTML=all?'<b>Згорнути ▴</b>':'<b>Показати всі черги ▾</b>'}
 /* saved queue without an address: "1.1" (підчерга) or "3" (whole queue) */
 let savedQ=null;try{savedQ=String(store.get('gpv-q')||'').trim()||null}catch(e){}
