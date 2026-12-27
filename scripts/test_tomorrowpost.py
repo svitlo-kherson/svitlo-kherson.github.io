@@ -19,11 +19,25 @@ def send(chat, png, caption="", reply_markup=None, name=""):
     return {"message_id": len(sent)}
 
 
+import json  # noqa: E402
+real_news = bot._news
+ann_day = {"date": "2026-12-24", "next": {"date": "2026-12-25", "posts": [{"items": [{"subs": ["1.1"], "from": "06:00", "to": "09:00"}]}]}}
+# nothing announced for tomorrow: no post at all (27.12 — the empty evening post was noise)
+bot._news = lambda: {"date": "2026-12-24"}
 st = {}
-for h, m in ((19, 59), (20, 5), (20, 40), (23, 0)):
+for h, m in ((20, 5), (21, 0), (21, 55), (23, 0)):
     bot.tomorrow_channel(st, now=datetime.datetime(2026, 12, 24, h, m, tzinfo=K), send=send)
-if len(sent) != 1 or sent[0][0] != "@svitlokherson" or sent[0][1] != b"\x89PNG\r\n\x1a\n" or "Завтра, 25 грудня" not in sent[0][2]:
-    bad.append(("once at 20:00", [(c, cap[:60]) for c, _, cap in sent]))
+if sent or st.get("tmc_d") != "2026-12-24":
+    bad.append(("no announcement → no post, the day is closed at 21:50", [(c, cap[:60]) for c, _, cap in sent], st))
+# announced at 20:40: one post then, once
+st = {}
+bot.tomorrow_channel(st, now=datetime.datetime(2026, 12, 24, 20, 5, tzinfo=K), send=send)
+bot._news = lambda: ann_day
+for h, m in ((20, 40), (21, 10), (23, 0)):
+    bot.tomorrow_channel(st, now=datetime.datetime(2026, 12, 24, h, m, tzinfo=K), send=send)
+bot._news = real_news
+if len(sent) != 1 or sent[0][0] != "@svitlokherson" or sent[0][1] != b"\x89PNG\r\n\x1a\n" or "Завтра, 25 грудня" not in sent[0][2] or "вже оголосила" not in sent[0][2]:
+    bad.append(("once, after ХМВА announced", [(c, cap[:60]) for c, _, cap in sent]))
 sent.clear()
 bot.tomorrow_channel({"auto_off": 1}, now=datetime.datetime(2026, 12, 25, 20, 5, tzinfo=K), send=send)
 if sent:

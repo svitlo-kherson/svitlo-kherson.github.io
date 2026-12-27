@@ -4461,6 +4461,28 @@ DOCS = [   # (what the question is about, the line to answer with) — numbers a
 ]
 
 
+# exact questions people ask most → a concrete answer (27.12: «як отримати пенсійне посвідчення» got only the ПФУ number).
+# Checked against diia.gov.ua, the ПФУ portal, the Cabinet of Ministers and the Ministry of Development, December 2026.
+DOCS_QA = [
+    (re.compile(r"пенсійн\w*\s+посвідч\w*|пенсионн\w*\s+удостовер\w*|посвідченн\w*\s+пенсіонер\w*", re.I),
+     "🪪 <b>Пенсійне посвідчення</b>\n• Електронне — онлайн у застосунку <b>Дія</b> (можна взагалі без паперового).\n"
+     "• Паперове — замовити в особистому кабінеті на порталі ПФУ (portal.pfu.gov.ua) або в сервісному центрі ПФУ.\n"
+     "☎️ Пенсійний фонд: <b>0 800 503 753</b>"),
+    (re.compile(r"субсиді\w*", re.I),
+     "🏠 <b>Субсидія</b>\n• Більшості її перераховують <b>автоматично</b>, якщо нічого не змінилося.\n"
+     "• Нова заява — у <b>Дії</b>, на порталі ПФУ або в ЦНАП.\n• Перевірити рішення й суму — portal.pfu.gov.ua → «Моя субсидія».\n"
+     "☎️ Пенсійний фонд: <b>0 800 503 753</b>"),
+    (re.compile(r"(?<![\w])(?:ВПО|переселен\w*|переселенц\w*)(?![\w])", re.I),
+     "🧳 <b>Облік ВПО і допомога на проживання</b>\n• Онлайн — у <b>Дії</b>, послуга «Допомога для ВПО» (довідка й виплата разом).\n"
+     "• Особисто — у ЦНАП або в управлінні соцзахисту.\n• Довідки, видані раніше, лишаються чинними.\n"
+     "☎️ Урядова гаряча лінія: <b>1545</b>"),
+    (re.compile(r"єВідновл\w*|евосстановл\w*|компенсац\w*.{0,40}(?:житл|квартир|будин|дом)|(?:зруйнован|пошкоджен|разрушен|поврежден)\w*\s+(?:житл|квартир|будин|дом)", re.I),
+     "🏚 <b>Компенсація за пошкоджене чи зруйноване житло (єВідновлення)</b>\n"
+     "1. Повідомлення про пошкоджене майно — у <b>Дії</b> або в ЦНАП.\n2. Заява на компенсацію — у Дії, ЦНАП або в нотаріуса.\n"
+     "3. Житло оглядає комісія й визначає суму.\nЖитло має бути зареєстроване в Державному реєстрі речових прав."),
+]
+
+
 def docs_tip(st, msg, tp):
     """In «📄 Пенсії, виплати, документи» a question gets the right phone numbers under it (the same question kind — once an hour)."""
     th = topic_thread("docs", tp)
@@ -4469,7 +4491,8 @@ def docs_tip(st, msg, tp):
     text = msg.get("text") or msg.get("caption") or ""
     if not text or len(text) > 800 or (th is None and not ASKS.search(text)):
         return False
-    lines = list(dict.fromkeys(line for rx, line in DOCS if rx.search(text)))[:3]
+    qa = [ans for rx, ans in DOCS_QA if rx.search(text)][:1]
+    lines = qa or list(dict.fromkeys(line for rx, line in DOCS if rx.search(text)))[:3]
     if not lines:
         return False
     key = "|".join(lines)
@@ -4482,8 +4505,9 @@ def docs_tip(st, msg, tp):
         seen.pop(k, None)
     try:
         api("sendMessage", chat_id=msg["chat"]["id"], **thr_kw(th), disable_notification=True,
-            text="📞 <b>Куди звернутися:</b>\n" + "\n".join(lines) +
-                 "\n\n☎️ Не знаєте, куди саме? Урядова гаряча лінія — <b>1545</b>.\n<i>Відповідь сусідів теж допоможе — пишіть, як вирішили 💛</i>",
+            text=(qa[0] + "\n\n<i>Сусіди, хто вже робив, — підкажіть, як було у вас 💛</i>") if qa else
+                 ("📞 <b>Куди звернутися:</b>\n" + "\n".join(lines) +
+                  "\n\n☎️ Не знаєте, куди саме? Урядова гаряча лінія — <b>1545</b>.\n<i>Відповідь сусідів теж допоможе — пишіть, як вирішили 💛</i>"),
             reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
     except Exception as e:  # noqa: BLE001
         print("bot: docs tip failed", e)
@@ -4651,18 +4675,23 @@ def tomorrow_channel(st, now=None, send=None):
     now = now or datetime.datetime.now(KYIV)
     today = now.date().isoformat()
     name = channel_name()
-    if not name or st.get("auto_off") or not 20 <= now.hour < 21 or st.get("tmc_d") == today:
+    if not name or st.get("auto_off") or not 20 <= now.hour < 22 or st.get("tmc_d") == today:
         return
-    st["tmc_d"] = today
     import card
     day = (now + datetime.timedelta(days=1)).date()
     data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
     if not any(q.get("times") for q in data.get("queues", [])):
+        st["tmc_d"] = today
         return
     nj = _news()
     rows, ann = card.tomorrow_rows(data, nj, day)
-    if not rows:
+    if not rows or not ann:
+        # 27.12: «ХМВА ще не оголошувала» every evening was the least read post (70–80 views) — noise. The picture goes out only
+        # when ХМВА announced tomorrow (it is watched until 22:00); otherwise nothing, the morning post has the day
+        if not rows or (now.hour, now.minute) >= (21, 50):
+            st["tmc_d"] = today
         return
+    st["tmc_d"] = today
     png = card.render_tomorrow(day, data, nj)
     cap = (f"🌙 <b>Завтра, {day.day} {card.MONTHS[day.month - 1]}</b> — " +
            ("ХМВА вже оголосила відключення: ⬛ — світла не буде, 🟧 — можливо за графіком." if ann else

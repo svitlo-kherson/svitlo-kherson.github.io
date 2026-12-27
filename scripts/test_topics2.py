@@ -28,7 +28,7 @@ st = {}
 sent.clear()
 bot.docs_tip(st, msg("Де оформити субсидію? І пенсію чомусь не принесли", 50), TP)
 t = texts()
-if not t or "0 800 503 753" not in t[0] or "1545" not in t[0]:
+if not t or "0 800 503 753" not in t[0] or "Моя субсидія" not in t[0]:      # 27.12: a concrete subsidy answer (DOCS_QA), not only phones
     bad.append(("docs pension", t))
 sent.clear()
 bot.docs_tip(st, msg("Треба зробити ID-картку і довідку", 50), TP)
