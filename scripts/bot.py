@@ -3069,6 +3069,10 @@ def handle_private(st, msg):
             return
         if IMPATIENT.match(text) and impatient_answer(st, chat, uid, text):
             return
+        if METER_RX.search(text) and not NOLIGHT.search(text):
+            api("sendMessage", chat_id=chat, text=DOCS_QA[-1][1], disable_web_page_preview=True, reply_markup=MENU)
+            forward_to_admins(msg, st, "спитали про показники лічильника води — дав контакти водоканалу")
+            return
         if STATUS_Q.search(text) and not NOLIGHT.search(text) and impatient_answer(st, chat, uid, text, city=True):
             forward_to_admins(msg, st, "спитали, що зі світлом — відповів станом підчерги / міста")
             return
@@ -4625,6 +4629,13 @@ DOCS_QA = [
      "🏚 <b>Компенсація за пошкоджене чи зруйноване житло (єВідновлення)</b>\n"
      "1. Повідомлення про пошкоджене майно — у <b>Дії</b> або в ЦНАП.\n2. Заява на компенсацію — у Дії, ЦНАП або в нотаріуса.\n"
      "3. Житло оглядає комісія й визначає суму.\nЖитло має бути зареєстроване в Державному реєстрі речових прав."),
+    (METER_RX := re.compile(r"(?=[\s\S]*(?:вод|water))(?:показ\w*\s+(?:водо)?лічильник\w*|показ\w*\s+(?:водо)?счетчик\w*|(?:водо)?лічильник\w*\s+(?:води|на\s+воду)|(?:передати|передать|подати|подать)\s+показ\w*|рахун\w*\s+за\s+воду|счет\w*\s+за\s+воду|водолічильник)", re.I),
+     "💧 <b>Показники лічильника води (Херсонський водоканал)</b>\n"
+     "Передавайте <b>щомісяця</b> — навіть якщо водою тимчасово не користуєтеся.\n"
+     "• Онлайн-кабінет: water.kherson.ua/new_cabinet/\n• Бот у Telegram: @GKH_IN_UA_BOT · у Viber: chats.viber.com/gkh_in_ua\n"
+     "• Пункти обслуговування — у Таврійському, Шуменському й Північному мікрорайонах\n"
+     "☎️ Контакт-центр щодня 8:00–17:00: <b>095 640 09 07</b> (і Viber), Viber також <b>050 396 90 91</b>\n"
+     "Аварія, немає води — <b>066 040 01 32</b>"),
 ]
 
 
@@ -6289,6 +6300,20 @@ def _clean(text, n=350):
 
 
 
+def war_free(text):
+    """27.12: an official «light gone» post can begin with the shelling that caused it — those sentences are dropped (no posts about
+    strikes), the useful rest (who is without light, how long it will take) stays."""
+    try:
+        import news
+        rx = news.DANGER
+    except Exception:  # noqa: BLE001
+        return text
+    if not rx.search(text or ""):
+        return text
+    keep = [x for x in re.split(r"(?<=[.!?…])\s+|\n+", text) if x.strip() and not rx.search(x)]
+    return "Частина міста без світла." + (" " + " ".join(keep) if keep else " Графік зараз може не діяти.")
+
+
 def autopost(st, now=None):
     """New ХМВА announcements (outages by підчерга, city news about light, water, gas, heat) → one post in the channel.
     Each announcement is posted once; old ones (after a pause) are skipped. /auto off stops it."""
@@ -6347,7 +6372,7 @@ def autopost(st, now=None):
         parts, src = [], []
         for kind, _, p, _ in city:
             ic, lab = KIND.get(kind, ("📢", "Місто"))
-            parts.append(f"{ic} <b>{lab}</b>\n\n{_clean(p.get('text', ''))}")
+            parts.append(f"{ic} <b>{lab}</b>\n\n{war_free(_clean(p.get('text', '')))}")
             src.append(p.get("url", ""))
         us = [u for u in dict.fromkeys(src) if u][:6]
         links_ = (f'<a href="{html.escape(us[0])}">джерело</a>' if len(us) == 1 else
