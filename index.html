@@ -3010,9 +3010,10 @@ function skyPlay(el){const GG=()=>[...el.querySelectorAll('.hz')];let touched=0,
   try{localStorage.setItem('gpv-skyhint',String(hintN+1))}catch(e){}},2600);
  const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
  el.addEventListener('click',e=>{const G=GG();const lamp=e.target.closest('.lamp'),h=e.target.closest('.hz');
+  if(lamp&&document.documentElement.classList.contains('citydark')){touched=Date.now();buzz();say(e.clientX,'⚡ Аварійні відключення — ліхтарі теж не світять. Тримаймося разом 💛');return}   /* 27.12: no light show while the city is dark */
   if(lamp){if(busy)return;busy=1;touched=Date.now();buzz();say(e.clientX,'Вимикаємо по черзі… 1, 2, 3, 4, 5, 6');
    G.forEach((g,k)=>{setTimeout(()=>{G.forEach(x=>x.classList.remove('off'));g.classList.add('off');buzz()},k*420)});
-   setTimeout(()=>{G.forEach(x=>x.classList.remove('off'));busy=0;say(e.clientX,'Світло всім! 💡 Сайт живе завдяки вам 💛')},G.length*420+200);return}
+   setTimeout(()=>{busy=0;real(1);say(e.clientX,'Світло всім! 💡 Сайт живе завдяки вам 💛')},G.length*420+200);return}   /* back to the real state, not «all lit» */
   if(h&&!busy){touched=Date.now();buzz();noHint();tell(h,e.clientX)}});
  real();setInterval(real,60e3)}
 
@@ -3041,6 +3042,9 @@ function skyChat(el){const T=[
  M=[['Доброго ранку! ☀️','Доброго! Кава вже є ☕'],['Ранку! Світло є?','Є! Встигну зварити кашу 🥣']],
  N=[['Добраніч, сусіде 🌙','Добраніч! Хай світло буде 💛'],['Ще не спите?','Дочитую книжку при лампі 📖']],
  D=[['Привіт! Чи є у вас світло?','Немає 🔌 А у вас?','У нас є. Приходьте на чай!'],['У нас темно 🔌','Тримайтеся! Скоро дадуть 💛'],['Свічки маєте?','Ліхтарик є, і павербанк 🔦']];
+ /* the red «аварійні відключення» bar: the whole city is dark — no «світло дали», no fridges humming */
+ const A=[['Світла немає в усьому місті 🔌','Тримаймося разом 💛'],['Павербанк заряджений?','Так, і ліхтарик під рукою 🔦'],['Не знаєте, коли дадуть?','Дивлюся червону смугу на сайті — там усе нове ⚡'],
+  ['Вдягніться тепліше 🧣','І чай у термос — заздалегідь ☕'],['Як ви там?','Тримаємось! Херсон — це сила 💛'],['Свічки маєте?','Ліхтарик є, і павербанк 🔦']];
  let on=0,vis=1,tm=[],last=-1,prev={};const live=[];
  const hr=()=>{try{return +new Intl.DateTimeFormat('uk-UA',{hour:'numeric',hourCycle:'h23',timeZone:'Europe/Kyiv'}).format(new Date())}catch(e){return new Date().getHours()}};
  const dark=()=>el.querySelectorAll('.hz.off').length>0;
@@ -3058,7 +3062,7 @@ function skyChat(el){const T=[
   requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));
   tm.push(setTimeout(()=>{b.classList.remove('in');setTimeout(()=>b.remove(),400);const i=live.indexOf(b);i>=0&&live.splice(i,1)},4200+txt.length*40))};
  const talk=lines=>{let t=0,side=Math.random()<.5;lines.forEach((x,i)=>{tm.push(setTimeout(()=>{if(vis)bubble(x,(i%2===1)!==side,dark()&&/🔌|темно|Немає/.test(x))},t));t+=1900+x.length*35});return t};
- const pick=()=>{const h=hr();let pool=T;if(dark()&&Math.random()<.5)pool=D;else if(h>=6&&h<10&&Math.random()<.4)pool=M;else if((h>=22||h<6)&&Math.random()<.5)pool=N;
+ const pick=()=>{const h=hr();let pool=T;if(document.documentElement.classList.contains('citydark'))return A[Math.floor(Math.random()*A.length)];if(dark()&&Math.random()<.5)pool=D;else if(h>=6&&h<10&&Math.random()<.4)pool=M;else if((h>=22||h<6)&&Math.random()<.5)pool=N;
   let i;do{i=Math.floor(Math.random()*pool.length)}while(pool===T&&i===last&&T.length>1);if(pool===T)last=i;return pool[i]};
  // the loop has its own timer: hiding the sky (scrolling to the answer, another tab) only removes the bubbles, the chat goes on when it is seen again
  let lt=0,inView=1;const loop=()=>{clearTimeout(lt);if(!on)return;const d=vis?talk(pick()):0;lt=setTimeout(loop,d+(vis?8000+Math.random()*7000:3000))};
@@ -3067,7 +3071,7 @@ function skyChat(el){const T=[
  document.addEventListener('visibilitychange',wake);
  // a черга gets light back (by announcements / schedule, not by taps): that house cheers
  setInterval(()=>{if(!window.SKYQ)return;for(let n=1;n<=6;n++){let st;try{st=window.SKYQ(n)}catch(e){continue}if(!st)continue;
-  if(prev[n]===true&&!st.off){if(vis){clear();talk(['Ура, світло дали! 🎉','Вітаю, черга '+n+'! 💡'])}if(typeof savedQ==='string'&&savedQ&&savedQ.split('.')[0]===String(n))joyToast('💡 <b>Світло дали — черга '+n+'!</b> Сайт підказав, коли чекати? Підтримайте його — він безкоштовний і без реклами 💛')}prev[n]=!!st.off}},60e3);
+  if(prev[n]===true&&!st.off&&!(window.accOff&&window.accOff(n))){if(vis){clear();talk(['Ура, світло дали! 🎉','Вітаю, черга '+n+'! 💡'])}if(typeof savedQ==='string'&&savedQ&&savedQ.split('.')[0]===String(n))joyToast('💡 <b>Світло дали — черга '+n+'!</b> Сайт підказав, коли чекати? Підтримайте його — він безкоштовний і без реклами 💛')}prev[n]=!!st.off}},60e3);
  for(let n=1;n<=6;n++){try{const st=window.SKYQ&&window.SKYQ(n);if(st)prev[n]=!!st.off}catch(e){}}
  on=1;lt=setTimeout(loop,2000)}
 /* the city skyline in the header is drawn after the page is ready, so the address field shows up first */
