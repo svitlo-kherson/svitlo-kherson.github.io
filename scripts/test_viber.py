@@ -34,7 +34,8 @@ news["posts"].append({"id": 8875, "at": "09:06", "items": [{"subs": ["1.1", "1.3
 calls.clear()
 assert viber.announcements(st, news, now.replace(minute=8), opener=opener) == 0 and not calls   # fresh: settles a few minutes
 assert viber.announcements(st, news, now.replace(minute=13), opener=opener) == 1
-assert "черга 1, 4" in calls[-1][1]["text"] and "з 09:00 до 12:00" in calls[-1][1]["text"], calls[-1]
+t = calls[-1][1]["text"]
+assert t.startswith("📢 ХМВА оголосила на сьогодні (о 09:06):\n\n🔌 З 09:00 до 12:00 — без світла:\nчерга 1 (підчерги 1.1, 1.3)\nчерга 4 (підчерги 4.1, 4.2, 4.3)"), t
 assert viber.announcements(st, news, now.replace(minute=14), opener=opener) == 0               # once
 # ХМВА edits the same post (27.12: 1.2 added) -> a short correction, not the whole announcement again
 news["posts"][-1]["items"][0]["subs"] = ["1.1", "1.2", "1.3", "4.1", "4.2", "4.3"]

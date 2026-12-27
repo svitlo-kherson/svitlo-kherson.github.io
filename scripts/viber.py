@@ -188,16 +188,20 @@ def announcements(st, news, now, opener=None):
         if pid:
             ids[pid] = subs
         lines = []
-        for it in p.get("items") or []:
-            qs = sorted({s.split(".")[0] for s in it.get("subs") or []})
-            sb = ", ".join(it.get("subs") or [])
-            if it.get("from") and sb:
-                lines.append(f"• черга {', '.join(qs)} (підчерги {sb}) — з {it['from']} до {it.get('to', '')}")
+        for it in p.get("items") or []:                         # time first, then each черга on its own line: easy to find yours
+            if not (it.get("from") and it.get("subs")):
+                continue
+            byq = {}
+            for x in it["subs"]:
+                byq.setdefault(x.split(".")[0], []).append(x)
+            lines.append(f"\n🔌 З {it['from']} до {it.get('to', '')} — без світла:")
+            for q in sorted(byq, key=lambda q: int(q) if q.isdigit() else 99):
+                lines.append(f"черга {q} ({'підчерги' if len(byq[q]) > 1 else 'підчерга'} {', '.join(byq[q])})")
         if p.get("cancel"):
-            lines.append("• частину відключень скасовано")
+            lines.append("\n✅ Частину відключень скасовано")
         if not lines:
             continue
-        if 7 <= now.hour < 22 and post(st, f"📢 ХМВА оголосила відключення на сьогодні ({p.get('at', '')}):\n" + "\n".join(lines), opener=opener):
+        if 7 <= now.hour < 22 and post(st, f"📢 ХМВА оголосила на сьогодні (о {p.get('at', '')}):\n" + "\n".join(lines), opener=opener):
             n += 1
     if len(ids) > 40:
         v["annid"] = dict(list(ids.items())[-40:])

@@ -359,7 +359,8 @@ def warning(text, when):
     body = re.sub(r"\s{2,}", " ", body)
     if len(body) < 5:
         return None
-    body = body[0].upper() + body[1:]
+    body = re.sub(r"^\d{1,2}\s+(?:" + "|".join(MONTHS) + r")\s+(?=\S)", "", body, flags=re.I) or body   # «27 грудня до кінця дня…»: the date
+    body = body[0].upper() + body[1:]                                                                   # is shown anyway
     low = body.lower()
     kinds = [k for k, rx in WKINDS if re.search(rx, low)]
     am = bool(re.search(r"вночі|вранці|першій половині|до ранку", low)) and not re.search(r"вдень|ввечері|протягом доби|другій половині|по обіді", low)
