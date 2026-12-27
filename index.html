@@ -1579,8 +1579,10 @@ html body #nowc>.citynow{max-width:none;margin-left:0;margin-right:0}
 html body .citynow .nbs,html body .citynow .cnf{font-size:15px;color:light-dark(#4e4b44,#c4c1b8)}
 html body .citynow .qt small{font-size:15px;opacity:1}
 html body .citynow .qt.nb{min-width:92px;padding:8px 10px}html body .citynow .qt.nb small:last-child{line-height:1.25}
-html body .citynow .qt.nb small:first-child,html body .citynow .qt.off small:first-child{color:light-dark(#3a3a3a,#d9d6cc)}html body .citynow .qt.on small{color:#4a3d10!important;opacity:1}
+html body .citynow .qt.nb small:first-child{color:light-dark(#3a3a3a,#d9d6cc)}html body .citynow .qt.off small:first-child{color:#e2dfd6}html body .citynow .qt.on small{color:#4a3d10!important;opacity:1}
 html body .citynow .qt.nb small:last-child{font-size:15px}
+html body .citynow .qt.on small.mb,html body .citynow .qt.on small.an{display:block;font-size:13px;line-height:1.2;margin-top:3px;color:#4a3d10!important}html body .citynow .qt.on small.an{font-weight:800;color:#7a1d00!important}
+html body .citynow .qt.me{position:relative;box-shadow:0 0 0 3px #22c55e,0 4px 12px rgba(0,0,0,.25)}html body .citynow .qt.me::after{content:'ваша';position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#22c55e;color:#fff;font:800 11px/1 system-ui,sans-serif;padding:3px 6px;border-radius:8px;white-space:nowrap}
 .tgk-new{font-style:normal;font-size:12px;font-weight:800;vertical-align:middle;padding:2px 7px;border-radius:999px;background:#ffd23f;color:#141519;margin-left:4px}
 #fw .gpsalt{order:3}.gpsalt{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#fff8d6;border:2px solid #f0c419;color:#1b1b1f;text-align:center}
 .gpsalt b{display:block;margin-bottom:6px;font-size:16px}.gpsalt button{display:block;width:100%;margin:6px 0;min-height:46px;border-radius:12px;border:2px solid #1b1b1f;background:#fff;color:#1b1b1f;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
@@ -2727,8 +2729,8 @@ function qState(q,now){const w=status(q,now);if(!annDay())return w;
     return{off:true,part:1,until:u,w:`Без світла: ${offs.map(x=>x[0]).join(', ')}`,t:`до ${fmt(u%1440).replace(/^00:00$/,'24:00')} за оголошенням ХМВА · ${rest.join(', ')} — світло є`}}
   const ns=st.filter(([,t])=>t.news&&!t.off).sort((a,b)=>a[1].from-b[1].from);
   if(ns.length){const f=ns[0][1].from,who=ns.filter(([,t])=>t.from===f).map(x=>x[0]);return{off:false,from:f,w:'Зараз світло є',t:`вимкнуть ${when(f)} — ХМВА: ${who.length===ids.length?'уся черга':who.join(', ')}`}}
-  if(w.off)return{off:false,maybe:1,w:'Світло, найімовірніше, є',t:`ХМВА не оголошувала · за графіком можливе до ${fmt(w.until%1440).replace(/^00:00$/,'24:00')}`};
-  return{off:false,maybe:1,w:'Зараз світло є',t:`можливе відключення ${when(w.from)} — за графіком`}}
+  if(w.off)return{off:false,maybe:1,until:w.until,w:'Світло, найімовірніше, є',t:`ХМВА не оголошувала · за графіком можливе до ${fmt(w.until%1440).replace(/^00:00$/,'24:00')}`};
+  return{off:false,maybe:1,from:w.from,w:'Зараз світло є',t:`можливе відключення ${when(w.from)} — за графіком`}}
 window.drawAllX=()=>drawAll();   /* for the code in other scopes (reports.json loader): one way to redraw the queues */
 function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=qState(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from,ann:annDay()}};try{window.skyReal&&window.skyReal()}catch(e){}
   const now=kyivNow();
@@ -2742,9 +2744,17 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const mb=S.filter(([,t])=>t.maybe&&/найімовірніше/.test(t.w||'')).map(([n])=>n);
     const until=t=>Number.isFinite(t.until)?fmt(t.until%1440).replace(/^00:00$/,'24:00'):'';
     const onQ=S.filter(([,t])=>!t.off).map(([n])=>n);
-    const tiles=S.filter(([,t])=>t.off).map(([n,t])=>{const p=t.part?esc(t.w.replace(/^Без світла:\s*/,'')):'';
-      return `<button type="button" class="qt off" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?' class="pt"':''}>${p||n}</b>${until(t)?`<small>до ${until(t)}</small>`:''}</button>`}).join('');
+    /* «ваша»: the підчерга found or saved on this phone, else its черга */
+    const myS=String(window.MYSUB||(savedQ&&savedQ.includes('.')?savedQ:'')||''),isMe=(n,subs)=>myS?subs.includes(myS):myQ!=null&&String(n)===String(myQ);
+    const subsOf=n=>((D.queues.find(x=>String(x.q)===String(n))||{}).subs||[]).map(x=>x.id);
+    const tiles=S.filter(([,t])=>t.off).map(([n,t])=>{const p=t.part?esc(t.w.replace(/^Без світла:\s*/,'')):'';const sb=t.part?(t.w.match(/\d+\.\d+/g)||[]):subsOf(n);
+      return `<button type="button" class="qt off${isMe(n,sb)?' me':''}" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?' class="pt"':''}>${p||n}</b>${until(t)?`<small>до ${until(t)}</small>`:''}</button>`}).join('');
     const W=when(nf);
+    const onT=[];S.forEach(([n,t])=>{const all=subsOf(n);
+      if(t.off&&t.part){const o=t.w.match(/\d+\.\d+/g)||[],rest=all.filter(i=>!o.includes(i));if(rest.length)onT.push({n,lab:rest.length>1?'підчерги':'підчерга',b:rest.join(', '),pt:1,subs:rest})}
+      else if(!t.off)onT.push({n,lab:'черга',b:String(n),t,subs:all})});
+    /* under each «світло є»: when it may go off — sure (ХМВА) or only by the schedule */
+    const hint=t=>!t||!Number.isFinite(t.from)||t.from<=now||t.from-now>=1440?'':`<small class="${t.maybe?'mb':'an'}">${t.maybe?'можливо':'вимкнуть'}<br>о ${fmt(t.from%1440)}</small>`;
     /* light gone NOT by the schedule: many neighbours of a підчерга told the bot «немає світла» in the last hour, or the city
        posted about an accident — the schedule alone must not say «світло є в усіх чергах» then */
     const NBMIN=5,R=(window.REP&&window.REP.subs)||{},offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
@@ -2764,7 +2774,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       (acc.length?`<span class="cq">${acc.slice(0,9).map(nbTile).join('')}</span>${NBS}`:'')+`</span>`:'');
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
       (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span><span class="cq">${tiles}</span></span>`:'')+nbH+
-      `<span class="cr on"><span class="crt">💡 ${nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${off.length&&onQ.length?`<span class="cq">${onQ.map(n=>`<button type="button" class="qt on" data-qgo="${n}"><small>черга</small><b>${n}</b></button>`).join('')}</span>`:''}</span>`+
+      `<span class="cr on"><span class="crt">💡 ${nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${onT.length?`<span class="cq">${onT.map(o=>`<button type="button" class="qt on${isMe(o.n,o.subs)?' me':''}" data-qgo="${o.n}"><small>${o.lab}</small><b${o.pt?' class="pt"':''}>${esc(o.b)}</b>${hint(o.t)}</button>`).join('')}</span>`:''}</span>`+
       (nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:'')+
       (off.length||nbs.length?`<span class="cnf">Натисніть на чергу — побачите її години</span>`:'');
     cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=qcard(b.dataset.qgo);if(!el)return;
