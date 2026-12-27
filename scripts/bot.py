@@ -5905,6 +5905,13 @@ def ab_official(now, nj=None):
             rows.append((t, "back", p))
         elif (p.get("kind") == "power" or EMERG.search(tx)) and not (news_mod() and news_mod().ADVICE.search(tx) and not EMERG.search(tx)):
             rows.append((t, "acc", p))
+    for g in nj.get("grid") or []:            # damage to the grid: counts, but its post (about a strike) is never linked
+        try:
+            t = datetime.datetime.fromisoformat(f'{g["d"]}T{g["at"]}').replace(tzinfo=KYIV)
+        except Exception:  # noqa: BLE001
+            continue
+        if 0 <= (now - t).total_seconds() < AB_OFFICIAL:
+            rows.append((t, "acc", {}))
     if not rows:
         return None
     t, k, p = max(rows, key=lambda x: x[0])

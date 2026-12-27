@@ -119,6 +119,17 @@ def city_kind(text):
             if rx.search(sent) and (CHANGE.get(k) or DISRUPT).search(sent):
                 return k
     return None
+# damage to the grid («влучання в об'єкт критичної інфраструктури… тривають відновлювальні роботи»): its text is never shown
+# (no posts about strikes), only its time goes to news.json "grid" — the bot's red bar «аварійні відключення» counts it
+GRID = re.compile(r"критичн\w*\s+інфраструктур|енергооб.?єкт|об.?єкт\w*\s+енергетик|енергетичн\w*\s+(?:інфраструктур|об.?єкт)|підстанці|"
+                  r"лін\w*\s+електропередач|енергосистем", re.I)
+GRID_HIT = re.compile(r"пошкодж|відновлювальн|ремонтн\w*\s+робот|незламност|знеструм|без\s+світла|аварійн", re.I)
+
+
+def grid_hit(text):
+    return bool(GRID.search(text) and GRID_HIT.search(text))
+
+
 # posts about attacks are left out on purpose: this page is not an alert service
 DANGER = re.compile(r"шахед|дрон|бпла|тривог|обстріл|ракет|загроз|вибух|укритт|артилер|каб\b|fpv|атак\w*|окупант|ворог\w*", re.I)
 WHOLE = re.compile(r"\bчерг[аиі]?\s*№?\s*([1-6])(?![.\d])", re.I)
@@ -412,6 +423,12 @@ def main():
             info.append({"id": off + pid, "url": f"https://t.me/{ch}/{pid}", "at": f"{when:%H:%M}", "d": f"{when:%Y-%m-%d}",
                          "kind": k, "text": cut(text, 300)})
 
+    grid = []
+
+    def take_grid(ch, off, pid, when, text):
+        if grid_hit(text) and when >= now - datetime.timedelta(hours=6):
+            grid.append({"id": off + pid, "d": f"{when:%Y-%m-%d}", "at": f"{when:%H:%M}"})
+
     def take_routes(ch, pid, when, text):
         nonlocal trn
         r = routes(text)
@@ -424,6 +441,7 @@ def main():
                     continue
                 take_routes(ch, pid, when, text)
                 take_info(ch, off, pid, when, text)
+                take_grid(ch, off, pid, when, text)
                 if OUTAGE.search(text) and QUEUE.search(text):
                     # the same outage announcement can come from another official channel first
                     day = for_day(text, when)
@@ -443,6 +461,7 @@ def main():
     for pid, when, text in posts(page):
         take_routes(CHANNEL, pid, when, text)
         take_info(CHANNEL, 0, pid, when, text)
+        take_grid(CHANNEL, 0, pid, when, text)
         if when >= recent and (not DANGER.search(text) or city_kind(text) == "power") and not (OUTAGE.search(text) and QUEUE.search(text)):
             kind = city_kind(text)
             if kind:
@@ -528,6 +547,15 @@ def main():
             seen_t.add(k)
             uniq.append(p)
     info = uniq[:4]
+    seen = {g["id"] for g in grid}             # keep the ones found earlier (the busy channel scrolls them off the page)
+    for g in (old or {}).get("grid", []):
+        try:
+            t = datetime.datetime.fromisoformat(f'{g["d"]}T{g["at"]}').replace(tzinfo=KYIV)
+        except Exception:  # noqa: BLE001
+            continue
+        if g.get("id") not in seen and t >= now - datetime.timedelta(hours=6):
+            grid.append(g)
+    grid = sorted(grid, key=lambda g: (g["d"], g["at"]))[-6:]
     jb = jobs(now)
     if jb is None:                                  # the channel did not answer: keep what we had
         jb = [j for j in (old or {}).get("jobs", []) if j.get("d", "") >= (today - datetime.timedelta(days=14)).isoformat()]
@@ -535,7 +563,7 @@ def main():
     if wx is None:                                  # the weather channel did not answer: keep what is still ahead
         wx = [w for w in (old or {}).get("weather", []) if w.get("day", "") >= today.isoformat()]
     data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
-            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": [], "jobs": jb, "weather": wx}
+            "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": [], "jobs": jb, "weather": wx, "grid": grid}
     # «Корисне в місті» (payments, aid) is switched off: officials' posts there were mostly meetings, not help people can use
     if old == data:
         print("news: no change")

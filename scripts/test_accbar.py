@@ -27,6 +27,15 @@ assert bot.ab_official(at(12, 30))
 NJ["posts"] = [{"at": "12:05", "text": "Планується відключення черги 3 (підчерга 3.1) з 14:00 до 17:00"}]
 assert bot.ab_official(at(12, 30)) is None                          # a planned announcement
 NJ["posts"] = []
+# damage to the grid (a post about a strike): counts, never linked
+NJ["grid"] = [{"id": 10000123, "d": "2026-12-27", "at": "19:40"}]
+assert bot.ab_official(at(19, 45)) == ("19:40", "")
+NJ["grid"] = []
+import news
+assert news.grid_hit("Зафіксовано влучання в об’єкт критичної інфраструктури, внаслідок чого він зазнав серйозних пошкоджень. "
+                     "Тривають відновлювальні роботи. За потреби звертайтеся до пунктів незламності.")
+assert not news.grid_hit("Обговорили з партнерами захист критичної інфраструктури громади")
+assert not news.grid_hit("Нагадуємо адреси пунктів незламності")
 
 # neighbours
 def reps(sub, n, t, off=True):
