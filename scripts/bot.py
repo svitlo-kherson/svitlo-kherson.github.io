@@ -5953,11 +5953,15 @@ EMERG = re.compile(r"аварійн\w*\s+(?:відключ|знеструм)|е�
 # light is back — done, not promised: «відновлення електропостачання триватиме до завтра» (27.12) is the opposite
 BACK_DONE = r"(?:відновлено|відновили|відновлене|повернули|повернуто|подали|подано|заживили|заживлено|увімкнули|ввімкнули)"
 BACK = re.compile(BACK_DONE + r"\s+(?:[\w’'-]+\s+){0,3}?(?:електропостач|світл|енергопостач|живлен|подач\w*\s+електро)"
-                  r"|(?:електропостачання|світло|енергопостачання|живлення)\s+(?:вже\s+|повністю\s+|у\s+повному\s+обсязі\s+)?" + BACK_DONE +
+                  r"|(?:електропостачання|світло|енергопостачання|живлення)\s+(?:[\w’'-]+\s+){0,3}?" + BACK_DONE +
                   r"|скасован\w*\s+(?:ГАВ|графік\w*\s+аварійн|аварійн)|(?:повертаємо|повертаємось|повернулися)\s+до\s+(?:графік|ГПВ)"
                   r"|діють\s+(?:графіки\s+погодинн|ГПВ)", re.I)
-NOT_YET = re.compile(r"триватим|трива[єю]|очіку[єю]ть?ся|орієнтовн|планують|до\s+(?:другої|першої)?\s*половини|щонайменше", re.I)
+NOT_YET = re.compile(r"\bне\s+(?:вдалося\s+)?(?:відновлено|відновили|повернули|повернуто|подали|подано|дали|увімкнули)|ще\s+не|триватим|трива[єю]|очіку[єю]ть?ся|орієнтовн|планують|до\s+(?:другої|першої)?\s*половини|щонайменше", re.I)
 AB_NOW = {}
+AB_LONG = [0]   # an official post says it will take long («триватиме щонайменше до завтра»): hold the bar until then
+AB_LONGWIN = 24 * 3600
+AB_LONGTXT = re.compile(r"триватим|щонайменше|до\s+(?:ранку|завтра|другої\s+половини|кінця\s+(?:дня|доби|тижня))|завтрашн|кілька\s+(?:днів|діб)|декілька\s+(?:днів|діб)", re.I)
+BACK_ONLY = lambda tx: bool(BACK.search(tx) and not NOT_YET.search(tx))  # noqa: E731
 AB_BACK = [0]   # when the latest official «відновлено» post came (it is newer than any accident post)
 
 
@@ -5970,9 +5974,10 @@ def ab_official(now, nj=None):
             t = datetime.datetime.fromisoformat(f'{p.get("d") or nj.get("date")}T{p["at"]}').replace(tzinfo=KYIV)
         except Exception:  # noqa: BLE001
             continue
-        if not 0 <= (now - t).total_seconds() < AB_OFFICIAL:
-            continue
         tx = p.get("text") or ""
+        win = AB_LONGWIN if AB_LONGTXT.search(tx) and not BACK_ONLY(tx) else AB_OFFICIAL
+        if not 0 <= (now - t).total_seconds() < win:
+            continue
         if BACK.search(tx) and not NOT_YET.search(tx):
             rows.append((t, "back", p))
         elif (p.get("kind") == "power" or EMERG.search(tx)) and not (news_mod() and news_mod().ADVICE.search(tx) and not EMERG.search(tx)):
@@ -5990,6 +5995,8 @@ def ab_official(now, nj=None):
     if k == "back":
         AB_BACK[0] = t.timestamp()
         return None
+    if AB_LONGTXT.search(p.get("text") or ""):
+        AB_LONG[0] = t.timestamp() + AB_LONGWIN    # «відновлення триватиме до завтра»: the bar holds that long (unless «відновлено»)
     nm = news_mod()
     if nm and nm.DANGER.search(p.get("text") or ""):
         return f"{t:%H:%M}", ""                 # a post that speaks of shelling: counted, never linked
@@ -6027,6 +6034,7 @@ def acc_bar(st, now=None, nj=None):
         AB_NOW = {}
         return None
     AB_BACK[0] = 0
+    AB_LONG[0] = 0
     try:
         off = ab_official(now, nj)
     except Exception as e:  # noqa: BLE001
@@ -6037,11 +6045,17 @@ def acc_bar(st, now=None, nj=None):
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar neighbours failed", e)
         nb = []
+    if AB_LONG[0] > t:
+        b["hold"], b["hold_at"] = max(b.get("hold", 0), int(AB_LONG[0])), off[0] if off else b.get("hold_at")
+    if AB_BACK[0]:
+        b.pop("hold", None)                   # «відновлено»: no more holding
+    if not off and b.get("hold", 0) > t and b.get("hold_at"):
+        off = (b["hold_at"], "")              # the long official post scrolled out of news.json — it still holds
     sig = bool(off) or len(nb) >= AB_SUBS
     if b.get("since") and AB_BACK[0] >= b["since"] - 600:
         sig = False                       # ХМВА: «світло відновлено» — the bar goes now, whatever the old reports say
         b["seen"] = 0
-    if b.get("since") and (t - b["since"] > AB_MAX or t - b.get("seen", 0) > AB_QUIET):
+    if b.get("since") and ((t - b["since"] > AB_MAX and not off) or (not sig and t - b.get("seen", 0) > AB_QUIET)):   # AB_MAX: only a neighbours-only bar
         b.clear()
         b["cool"] = t                     # it ended: a new bar only on a signal that is still there after the cool-down
     if sig:

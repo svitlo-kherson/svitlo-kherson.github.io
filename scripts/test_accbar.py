@@ -157,4 +157,20 @@ bot.remind_soon(_st, at(17, 35)); assert not [m for m, k in _sent if m == "sendM
 bot.AB_NOW = {}
 _st = {"sb": {"h1": {"s": ["1.1"], "c": "x", "ld": 30}}}
 bot.remind_soon(_st, at(17, 35)); assert [m for m, k in _sent if m == "sendMessage"], "the reminder must still work without an accident"
+# a long accident: «відновлення триватиме щонайменше до другої половини завтрашнього дня» holds the bar overnight
+NJ["city"] = [power(20, 31, "Знеструмлено частину Херсонського району, зокрема місто Херсон. За попередніми оцінками, "
+                     "відновлення електропостачання триватиме щонайменше до другої половини завтрашнього дня.")]
+NJ["grid"] = []
+bot._news = lambda: NJ
+bot.AB_ON = True
+_st = {"reports": [], "web": []}
+assert bot.acc_bar(_st, at(20, 40))["why"] == "official"
+assert bot.acc_bar(_st, at(23, 50))                                  # past 3 hours: still on
+NJ["city"] = []                                                      # the post scrolled out of news.json
+_d = lambda h, m: at(h, m) + datetime.timedelta(days=1)
+for hh in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9):
+    assert bot.acc_bar(_st, _d(hh, 0)), hh                           # all night long, past the 4-hour cap
+NJ["city"] = [{"d": "2026-12-28", "at": "10:00", "kind": "power", "url": "", "text": "Електропостачання в Херсоні відновлено."}]
+assert bot.acc_bar(_st, _d(10, 5)) is None                           # «відновлено» — gone
+NJ["city"] = []
 print("accbar channel ok")
