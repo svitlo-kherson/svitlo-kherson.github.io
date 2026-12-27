@@ -1,0 +1,24 @@
+name: "📘 Facebook: видалити один пост (дубль)"
+
+# Вручну, лише на прохання власника: видаляє ОДИН пост сторінки, у тексті якого є вказаний фрагмент (з останніх 30).
+on:
+  workflow_dispatch:
+    inputs:
+      match:
+        description: "Точний фрагмент тексту поста"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  del:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Видалити
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          MATCH: ${{ inputs.match }}
+        run: python3 scripts/fb_del.py
