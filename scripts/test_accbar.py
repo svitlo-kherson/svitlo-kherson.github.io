@@ -173,4 +173,15 @@ for hh in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9):
 NJ["city"] = [{"d": "2026-12-28", "at": "10:00", "kind": "power", "url": "", "text": "Електропостачання в Херсоні відновлено."}]
 assert bot.acc_bar(_st, _d(10, 5)) is None                           # «відновлено» — gone
 NJ["city"] = []
+# the accident ends at night: Viber/Facebook get «✅» at 7:00
+calls.clear(); vbs.clear()
+_st = {}
+bot.AB_POST_ON = True
+bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
+bot.ab_channel(_st, at(21, 0), send)
+assert len(vbs) == 1
+bot.AB_NOW = {}
+bot.ab_channel(_st, at(23, 30), send); assert len(vbs) == 1 and _st["abp"].get("vb_end") == "23:30"
+bot.ab_channel(_st, at(23, 30) + datetime.timedelta(hours=8), send)
+assert len(vbs) == 2 and vbs[1].startswith("✅ Аварійні відключення закінчилися вночі (о 23:30)") and not _st["abp"].get("vb_end"), vbs
 print("accbar channel ok")

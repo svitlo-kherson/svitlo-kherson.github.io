@@ -6167,10 +6167,17 @@ def ab_channel(st, now=None, send=None):
             send("deleteMessage", chat_id="@" + name, message_id=p["mid"])
         except Exception as e:  # noqa: BLE001
             print("bot: acc bar delete failed", str(e)[:80])
-        if p.get("vb") and 7 <= now.hour < 22:
-            vb(ab_end_text(p), st)
+        if p.get("vb"):
+            if 7 <= now.hour < 22:
+                vb(ab_end_text(p), st)
+            else:
+                p["vb_end"] = f"{now:%H:%M}"      # ended at night: «✅» goes to Viber/Facebook at 7:00, not never
         for k in ("mid", "since", "vb", "txt"):
             p.pop(k, None)
+    if p.get("vb_end") and 7 <= now.hour < 22:
+        if not up:
+            vb(f"✅ Аварійні відключення закінчилися вночі (о {p['vb_end']}): світло дають за графіком. Свій графік: {SITE}", st)
+        p.pop("vb_end", None)
     if not up or not name:
         return
     txt = ab_post_text(AB_NOW)
