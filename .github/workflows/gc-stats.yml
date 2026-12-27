@@ -1,0 +1,18 @@
+name: "📊 Статистика сайту (тільки цифри)"
+
+# Тільки читає GoatCounter і пише в журнал: відвідування по днях, звідки приходять, які кнопки тиснуть. Нічого не змінює.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Статистика
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: python3 scripts/gc_stats.py
