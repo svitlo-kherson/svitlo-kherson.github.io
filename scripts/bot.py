@@ -5815,18 +5815,46 @@ def board_text(now, st=None):
         rows.append(f"<b>{q.get('q')}</b>: {t or 'без відключень'}")
     nj = _news()
 
-    def ann(posts):
+    nowm = now.hour * 60 + now.minute
+    mm = lambda hm: int(hm[:2]) * 60 + int(hm[3:5])
+    span = lambda it: (mm(it["from"]), mm(it["to"]) + (1440 if mm(it["to"]) <= mm(it["from"]) else 0))
+
+    def ann(posts, today_=False):
         out = []
         for p in posts:
             for it in p.get("items") or []:
                 if it.get("subs") and it.get("from") and it.get("to"):
-                    out.append((it["from"], ("✅ скасовано: " if p.get("cancel") else "🔌 ") + f"<b>{', '.join(it['subs'])}</b> — з {it['from']} до {it['to']}"))
+                    body = f"{', '.join(it['subs'])} — з {it['from']} до {it['to']}"
+                    if p.get("cancel"):
+                        out.append((it["from"], "✅ скасовано: <b>" + body.replace(" — ", "</b> — ", 1)))
+                    elif today_ and span(it)[1] <= nowm:          # already over: greyed, so the eye goes to what is now and next
+                        out.append((it["from"], f"▫️ <s>{body}</s>"))
+                    else:
+                        out.append((it["from"], "🔌 <b>" + body.replace(" — ", "</b> — ", 1)))
         return [x for _, x in sorted(dict.fromkeys(out))]
     same_day = nj.get("date") == today.isoformat()
-    t_ann = ann(nj.get("posts", [])) if same_day else []
+    t_ann = ann(nj.get("posts", []), True) if same_day else []
     n_ann = ann((nj.get("next") or {}).get("posts", [])) if same_day else []
+    # «now» in one line at the top: who is without light by ХМВА's announcement right now, and what comes next
+    cur, nxt = {}, {}
+    for p in (nj.get("posts", []) if same_day else []):
+        if p.get("cancel"):
+            continue
+        for it in p.get("items") or []:
+            if it.get("subs") and it.get("from") and it.get("to"):
+                a_, b_ = span(it)
+                if a_ <= nowm < b_:
+                    cur.setdefault(it["to"], []).extend(it["subs"])
+                elif nowm < a_:
+                    nxt.setdefault(it["from"], []).extend(it["subs"])
+    head = []
+    for to, subs in sorted(cur.items(), key=lambda x: span({"from": "00:00", "to": x[0]})[1]):
+        head.append(f"🔌 <b>Зараз без світла:</b> {', '.join(sorted(set(subs)))} — до {to}")
+    if nxt:
+        f0 = min(nxt, key=mm)
+        head.append(f"⏰ <b>Далі:</b> о {f0} — {', '.join(sorted(set(nxt[f0])))}")
     wl = wx_line(now, nj)
-    lines = [f"💡 <b>Світло в Херсоні — {_day(today)}</b>"] + ([wl] if wl else []) + ["",
+    lines = [f"💡 <b>Світло в Херсоні — {_day(today)}</b>"] + head + ([wl] if wl else []) + ["",
              "🗓 <b>За графіком можливі відключення, черги:</b>"] + rows + [
              "<i>Точно вимикають лише ті черги, які оголосила ХМВА ↓</i>", "", "📢 <b>Оголошення ХМВА сьогодні:</b>"]
     lines += t_ann or ["поки немає"]
