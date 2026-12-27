@@ -4867,6 +4867,33 @@ def newyear_post(st, now=None, send=None):
         POSTS.append(r["message_id"])
 
 
+WATER_ON = True                            # the owner approved WATER_TEXT on 28.12.2026 00:23 («Да завтра»)
+WATER_TEXT = ("💧 <b>Показники лічильника води — щомісяця</b>\n"
+              "Херсонський водоканал нагадує: передавайте показники навіть тоді, коли тимчасово не користуєтеся водою, — "
+              "так рахунок буде за реальне споживання.\n"
+              "• Онлайн-кабінет: water.kherson.ua/new_cabinet/\n"
+              "• Бот: Telegram @GKH_IN_UA_BOT · Viber chats.viber.com/gkh_in_ua\n"
+              "• Контакт-центр щодня 8:00–17:00: 095 640 09 07 (є Viber), Viber також 050 396 90 91\n"
+              "• Пункти обслуговування — у Таврійському, Шуменському й Північному мікрорайонах")
+
+
+def water_post(st, now=None, send=None):
+    """28 December from 10:00 (or later that day if the loop was restarting): one quiet post in the channel, Viber and Facebook."""
+    now = now or datetime.datetime.now(KYIV)
+    name = channel_name()
+    if not WATER_ON or not name or st.get("auto_off") or now.date() != datetime.date(2026, 12, 28) or not 10 <= now.hour < 20 \
+            or st.get("water28"):
+        return
+    st["water28"] = 1
+    try:
+        r = (send or api)("sendMessage", chat_id="@" + name, text=WATER_TEXT, disable_notification=True, disable_web_page_preview=True)
+        if isinstance(r, dict) and r.get("message_id"):
+            POSTS.append(r["message_id"])
+    except Exception as e:  # noqa: BLE001
+        print("bot: water post failed", str(e)[:80])
+    vb(WATER_TEXT, st)
+
+
 IDEAS_HELLO = ("🛠 <b>Нова тема: «Ідеї, побажання, помилки»</b>\n\n"
                "Тут можна написати розробнику сайту й бота «Світло Херсон»:\n"
                "• чого не вистачає або що зробити зручніше;\n"
@@ -7077,7 +7104,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
