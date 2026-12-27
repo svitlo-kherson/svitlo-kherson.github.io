@@ -1,0 +1,19 @@
+name: "📘 Facebook: чи можна читати Messenger"
+
+# Вручну: перевіряє, чи ключ сторінки має доступ до повідомлень Messenger (у журналі лише так/ні й кількість).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Перевірка
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+        run: python3 scripts/fb_msg_probe.py
