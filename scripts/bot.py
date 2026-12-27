@@ -4759,9 +4759,18 @@ QUESTIONS = [
 ]
 
 
+# 27.12: the owner — «краще нічого не питати, люди й так злі» (a «book or film for an evening without light?» question during an
+# accident angered people). No questions of the day, no topic prompts/polls, no quiz: the bot answers, it does not ask.
+ASK_ON = False
+
+
 def chat_question(st, now=None):
     now = now or datetime.datetime.now(KYIV)
     tp, chat = topics(), _chat()
+    if not ASK_ON:
+        if st.get("cq_mid") and chat:
+            try_delete(chat, st.pop("cq_mid"))   # yesterday's / today's question goes away too
+        return
     if st.get("auto_off") or not tp.get("talk") or not chat or not 19 <= now.hour < 21:
         return
     th = topic_thread("talk", tp)
@@ -5274,6 +5283,8 @@ def weekly_quiz(st, now=None):
     now = now or datetime.datetime.now(KYIV)
     tp, chat = topics(), _chat()
     w = now.strftime("%G-W%V")
+    if not ASK_ON:
+        return
     if st.get("auto_off") or now.weekday() != 5 or not 11 <= now.hour < 13 or st.get("qz_w") == w or not tp.get("school") or not chat:
         return
     st["qz_w"] = w
@@ -6842,6 +6853,10 @@ def daily_prompt(st, now=None):
     now = now or datetime.datetime.now(KYIV)
     q = PROMPTS.get(now.weekday())
     chat = _chat()
+    if not ASK_ON:
+        if st.get("prompt_mid") and not st.get("prompt_poll") and chat:
+            try_delete(chat, st.pop("prompt_mid"))
+        return
     if not prompt_day(now):
         return                                   # one bot post a day in the chat: a poll one day, «Питання дня» the next
     if st.get("auto_off") or not q or not 17 <= now.hour < 19 or st.get("prompt_d") == now.date().isoformat() or not chat:

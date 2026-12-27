@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bot  # noqa: E402
+bot.ASK_ON = True   # the owner switched questions off on 27.12; these tests check the code still works if turned on
 
 sent = []
 bot.api = lambda m, **k: sent.append((m, k)) or {"message_id": 77}

@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bot  # noqa: E402
+bot.ASK_ON = True   # the owner switched questions off on 27.12; these tests check the code still works if turned on
 
 bad, sent = [], []
 bot.api = lambda m, **k: sent.append((m, k)) or {"message_id": 77}
@@ -53,5 +54,19 @@ bot.chat_question({}, now)
 cq = [k for m, k in sent if m == "sendMessage"]
 if not cq or "message_thread_id" in cq[0]:
     bad.append(("question of the day must go to General", cq))
+# 27.12: switched off — no question, no prompt, no quiz; the last question is deleted
+import datetime as _dt
+bot.ASK_ON = False
+_sent = []
+_api0, _del0 = bot.api, bot.try_delete
+bot.api = lambda m, **k: _sent.append(m) or {"message_id": 1}
+bot.try_delete = lambda chat, mid: _sent.append(("del", mid))
+_st = {"cq_mid": 4258}
+_t = _dt.datetime(2026, 12, 28, 19, 30, tzinfo=bot.KYIV)
+bot.chat_question(_st, _t); bot.daily_prompt(_st, _t.replace(hour=17)); bot.weekly_quiz(_st, _dt.datetime(2026, 12, 26, 11, 30, tzinfo=bot.KYIV))
+assert ("del", 4258) in _sent and "sendMessage" not in _sent and "sendPoll" not in _sent, _sent
+bot.api, bot.try_delete = _api0, _del0
+print("topics3: questions off ok")
+
 print("\n".join(map(str, bad)) or "topics v3: all OK")
 sys.exit(1 if bad else 0)

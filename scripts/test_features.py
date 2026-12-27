@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bot  # noqa: E402
+bot.ASK_ON = True   # the owner switched questions off on 27.12; these tests check the code still works if turned on
 import card  # noqa: E402
 
 K = bot.KYIV
