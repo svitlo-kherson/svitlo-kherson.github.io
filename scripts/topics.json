@@ -22,12 +22,10 @@
  "meet": 2322,
  "ideas": 2592,
  "closed": [
-  "talk",
   "meet",
-  "school",
-  "docs",
-  "auto"
+  "school"
  ],
  "move_ads": true,
- "v3": true
+ "v3": true,
+ "v4": true
 }
