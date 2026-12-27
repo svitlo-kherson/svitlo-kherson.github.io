@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Сторінки немає — Світло Херсон</title>
+<link rel="canonical" href="https://svitlo-kherson.github.io/">
+<link rel="icon" href="/icon-192.png">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141519;color:#f6f4ec;font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+h1{font-size:26px;margin:.3em 0}a{display:inline-block;margin-top:18px;background:#ffd23f;color:#141519;font-weight:800;padding:14px 22px;border-radius:14px;text-decoration:none;font-size:20px}
+small{display:block;margin-top:14px;opacity:.7}
+</style>
+</head>
+<body>
+<main>
+<div style="font-size:56px" aria-hidden="true">💡</div>
+<h1>Такої сторінки немає</h1>
+<p>Зараз відкриємо головну сторінку «Світло Херсон» — там графік за вашою адресою.</p>
+<a id="go" href="/">Відкрити графік</a>
+<small>Якщо не відкрилося само — натисніть кнопку.</small>
+</main>
+<script>
+/* a wrong or old link: go to the main page; «/Ушакова-75» or «/Ушакова%2075» becomes a search for that address */
+(function(){var p='';try{p=decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g,''))}catch(e){}
+ p=p.replace(/\.(html?|php)$/i,'').replace(/[-_+]+/g,' ').trim();
+ var q=/[A-Za-zА-Яа-яІіЇїЄєҐґ]{3,}.*\d|^\d\.\d$/.test(p)&&p.length<60?'?q='+encodeURIComponent(p):(location.search||'');
+ var u='/'+q;document.getElementById('go').href=u;setTimeout(function(){location.replace(u)},1500)})();
+</script>
+</body>
+</html>
