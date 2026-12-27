@@ -1594,7 +1594,7 @@ html body .hchips a.hc2::after,html body .fab a.fc2::after,html body .thxr-b a::
 html body .dnC .dnam.dnbig a,html body .dnmini .dq a{border-color:#ffc400!important;box-shadow:0 0 12px #ffc40044!important}
 html body .accl{margin:12px 14px 4px;padding:12px 14px;border-radius:14px;background:#c62828;color:#fff;text-align:center;font-size:16px;line-height:1.4;box-shadow:0 3px 12px #c6282855}html body .accl b{display:block;font-size:18px}html body .accl a{color:#fff;font-weight:800;text-decoration:underline;white-space:nowrap}
 html.citydark .sky .fwr [fill]:not([fill="none"]):not([fill="#6b7488"]):not([fill="#5b6472"]):not([fill="#4a5263"]):not([fill="#8a93a6"]){fill:#3a4150!important}html.citydark .sky .fwr [stroke="#ffd23f"],html.citydark .sky .fwr [stroke="#ffe680"]{stroke:#3a4150!important}html.citydark body .river i::after{display:none!important}html.citydark .lamps{filter:grayscale(1) brightness(.4)}html.citydark .sky [fill="url(#gl)"]{opacity:0!important}html.citydark .sky [fill="#ffe680"],html.citydark .sky [fill="#ffd23f"],html.citydark .sky [fill="#fff3c4"],html.citydark .sky [fill="#ffd21f"]{fill:#252b36!important}html.citydark .sky [stroke="#ffd23f"]:not(.hzn circle){stroke:#3a4150!important}html.citydark .sky .lamp circle{opacity:.25}
-html body .accb .ask{margin:14px 0 0;background:#fff;border-color:#fff}html body .accb .ask small{color:#444}html body .accb .ask.done b{color:#1b1b1f}html body .accgo{display:block;width:100%;margin-top:14px;min-height:54px;border-radius:14px;border:0;background:#ffd23f;color:#1b1b1f;font:inherit;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #9c6b00}html body .accgs{display:block;margin-top:6px;font-size:14px;opacity:.92}
+html body .accb .ask{margin:14px 0 0;background:#fff;border-color:#fff}html body .accb .ask small{color:#444}html body .accb .ask.done b{color:#1b1b1f}
 @keyframes dnneon{0%,100%{box-shadow:0 4px 0 #9c1c00,0 0 0 3px #fff20066,0 0 18px #ffb300aa}50%{box-shadow:0 4px 0 #9c1c00,0 0 0 7px #fff20033,0 0 38px #ff7a00ee}}
 @keyframes dnshine{0%,55%{left:-60%}100%{left:130%}}
 /* a heartbeat (two beats), then a short shake — every 3.2 s; the header button too (27.12: the owner wants it seen) */
@@ -3349,10 +3349,7 @@ try{showAlert(JSON.parse(localStorage.getItem('gpv-alert')||'null'))}catch(e){}
 /* 27.12: during an accident the «є / немає» tap is right in the red bar — for the person's own підчерга (the address they looked up or
    saved); without one — a button that takes them to the address field. More taps = a truer picture for everybody */
 function accSub(){const v=String(window.ACCSUB||window.MYSUB||'');return /^[1-6]\.[1-3]$/.test(v)?v:''}
-function accAsk(){const sb=accSub();if(sb)return askBox(sb);
- return `<button type="button" class="accgo" data-accgo="1">🔌 У мене немає світла — відмітити</button><small class="accgs">Напишіть адресу — і натисніть «Світла немає». Сусіди побачать.</small>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-accgo]');if(!b)return;const st=document.getElementById('st');if(!st)return;
- st.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>{try{st.focus({preventScroll:true})}catch(x){st.focus()}},400);try{window.gcEvent&&gcEvent('Аварійна смуга: відмітити')}catch(x){}});
+function accAsk(){const sb=accSub();return sb?askBox(sb):''}   /* 27.12: without a known підчерга — nothing (the owner: «непонятно для чего») */
 function showAcc(a){const el=document.getElementById('accb');if(!el)return;const live=a&&a.why&&Date.now()<Date.parse(a.until||0)&&!window.ALERT;
  try{document.documentElement.classList.toggle('citydark',!!(a&&a.why==='official'&&Date.now()<Date.parse(a.until||0)))}catch(e){}   /* the whole city: street lamps go out too */
  if(!live){if(!el.hidden&&window.gcEvent)try{gcEvent('Аварійна смуга: зникла')}catch(e){}el.hidden=true;el.innerHTML='';return}
