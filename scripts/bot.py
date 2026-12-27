@@ -2659,6 +2659,8 @@ def addr_answer(chat, text, st=None):
                 note = f"ℹ️ Читаю «{html_escape(typed)}» як «{html_escape(r['street'])}». Якщо це не ваша вулиця — напишіть її ще раз.\n\n" + note
         head, details = status_parts(sub)
         kb["inline_keyboard"].append([{"text": "❤️ Подякувати", "callback_data": "don"}])
+        if ab_line():
+            note = ab_line() + "\n\n" + note
         api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{shown}</b> — підчерга <b>{sub}</b>\n\n" + note +
             f"<blockquote expandable>{details}</blockquote>", reply_markup=kb)
     else:
@@ -4168,6 +4170,8 @@ def light_board_text(st, now=None):
         groups.setdefault(key, []).append(sb)
     rows = sorted(groups.items(), key=lambda kv: (not kv[0].startswith("🔌"), kv[1][0]))
     lines = [f"💡 <b>Світло зараз у Херсоні</b> · станом на {now:%H:%M}", ""]
+    if ab_line():
+        lines += [ab_line(), ""]
     lines += [f"{k.split(' ', 1)[0]} <b>{', '.join(v)}</b> — {k.split(' ', 1)[1]}" for k, v in rows]
     if warn:
         lines += [""] + warn
@@ -5867,6 +5871,128 @@ def _times(n):
     return "раз" if n % 10 == 1 and n % 100 != 11 else "рази" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "разів"
 
 
+# ---------- 🔴 the automatic red bar: an accident now (site, pinned board, bot answers) ----------
+# Shows by itself when ХМВА / Херсонобленерго wrote about emergency outages (news.json, read by news.py from their channels) or when
+# neighbours of 2+ підчерги report no light although it is due (BIG_MIN each, like the big-accident post); goes away by itself.
+# No posts anywhere: only the bar. The owner's /alert (alert.json) is shown instead of it while set.
+AB_ON = True
+AB_SUBS = 2            # підчерги with BIG_MIN+ neighbours without light
+AB_QUIET = 10 * 60     # no signal for this long → the bar goes (reports already count for an hour, so ~an hour after the last «немає»)
+AB_MAX = 4 * 3600      # never longer than this in one go (a stuck signal); then 30 minutes without it
+AB_OFFICIAL = 3 * 3600 # an official post about an accident counts this long (unless a later post says light is back)
+EMERG = re.compile(r"аварійн\w*\s+(?:відключ|знеструм)|екстрен\w*\s+відключ|\bГАВ\b|графік\w*\s+аварійн|перебо\w*\s+(?:зі?|із|в|у)\s+(?:електропостач|світл|електроенерг|енергопостач)"
+                   r"|знеструмл\w*\s+(?:частин|ряду|кількох|більшост|міст|громад|херсон)|(?:частина|більшість)\s+(?:міста|громади)\s+без\s+світла", re.I)
+BACK = re.compile(r"(?:віднов|повернул|повертаю|подал|заживил)\w*\s+(?:електропостач|світл|подач\w*\s+електро|енергопостач|живлен)"
+                  r"|(?:електропостачання|світло|енергопостачання)\s+(?:вже\s+)?(?:віднов|поверн)|скасован\w*\s+(?:ГАВ|графік\w*\s+аварійн|аварійн)"
+                  r"|(?:повертаємо|повертаємось|повернення)\s+до\s+(?:графік|ГПВ)|діють\s+(?:графіки\s+погодинн|ГПВ)", re.I)
+AB_NOW = {}
+AB_BACK = [0]   # when the latest official «відновлено» post came (it is newer than any accident post)
+
+
+def ab_official(now, nj=None):
+    """(«18:12», url) of the latest official post about an accident now, or None; a later «відновлено» post cancels it."""
+    nj = _news() if nj is None else nj
+    rows = []
+    for p in list(nj.get("city") or []) + list(nj.get("posts") or []):
+        try:
+            t = datetime.datetime.fromisoformat(f'{p.get("d") or nj.get("date")}T{p["at"]}').replace(tzinfo=KYIV)
+        except Exception:  # noqa: BLE001
+            continue
+        if not 0 <= (now - t).total_seconds() < AB_OFFICIAL:
+            continue
+        tx = p.get("text") or ""
+        if BACK.search(tx):
+            rows.append((t, "back", p))
+        elif (p.get("kind") == "power" or EMERG.search(tx)) and not (news_mod() and news_mod().ADVICE.search(tx) and not EMERG.search(tx)):
+            rows.append((t, "acc", p))
+    if not rows:
+        return None
+    t, k, p = max(rows, key=lambda x: x[0])
+    if k == "back":
+        AB_BACK[0] = t.timestamp()
+        return None
+    return f"{t:%H:%M}", p.get("url") or ""
+
+
+def news_mod():
+    try:
+        import news
+        return news
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def ab_neighbours(st, now):
+    """[(підчерга, people)] where BIG_MIN+ neighbours have no light although it is due by the schedule and ХМВА."""
+    t = now.timestamp()
+    out = []
+    for sub in subs():
+        off, on = live_users(st, sub, t)
+        if len(off) >= BIG_MIN and len(off) > 2 * len(on) and sched_now(sub, now)[0] == "on" \
+                and not near_off(sched_now(sub, now), now) and not ended_recently(sub, now):
+            out.append((sub, len(off)))
+    return sorted(out, key=lambda x: -x[1])
+
+
+def acc_bar(st, now=None, nj=None):
+    """The bar now: {"why": "official"|"neighbours", "at", "url", "subs", "since", "until"} or None. Keeps its state in st["ab"]."""
+    global AB_NOW
+    now = now or datetime.datetime.now(KYIV)
+    t = int(now.timestamp())
+    b = st.setdefault("ab", {})
+    if not AB_ON:
+        b.clear()
+        AB_NOW = {}
+        return None
+    AB_BACK[0] = 0
+    try:
+        off = ab_official(now, nj)
+    except Exception as e:  # noqa: BLE001
+        print("bot: acc bar official failed", e)
+        off = None
+    try:
+        nb = ab_neighbours(st, now)
+    except Exception as e:  # noqa: BLE001
+        print("bot: acc bar neighbours failed", e)
+        nb = []
+    sig = bool(off) or len(nb) >= AB_SUBS
+    if b.get("since") and AB_BACK[0] >= b["since"] - 600:
+        sig = False                       # ХМВА: «світло відновлено» — the bar goes now, whatever the old reports say
+        b["seen"] = 0
+    if b.get("since") and (t - b["since"] > AB_MAX or t - b.get("seen", 0) > AB_QUIET):
+        b.clear()
+        b["cool"] = t                     # it ended: a new bar only on a signal that is still there after the cool-down
+    if sig:
+        # after a bar ended: again only after 30 minutes, or at once on a new official post
+        if not b.get("since") and (t - b.get("cool", 0) >= 30 * 60 or off and off[0] != b.get("last_off")):
+            b["since"] = t
+        if b.get("since"):
+            b["seen"] = t
+    if not b.get("since"):
+        AB_NOW = {}
+        return None
+    if off:
+        b["last_off"] = off[0]
+    r = {"why": "official" if off else "neighbours", "since": datetime.datetime.fromtimestamp(b["since"], KYIV).strftime("%H:%M"),
+         "subs": [s_ for s_, _ in nb][:8], "until": (now + datetime.timedelta(minutes=30)).isoformat(timespec="minutes")}
+    if off:
+        r.update(at=off[0], url=off[1])
+    AB_NOW = r
+    return r
+
+
+def ab_line(html_=True):
+    """One line for the bot's answers and the pinned board while the bar is up; '' otherwise."""
+    a = AB_NOW
+    if not a:
+        return ""
+    who_ = f"за повідомленням ХМВА о {a['at']}" if a.get("why") == "official" else \
+        ("за повідомленнями сусідів" + (f" (підчерги {', '.join(a['subs'])})" if a.get("subs") else ""))
+    b_, _b = ("<b>", "</b>") if html_ else ("", "")
+    return (f"🔴 {b_}Зараз аварійні відключення в Херсоні — графік може не діяти{_b} ({who_}).\n"
+            "Світла немає не за графіком? 📞 1549 або (0552) 48-06-20")
+
+
 def write_out(st, me):
     now = time.time()
     prune_group(st)
@@ -5889,7 +6015,12 @@ def write_out(st, me):
         h_ = house_hint(st, k)
         if h_:
             houses[k] = list(h_)
-    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, "subs": {
+    try:
+        ab = acc_bar(st)
+    except Exception as e:  # noqa: BLE001
+        print("bot: acc bar failed", e)
+        ab = None
+    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"acc": ab} if ab else {}), "subs": {
         k: {"off": len(v["off"]), "on": len(v["on"]),
             "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {})}
         for k, v in sorted(by.items())}}
@@ -6690,6 +6821,10 @@ def wait(seconds):
         members(st)
     except Exception as e:  # noqa: BLE001
         print("bot: members", e)
+    try:
+        acc_bar(st)                       # the red bar's state before the pinned board is drawn
+    except Exception as e:  # noqa: BLE001
+        print("bot: acc bar failed", e)
     for f in (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, meet_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, morning_digest, hist_record, weekly_personal, monthly_thanks, weekly_quiz, jobs_digest, greet_new, prune_city):
         try:
             f(st)
@@ -6740,6 +6875,15 @@ def wait(seconds):
                     f(st)
                 except Exception as e:  # noqa: BLE001
                     print("bot:", f.__name__, "failed", e)
+            prev = (AB_NOW.get("since"), AB_NOW.get("why"))
+            try:
+                acc_bar(st)
+            except Exception as e:  # noqa: BLE001
+                print("bot: acc bar failed", e)
+            if prev != (AB_NOW.get("since"), AB_NOW.get("why")) or AB_NOW and time.time() - st.get("ab_w", 0) > 600:
+                st["ab_w"] = int(time.time())
+                st["lb_dirty"] = True
+                write_out(st, me)          # the site sees the bar appear / go within ~2 minutes
         if st.pop("lb_dirty", None) or time.time() - st.get("lb_t", 0) > 300:
             st["lb_t"] = int(time.time())
             try:

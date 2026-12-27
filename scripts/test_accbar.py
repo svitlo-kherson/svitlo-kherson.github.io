@@ -1,0 +1,85 @@
+"""🔴 The automatic red bar: appears on an official accident post or on neighbours of 2+ підчерги, goes away by itself."""
+import datetime, sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import bot
+K = bot.KYIV
+day = datetime.datetime(2026, 12, 27, tzinfo=K)
+at = lambda h, m: day + datetime.timedelta(hours=h, minutes=m)
+bot._queues = lambda: [{"q": q, "times": []} for q in range(1, 7)]
+bot.ended_recently = lambda sub, now=None: ""
+NJ = {"date": "2026-12-27", "posts": [], "city": []}
+bot._news = lambda: NJ
+
+def power(h, m, text, kind="power"):
+    return {"d": "2026-12-27", "at": f"{h:02d}:{m:02d}", "kind": kind, "url": f"https://t.me/kherson_miskrada/{h}{m}", "text": text}
+
+# official
+NJ["city"] = [power(17, 56, "У Херсонській громаді фіксуються перебої з електропостачанням. Наразі фахівці з’ясовують причини.")]
+assert bot.ab_official(at(18, 30)) == ("17:56", "https://t.me/kherson_miskrada/1756")
+assert bot.ab_official(at(21, 30)) is None                          # older than 3 hours
+NJ["city"].append(power(19, 10, "Електропостачання відновлено в повному обсязі."))
+assert bot.ab_official(at(19, 20)) is None                          # a later «відновлено» post cancels it
+NJ["city"] = [power(9, 0, "Тролейбуси не курсують через знеструмлення контактної мережі", "transport")]
+assert bot.ab_official(at(9, 30)) is None                           # transport news is not an accident at homes
+NJ["city"] = []
+NJ["posts"] = [{"at": "12:05", "text": "Укренерго: у Херсонській області застосовуються графіки аварійних відключень (ГАВ)."}]
+assert bot.ab_official(at(12, 30))
+NJ["posts"] = [{"at": "12:05", "text": "Планується відключення черги 3 (підчерга 3.1) з 14:00 до 17:00"}]
+assert bot.ab_official(at(12, 30)) is None                          # a planned announcement
+NJ["posts"] = []
+
+# neighbours
+def reps(sub, n, t, off=True):
+    return [{"u": f"{sub}-{i}", "s": sub, "off": off, "t": int(t)} for i in range(n)]
+now = at(18, 40)
+st = {"reports": reps("2.2", 20, now.timestamp() - 300), "web": []}
+assert bot.acc_bar(st, now) is None and bot.ab_line() == ""          # one підчерга is not enough
+st["reports"] += reps("3.1", 16, now.timestamp() - 300)
+a = bot.acc_bar(st, now)
+assert a and a["why"] == "neighbours" and a["subs"] == ["2.2", "3.1"] and a["since"] == "18:40", a
+line = bot.ab_line()
+assert "аварійні відключення" in line and "сусідів" in line and "1549" in line and "2.2" in line, line
+# the board shows it on top
+bot.count_off = lambda st_, sb: 0
+bot.back_early = lambda *x, **k: 0
+board = bot.light_board_text(st, now)
+assert board.split("\n")[2].startswith("🔴"), board
+# an official post comes: the reason becomes official
+NJ["city"] = [power(18, 45, "Через аварію значна частина міста без світла. Фахівці працюють.")]
+a = bot.acc_bar(st, at(18, 50))
+assert a["why"] == "official" and a["at"] == "18:45" and a["since"] == "18:40", a
+assert "ХМВА о 18:45" in bot.ab_line()
+# reports age out, no new signal → after AB_QUIET the bar goes
+st["reports"] = []
+NJ["city"] = []
+assert bot.acc_bar(st, at(18, 55))                                   # still within the quiet minutes
+assert bot.acc_bar(st, at(19, 1)) is None and bot.ab_line() == ""
+# ХМВА: restored → gone at once, though neighbours' reports of the last hour are still there
+st["reports"] = reps("2.2", 20, at(20, 30).timestamp()) + reps("3.1", 20, at(20, 30).timestamp())
+assert bot.acc_bar(st, at(20, 32))
+NJ["city"] = [power(20, 40, "Світло повернули, електропостачання відновлено.")]
+assert bot.acc_bar(st, at(20, 42)) is None
+NJ["city"] = []
+# right after: no flicker back on from leftover reports for 30 minutes
+st["reports"] = reps("2.2", 20, at(20, 50).timestamp()) + reps("3.1", 20, at(20, 50).timestamp())
+assert bot.acc_bar(st, at(20, 52)) is None
+assert bot.acc_bar(st, at(21, 15))                                   # 30 minutes later, still going on: back
+# never longer than AB_MAX in one go
+st2 = {"reports": [], "web": []}
+NJ["city"] = []
+for m in range(0, 5 * 60, 10):
+    t_ = at(8, 0) + datetime.timedelta(minutes=m)
+    st2["reports"] = reps("1.1", 20, t_.timestamp()) + reps("1.2", 20, t_.timestamp())
+    r = bot.acc_bar(st2, t_)
+    if m == 0:
+        assert r
+    if m == 4 * 60 + 10:
+        assert r is None, m
+# light due by the schedule only: an outage now is not an accident
+bot.sched_now = lambda sub, now=None: ("sched", "18:00", "21:00")
+st3 = {"reports": reps("2.2", 20, now.timestamp()) + reps("3.1", 20, now.timestamp()), "web": []}
+assert bot.ab_neighbours(st3, now) == []
+# the switch
+bot.AB_ON = False
+assert bot.acc_bar(st, at(20, 30)) is None
+print("accbar ok")

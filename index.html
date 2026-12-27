@@ -270,7 +270,7 @@ main>#day{width:100%;box-sizing:border-box}
 @media(prefers-reduced-motion:reduce){.fab{animation:none}}
 body.has-fab .foot{padding-bottom:90px}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
-.alertb .ai{font-size:28px;line-height:1;flex:none}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
+.alertb .ai{font-size:28px;line-height:1;flex:none}.accb a{color:#fff;text-decoration:underline;font-weight:700}.accb small+small{margin-top:6px}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
 .pwn.alr{background:#c62828!important;color:#fff!important}
 .nzl{display:flex;gap:12px;align-items:center;margin:10px 12px 12px;padding:12px 14px;border-radius:12px;background:light-dark(#fff6d1,#2e2a14);box-shadow:inset 0 0 0 2px #e0b400;color:inherit;text-decoration:none;text-align:left}.nzl>span:first-child{font-size:26px;flex:none}.nzl b{display:block;font-size:18px}.nzl small{display:block;font-size:14px;opacity:.85}
 .now .why{margin-top:6px;font-size:15px;line-height:1.35;opacity:.92}
@@ -700,6 +700,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 <p class="vbhint" id="vbhint" hidden><a href="https://invite.viber.com/?g2=AQB%2FCafxS2BYfFesjlQpraY%2BtUFzSINk3oXebYWlwuo0UwhoU4nTjBDJvcm4jKc0" target="_blank" rel="noopener" data-gc="viber-hint"><b>Ви у Viber?</b> Підпишіться на наш канал — графік і оголошення прийдуть самі&nbsp;→</a><button type="button" aria-label="Закрити" id="vbhx">×</button></p>
 <main>
 <div class="wrap alertw" id="alertb" role="alert" hidden></div>
+<div class="wrap alertw" id="accb" role="status" hidden></div>
 <div class="cols">
 <div class="colL">
 <section class="wrap" id="mine"></section>
@@ -3308,9 +3309,17 @@ window.ALERT=null;
 function showAlert(a){const el=document.getElementById('alertb');if(!el)return;const live=a&&a.text&&Date.now()<Date.parse(a.until);const was=!!window.ALERT;window.ALERT=live?a:null;
  if(!live){el.hidden=true;el.innerHTML=''}else{const t=String(a.set||'').slice(11,16);
   el.innerHTML=`<div class="alertb"><span class="ai" aria-hidden="true">⚠️</span><div><b>${esc(a.text)}</b>${t?`<small>Повідомлення сайту о ${esc(t)}</small>`:''}</div></div>`;el.hidden=false}
- if(was!==!!window.ALERT){try{last&&bigAnswer(last)}catch(e){}try{window.skyReal&&window.skyReal(1)}catch(e){}}}
+ if(was!==!!window.ALERT){try{last&&bigAnswer(last)}catch(e){}try{window.skyReal&&window.skyReal(1)}catch(e){}try{showAcc(window.REP&&window.REP.acc)}catch(e){}}}
 async function loadAlert(){try{const r=await fetch('alert.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return showAlert(null);const a=await r.json();try{localStorage.setItem('gpv-alert',JSON.stringify(a))}catch(e){}showAlert(a)}catch(e){}}
 try{showAlert(JSON.parse(localStorage.getItem('gpv-alert')||'null'))}catch(e){}
+/* 🔴 automatic «аварійні відключення» bar (reports.json → acc, made by the bot from ХМВА posts and neighbours' reports; it goes by itself).
+   The owner's own message (alert.json) is shown instead of it while set */
+function showAcc(a){const el=document.getElementById('accb');if(!el)return;const live=a&&a.why&&Date.now()<Date.parse(a.until||0)&&!window.ALERT;
+ if(!live){if(!el.hidden&&window.gcEvent)try{gcEvent('Аварійна смуга: зникла')}catch(e){}el.hidden=true;el.innerHTML='';return}
+ const who=a.why==='official'?`За повідомленням ХМВА о ${esc(a.at||'')}${a.url?` · <a href="${esc(a.url)}" target="_blank" rel="noopener">читати</a>`:''}`
+  :`За повідомленнями сусідів${a.subs&&a.subs.length?` · підчерги ${esc(a.subs.join(', '))}`:''}`;
+ const was=el.hidden;el.innerHTML=`<div class="alertb accb"><span class="ai" aria-hidden="true">🔴</span><div><b>Зараз аварійні відключення в Херсоні — графік може не діяти</b><small>${who}</small><small>Світла немає не за графіком? 📞 <a href="tel:1549">1549</a> або <a href="tel:+380552480620">(0552) 48-06-20</a></small></div></div>`;el.hidden=false;
+ if(was&&window.gcEvent)try{gcEvent('Аварійна смуга: показана')}catch(e){}}
 /* reports from people via the Telegram bot (reports.json: counts per підчерга for the last 30 minutes, no personal data) */
 var REPMIN=10;
 function repOf(sub){const r=window.REP;return r&&r.subs&&sub?r.subs[sub]:null}
@@ -3344,7 +3353,7 @@ function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';
  return `<a class="repb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🔌 У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли багато людей з підчерги ${esc(sub)} повідомлять, тут побачать усі. Не відкривається? Знайдіть у Telegram бота <b>@${esc(b)}</b> і напишіть йому «${esc(sub)} немає світла».</small>`}
 function bkBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';const k=String(sub).replace('.','_');
  return `<a class="bkb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=bk_${k}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=bk_${k}" target="_blank" rel="noopener">💡 Написати мені в Telegram, коли дадуть світло</a>`}
-async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;try{drawTgLinks()}catch(e){}
+async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;try{showAcc(j.acc)}catch(e){}try{drawTgLinks()}catch(e){}
  if(was!==JSON.stringify(j)||!window.REPD){window.REPD=1;try{last&&!ans.contains(document.activeElement)&&bigAnswer(last)}catch(e){}try{(window.drawAllX||drawAll)()}catch(e){}}}catch(e){}}
 /* Telegram links: open the app directly (tg://) — works even where the t.me website is blocked; fall back to t.me */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.tgl[data-tg]');if(!a)return;e.preventDefault();
