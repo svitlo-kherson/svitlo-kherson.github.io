@@ -2195,6 +2195,42 @@ def transport_text(now=None):
     return "\n\n".join(out) + "\n\n<i>За повідомленнями ХМВА.</i>"
 
 
+SHORT_OFF = re.compile(r"^\W*(?:(?:під)?черга\W*)?(?:([1-6])\s*[.,_:]\s*([1-3])\W*)?(?:(?:під)?черга\W*)?(?:(?:в|у)\s+(?:нас|мене)\s+)?"
+                       r"(?:(?:теж|тоже|також|вже|уже|ще|досі|знову|опять|тільки\s+що|только\s+что|зараз|сейчас)\s+)*"
+                       r"(?:нема\w*|не\s*ма[єе]|нет|нету|немає|зникл\w*|пропал\w*|вимкнул\w*|відключил\w*|отключил\w*|выключил\w*|вирубил\w*)\W*$", re.I)
+IMPATIENT = re.compile(r"^\W*(?:що\s+ти\s+мовчиш|чого\s+мовчиш|ти\s+де|ало+|алло+|ну\s+і\s+ігнор|ну\s+и\s+игнор|игнор|ігнор|нет\s+ответа|немає\s+відповіді|"
+                       r"відповідай\w*|ответь\w*|яка\s+причина|какая\s+причина|що\s+сталос[яь]|что\s+случилось|в\s+чому\s+справа|в\s+чем\s+дело|"
+                       r"коли\s+дадуть|когда\s+дадут|коли\s+буде|когда\s+будет)\W*\??\W*$", re.I)
+
+
+def impatient_answer(st, chat, uid, text):
+    """«Що ти мовчиш?», «Ало», «Яка причина?», «Коли дадуть?» during an outage (27.12: people felt ignored): what we know for their
+    підчерга right now, and who knows the reason."""
+    mine = known_subs(st, uid, text)
+    if not mine:                                    # their latest report in the last 6 hours tells the підчерга too
+        h = who(uid)
+        rep = [r for r in st.get("reports") or [] if r.get("u") == h and time.time() - r.get("t", 0) < 6 * 3600]
+        mine = [rep[-1]["s"]] if rep else []
+    if not mine:
+        api("sendMessage", chat_id=chat, text="🙏 Я тут! Я бот — бачу графік, оголошення ХМВА й повідомлення сусідів.\n\n"
+                                               "Напишіть свою <b>підчергу</b> (наприклад «5.2») або адресу — скажу, що з вашим світлом зараз." , reply_markup=MENU)
+        return True
+    parts = []
+    for sb in mine[:2]:
+        k, n = sched_now(sb), count_off(st, sb)
+        if k[0] in ("ann", "sched"):
+            parts.append(f"🔌 <b>{sb}</b>: відключення {'за оголошенням ХМВА' if k[0] == 'ann' else 'за графіком'} — світло мають дати орієнтовно о <b>{k[2]}</b>.")
+        elif n:
+            parts.append(f"⚠️ <b>{sb}</b>: світла немає <b>не за графіком</b> — так написали <b>{n}</b> {'сусід' if n == 1 else 'сусідів'} за годину. Схоже на аварію.")
+        else:
+            parts.append(f"💡 <b>{sb}</b>: за графіком світло зараз має бути. Немає — натисніть «🔌 Немає світла», сусіди побачать.")
+    api("sendMessage", chat_id=chat, text="🙏 Я тут! " + "\n".join(parts) +
+        "\n\nПричину й точний час знає лише Херсонобленерго: <b>1549</b> або <b>(0552) 48-06-20</b>. "
+        "Я бот і бачу графік та повідомлення сусідів — щойно вони напишуть, що світло дали, табло в чаті й сайт це покажуть.", reply_markup=MENU)
+    bump(st, "imp")
+    return True
+
+
 def auto_reply(st, msg, chat, uid, text):
     """Ordinary questions get a real answer at once. → (handled, note for the owner or None = do not forward)."""
     kind = next((k for k, rx in INTENTS if rx.search(text)), None)
@@ -2972,6 +3008,13 @@ def handle_private(st, msg):
             if isinstance(ar, dict):
                 learn_from_fix(st, uid, ar)               # «Бахмутка 10» was not found, then «Бахмутська 10» was: remember
         return
+    if text and not text.startswith("/") and uid not in admins():
+        so = SHORT_OFF.match(text)
+        if so:                                     # 27.12: «4.3 немає», «6.2 немає.», «Не має», «Тільки що зникло» went to the owner as «незрозуміло»
+            if nolight_answer(st, msg, chat, uid, (f"{so.group(1)}.{so.group(2)} " if so.group(1) else "") + "немає світла"):
+                return
+        if IMPATIENT.match(text) and impatient_answer(st, chat, uid, text):
+            return
     if text and not text.startswith("/") and NOLIGHT.search(text) and uid not in admins():
         if nolight_answer(st, msg, chat, uid, text):
             return
