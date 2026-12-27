@@ -16,7 +16,9 @@ PLAN = [
      "💡 <b>Світло: де є, де немає</b>\n\nПишіть коротко: <b>вулиця + підчерга + що сталося</b>.\n"
      "Наприклад: «Перекопська 20, 2.3 — немає світла з 14:10».\n\n"
      f"📅 Графік за вашою адресою: {SITE}\n"
-     "🔌 Немає світла не за графіком? Натисніть у боті @svitlokherson_bot свою підчергу — коли повідомить багато сусідів, сайт покаже це всім."),
+     "🔌 Немає світла не за графіком? Натисніть у боті @svitlokherson_bot свою підчергу — коли повідомить багато сусідів, сайт покаже це всім.\n\n"
+     "ℹ️ Ми не Херсонобленерго — світло не вимикаємо, а збираємо графік і повідомлення сусідів. "
+     "Заявка про аварію: <b>1549</b> або <b>(0552) 48-06-20</b>."),
     ("util", "💧 Вода, тепло, газ", 7322096,
      "💧 <b>Вода, тепло, газ</b>\n\nПишіть коротко: <b>вулиця (без номера будинку) — що сталося</b>.\nНаприклад: «Перекопська — немає води», «Ушакова — дали опалення».\n\n"
      "Бот підкаже, куди дзвонити, і порахує, скільки сусідів без води, тепла чи газу. Адрес у підсумку не показує.\n\n"
@@ -90,13 +92,21 @@ PLAN = [
      "💬 <b>Балачки</b>\n\nПросто поговорити з сусідами. Будьмо чемними: без сварок, політики й образ. Реклама й посилання — видаляються."),
 ]
 GENERAL = ("👋 <b>Вітаємо в чаті сусідів «Світло Херсон»!</b>\n\n"
-           "Тут пишемо по темах:\n"
-           "📢 Новини · 💡 Світло · 💧 Вода, тепло, газ · 🔋 Як зарядитися · 🛒 Продам/Куплю/Обміняю · 📄 Пенсії й документи · 🎒 Діти й школа · 🔧 Майстри · 🚙 Авто · 🏠 Оренда · 🚗 Попутки · 💼 Робота · 🤝 Допомога · 🐾 Тварини · 👋 Знайомства · 💬 Балачки · 🛠 Ідеї й помилки\n\n"
+           "💬 <b>Тут, у «Загальному»</b> — світло, питання й просто поговорити. Напишіть підчергу чи адресу й «немає» — бот скаже, це за графіком чи аварія.\n\n"
+           "Оголошення — у темах (бот сам перенесе, якщо напишете тут):\n"
+           "🛒 Продам/Куплю/Обміняю · 🔧 Майстри · 💼 Робота · 🏠 Оренда · 🚗 Попутки · 🐾 Тварини · 🤝 Допомога · 💧 Вода, тепло, газ · 🛠 Ідеї й помилки\n\n"
            f"📅 Графік відключень за адресою: {SITE}\n"
            "📣 Термінові новини — у каналі @svitlokherson\n\n"
            "🙏 Запросіть сусідів і рідних — що більше нас, то точніше видно, де немає світла.\n"
            "Без реклами, спаму й сварок — бот видаляє такі повідомлення.\n"
            "🛡 Не пишемо про прильоти й наслідки обстрілів і не публікуємо адреси укриттів, пунктів незламності й місць, де збираються люди, а також де стоять ТЦК чи блокпости: ворог читає відкриті чати.")
+
+
+# 27.12: people write in General — it becomes «Загальне», five quiet topics are closed (history stays, the bot posts their things in General)
+GENERAL_NAME = "💬 Загальне: світло, питання, балачки"
+CLOSE_V3 = ["talk", "meet", "school", "docs", "auto"]
+CLOSE_NOTE = ("🔒 <b>Тему закрито, щоб усе було в одному місці.</b>\n\n"
+              "Пишіть, будь ласка, у «💬 Загальне» — там вас побачать більше сусідів. Бот і там підкаже телефони й відповість 💛")
 
 
 def call(m, **p):
@@ -209,6 +219,21 @@ def main():
         if r.get("ok") or "not modified" in str(r.get("description")):
             done["general_h"] = gh
             save()
+    if not done.get("v3"):
+        call("editGeneralForumTopic", chat_id=chat, name=GENERAL_NAME)
+        closed = []
+        for k in CLOSE_V3:
+            if not done.get(k):
+                continue
+            call("sendMessage", chat_id=chat, message_thread_id=done[k], text=CLOSE_NOTE, disable_notification=True)
+            r = call("closeForumTopic", chat_id=chat, message_thread_id=done[k])
+            if r.get("ok") or "NOT_MODIFIED" in str(r.get("description")):
+                closed.append(k)
+        if done.get("light"):
+            r = call("editMessageText", chat_id=chat, message_id=done["light"] + 1, text=rules["light"][1])
+            print("правило light", "оновлено" if r.get("ok") else r.get("description"))
+        done["closed"], done["move_ads"], done["v3"] = closed, True, True
+        save()
     # members: may write, send photos and videos, invite; may NOT send voice/audio/round videos/files (spam, other people's
     # recordings, wartime safety), create topics, pin, change the chat, send polls or link previews
     call("setChatPermissions", chat_id=chat, use_independent_chat_permissions=True, permissions={

@@ -1497,6 +1497,90 @@ def answer_cb(cb, **k):
         print("bot: late button answer", str(e)[:80])
 
 
+def closed_topic(key, tp=None):
+    """27.12: people talk in General, so «Балачки», «Знайомства», «Діти й школа», «Пенсії», «Авто» are closed (scripts/topics.json
+    "closed") and what the bot did there now happens in General."""
+    return key in ((tp or topics()).get("closed") or [])
+
+
+def topic_thread(key, tp=None):
+    """The thread to post in for a topic: its id, or None for General when the topic is closed (or missing)."""
+    tp = tp or topics()
+    return None if closed_topic(key, tp) else tp.get(key)
+
+
+def in_thread(msg, tid):
+    """Is the message in this topic? None = General (a reply in General may still carry a thread id, so ask is_topic_message)."""
+    return not msg.get("is_topic_message") if tid is None else msg.get("message_thread_id") == tid
+
+
+# ads written in General → moved to their topic (forwarded with the author's name, the original removed, a short note for 2 minutes)
+MOVE = [
+    ("market", re.compile(r"^\W*(?:продам|продаю|прода[єе]ться|продаётся|куплю|обміняю|обменяю|обмін|обмен|віддам|отдам|віддаю|отдаю)(?![\w])", re.I),
+     "🛒 «Продам · Куплю · Обміняю»", "там його побачать покупці"),
+    ("rent", re.compile(r"^\W*(?:здам|здаю|сдам|сдаю|зніму|сниму)(?![\w])|(?:шукаю|ищу)\s+(?:квартир|кімнат|комнат|будин|дом)\w*\s+(?:в\s+)?(?:оренд|аренд)", re.I),
+     "🏠 «Оренда житла»", "там його побачать ті, хто шукає"),
+    ("jobs", re.compile(r"(?<![\w])(?:вакансі\w*|ваканси\w*|шукаю\s+роботу|ищу\s+работу|потріб\w*\s+(?:працівник|робітник|продав|воді|вантажник|прибиральн)\w*"
+                        r"|требу\w*\s+(?:работник|рабочи|продав|водител|грузчик|уборщиц)\w*)", re.I),
+     "💼 «Робота»", "там його побачать ті, хто шукає роботу"),
+    ("masters", re.compile(r"(?:шукаю|ищу|потрібен|потрібна|нужен|нужна|порадьте|посоветуйте|порекомендуйте)\s+(?:\w+\s+)?(?:майстр|мастер|електрик|электрик|сантехн|зварюв|сварщик)\w*"
+                           r"|(?<![\w])(?:пропоную\s+послуги|предлагаю\s+услуги)", re.I),
+     "🔧 «Майстри й послуги»", "там його побачать майстри"),
+    ("pets", re.compile(r"(?:загуб\w*|потерял\w*|пропа\w*|зник\w*|втік|втекл\w*|сбежал\w*|знайш\w*|знайден\w*|найден\w*|нашли|прибил\w*)\s+(?:\w+\s+){0,2}"
+                        r"(?:кіт|кот|котик\w*|кошк\w*|кішк\w*|киц\w*|пес|песик\w*|собак\w*|цуцен\w*|щен\w*|тварин\w*)(?![\w])", re.I),
+     "🐾 «Загубилися / знайшлися тварини»", "там його побачать і поширять"),
+    ("ride", re.compile(r"(?<![\w])(?:попутк\w*|підвез\w*|подвез\w*|хто\s+їде|кто\s+едет)(?![\w])", re.I),
+     "🚗 «Попутки й підвезти»", "там його побачать водії"),
+]
+
+
+def ad_kind(msg, tp):
+    """An ad written in General (not a reply in a conversation): (key, title, why) of its topic, or None."""
+    if msg.get("is_topic_message") or msg.get("reply_to_message") or not tp.get("move_ads"):
+        return None
+    text = (msg.get("text") or msg.get("caption") or "").strip()
+    if len(text) < 8:
+        return None
+    for key, rx, title, why in MOVE:
+        if tp.get(key) and not closed_topic(key, tp) and rx.search(text):
+            return key, title, why
+    return None
+
+
+def move_ad(st, msg, tp):
+    k = ad_kind(msg, tp)
+    if not k:
+        return False
+    key, title, why = k
+    chat = msg["chat"]["id"]
+    try:
+        r = api("forwardMessage", chat_id=chat, from_chat_id=chat, message_id=msg["message_id"], message_thread_id=tp[key], disable_notification=True)
+    except Exception as e:  # noqa: BLE001
+        print("bot: move ad failed", e)
+        return False
+    if not (isinstance(r, dict) and r.get("message_id")):
+        return False
+    try_delete(chat, msg["message_id"])
+    name = html.escape(((msg.get("from") or {}).get("first_name") or "").strip()[:40])
+    try:
+        n = api("sendMessage", chat_id=chat, disable_notification=True,
+                text=f"📦 {name + ', п' if name else 'П'}еренесли ваше оголошення в тему {title} — {why} 🙏",
+                reply_markup={"inline_keyboard": [[{"text": "👉 Перейти до теми", "url": chat_topic(key)}]]})
+        if isinstance(n, dict) and n.get("message_id"):
+            st.setdefault("tmp_del", []).append([chat, n["message_id"], int(time.time()) + 120])
+    except Exception:  # noqa: BLE001
+        pass
+    bump(st, "moved")
+    return True
+
+
+def thr_kw(tid):
+    return {"message_thread_id": tid} if tid else {}
+
+
+ASKS = re.compile(r"\?|(?<![\w])(?:де|куди|як|чи|хто|підкаж\w*|порад\w*|где|куда|как|кто|подскаж\w*|посовет\w*)(?![\w])", re.I)
+
+
 def chat_topic(key="light"):
     """A link straight into a topic of the neighbours' chat (or the chat itself)."""
     base, tid = links().get("chat", "").rstrip("/"), topics().get(key)
@@ -3264,7 +3348,8 @@ def handle_group(msg, st=None):
         return
     if bad_words(st, msg, chat, uid, thread, msg.get("text") or msg.get("caption") or ""):
         return
-    in_market = bool(tp.get("market")) and thread in {tp.get(k) for k in ("market", "rent", "ride", "jobs", "masters", "util", "auto") if tp.get(k)}
+    in_market = bool(tp.get("market")) and (thread in {tp.get(k) for k in ("market", "rent", "ride", "jobs", "masters", "util", "auto") if tp.get(k)}
+                                            or bool(ad_kind(msg, tp)))        # an ad in General keeps its @contact: it is moved, not deleted
     text = (msg.get("text") or msg.get("caption") or "")
     ents = msg.get("entities") or msg.get("caption_entities") or []
     kinds = ("url", "text_link") if in_market else ("url", "text_link", "mention", "text_mention")
@@ -3303,7 +3388,7 @@ def handle_group(msg, st=None):
             except Exception as e:  # noqa: BLE001
                 print("bot: ideas topic", e)
         try:
-            if not (ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
+            if not (move_ad(st, msg, tp) or ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
                     or (msg.get("message_thread_id") == tp.get("light") and not subs_in(msg.get("text") or "") and acc_faq(st, msg, tp))):
                 light_reply(st, msg, tp)
             accidents(st)
@@ -4317,7 +4402,7 @@ def meet_hello(st, now=None):
     """Once, by day: a quiet note in the general topic about the new topic «👋 Знайомства й дружба»."""
     now = now or datetime.datetime.now(KYIV)
     tp, chat = topics(), _chat()
-    if st.get("meet_hello") or st.get("auto_off") or not chat or not tp.get("meet") or not 10 <= now.hour < 20:
+    if st.get("meet_hello") or st.get("auto_off") or not chat or not tp.get("meet") or closed_topic("meet", tp) or not 10 <= now.hour < 20:
         return
     st["meet_hello"] = 1
     try:
@@ -4332,9 +4417,12 @@ def meet_hello(st, now=None):
 
 def auto_tip(st, msg, tp):
     """In «🚙 Авто» a question about the battery, jump-starting or power from the car gets a short memo under it."""
-    if not tp.get("auto") or msg.get("message_thread_id") != tp["auto"]:
+    th = topic_thread("auto", tp)
+    if not tp.get("auto") or not in_thread(msg, th):
         return False
     text = msg.get("text") or msg.get("caption") or ""
+    if th is None and not ASKS.search(text):
+        return False                              # in General: only a real question
     if not text or len(text) > 600 or re.search(r"(?i)продам|продаю|куплю|ціна|цена|\d+\s*(?:грн|₴)", text):
         return False
     now = time.time()
@@ -4345,7 +4433,7 @@ def auto_tip(st, msg, tp):
                 return False
             seen[key] = now
             try:
-                api("sendMessage", chat_id=msg["chat"]["id"], message_thread_id=tp["auto"], disable_notification=True, text=tip +
+                api("sendMessage", chat_id=msg["chat"]["id"], **thr_kw(th), disable_notification=True, text=tip +
                     "\n\n<i>Це загальні поради. Якщо пахне горілим чи гріються дроти — не експериментуйте, до автоелектрика.</i>",
                     reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
             except Exception as e:  # noqa: BLE001
@@ -4373,10 +4461,11 @@ DOCS = [   # (what the question is about, the line to answer with) — numbers a
 
 def docs_tip(st, msg, tp):
     """In «📄 Пенсії, виплати, документи» a question gets the right phone numbers under it (the same question kind — once an hour)."""
-    if not tp.get("docs") or msg.get("message_thread_id") != tp["docs"]:
+    th = topic_thread("docs", tp)
+    if not tp.get("docs") or not in_thread(msg, th):
         return False
     text = msg.get("text") or msg.get("caption") or ""
-    if not text or len(text) > 800:
+    if not text or len(text) > 800 or (th is None and not ASKS.search(text)):
         return False
     lines = list(dict.fromkeys(line for rx, line in DOCS if rx.search(text)))[:3]
     if not lines:
@@ -4390,7 +4479,7 @@ def docs_tip(st, msg, tp):
     for k in [k for k, v in seen.items() if now - v > 86400]:
         seen.pop(k, None)
     try:
-        api("sendMessage", chat_id=msg["chat"]["id"], message_thread_id=tp["docs"], disable_notification=True,
+        api("sendMessage", chat_id=msg["chat"]["id"], **thr_kw(th), disable_notification=True,
             text="📞 <b>Куди звернутися:</b>\n" + "\n".join(lines) +
                  "\n\n☎️ Не знаєте, куди саме? Урядова гаряча лінія — <b>1545</b>.\n<i>Відповідь сусідів теж допоможе — пишіть, як вирішили 💛</i>",
             reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
@@ -4462,6 +4551,7 @@ def chat_question(st, now=None):
     tp, chat = topics(), _chat()
     if st.get("auto_off") or not tp.get("talk") or not chat or not 19 <= now.hour < 21:
         return
+    th = topic_thread("talk", tp)
     today = now.date().isoformat()
     if st.get("cq_d") == today or (prompt_day(now) and PROMPTS.get(now.weekday())):
         return                                   # on «poll» days there is no question (one bot post a day)
@@ -4470,10 +4560,10 @@ def chat_question(st, now=None):
         try_delete(chat, st["cq_mid"])
     q = QUESTIONS[now.date().toordinal() % len(QUESTIONS)]
     try:
-        st["cq_mid"] = api("sendMessage", chat_id=chat, message_thread_id=tp["talk"], disable_notification=True,
+        st["cq_mid"] = api("sendMessage", chat_id=chat, **thr_kw(th), disable_notification=True,
                            text=f"💬 <b>Питання дня</b>\n\n{q}")["message_id"]
         bump(st, "ap_cq")
-        auto_mark(st, "cq", st["cq_mid"], tp["talk"])
+        auto_mark(st, "cq", st["cq_mid"], th)
     except Exception as e:  # noqa: BLE001
         print("bot: chat question failed", e)
 
@@ -4971,7 +5061,7 @@ def weekly_quiz(st, now=None):
     st["qz_w"] = w
     q, opts, right, why = QUIZ[now.isocalendar()[1] % len(QUIZ)]
     try:
-        api("sendPoll", chat_id=chat, message_thread_id=tp["school"], question="🧠 Вікторина: " + q, options=[{"text": o} for o in opts],
+        api("sendPoll", chat_id=chat, **thr_kw(topic_thread("school", tp)), question="🧠 Вікторина: " + q, options=[{"text": o} for o in opts],
             type="quiz", correct_option_id=right, explanation=why, is_anonymous=True, disable_notification=True)
     except Exception as e:  # noqa: BLE001
         print("bot: quiz failed", e)
@@ -6287,7 +6377,7 @@ def greet_new(st, now=None):
     who_ = ", ".join(html.escape(n) for n in names[:15]) + (f" та ще {len(names) - 15}" if len(names) > 15 else "")
     text = (f"👋 <b>Вітаємо нових сусідів: {who_}!</b>\n\n"
             "Розкажіть, з якого ви району 🙂\n\n"
-            "💡 Немає світла? Напишіть у темі «Світло» адресу — бот одразу скаже, це за графіком чи аварія\n"
+            "💡 Немає світла? Напишіть підчергу або адресу — бот одразу скаже, це за графіком чи аварія\n"
             "🛒 Щось продаєте чи шукаєте — тема «Продам · Куплю»\n"
             "🤝 Потрібна допомога — тема «Допомога сусідам»")
     try:
@@ -6316,19 +6406,20 @@ def daily_prompt(st, now=None):
         return                                   # one bot post a day in the chat: a poll one day, «Питання дня» the next
     if st.get("auto_off") or not q or not 17 <= now.hour < 19 or st.get("prompt_d") == now.date().isoformat() or not chat:
         return
-    tid = topics().get(q[0])
-    if not tid:
+    tp = topics()
+    if not tp.get(q[0]):
         return
+    tid = topic_thread(q[0], tp)                 # a closed topic («Балачки») → General
     st["prompt_d"] = now.date().isoformat()
     if st.get("prompt_mid") and not st.get("prompt_poll"):      # polls stay: people like to see the results
         try_delete(chat, st["prompt_mid"])
     try:
         if q[1].startswith("POLL|"):
             parts = q[1].split("|")[1:]
-            r = api("sendPoll", chat_id=chat, message_thread_id=tid, question=parts[0], options=[{"text": o} for o in parts[1:]],
+            r = api("sendPoll", chat_id=chat, **thr_kw(tid), question=parts[0], options=[{"text": o} for o in parts[1:]],
                     is_anonymous=True, disable_notification=True)
         else:
-            r = api("sendMessage", chat_id=chat, message_thread_id=tid, text=q[1], disable_notification=True)
+            r = api("sendMessage", chat_id=chat, **thr_kw(tid), text=q[1], disable_notification=True)
         st["prompt_mid"], st["prompt_poll"] = r["message_id"], q[1].startswith("POLL|")
         bump(st, "ap_prompt")
         auto_mark(st, "prompt", r["message_id"], tid)
