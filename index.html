@@ -1580,6 +1580,22 @@ html body .hchips a.hc4{color:light-dark(#1259c3,#8ab8ff)!important}
 .tgl.abot{box-shadow:inset 0 0 0 3px #2aabee!important}.tgl.abot b{font-size:1.06em}.tgl.abot small{display:block;opacity:.85;font-weight:500}.more1{margin:.4em 0 0;font-size:.95em;opacity:.85}
 html[data-dnv='1']{--dn1:#f57c00;--dn2:#d84315;--dnsh:#8a2c0b;--dnr:#ffb74d;--dnbg:light-dark(#fff1e0,#3a240f);--dnfg:light-dark(#8a3a07,#ffd9b0);--dnhv:light-dark(#ffe0bd,#4d3018);--dnfgl:#8a3a07}html[data-dnv='2']{--dn1:#00897b;--dn2:#00695c;--dnsh:#003d36;--dnr:#4db6ac;--dnbg:light-dark(#e0f4f1,#0f2e2a);--dnfg:light-dark(#00564b,#bff0e8);--dnhv:light-dark(#c9ece6,#16403a);--dnfgl:#00564b}html[data-dnv='3']{--dn1:#5e35b1;--dn2:#4527a0;--dnsh:#241463;--dnr:#9575cd;--dnbg:light-dark(#ede7f6,#221a3a);--dnfg:light-dark(#3b1f8a,#ddd2ff);--dnhv:light-dark(#ddd2f2,#2e2450);--dnfgl:#3b1f8a}html[data-dnv='4']{--dn1:#e53935;--dn2:#b71c1c;--dnsh:#6a0f0f;--dnr:#ef9a9a;--dnbg:light-dark(#fde7e6,#3a1515);--dnfg:light-dark(#8e1414,#ffd2d0);--dnhv:light-dark(#fbd0ce,#4d1c1c);--dnfgl:#8e1414}
 html[data-dnv]:not([data-dnv='0']) .dnC a.dnbtn,html[data-dnv]:not([data-dnv='0']) .thx1 .dnmini a.dnbtn{background:linear-gradient(135deg,var(--dn1),var(--dn2))!important;box-shadow:0 4px 0 var(--dnsh),0 0 22px color-mix(in srgb,var(--dn1) 45%,transparent)!important;--wv:var(--dn1)}
+/* 27.12 «вирви око»: every «Підтримати» is one loud neon — acid yellow → orange → red, black text, a glow that breathes and a shine
+   that runs across. The same in light and dark themes; the variant texts (DNV) still rotate */
+html body .hchips a.hc2,html body .fab a.fc2,html body .thxr-b a,html body .thx1 a.hb.dn,html body .dnC a.dnbtn,html body .thx1 .dnmini a.dnbtn,
+html[data-dnv]:not([data-dnv='z']) body .dnC a.dnbtn,html[data-dnv]:not([data-dnv='z']) body .thx1 .dnmini a.dnbtn{
+ background:linear-gradient(120deg,#fff200 0%,#ffc400 38%,#ff7a00 72%,#ff2d55 100%)!important;color:#111!important;border:0!important;
+ box-shadow:0 4px 0 #9c1c00,0 0 0 3px #fff20066,0 0 26px #ffb300cc!important;position:relative;overflow:hidden;isolation:isolate;
+ animation:dnneon 1.6s ease-in-out infinite!important;text-shadow:0 1px 0 #fff8}
+html body .hchips a.hc2 *,html body .fab a.fc2 *,html body .thx1 a.hb.dn *,html body .dnC a.dnbtn *,html body .thx1 .dnmini a.dnbtn *,html[data-dnv]:not([data-dnv='z']) body .dnC a.dnbtn *,html[data-dnv]:not([data-dnv='z']) body .thx1 .dnmini a.dnbtn *{color:#111!important}
+html body .hchips a.hc2::after,html body .fab a.fc2::after,html body .thxr-b a::after,html body .thx1 a.hb.dn::after,html body .dnC a.dnbtn::after,html body .thx1 .dnmini a.dnbtn::after{
+ content:"";position:absolute;inset:-40% auto -40% -60%;width:40%;background:linear-gradient(100deg,#fff0,#fffc,#fff0);transform:skewX(-20deg);
+ animation:dnshine 2.8s ease-in-out infinite;z-index:-1;pointer-events:none}
+html body .dnC .dnam.dnbig a,html body .dnmini .dq a{border-color:#ffc400!important;box-shadow:0 0 12px #ffc40044!important}
+@keyframes dnneon{0%,100%{box-shadow:0 4px 0 #9c1c00,0 0 0 3px #fff20066,0 0 18px #ffb300aa}50%{box-shadow:0 4px 0 #9c1c00,0 0 0 7px #fff20033,0 0 38px #ff7a00ee}}
+@keyframes dnshine{0%,55%{left:-60%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){html body .hchips a.hc2,html body .fab a.fc2,html body .thxr-b a,html body .thx1 a.hb.dn,html body .dnC a.dnbtn,html body .thx1 .dnmini a.dnbtn{animation:none!important}
+ html body .hchips a.hc2::after,html body .fab a.fc2::after,html body .thxr-b a::after,html body .thx1 a.hb.dn::after,html body .dnC a.dnbtn::after,html body .thx1 .dnmini a.dnbtn::after{display:none}}
 html body .tgk-h{justify-content:center}html body .tgk-h>span:last-child{text-align:left}
 html body .tgk-live{justify-content:center;text-align:center;line-height:1.35}html body .tgk-live i{align-self:center}
 html body #nowc>.citynow{max-width:none;margin-left:0;margin-right:0}
