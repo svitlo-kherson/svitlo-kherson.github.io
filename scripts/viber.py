@@ -134,6 +134,9 @@ def post_picture(st, url, html_text, opener=None, thumb=None):
     return True
 
 
+SETTLE_MIN = 6        # minutes a new ХМВА post waits before it goes to Viber (they often fix a post right away)
+
+
 def announcements(st, news, now, opener=None):
     """Each new ХМВА announcement of today → one short post (Viber cannot edit the morning post as Telegram does).
     The first call of a day only remembers what is already there (it went into the morning post)."""
@@ -143,27 +146,58 @@ def announcements(st, news, now, opener=None):
         return 0
     seen = v.get("ann") if v.get("ann_d") == today else None
     posts = news.get("posts") or []
-    keys = [str(p.get("at", "")) + "|" + ",".join(sorted({s for it in p.get("items") or [] for s in it.get("subs") or []})) for p in posts]
+    subs_of = lambda p: sorted({s for it in p.get("items") or [] for s in it.get("subs") or []})
+    keys = [str(p.get("at", "")) + "|" + ",".join(subs_of(p)) for p in posts]
     if seen is None:
         v["ann_d"], v["ann"] = today, keys
+        v["annid"] = {str(p.get("id")): subs_of(p) for p in posts if p.get("id")}
         return 0
+    ids = v.setdefault("annid", {})
+    nowm = now.hour * 60 + now.minute
     n = 0
     for p, k in zip(posts, keys):
         if k in seen:
             continue
+        pid, subs = str(p.get("id") or ""), subs_of(p)
+        if pid and pid in ids:
+            # the same ХМВА post, edited afterwards (27.12: «1.1, 1.3» became «1.1, 1.2, 1.3»): only what changed, not the whole again
+            seen.append(k)
+            old = set(ids[pid])
+            ids[pid] = subs
+            add, gone = [x for x in subs if x not in old], [x for x in sorted(old) if x not in subs]
+            lines = []
+            for it in p.get("items") or []:
+                a = [x for x in it.get("subs") or [] if x in add]
+                if a and it.get("from"):
+                    lines.append(f"• додано {'підчерги' if len(a) > 1 else 'підчергу'} {', '.join(a)} — з {it['from']} до {it.get('to', '')}")
+            if gone:
+                lines.append(f"• {'підчерги' if len(gone) > 1 else 'підчергу'} {', '.join(gone)} прибрано з оголошення")
+            if lines and 7 <= now.hour < 22 and post(st, f"✏️ ХМВА уточнила оголошення ({p.get('at', '')}):\n" + "\n".join(lines), opener=opener):
+                n += 1
+            continue
+        try:                                                    # a fresh post settles a few minutes first: ХМВА often corrects
+            age = nowm - (int(str(p.get("at"))[:2]) * 60 + int(str(p.get("at"))[3:5]))   # a post right after publishing it
+        except ValueError:
+            age = 99
+        if 0 <= age < SETTLE_MIN:
+            continue
         seen.append(k)
+        if pid:
+            ids[pid] = subs
         lines = []
         for it in p.get("items") or []:
             qs = sorted({s.split(".")[0] for s in it.get("subs") or []})
-            subs = ", ".join(it.get("subs") or [])
-            if it.get("from") and subs:
-                lines.append(f"• черга {', '.join(qs)} (підчерги {subs}) — з {it['from']} до {it.get('to', '')}")
+            sb = ", ".join(it.get("subs") or [])
+            if it.get("from") and sb:
+                lines.append(f"• черга {', '.join(qs)} (підчерги {sb}) — з {it['from']} до {it.get('to', '')}")
         if p.get("cancel"):
             lines.append("• частину відключень скасовано")
         if not lines:
             continue
         if 7 <= now.hour < 22 and post(st, f"📢 ХМВА оголосила відключення на сьогодні ({p.get('at', '')}):\n" + "\n".join(lines), opener=opener):
             n += 1
+    if len(ids) > 40:
+        v["annid"] = dict(list(ids.items())[-40:])
     v["ann"] = seen[-40:]
     return n
 
