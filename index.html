@@ -1592,6 +1592,8 @@ html body .hchips a.hc2::after,html body .fab a.fc2::after,html body .thxr-b a::
  content:"";position:absolute;inset:-40% auto -40% -60%;width:40%;background:linear-gradient(100deg,#fff0,#fffc,#fff0);transform:skewX(-20deg);
  animation:dnshine 2.8s ease-in-out infinite;z-index:-1;pointer-events:none}
 html body .dnC .dnam.dnbig a,html body .dnmini .dq a{border-color:#ffc400!important;box-shadow:0 0 12px #ffc40044!important}
+html body .accl{margin:12px 14px 4px;padding:12px 14px;border-radius:14px;background:#c62828;color:#fff;text-align:center;font-size:16px;line-height:1.4;box-shadow:0 3px 12px #c6282855}html body .accl b{display:block;font-size:18px}html body .accl a{color:#fff;font-weight:800;text-decoration:underline;white-space:nowrap}
+html.citydark .lamps{filter:grayscale(1) brightness(.4)}html.citydark .sky [fill="url(#gl)"]{opacity:0!important}html.citydark .sky [fill="#ffe680"],html.citydark .sky [fill="#ffd23f"],html.citydark .sky [fill="#fff3c4"],html.citydark .sky [fill="#ffd21f"]{fill:#252b36!important}html.citydark .sky [stroke="#ffd23f"]:not(.hzn circle){stroke:#3a4150!important}html.citydark .sky .lamp circle{opacity:.25}
 @keyframes dnneon{0%,100%{box-shadow:0 4px 0 #9c1c00,0 0 0 3px #fff20066,0 0 18px #ffb300aa}50%{box-shadow:0 4px 0 #9c1c00,0 0 0 7px #fff20033,0 0 38px #ff7a00ee}}
 @keyframes dnshine{0%,55%{left:-60%}100%{left:130%}}
 /* a heartbeat (two beats), then a short shake — every 3.2 s; the header button too (27.12: the owner wants it seen) */
@@ -2156,7 +2158,7 @@ function core0(raw,loose){const words=nsOf(raw).split(' ').filter(w=>w.length>1|
   if(words.length>1){const w=words[words.length-1];if(w.length>=4&&!/^балк/.test(w)){h=by(sw(w));if(!h.length)h=by(sw(stem(w)));if(h.length){const c=close(h,[w],2);if(c.length)return c;if(!cand.length)cand=h}}}
   APPROX=true;if(cand.length)return cand;
   const ws=words.filter(w=>w.length>=4);
-  const fz=tks=>ws.every(w=>{const th=w.length>=6?2:1;return tks.some(t=>w.length>4?(lev(w,t)<=th||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1)):(t[0]===w[0]&&lev(w,t)<=1))});   /* 4 letters: the whole word only («Мрний» = Мирний, but «Тест» ≠ Театральна) */
+  const fz=tks=>ws.every(w=>{const th=w.length>=6?2:1;return tks.some(t=>w.length>4?((d=>d<=1||d<=th&&t[0]===w[0])(lev(w,t))||(t.length>w.length&&lev(w,t.slice(0,w.length))<=1)):(t[0]===w[0]&&lev(w,t)<=1))});   /* 27.12: two mistakes only with the right first letter — «бородина» is not «Сорокіна» */   /* 4 letters: the whole word only («Мрний» = Мирний, but «Тест» ≠ Театральна) */
   if(ws.length){const ok=new Set(STREETS.filter(S=>fz(S.tk)).map(S=>S.ns));
     h=ALL.filter(x=>ok.has(x.ns));
     /* a typo in a new name that the file does not use yet («Гната Хотевича» → Хоткевича → the old name in the file) */
@@ -2705,7 +2707,7 @@ function find0(){
   /* «Зараз світло є» under «5 людей — немає світла» confuses: say it is the schedule, and mark the card */
   if(nbStrong(h.sub,off)){const w=big.querySelector('.now .w');if(w)w.textContent='За графіком світло є';big.querySelector('.now').classList.add('nbw')}
   const where=big.querySelector('.now');/* reporting itself is the «Як у вас зараз?» box (one tap, no Telegram); here only the neighbours' line and «another підчерга» */
-  const html=neighLine(h.sub,off)+(h.guess?`<div class="rep2"><a class="btn r2 r2b" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(mainOf(h.street||'')+' '+(h.num||''))}" target="_blank" rel="noopener">✋ У мене інша підчерга</a><small>Відкриється наш бот у Telegram</small></div>`:'');
+  const html=accLine(h.sub,off)+neighLine(h.sub,off)+(h.guess?`<div class="rep2"><a class="btn r2 r2b" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(mainOf(h.street||'')+' '+(h.num||''))}" target="_blank" rel="noopener">✋ У мене інша підчерга</a><small>Відкриється наш бот у Telegram</small></div>`:'');
   (where||big).insertAdjacentHTML('afterend',html)}catch(e){}}}
 /* 👥 what neighbours of this підчерга told the bot during the last hour (reports.json: counts only, no personal data) */
 function nbStrong(sub,offNow){const x=repOf(sub);return !offNow&&!!x&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)}
@@ -3338,6 +3340,7 @@ try{showAlert(JSON.parse(localStorage.getItem('gpv-alert')||'null'))}catch(e){}
 /* 🔴 automatic «аварійні відключення» bar (reports.json → acc, made by the bot from ХМВА posts and neighbours' reports; it goes by itself).
    The owner's own message (alert.json) is shown instead of it while set */
 function showAcc(a){const el=document.getElementById('accb');if(!el)return;const live=a&&a.why&&Date.now()<Date.parse(a.until||0)&&!window.ALERT;
+ try{document.documentElement.classList.toggle('citydark',!!(a&&a.why==='official'&&Date.now()<Date.parse(a.until||0)))}catch(e){}   /* the whole city: street lamps go out too */
  if(!live){if(!el.hidden&&window.gcEvent)try{gcEvent('Аварійна смуга: зникла')}catch(e){}el.hidden=true;el.innerHTML='';return}
  const who=a.why==='official'?`За офіційним повідомленням о ${esc(a.at||'')}${a.url?` <a href="${esc(a.url)}" target="_blank" rel="noopener">читати&nbsp;›</a>`:''}`
   :`Так пишуть сусіди${a.subs&&a.subs.length?` з підчерг ${esc(a.subs.slice(0,6).join(', '))}`:''}`;
@@ -3347,6 +3350,9 @@ function showAcc(a){const el=document.getElementById('accb');if(!el)return;const
 /* reports from people via the Telegram bot (reports.json: counts per підчерга for the last 30 minutes, no personal data) */
 var REPMIN=10;
 function repOf(sub){const r=window.REP;return r&&r.subs&&sub?r.subs[sub]:null}
+/* the red bar is up and this черга is in it: the card must not say only «світло є» */
+function accLine(sub,offNow){if(offNow||!sub||!window.accOff||!window.accOff(String(sub).split('.')[0]))return'';
+ return `<p class="accl">⚡ <b>Зараз аварійні відключення</b> — світла може не бути, навіть коли за графіком воно є. Немає світла? 📞 <a href="tel:1549">1549</a> або <a href="tel:+380552480620">(0552) 48-06-20</a></p>`}
 function repLine(sub,offNow){const x=repOf(sub);if(!x||offNow||x.off<REPMIN||x.off<=x.on)return'';
  return `<p class="pwn rep">🔌 <b>Схоже, у підчерзі ${esc(sub)} немає світла не за графіком.</b> За останню ${(window.REP.window||60)>=60?'годину':(window.REP.window+' хв')} про це повідомили ${x.off} ${x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'людини':'людей'} (востаннє о ${esc(x.last)}).</p>`}
 /* «Графік і насправді» — how the schedule came true this week, from what neighbours wrote (reports.json → facts) */

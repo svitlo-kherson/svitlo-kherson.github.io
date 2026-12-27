@@ -545,7 +545,8 @@ def loose_rows(words, R):
     def fz(tks):
         for w in ws:
             th = 2 if len(w) >= 7 else 1
-            if not any((lev(w, t) <= th or (len(t) > len(w) and lev(w, t[:len(w)]) <= 1)) if len(w) > 4
+            # two mistakes only when the first letter is right: «бородина» is not «Сорокіна» (27.12)
+            if not any(((lambda d: d <= 1 or d <= th and t[0] == w[0])(lev(w, t)) or (len(t) > len(w) and lev(w, t[:len(w)]) <= 1)) if len(w) > 4
                        else (t[0] == w[0] and lev(w, t) <= 1) for t in tks):
                 return False
         return True
@@ -628,7 +629,8 @@ def typo_rows(street, data=None):
         if len(w) < 5 or len(t) < 4:
             return False
         lim = 1 if len(w) < 7 else 2
-        return min(lev(w, t), lev(w, t[:len(w)])) <= lim
+        d = min(lev(w, t), lev(w, t[:len(w)]))
+        return d <= 1 or d <= lim and t[0] == w[0]
 
     hits = [r for r in R if all(any(close(w, t) for t in r["tk"]) for w in words)]
     if not any(all(any(t.startswith(w) for t in r["tk"]) for w in words) for r in hits) and hits:

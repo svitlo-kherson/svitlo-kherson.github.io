@@ -190,6 +190,8 @@ def sky_check(pw, url):
             bad(f"картинка з будинками ({w}px): на екрані видно {seen} цифр черг замість 6")
         mism = pg.evaluate("""(()=>{const q=[...document.querySelectorAll('.qc')].map(c=>c.classList.contains('off'));
           return [...document.querySelectorAll('.sky .hz')].filter((g,i)=>i<q.length&&g.classList.contains('off')!==q[i]).map(g=>g.dataset.g)})()""")
+        # the red «аварійні відключення» bar darkens houses on purpose: those черги are not a mismatch
+        mism = [g for g in mism if not pg.evaluate(f"!!(window.accOff&&window.accOff('{g}'))")]
         if mism and not pg.evaluate("!!window.ALERT"):
             bad(f"картинка з будинками ({w}px): темні будинки не збігаються з чергами без світла ({', '.join(mism)})")
         r = pg.evaluate("""(()=>{const s=document.querySelector('.sky').getBoundingClientRect();
@@ -200,8 +202,9 @@ def sky_check(pw, url):
         # a tap blinks the windows and then shows the черга's REAL state, with a line in words
         now = pg.evaluate(f"document.querySelector('.sky .hz[data-g=\"{r[2]}\"]').classList.contains('off')")
         tip = pg.text_content(".skytip") or ""
-        q_off = pg.evaluate(f"!!(window.SKYQ&&window.SKYQ('{r[2]}')||{{}}).off||!!window.ALERT")
-        if f"Черга {r[2]}" not in tip or now != q_off or ("🔌" in tip) != now:
+        acc = pg.evaluate(f"!!(window.accOff&&window.accOff('{r[2]}'))")
+        q_off = pg.evaluate(f"!!(window.SKYQ&&window.SKYQ('{r[2]}')||{{}}).off||!!window.ALERT") or acc
+        if f"Черга {r[2]}" not in tip or now != q_off or (("🔌" in tip) != now and not (acc and "аварійні" in tip)):
             bad(f"картинка з будинками ({w}px): натискання на будинок не показує стан черги ({tip!r})")
         c.close()
     b.close()
