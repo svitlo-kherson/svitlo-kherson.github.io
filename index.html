@@ -2806,7 +2806,8 @@ function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs')
  w.querySelector('.qpg').innerHTML=hid.map(c=>{const n=c.dataset.q,off=c.classList.contains('off');
   /* the schedule is not the whole truth: if ≥5 neighbours of a subqueue told the bot «немає світла» this hour, say so (same rule as «Світла немає не за графіком») */
   const R=(window.REP&&window.REP.subs)||{},nb=off?[]:Object.entries(R).filter(([sb,x])=>sb.split('.')[0]===String(n)&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)).map(([sb])=>sb).sort();
-  const cls=off?'off':nb.length?'nb':'on',txt=off?'🔌 немає світла':nb.length?`⚠️ немає в ${nb.join(', ')}`:'💡 є світло<br><small>за графіком</small>';
+  const A=window.ANN_OFF,part=off&&A&&!A.q.has(String(n))?[...A.s].filter(x=>x.split('.')[0]===String(n)).sort():[];   /* ХМВА switched off only some підчерги: say which */
+  const cls=off?'off':nb.length?'nb':'on',txt=off?(part.length?`🔌 немає в ${part.join(', ')}`:'🔌 немає світла'):nb.length?`⚠️ немає в ${nb.join(', ')}`:'💡 є світло<br><small>за графіком</small>';
   return `<button type="button" data-q="${n}" class="${cls}"><small>черга</small><b>${n}</b><span>${txt}</span></button>`}).join('');
  w.querySelector('.qpn').hidden=!w.querySelector('.qpg .nb');
  t.innerHTML=all?'<b>Згорнути ▴</b>':'<b>Показати всі черги ▾</b>'}
@@ -2921,7 +2922,8 @@ function skyPlay(el){const GG=()=>[...el.querySelectorAll('.hz')];let touched=0,
   h.classList.add('flk');setTimeout(()=>{h.classList.remove('flk');h.classList.toggle('off',off)},760);
   const mine=typeof savedQ==='string'&&savedQ&&savedQ.split('.')[0]===String(n)?' (ваша)':'';
   const ann=!!(st&&st.ann)||!!window.ALERT,tu=st&&st.until!=null?hm(st.until):'',tf=st&&st.from!=null&&isFinite(st.from)?hm(st.from):'';   /* only ХМВА's announcement is sure; the schedule says «можливо» */
-  say(x,`🏠 Черга ${n}${mine}: `+(off?(ann?`🔌 світла немає${tu?' до '+tu:''}`:`🔌 за графіком можливе відключення${tu?' до '+tu:''}`):(ann?`💡 світло є${tf?' · вимкнуть о '+tf:''}`:`💡 світло є${tf?' · за графіком можливе з '+tf:''}`)))};
+  const A=window.ANN_OFF,part=off&&A&&!A.q.has(String(n))?[...A.s].filter(y=>y.split('.')[0]===String(n)).sort():[];
+  say(x,`🏠 Черга ${n}${mine}: `+(off?(ann?`🔌 ${part.length?'немає в '+part.join(', '):'світла немає'}${tu?' до '+tu:''}`:`🔌 за графіком можливе відключення${tu?' до '+tu:''}`):(ann?`💡 світло є${tf?' · вимкнуть о '+tf:''}`:`💡 світло є${tf?' · за графіком можливе з '+tf:''}`)))};
  let hintN=0;try{hintN=+(localStorage.getItem('gpv-skyhint')||0)}catch(e){}
  const noHint=()=>{el.classList.remove('hint');try{localStorage.setItem('gpv-skyhint','9')}catch(e){}};
  if(hintN<3)setTimeout(()=>{if(touched)return;const c=el.querySelector('.hz[data-g="1"] .hzn')||el.querySelector('.hzn');if(!c)return;const r=c.getBoundingClientRect();
