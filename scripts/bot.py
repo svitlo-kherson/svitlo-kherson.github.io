@@ -1377,6 +1377,23 @@ DONATE = ("💛 <b>Підтримати «Світло Херсон»</b>\n\n"
           "Бот і сайт безкоштовні й без реклами — щодня самі перевіряють графік і новини ХМВА за вас. "
           "Працюють, поки їх підтримують ті, кому вони допомагають. Ваша підтримка дає час на нове корисне.\n\n"
           "Натисніть суму — відкриється monobank, сума вже вписана. Будь-яка картка, без реєстрації 🙏")
+DONATE_V = [   # 27.12: the same words every time stop being read — a different honest one each week (same five as on the site)
+    "🏠 <b>Цей сайт і бот зробив херсонець для херсонців</b>\n\nБез реклами, грантів і фірм — сусід, який щодня перевіряє графік за вас. "
+    "Чашка кави від вас — і все працює далі.",
+    "⏱ <b>Скільки часу вам зекономив цей бот?</b>\n\nНе треба шукати по каналах і перепитувати в чатах — графік і оголошення ХМВА приходять самі. "
+    "Якщо допомагає — віддячте, скільки не шкода.",
+    "🤝 <b>Херсонці тримають «Світло Херсон» разом</b>\n\nБот і сайт живуть лише на підтримці тих, кому допомагають: без реклами й платних функцій. "
+    "Навіть 20 ₴ мають значення.",
+    "🔧 <b>Що зробимо далі — залежить від вас</b>\n\nВаша підтримка — це час на нове: точніші нагадування, підказки для літніх людей, усі новини міста в одному місці.",
+    "🕯 <b>Тепла вам цієї зими</b>\n\nМи стежимо за світлом за вас, щоб ви могли бути з рідними. Якщо бот допоміг — підтримайте, щоб він працював і далі.",
+]
+
+
+def donate_text(now=None):
+    now = now or datetime.datetime.now(KYIV)
+    return DONATE_V[now.isocalendar()[1] % len(DONATE_V)] + "\n\nНатисніть суму — відкриється monobank, сума вже вписана. Будь-яка картка, без реєстрації 🙏"
+
+
 
 INVITE = ("💛 <b>Запросіть сусідів і рідних</b>\n\n"
           "Перешліть їм це повідомлення або натисніть «Поділитися»:\n\n"
@@ -2961,7 +2978,7 @@ def handle_private(st, msg):
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
         bump(st, "don")
-        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
+        api("sendMessage", chat_id=chat, text=donate_text(), reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         if uid not in admins() and not text.startswith("/"):
             forward_to_admins(msg, st, "показав, як підтримати")
         return
@@ -3017,7 +3034,7 @@ def handle_callback(st, cb):
         e_ = (st.get("sb") or {}).get(who(cb["from"]["id"]))
         if e_ is not None:
             e_["dn"] = int(time.time())
-        api("sendMessage", chat_id=chat, text=DONATE, reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
+        api("sendMessage", chat_id=chat, text=donate_text(), reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         return
     mz = re.match(r"mz:(7|ban):(\d+)$", data)
     if mz:
