@@ -5993,6 +5993,84 @@ def ab_line(html_=True):
             "Світла немає не за графіком? 📞 1549 або (0552) 48-06-20")
 
 
+# The same bar in the Telegram channel and Viber (27.12, the owner asked for it). Channel: one quiet post, pinned silently — it sits
+# on top of the channel like the bar on the site; when the bar goes, it is unpinned and deleted. Viber can't pin or delete: one
+# quiet post when it starts and one «✅» when it ends — and none at all when the big-accident post already told Viber about it.
+AB_POST_ON = False     # off until the owner approves the texts
+AB_POST_DAY = 3
+
+
+def ab_post_text(a):
+    who_ = f"за повідомленням ХМВА о {a['at']}" if a.get("why") == "official" else \
+        ("за повідомленнями сусідів" + (f": підчерги {', '.join(a['subs'][:6])}" if a.get("subs") else ""))
+    return (f"🔴 <b>Зараз аварійні відключення в Херсоні — графік може не діяти</b>\n"
+            f"<i>{html.escape(who_)}</i>\n\n"
+            "Світла немає не за графіком? 📞 Херсонобленерго: 1549 або (0552) 48-06-20\n"
+            f"🏠 Ваша підчерга і що пишуть сусіди: {SITE}\n\n"
+            "<i>Це повідомлення зникне само, коли аварію усунуть.</i>")
+
+
+def ab_end_text(b):
+    return f"✅ {datetime.datetime.now(KYIV):%H:%M} — аварійні відключення, схоже, закінчилися: світло дають за графіком. Свій графік: {SITE}"
+
+
+def ab_channel(st, now=None, send=None):
+    """Keep the channel/Viber copy of the bar in step with AB_NOW (called every ~2 minutes)."""
+    now = now or datetime.datetime.now(KYIV)
+    send = send or api
+    p = st.setdefault("abp", {})
+    today = now.date().isoformat()
+    if p.get("d") != today:
+        p.update(d=today, n=0)
+    name = channel_name()
+    up = bool(AB_NOW) and AB_POST_ON and not st.get("auto_off")
+    if p.get("mid") and (not up or p.get("since") != AB_NOW.get("since")):
+        try:
+            send("unpinChatMessage", chat_id="@" + name, message_id=p["mid"])
+        except Exception as e:  # noqa: BLE001
+            print("bot: acc bar unpin failed", str(e)[:80])
+        try:
+            send("deleteMessage", chat_id="@" + name, message_id=p["mid"])
+        except Exception as e:  # noqa: BLE001
+            print("bot: acc bar delete failed", str(e)[:80])
+        if p.get("vb") and 7 <= now.hour < 22:
+            vb(ab_end_text(p), st)
+        for k in ("mid", "since", "vb", "txt"):
+            p.pop(k, None)
+    if not up or not name:
+        return
+    txt = ab_post_text(AB_NOW)
+    if p.get("mid"):
+        if txt != p.get("txt"):                 # the reason changed (neighbours → ХМВА): a quiet edit
+            try:
+                send("editMessageText", chat_id="@" + name, message_id=p["mid"], text=txt, disable_web_page_preview=True)
+                p["txt"] = txt
+            except Exception as e:  # noqa: BLE001
+                if "not modified" not in str(e):
+                    print("bot: acc bar edit failed", str(e)[:80])
+        return
+    if not 7 <= now.hour < 22 or p.get("n", 0) >= AB_POST_DAY:
+        return
+    try:
+        mid = send("sendMessage", chat_id="@" + name, text=txt, disable_notification=True, disable_web_page_preview=True)["message_id"]
+    except Exception as e:  # noqa: BLE001
+        print("bot: acc bar post failed", str(e)[:80])
+        return
+    p.update(mid=mid, since=AB_NOW.get("since"), txt=txt, n=p.get("n", 0) + 1)
+    bump(st, "ap_abar")
+    try:
+        send("pinChatMessage", chat_id="@" + name, message_id=mid, disable_notification=True)
+        try:
+            send("deleteMessage", chat_id="@" + name, message_id=mid + 1)   # the «pinned a message» line Telegram adds
+        except Exception:  # noqa: BLE001
+            pass
+    except Exception as e:  # noqa: BLE001
+        print("bot: acc bar pin failed", str(e)[:80])
+    big = (st.get("big") or {}).get("cur") or {}
+    if not (big and now.timestamp() - big.get("t", 0) < 4 * 3600):   # the big-accident post already went to Viber
+        p["vb"] = bool(vb(ab_post_text(AB_NOW).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", ""), st))
+
+
 def write_out(st, me):
     now = time.time()
     prune_group(st)
@@ -6880,6 +6958,10 @@ def wait(seconds):
                 acc_bar(st)
             except Exception as e:  # noqa: BLE001
                 print("bot: acc bar failed", e)
+            try:
+                ab_channel(st)
+            except Exception as e:  # noqa: BLE001
+                print("bot: acc bar channel failed", e)
             if prev != (AB_NOW.get("since"), AB_NOW.get("why")) or AB_NOW and time.time() - st.get("ab_w", 0) > 600:
                 st["ab_w"] = int(time.time())
                 st["lb_dirty"] = True

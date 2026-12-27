@@ -83,3 +83,40 @@ assert bot.ab_neighbours(st3, now) == []
 bot.AB_ON = False
 assert bot.acc_bar(st, at(20, 30)) is None
 print("accbar ok")
+
+# ---- the channel / Viber copy ----
+calls, vbs = [], []
+def send(m, **k):
+    calls.append((m, k))
+    return {"message_id": 500}
+bot.channel_name = lambda: "svitlokherson"
+bot.vb = lambda t, st=None: vbs.append(t) or True
+bot.bump = lambda st, k: None
+st = {}
+bot.AB_NOW = {"why": "official", "at": "17:56", "since": "19:18", "subs": ["2.2"]}
+bot.AB_POST_ON = False
+bot.ab_channel(st, at(19, 20), send); assert not calls                       # off until approved
+bot.AB_POST_ON = True
+bot.ab_channel(st, at(23, 0), send); assert not calls                        # not at night
+bot.ab_channel(st, at(19, 20), send)
+ms = [c[0] for c in calls]
+assert ms == ["sendMessage", "pinChatMessage", "deleteMessage"] and calls[0][1]["disable_notification"], ms
+assert calls[2][1]["message_id"] == 501 and "ХМВА о 17:56" in calls[0][1]["text"] and "1549" in calls[0][1]["text"]
+assert len(vbs) == 1 and "зникне" not in vbs[0]
+bot.ab_channel(st, at(19, 22), send); assert len(calls) == 3                 # nothing new
+bot.AB_NOW = dict(bot.AB_NOW, at="19:30")
+bot.ab_channel(st, at(19, 32), send); assert calls[-1][0] == "editMessageText" # the reason changed: a quiet edit
+bot.AB_NOW = {}
+calls.clear()
+bot.ab_channel(st, at(20, 10), send)
+assert [c[0] for c in calls] == ["unpinChatMessage", "deleteMessage"] and calls[1][1]["message_id"] == 500, calls
+assert len(vbs) == 2 and vbs[1].startswith("✅"), vbs
+assert not st["abp"].get("mid")
+# the big-accident post already told Viber: no Viber copy
+st = {"big": {"cur": {"t": int(at(19, 0).timestamp())}}}
+bot.AB_NOW = {"why": "neighbours", "since": "19:18", "subs": ["2.2", "5.2"]}
+vbs.clear()
+bot.ab_channel(st, at(19, 20), send); assert not vbs
+bot.AB_NOW = {}
+bot.ab_channel(st, at(20, 20), send); assert not vbs                         # and no «✅» there either
+print("accbar channel ok")
