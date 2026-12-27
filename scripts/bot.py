@@ -4101,7 +4101,9 @@ def light_board(st, now=None):
     if st.get("auto_off") or not tp.get("light") or not chat:
         return
     text = light_board_text(st, now)
-    core = hashlib.sha256(re.sub(r"станом на \d\d:\d\d", "", text).encode()).hexdigest()[:12]
+    # 27.12: the board said «станом на 13:43» at 15:30 — nothing had changed, but to a reader it looked stale. The time is refreshed
+    # every 10 minutes by day (a quiet edit), so «станом на» is always recent
+    core = hashlib.sha256(re.sub(r"станом на \d\d:\d\d", "", text).encode()).hexdigest()[:12] + ("" if not 7 <= now.hour < 22 else f"|{now.hour}:{now.minute // 10}")
     b = st.get("lb") or {}
     today = now.date().isoformat()
     night = not 7 <= now.hour < 22          # a new day's board comes at 7, not right after midnight: at night only quiet edits
@@ -4303,7 +4305,7 @@ def topic_boards(st, now=None):
         if not tp.get(key):
             continue
         text = fn(st, now)
-        core = hashlib.sha256(re.sub(r"станом на \d\d:\d\d", "", text).encode()).hexdigest()[:12]
+        core = hashlib.sha256(re.sub(r"станом на \d\d:\d\d", "", text).encode()).hexdigest()[:12] + (f"|{now.hour}" if 7 <= now.hour < 22 else "")
         b = (st.setdefault("tb", {})).get(key) or {}
         today = now.date().isoformat()
         night = not 7 <= now.hour < 22      # a new day's summary comes at 7, not right after midnight: at night only quiet edits
@@ -5977,9 +5979,12 @@ def board_text(now, st=None):
     """Today in one post: schedule by черга, every ХМВА announcement so far, tomorrow's ones."""
     today = now.date()
     rows = []
+    same = {}                                   # 27.12: six near-identical lines were hard to read — черги with the same hours share a line
     for q in _queues():
         t = ", ".join(f"{a}–{'24:00' if b == '00:00' else b}" for a, b in q.get("times") or [])
-        rows.append(f"<b>{q.get('q')}</b>: {t or 'без відключень'}")
+        same.setdefault(t or "без відключень", []).append(str(q.get("q")))
+    for t, qs in same.items():
+        rows.append(f"<b>{' і '.join(qs)}</b>: {t}")
     nj = _news()
 
     nowm = now.hour * 60 + now.minute
