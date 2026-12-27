@@ -2890,7 +2890,10 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
  const home=els.map(e=>[e,e.parentNode,e.nextSibling]);const mq=matchMedia('(min-width:1000px)');let busy=0,last='';
  const H=e=>e.getBoundingClientRect().height;
  const tilesBack=()=>{if(T)tl.forEach(e=>T.appendChild(e))};
- const bal=()=>{if(busy)return;busy=1;try{
+ /* 27.12: a person opened «Які маршрути» and the card jumped to the other column — gone from under the finger. After the person
+    opens or closes anything on the page, the columns stay as they are (for 10 minutes) */
+ let froze=0;document.addEventListener('toggle',e=>{if(e.target&&e.target.closest&&e.target.closest('.cols'))froze=Date.now()},true);
+ const bal=()=>{if(busy||froze&&Date.now()-froze<600e3&&mq.matches&&last)return;busy=1;try{
   if(!mq.matches){if(last){for(const [e,p,n] of home)p.insertBefore(e,n&&n.parentNode===p?n:null);last=''}return}
   if(T&&tl.length&&tl.some(e=>e.parentNode!==T&&e.parentNode!==L&&e.parentNode!==R)){busy=0;return}   /* the tiles are not placed yet */
   tilesBack();
