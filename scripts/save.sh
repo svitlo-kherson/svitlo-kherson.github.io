@@ -51,6 +51,7 @@ PY
   fi
 fi
 git add data.json index.html checked.json
+[ -f sitemap.xml ] && git add sitemap.xml
 [ -f rates.json ] && git add rates.json
 [ -f tg.json ] && git add tg.json
 [ -f news.json ] && git add news.json

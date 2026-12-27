@@ -76,6 +76,7 @@ jobs:
                 echo "сайт Херсонобленерго не віддав графік, старий графік лишається"
               fi
               python scripts/rates.py || true
+              python scripts/seo_day.py || true
               python scripts/gev_fetch.py || true
               FULL=1
             else
