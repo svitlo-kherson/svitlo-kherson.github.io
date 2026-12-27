@@ -5882,9 +5882,13 @@ AB_MAX = 4 * 3600      # never longer than this in one go (a stuck signal); then
 AB_OFFICIAL = 3 * 3600 # an official post about an accident counts this long (unless a later post says light is back)
 EMERG = re.compile(r"аварійн\w*\s+(?:відключ|знеструм)|екстрен\w*\s+відключ|\bГАВ\b|графік\w*\s+аварійн|перебо\w*\s+(?:зі?|із|в|у)\s+(?:електропостач|світл|електроенерг|енергопостач)"
                    r"|знеструмл\w*\s+(?:частин|ряду|кількох|більшост|міст|громад|херсон)|(?:частина|більшість)\s+(?:міста|громади)\s+без\s+світла", re.I)
-BACK = re.compile(r"(?:віднов|повернул|повертаю|подал|заживил)\w*\s+(?:електропостач|світл|подач\w*\s+електро|енергопостач|живлен)"
-                  r"|(?:електропостачання|світло|енергопостачання)\s+(?:вже\s+)?(?:віднов|поверн)|скасован\w*\s+(?:ГАВ|графік\w*\s+аварійн|аварійн)"
-                  r"|(?:повертаємо|повертаємось|повернення)\s+до\s+(?:графік|ГПВ)|діють\s+(?:графіки\s+погодинн|ГПВ)", re.I)
+# light is back — done, not promised: «відновлення електропостачання триватиме до завтра» (27.12) is the opposite
+BACK_DONE = r"(?:відновлено|відновили|відновлене|повернули|повернуто|подали|подано|заживили|заживлено|увімкнули|ввімкнули)"
+BACK = re.compile(BACK_DONE + r"\s+(?:[\w’'-]+\s+){0,3}?(?:електропостач|світл|енергопостач|живлен|подач\w*\s+електро)"
+                  r"|(?:електропостачання|світло|енергопостачання|живлення)\s+(?:вже\s+|повністю\s+|у\s+повному\s+обсязі\s+)?" + BACK_DONE +
+                  r"|скасован\w*\s+(?:ГАВ|графік\w*\s+аварійн|аварійн)|(?:повертаємо|повертаємось|повернулися)\s+до\s+(?:графік|ГПВ)"
+                  r"|діють\s+(?:графіки\s+погодинн|ГПВ)", re.I)
+NOT_YET = re.compile(r"триватим|трива[єю]|очіку[єю]ть?ся|орієнтовн|планують|до\s+(?:другої|першої)?\s*половини|щонайменше", re.I)
 AB_NOW = {}
 AB_BACK = [0]   # when the latest official «відновлено» post came (it is newer than any accident post)
 
@@ -5901,7 +5905,7 @@ def ab_official(now, nj=None):
         if not 0 <= (now - t).total_seconds() < AB_OFFICIAL:
             continue
         tx = p.get("text") or ""
-        if BACK.search(tx):
+        if BACK.search(tx) and not NOT_YET.search(tx):
             rows.append((t, "back", p))
         elif (p.get("kind") == "power" or EMERG.search(tx)) and not (news_mod() and news_mod().ADVICE.search(tx) and not EMERG.search(tx)):
             rows.append((t, "acc", p))
@@ -5918,6 +5922,9 @@ def ab_official(now, nj=None):
     if k == "back":
         AB_BACK[0] = t.timestamp()
         return None
+    nm = news_mod()
+    if nm and nm.DANGER.search(p.get("text") or ""):
+        return f"{t:%H:%M}", ""                 # a post that speaks of shelling: counted, never linked
     return f"{t:%H:%M}", p.get("url") or ""
 
 

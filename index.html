@@ -2984,15 +2984,18 @@ function skyPlay(el){const GG=()=>[...el.querySelectorAll('.hz')];let touched=0,
  const tip=document.createElement('div');tip.className='skytip';tip.hidden=true;el.appendChild(tip);let tt=0;
  const qinfo=n=>{try{const st=window.SKYQ&&window.SKYQ(n);if(!st)return null;const f=m=>{m%=1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
    return st.off?{off:1,t:'за графіком світла немає до '+f(st.until)}:{off:0,t:'за графіком світло є до '+f(st.from)}}catch(e){return null}};
- const real=f=>{if(!f&&(Date.now()-touched<90e3||busy))return;for(const g of GG()){const i=qinfo(g.dataset.g);g.classList.toggle('off',!!window.ALERT||!!(i&&i.off))}};window.skyReal=real;
+ /* the red «аварійні відключення» bar is up: houses go dark too — all of them on an official post, by neighbours only their черги */
+ const accOff=n=>{const a=window.REP&&window.REP.acc;if(!a||!a.why||!(Date.now()<Date.parse(a.until||0)))return false;return a.why==='official'||(a.subs||[]).some(x=>String(x).split('.')[0]===String(n))};window.accOff=accOff;
+ const real=f=>{if(!f&&(Date.now()-touched<90e3||busy))return;for(const g of GG()){const i=qinfo(g.dataset.g);g.classList.toggle('off',!!window.ALERT||accOff(g.dataset.g)||!!(i&&i.off))}};window.skyReal=real;
  const say=(x,txt,ms)=>{const r=el.getBoundingClientRect(),k=(r.width/el.offsetWidth)||1,W=el.offsetWidth;tip.textContent=txt;tip.style.width='';tip.style.left='0px';tip.hidden=false;const w=Math.min(tip.offsetWidth+1,W-12);tip.style.width=w+'px';tip.style.left=Math.max(6,Math.min(W-w-6,(x-r.left)/k-w/2))+'px';clearTimeout(tt);tt=setTimeout(()=>tip.hidden=true,ms||4200)};   /* the sky is zoomed on a wide screen: page pixels / k */
  const hm=m=>{m=((m%1440)+1440)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
  /* a tap on a house: its lights blink, then show the real state of that черга, and a line says it in words */
- const tell=(h,x)=>{const n=h.dataset.g;let st=null;try{st=window.SKYQ&&window.SKYQ(n)}catch(e){}const off=!!window.ALERT||!!(st&&st.off);
+ const tell=(h,x)=>{const n=h.dataset.g;let st=null;try{st=window.SKYQ&&window.SKYQ(n)}catch(e){}const acc=accOff(n)&&!(st&&st.off),off=!!window.ALERT||acc||!!(st&&st.off);
   h.classList.add('flk');setTimeout(()=>{h.classList.remove('flk');h.classList.toggle('off',off)},760);
   const mine=typeof savedQ==='string'&&savedQ&&savedQ.split('.')[0]===String(n)?' (ваша)':'';
   const ann=!!(st&&st.ann)||!!window.ALERT,tu=st&&st.until!=null?hm(st.until):'',tf=st&&st.from!=null&&isFinite(st.from)?hm(st.from):'';   /* only ХМВА's announcement is sure; the schedule says «можливо» */
   const A=window.ANN_OFF,part=off&&A&&!A.q.has(String(n))?[...A.s].filter(y=>y.split('.')[0]===String(n)).sort():[];
+  if(acc)return say(x,`🏠 Черга ${n}${mine}: ⚡ аварійні відключення — світла може не бути, графік зараз не діє`);
   say(x,`🏠 Черга ${n}${mine}: `+(off?(ann?`🔌 ${part.length?'немає в '+part.join(', '):'світла немає'}${tu?' до '+tu:''}`:`🔌 за графіком можливе відключення${tu?' до '+tu:''}`):(ann?`💡 світло є${tf?' · вимкнуть о '+tf:''}`:`💡 світло є${tf?' · за графіком можливе з '+tf:''}`)))};
  let hintN=0;try{hintN=+(localStorage.getItem('gpv-skyhint')||0)}catch(e){}
  const noHint=()=>{el.classList.remove('hint');try{localStorage.setItem('gpv-skyhint','9')}catch(e){}};
@@ -3370,7 +3373,7 @@ function repBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';
  return `<a class="repb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=off_${String(sub).replace('.','_')}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=off_${String(sub).replace('.','_')}" target="_blank" rel="noopener">🔌 У мене немає світла — повідомити сусідам</a><small class="repn">Відкриється Telegram. Коли багато людей з підчерги ${esc(sub)} повідомлять, тут побачать усі. Не відкривається? Знайдіть у Telegram бота <b>@${esc(b)}</b> і напишіть йому «${esc(sub)} немає світла».</small>`}
 function bkBtn(sub){const b=window.REP&&window.REP.bot;if(!b||!sub)return'';const k=String(sub).replace('.','_');
  return `<a class="bkb tgl" href="https://telegram.me/${encodeURIComponent(b)}?start=bk_${k}" data-tg="tg://resolve?domain=${encodeURIComponent(b)}&start=bk_${k}" target="_blank" rel="noopener">💡 Написати мені в Telegram, коли дадуть світло</a>`}
-async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;try{showAcc(j.acc)}catch(e){}try{drawTgLinks()}catch(e){}
+async function loadReports(){try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const was=JSON.stringify(window.REP);window.REP=j;try{showAcc(j.acc)}catch(e){}try{window.skyReal&&window.skyReal(1)}catch(e){}try{drawTgLinks()}catch(e){}
  if(was!==JSON.stringify(j)||!window.REPD){window.REPD=1;try{last&&!ans.contains(document.activeElement)&&bigAnswer(last)}catch(e){}try{(window.drawAllX||drawAll)()}catch(e){}}}catch(e){}}
 /* Telegram links: open the app directly (tg://) — works even where the t.me website is blocked; fall back to t.me */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.tgl[data-tg]');if(!a)return;e.preventDefault();

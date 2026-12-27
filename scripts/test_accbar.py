@@ -19,6 +19,10 @@ assert bot.ab_official(at(18, 30)) == ("17:56", "https://t.me/kherson_miskrada/1
 assert bot.ab_official(at(21, 30)) is None                          # older than 3 hours
 NJ["city"].append(power(19, 10, "Електропостачання відновлено в повному обсязі."))
 assert bot.ab_official(at(19, 20)) is None                          # a later «відновлено» post cancels it
+NJ["city"] = [power(20, 31, "❗️Унаслідок російського обстрілу об’єкта критичної інфраструктури в сусідній області знеструмлено частину "
+                     "Херсонського району, зокрема місто Херсон. Наразі встановлюємо масштаби пошкоджень. За попередніми оцінками, "
+                     "відновлення електропостачання триватиме щонайменше до другої половини завтрашнього дня.")]
+assert bot.ab_official(at(20, 40)) == ("20:31", "")                # «відновлення … триватиме» is not «відновлено»; no link to it
 NJ["city"] = [power(9, 0, "Тролейбуси не курсують через знеструмлення контактної мережі", "transport")]
 assert bot.ab_official(at(9, 30)) is None                           # transport news is not an accident at homes
 NJ["city"] = []
