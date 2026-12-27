@@ -76,5 +76,31 @@ sent.clear()
 if bot.acc_faq(st, msg(7, "Какая авария? Не выдумывайте", 8), tp) or sent:
     bad.append(("faq repeated within 3 hours",))
 
+# 27.12 night: an official accident over the whole city — no «ХМВА не оголошувала, схоже на аварію»; one short reply in 2 hours, then ✍
+bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
+sent.clear()
+st2 = {"sb": {}, "reports": [], "grp": {}}
+bot.light_reply(st2, msg(41, "5.3 немає світла", 401), tp)
+txt = [k.get("text", "") for m_, k in sent if m_ == "sendMessage"]
+if not (txt and "по всьому місту" in txt[0] and "не оголошувала" not in txt[0]):
+    bad.append(("official accident reply", txt))
+sent.clear()
+bot.light_reply(st2, msg(42, "1.2 нема світла", 402), tp)
+if [m_ for m_, k in sent if m_ == "sendMessage"]:
+    bad.append(("second report in the hour must get only ✍", sent))
+# and no «5.3: схоже на аварію» posts in the topic
+sent.clear()
+bot.count_off = lambda st, sb: 9
+bot.live_users = lambda st, sb, now=None, web=True: ({1, 2, 3}, set())
+bot.ended_recently = lambda sub, now=None: ""
+bot.near_off = lambda k, now: False
+bot.sched_now = lambda sb, now=None: ("on", "06:00", "sched")
+bot.topics = lambda: {"light": 8}
+bot._chat = lambda: -1
+bot.accidents({"sb": {}, "reports": []})
+if [k for m_, k in sent if m_ == "sendMessage"]:
+    bad.append(("no accident posts during an official accident", sent[:1]))
+bot.AB_NOW = {}
+
 print("\n".join(map(str, bad)) or "chat reply: all OK")
 sys.exit(1 if bad else 0)

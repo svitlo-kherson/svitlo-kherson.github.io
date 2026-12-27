@@ -3735,6 +3735,17 @@ def light_reply(st, msg, tp):
             else:
                 lines.append(f"🗓 {head}{sched_line(sb)}.")
         body = "\n".join(lines)
+        if off and AB_NOW.get("why") == "official":
+            # 27.12 night: the whole city is dark by an official post — «ХМВА не оголошувала, схоже на аварію» for every підчерга is
+            # nonsense. One short reply in 2 hours, then only ✍ (the report is counted all the same)
+            g["lr"] = int(time.time())
+            if time.time() - st.get("ab_lr", 0) < 7200:
+                react(msg, "✍")
+                bump(st, "grp")
+                return True
+            st["ab_lr"] = int(time.time())
+            body = (f"⚡ <b>Зараз аварійні відключення по всьому місту</b> — графік не діє (офіційне повідомлення о {AB_NOW.get('at', '')}). "
+                    "Ваше повідомлення записали 👍\nЩо відомо — у закріпленому повідомленні «💡 Світло зараз» вгорі теми.")
         lrb = st.setdefault("lrb", {})
         prev = lrb.get(use[0]) if len(use) == 1 and not r else None
         if prev and time.time() - prev.get("t", 0) < 1200 and prev.get("off") == bool(off) and prev.get("th") == thread:
@@ -4038,7 +4049,8 @@ def accidents(st, now=None):
         late = ended_recently(sub, now)
         # within the schedule window ХМВА may announce late: wait until it has run for half an hour
         early_maybe = k[0] == "maybe" and (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440 < 30
-        if not (a and a.get("mid")) and n >= ACC_MIN and k[0] in ("on", "maybe") and not late and not early_maybe and not near_off(k, now):
+        quiet = AB_NOW.get("why") == "official" or not 7 <= now.hour < 22   # 27.12: the city is dark anyway / night — no «схоже на аварію»
+        if not quiet and not (a and a.get("mid")) and n >= ACC_MIN and k[0] in ("on", "maybe") and not late and not early_maybe and not near_off(k, now):
             if k[0] == "maybe":
                 text = (f"⚠️ <b>{sub}: світла немає</b> — {neigh(n)} повідомили. За графіком відключення можливе до {k[2]}, "
                         "але ХМВА його не оголошувала. Можливо, оголосять пізніше або це аварія.\n\n")
