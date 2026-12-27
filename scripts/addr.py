@@ -698,6 +698,10 @@ STOPW = set("""добрий день вечір вечора ранку ночі
 UNIT_AFTER = re.compile(r"^(год|хв|дн|дні|доб|раз|рок|рік|тис|грн|шт|осіб|люд|діт|кв|кімн|поверх|пов\b|мін|час|ден|дня|дней|лет|год)", re.I)
 
 
+TIMEPREP = {"після", "пiсля", "после", "від", "вiд", "от", "до", "о", "об", "з", "із", "с", "со", "близько", "около", "приблизно", "десь", "вже", "уже",
+            "годин", "година", "години", "час", "часа", "часов"}
+
+
 def sentence_candidates(text):
     """The (street words, house) pairs that look like an address inside a sentence — whether or not the street exists."""
     out = []
@@ -711,6 +715,11 @@ def sentence_candidates(text):
             continue                                    # «30/1»: the 1 is the corner street's number, not this house
         if UNIT_AFTER.match(after) or re.match(r"\s*[:]\d", text[t.end():t.end() + 3]) or re.match(r"\d", text[t.end():t.end() + 1]):
             continue
+        if re.match(r"\s*-\s*(?:ї|ої|ой|ий|й|у|ю|го|ти|ці|ої)\b", text[t.end():t.end() + 5], re.I):
+            continue                                    # «після 18-ї години», «з 6-ти»: an hour, not a house
+        prev = toks[i - 1].group(0).lower() if i else ""
+        if prev in TIMEPREP:
+            continue                                    # «після 18», «до 21», «близько 17»: a time
         run = []
         for j in range(i - 1, max(-1, i - 6), -1):                       # the words stuck to the number, up to a comma or a stop word
             x = toks[j]

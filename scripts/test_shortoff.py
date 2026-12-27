@@ -32,5 +32,17 @@ for t in ("Що ти мовчиш", "Ало", "Яка причина?"):
     m = [k["text"] for mm, k in sent if mm == "sendMessage"]
     if not m or "52" not in m[-1] or "1549" not in m[-1] or any(c[0] == "fwd" for c in calls):
         bad.append(("impatient", t, m[-1:] if m else m, calls))
+# 27.12 evening: more of what people wrote to the bot
+assert bot.NOLIGHT.search("А ты как думаешь почему нету света")
+for t in ("Чи є зараз світло на будь якій черзі взагалі?", "де є світло?", "В яких чергах є світло", "Есть ли где-то свет в городе?"):
+    assert bot.CITY_Q.search(t), t
+for t in ("Перекопська 146", "4.3 немає", "Чи буде світло о 18?", "коли дадуть світло"):
+    assert not bot.CITY_Q.search(t), t
+import addr
+assert addr.sentence_candidates("світла немає після 18-ї години") == []
+assert addr.find_in_sentence("немає світла з 17 години, Перекопська 146")["num"] == "146"
+assert addr.find_any("бородина 5", sentence=True) is None                  # not «Сорокіна»
+print("shortoff 27.12 evening ok")
+
 print("\n".join(map(str, bad)) or "short off: all OK")
 sys.exit(1 if bad else 0)
