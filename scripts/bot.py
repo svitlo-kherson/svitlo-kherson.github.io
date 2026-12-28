@@ -2074,6 +2074,7 @@ def owner_reply(st, msg):
 NOLIGHT = re.compile(r"(?:нема\w*|не\s*ма[єе]|нету|нет|відсутн\w*|пропал\w*|зникл\w*|вимкн\w*|вирубил\w*|отключ\w*|відключ\w*|выключ\w*|погас\w*|згас\w*)\s+(?:\w+\s+)?(?:світл|свет|електр|струм)"
                      r"|(?:світл\w*|свет\w*|електр\w*|струм\w*)\s+(?:\w+\s+){0,2}(?:нема|не\s*ма[єе]|нет|зникл|пропал|відсутн|вимкн|відключ|отключ|выключ|погас|згас|вирубил)"
                      r"|(?:світл\w*|свет\w*)\s+(?:\w+\s+)?не\s+(?:дали|дал[аи]|включ\w*|увімкн\w*|ввімкн\w*|з.явил\w*|появил\w*)"
+                     r"|(?:у|в)\s+нас\s+(?:його|его)\s+(?:нема\w*|не\s*ма[єе]\w*|нету|нет)"
                      r"|не\s+за\s+графік|без\s+світла|без\s+света|чому\s+(?:\w+\s+)?(?:нема|не\s*ма)"
                      r"|^\W*(?:знову\s+|опять\s+|вже\s+|уже\s+)?(?:вимкнул\w*|відключил\w*|отключил\w*|выключил\w*)\W*$"
                      r"|^\W*(?:знову|опять|вже|уже|досі|все\s+ще|все\s+еще)\s+(?:нема\w*|нету|нет)\W*$"
@@ -2090,11 +2091,15 @@ def onlight_answer(st, msg, chat, uid, text):
     """«Світло є», «світло поки ще є», «дали світло»: record it and say what it means for the person's підчерга."""
     if NOT_ON.search(text) or NOLIGHT.search(text):
         return False
-    use = list(dict.fromkeys(known_subs(st, uid, text)))[:3]       # a підчерга in the text, an ADDRESS in the text, or the subscription
+    explicit = list(dict.fromkeys(known_subs(st, uid, text, nosub=True)))[:3]
+    use = explicit or list(dict.fromkeys(known_subs(st, uid, text)))[:3]       # a підчерга in the text, an ADDRESS in it, or saved subscriptions
     if not use:
         api("sendMessage", chat_id=chat, text="💡 <b>Дякуємо! А яка у вас підчерга?</b> Натисніть свою — запишемо, що світло є.\n\n"
                                               "Не знаєте підчергу — напишіть адресу, наприклад «Перекопська 146».", reply_markup=sub_keyboard("on"))
         forward_to_admins(msg, st, "«світло є» — запитав підчергу (не вказана)")
+        return True
+    if not explicit and len(use) > 1:
+        ask_report_sub(chat, use, off=False)
         return True
     out, notes = [], []
     for sb in use:
@@ -2174,6 +2179,16 @@ def known_subs(st, uid, text, nosub=False):
     return (((st.get("sb") or {}).get(who(uid)) or {}).get("s") or [])[:3]
 
 
+def ask_report_sub(chat, choices, off):
+    """An untargeted light report with several saved підчерги needs one explicit choice."""
+    verb = "немає світла" if off else "світло є"
+    rows = [[{"text": f"{'🔌' if off else '💡'} {verb.capitalize()} — {sub}",
+              "callback_data": f"{'off' if off else 'on'}_{sub}"}] for sub in choices]
+    api("sendMessage", chat_id=chat,
+        text="У вас збережено кілька підчерг. Щоб я записав повідомлення правильно, оберіть одну нижче або надішліть адресу:",
+        reply_markup={"inline_keyboard": rows})
+
+
 ASK_SUB = ("\n\nЩоб я відповів точно, напишіть <b>адресу</b> (наприклад «Перекопська 146») або <b>підчергу</b> (наприклад «2.3»). "
            "А щоб я сам писав вам про відключення — натисніть «🔔 Сповіщення» внизу.")
 
@@ -2235,6 +2250,7 @@ IMPATIENT = re.compile(r"^\W*(?:що\s+ти\s+мовчиш|чого\s+мовчи
 # «Чи є зараз світло на будь якій черзі взагалі?», «де є світло?», «есть ли где-то свет?» (27.12): the whole city at a glance
 CITY_Q = re.compile(r"(?:чи|де|где|есть\s+ли|є\s+десь|хоч\s+десь)\b[^?]{0,40}?(?:світл|свет)\w*[^?]{0,40}?(?:будь\s*як|хоч\s*де|взагалі|вообще|у\s+місті|в\s+місті|в\s+городе|у\s+херсоні|в\s+херсоне|десь|где-то|где-нибудь|по\s+місту|по\s+городу|в\s+яких|в\s+каких|на\s+яких|на\s+каких)"
                     r"|(?:в|у|на)\s+(?:яких|каких)\s+(?:черг|черед|підчерг|подочеред)\w*\s+(?:є\s+|есть\s+)?(?:світл|свет)"
+                    r"|(?:в|у|на)\s+(?:якому|каком)\s+рай(?:он\w*|не)\s+(?:є\s*|есть\s*)?(?:світл|свет)"
                     r"|^\W*(?:а\s+)?(?:де|где)\s+(?:зараз\s+|сейчас\s+)?(?:є|есть)\s+(?:світло|свет)\W*$", re.I)
 
 
@@ -2253,6 +2269,7 @@ def city_answer(st, chat):
 # «Що зі світлом?», «Где свет?», «Свет дадут сегодня?», «А світло буде?», «Почему отключили», «Це аварія?», «Доколе» (27.12)
 STATUS_Q = re.compile(r"(?:що|шо|что|чо|як|как)\s+(?:там\s+)?(?:зі?|із|со|с)\s+(?:світл|свет)|(?:^|\W)(?:де|где)\s+(?:світло|свет)\b"
                       r"|(?:світло|свет)\s+(?:сьогодні\s+|сегодня\s+)?(?:буде|будет|дадуть|дадут|включать|увімкнуть|ввімкнуть)\b"
+                      r"|^\W*(?:яке|який|какое|какой)\s+(?:саме\s+|именно\s+)?(?:відключенн\w*|отключени\w*)\W*$"
                       r"|(?:^|\W)(?:чому|почему|чого|чего)\s+(?:знову\s+|опять\s+)?(?:вимкнули|відключили|отключили|выключили|вирубили|вырубили)\W*$"
                       r"|^\W*(?:це\s+|это\s+)?(?:аварі[яї]|авари[яи])\W*\??\W*$|^\W*(?:доколе|скільки\s+можна|сколько\s+можно)\W*$", re.I)
 
@@ -2381,7 +2398,11 @@ LONG_OFF_TXT = ("\n\n⏳ <b>Світла немає довше, ніж за гр
 def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
     """«Світла немає», «чому нема світла», «світла немає не за графіком»: record it for the person's підчерга and say
     plainly whether this is the schedule, a ХМВА announcement or something else (an accident)."""
-    use = list(dict.fromkeys(known_subs(st, uid, text, nosub)))[:3]       # a підчерга in the text, an ADDRESS in the text, or the subscription
+    explicit = list(dict.fromkeys(known_subs(st, uid, text, nosub=True)))[:3]
+    use = explicit or list(dict.fromkeys(known_subs(st, uid, text, nosub)))[:3]  # a підчерга, address, or saved subscription
+    if not nosub and not explicit and len(use) > 1:
+        ask_report_sub(chat, use, off=not on)
+        return True
     if not use:
         if on:                                      # «💡 Світло дали» from the site: only the «no such house» answer is shared
             try:
@@ -2865,6 +2886,12 @@ def handle_private(st, msg):
         ss = [x for x in subs() if x.split(".")[0] == mq.group(1)]
         api("sendMessage", chat_id=chat, text=f"🗓 <b>Черга {mq.group(1)}</b> має підчерги: <b>{', '.join(ss)}</b>. Яка ваша? Натисніть:",
             reply_markup={"inline_keyboard": [[{"text": f"🗓 {x}", "callback_data": f"g_{x}"} for x in ss[:4]]]})
+        return
+    sq = re.fullmatch(r"\s*(?:під\s*черга|підчерга|черга|чергу|черги|очередь|очереди|подочередь)\s*№?\s*([1-6])(?:\s*[.,:_]\s*|\s+)([1-3])\s*", text or "", re.I)
+    if sq and f"{sq.group(1)}.{sq.group(2)}" in subs():
+        sub = f"{sq.group(1)}.{sq.group(2)}"
+        api("sendMessage", chat_id=chat, text=status_folded(sub), reply_markup=status_kb(sub))
+        bump(st, "ans")
         return
     plain = re.fullmatch(r"\s*(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)\s*", text, re.I)
     if plain:
@@ -3681,6 +3708,19 @@ def light_reply(st, msg, tp):
         return False
     in_light = bool(tp.get("light")) and thread == tp.get("light")
     off, on = bool(NOLIGHT.search(text)), bool(LIGHT_ON.search(text))
+    pending_key = f"{thread}:{who(uid)}"
+    pending = (st.get("gpend") or {}).get(pending_key)
+    pending_used = False
+    if in_light and not off and not on and pending:
+        if time.time() - pending.get("t", 0) <= 15 * 60:
+            follow_subs = subs_in(text)
+            follow_addr = None if follow_subs else addr_in(text, sentence=True)
+            if follow_subs or follow_addr:
+                off = bool(pending.get("off", True))
+                on = not off
+                pending_used = True
+        else:
+            (st.get("gpend") or {}).pop(pending_key, None)
     if in_light and not off and not on:     # in this topic «Кулика 114 немає з 10-00» / «дали о 12» is about light
         off = bool(re.search(r"\b(?:немає|нема|нет|не\s*ма[єе]|відсутн\w*|пропал\w*|зникл\w*|вимкнул\w*|відключил\w*)\b", text, re.I))
         on = not off and bool(re.search(r"\b(?:дали|дал[иа]|з.явил\w*|появил\w*|увімкнул\w*|включил\w*|є\s+з\s*\d|есть)\b", text, re.I))
@@ -3690,7 +3730,7 @@ def light_reply(st, msg, tp):
     if not in_light and not off:
         return False
     g = st.setdefault("grp", {}).setdefault(who(uid), {})
-    if time.time() - g.get("lr", 0) < 90:          # one answer per person in 1.5 minutes
+    if time.time() - g.get("lr", 0) < 90 and not pending_used:  # a requested address/subqueue is the same exchange, not a repeat
         return False
     sm = subs_in(text)
     r = None if sm else addr_in(text, sentence=True)
@@ -3778,6 +3818,15 @@ def light_reply(st, msg, tp):
         if thread:
             params["message_thread_id"] = thread
         r_ = api("sendMessage", **params)
+        if pending_used and isinstance(r_, dict) and r_.get("message_id"):
+            (st.get("gpend") or {}).pop(pending_key, None)
+        if not use and in_light and (off or on) and isinstance(r_, dict) and r_.get("message_id"):
+            gpend = st.setdefault("gpend", {})
+            t_now = int(time.time())
+            for key_, value_ in list(gpend.items()):
+                if t_now - value_.get("t", 0) > 15 * 60:
+                    gpend.pop(key_, None)
+            gpend[pending_key] = {"t": t_now, "off": bool(off)}
         if use and len(use) == 1 and not r and isinstance(r_, dict) and r_.get("message_id") and (off or on):
             lrb = st.setdefault("lrb", {})
             lrb[use[0]] = {"mid": r_["message_id"], "t": int(time.time()), "off": bool(off), "th": thread, "kb": kb}
