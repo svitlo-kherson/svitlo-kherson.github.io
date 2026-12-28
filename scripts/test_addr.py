@@ -112,6 +112,11 @@ def main():
                 bad.append(f"«{q}» → {addr.find_any(q)}")
         if not any(r["street"].startswith("Шовкуненка") for r in addr.street_only("шовкуненко")):
             bad.append("«шовкуненко» without a number: no Шовкуненка")
+        # 28.12: a typo between two similar names — the clearly nearest wins (people wrote «береславске»)
+        if any(r["street"] == "Бериславське" for r in R) and {r["street"] for r in addr.street_only("береславске")} != {"Бериславське"}:
+            bad.append(f"«береславске» → {sorted({r['street'] for r in addr.street_only('береславске')})}, not Бериславське")
+        if addr.find_any("бородина 5", sentence=True):
+            bad.append(f"«бородина 5» → {addr.find_any('бородина 5', sentence=True)} (no such street)")
     if fp:
         bad.append(f"taken for an address: {fp}")
     for b in bad:

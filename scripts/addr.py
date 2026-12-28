@@ -640,6 +640,14 @@ def typo_rows(street, data=None):
         plain = [r for r in hits if "/" not in r["street"]]     # «шовкуненко»: ШовкуненкаО, not the corner «Левітана/Шовкуненка»
         if plain and len({base(r) for r in plain}) == 1:
             return plain
+        # 28.12: «береславске» is closer to «Бериславське» than to «Бериславський» — one clearly nearest name wins
+        dist = {}
+        for r in plain or hits:
+            tk = ns_of(base(r)).split(" ")
+            dist.setdefault(base(r), sum(min(lev(w, t) for t in tk) for w in words))
+        best = sorted(dist.items(), key=lambda kv: kv[1])
+        if len(best) >= 2 and best[0][1] < best[1][1]:
+            return [r for r in (plain or hits) if base(r) == best[0][0]]
     return []
 
 def nearest_streets(phrase, data=None, limit=3):

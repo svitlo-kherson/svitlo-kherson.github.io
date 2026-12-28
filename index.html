@@ -1595,6 +1595,7 @@ html body .dnC .dnam.dnbig a,html body .dnmini .dq a{border-color:#ffc400!import
 html body .accl{margin:12px 14px 4px;padding:12px 14px;border-radius:14px;background:#c62828;color:#fff;text-align:center;font-size:16px;line-height:1.4;box-shadow:0 3px 12px #c6282855}html body .accl b{display:block;font-size:18px}html body .accl a{color:#fff;font-weight:800;text-decoration:underline;white-space:nowrap}
 html.citydark .sky .fwr [fill]:not([fill="none"]):not([fill="#6b7488"]):not([fill="#5b6472"]):not([fill="#4a5263"]):not([fill="#8a93a6"]){fill:#3a4150!important}html.citydark .sky .fwr [stroke="#ffd23f"],html.citydark .sky .fwr [stroke="#ffe680"]{stroke:#3a4150!important}html.citydark body .river i::after{display:none!important}html.citydark .lamps{filter:grayscale(1) brightness(.4)}html.citydark .sky [fill="url(#gl)"]{opacity:0!important}html.citydark .sky [fill="#ffe680"],html.citydark .sky [fill="#ffd23f"],html.citydark .sky [fill="#fff3c4"],html.citydark .sky [fill="#ffd21f"]{fill:#252b36!important}html.citydark .sky [stroke="#ffd23f"]:not(.hzn circle){stroke:#3a4150!important}html.citydark .sky .lamp circle{opacity:.25}
 html body .accb .ask{margin:14px 0 0;background:#fff;border-color:#fff}html body .accb .ask small{color:#444}html body .accb .ask.done b{color:#1b1b1f}
+html body .now.accn a{color:inherit;font-weight:800;text-decoration:underline}
 @keyframes dnneon{0%,100%{box-shadow:0 4px 0 #9c1c00,0 0 0 3px #fff20066,0 0 18px #ffb300aa}50%{box-shadow:0 4px 0 #9c1c00,0 0 0 7px #fff20033,0 0 38px #ff7a00ee}}
 @keyframes dnshine{0%,55%{left:-60%}100%{left:130%}}
 /* a heartbeat (two beats), then a short shake — every 3.2 s; the header button too (27.12: the owner wants it seen) */
@@ -2411,7 +2412,12 @@ const dnMiniP=()=>{const n=seenN();return (n>=3?`Ви перевіряли ту�
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="send.monobank.ua/jar"]');if(!a)return;
   const w=a.closest('.thx1')?'відповідь':a.closest('.joy')?'після збереження':a.closest('#thxr')?'нагадування':a.closest('.fab')?'кнопка внизу':a.closest('.hchips')?'шапка':a.closest('.thx')?'головний блок':'інше';
   try{window.gcEvent&&gcEvent('Донат v'+DNVI+' · '+w)}catch(_){}},true);
-function bigAnswer(h){try{if(h&&h.sub){window.ACCSUB=h.sub;setTimeout(()=>{try{showAcc(window.REP&&window.REP.acc)}catch(e){}},0)}}catch(e){}try{LRN.found(h)}catch(e){}
+function bigAnswer(h){try{if(h&&h.sub){window.ACCSUB=h.sub;setTimeout(()=>{try{showAcc(window.REP&&window.REP.acc)}catch(e){}},0)}}catch(e){}
+  /* 28.12: the whole city is dark by an official post — the card's headline must not be «Зараз світло є · Вимкнуть о 18:00» */
+  setTimeout(()=>{try{const nw=document.querySelector('#ans .big .now.on');if(!nw||!document.documentElement.classList.contains('citydark'))return;
+   const t=nw.querySelector('.t'),c=nw.querySelector('.c'),sch=(t?t.textContent:'').replace(/^Вимкнуть/,'вимкнуть');
+   nw.classList.remove('on');nw.classList.add('off','accn');
+   nw.innerHTML=`${bulb(false)}<div><div class="w">⚡ Аварійні відключення</div><div class="t">Світла може не бути — графік зараз не діє</div><div class="c">За графіком${sch?' '+esc(sch):''} · немає світла? 📞 <a href="tel:1549">1549</a></div></div>`}catch(e){}},0);try{LRN.found(h)}catch(e){}
   {const f=fixOf(h);if(f)h={...h,sub:f.sub,q:+f.sub.split('.')[0],fix:f}}
   last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst||window.MYDIST!==(h.d||'');window.MYSTREET=myst;window.MYDIST=h.d||'';if(chg){window.MYSUB=h.sub||'';try{drawNews();drawAll()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;const cur=(now>=x&&now<y)||(now+1440>=x&&now+1440<y);return {a,b:b24(b),cur,past:!cur&&y<=now}});
