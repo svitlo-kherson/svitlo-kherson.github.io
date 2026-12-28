@@ -707,7 +707,7 @@ def off_until(sub, now=None):
 
 
 def status_kb(sub):
-    rows = [[{"text": "🔔 Сповіщати про відключення", "callback_data": f"sub_{sub}"},
+    rows = [[{"text": "🔔 Сповіщати мене", "callback_data": f"sub_{sub}"},
              {"text": "🔌 Немає світла", "callback_data": f"off_{sub}"}]]
     if off_until(sub):
         rows.append([{"text": "💡 Написати мені, коли дадуть світло", "callback_data": f"bk_{sub}"}])
@@ -997,7 +997,7 @@ def notify_subs(st, fresh, now):
                 text="🔔 <b>Оголошення ХМВА для вашої підчерги</b>\n\n" + "\n".join(dict.fromkeys(lines)) +
                      "\n\n<i>Час орієнтовний.</i> Вимкнути сповіщення: /vidpys",
                 reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{e['s'][0]}"},
-                                                   {"text": "❤️ Підтримати сайт", "url": JAR}]]})
+                                                   {"text": "❤️ Підтримати", "url": JAR}]]})
             sent_n += 1
         except Exception as ex:  # noqa: BLE001
             if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
@@ -1301,7 +1301,7 @@ def big_acc_channel(st, now=None, send=None):
     try:
         r = send("sendMessage", chat_id="@" + name, text=big_text(live), disable_notification=True, disable_web_page_preview=True,
                  reply_markup={"inline_keyboard": [[{"text": "📍 Моя підчерга і графік", "url": "https://svitlo-kherson.github.io/"},
-                                                    {"text": "🔌 Повідомити в боті", "url": "https://t.me/svitlokherson_bot?start=nl_"}]]})
+                                                    {"text": "🔌 Повідомити", "url": "https://t.me/svitlokherson_bot?start=nl_"}]]})
         b["cur"] = {"mid": r["message_id"], "t": int(t), "items": live}
         vb(big_text(live), st)
         b["n"] = b.get("n", 0) + 1
@@ -1669,10 +1669,10 @@ def to_channel(html_text, photo=None, poll=None, silent=False):
     name = channel_name()
     if not name:
         return ""
-    row = [{"text": "🏠 Графік за адресою", "url": SITE}]
+    row = [{"text": "🏠 Мій графік", "url": SITE}]
     if links()["chat"]:
         row.append({"text": "💬 Чат сусідів", "url": links()["chat"]})
-    kb = {"inline_keyboard": [row, [{"text": "❤️ Підтримати сайт", "url": JAR}]]}
+    kb = {"inline_keyboard": [row, [{"text": "❤️ Підтримати", "url": JAR}]]}
     try:
         if poll:
             r = api("sendPoll", chat_id="@" + name, question=poll[0][:300], options=[{"text": o[:100]} for o in poll[1][:10]], is_anonymous=True)
@@ -2868,7 +2868,7 @@ def handle_private(st, msg):
             sub = f"{plain.group(1)}.{plain.group(2)}"
             kb = {"inline_keyboard": [[{"text": "🔌 У мене зараз немає світла", "callback_data": f"off_{sub}"},
                                        {"text": "💡 Світло є", "callback_data": f"on_{sub}"}],
-                                      [{"text": "🔔 Сповіщати про відключення", "callback_data": f"sub_{sub}"}],
+                                      [{"text": "🔔 Сповіщати мене", "callback_data": f"sub_{sub}"}],
                                       [{"text": "🖼 Картинка — переслати у Viber", "callback_data": f"pic_{sub}"}],
                                       [{"text": f"🗓 Графік {sub} на сайті", "web_app": {"url": f"{SITE}?q={sub}"}}]]}
             api("sendMessage", chat_id=chat, text=status_folded(sub), reply_markup=kb)
@@ -3761,8 +3761,8 @@ def light_reply(st, msg, tp):
     g["lr"] = int(time.time())
     q = use[0] if use else ""
     qs = q or site_q
-    kb = {"inline_keyboard": [[{"text": "🗓 Графік на сайті", "url": SITE + (f"?q={urllib.parse.quote(qs)}" if qs else "")},
-                               {"text": "🔔 Сповіщення мені", "url": "https://t.me/svitlokherson_bot?start=" + (f"sub_{q.replace('.', '_')}" if q else "pidpys")}]]}
+    kb = {"inline_keyboard": [[{"text": "🗓 Мій графік", "url": SITE + (f"?q={urllib.parse.quote(qs)}" if qs else "")},
+                               {"text": "🔔 Сповіщення", "url": "https://t.me/svitlokherson_bot?start=" + (f"sub_{q.replace('.', '_')}" if q else "pidpys")}]]}
     try:
         params = dict(chat_id=msg["chat"]["id"], text=body, reply_markup=kb, disable_notification=True,
                       reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
@@ -4079,8 +4079,8 @@ def accidents(st, now=None):
                             api("sendMessage", chat_id=uid, disable_notification=True,
                                 text=f"⚠️ <b>У вашій підчерзі {sub} схоже на аварію</b>: {neigh(n)} повідомили, що світла немає не за графіком.\n\n"
                                      "📞 Аварійна Херсонобленерго: (0552) 48-06-20",
-                                reply_markup={"inline_keyboard": [[{"text": "💡 У мене світло є", "callback_data": f"on_{sub}"},
-                                                                   {"text": "🔌 У мене теж немає", "callback_data": f"off_{sub}"}]]})
+                                reply_markup={"inline_keyboard": [[{"text": "💡 Світло є", "callback_data": f"on_{sub}"},
+                                                                   {"text": "🔌 Теж немає", "callback_data": f"off_{sub}"}]]})
                         except Exception:  # noqa: BLE001
                             pass
             st["lb_dirty"] = 1
@@ -4271,7 +4271,7 @@ def light_board(st, now=None):
     keep = b.get("d") == today or (night and b.get("mid"))
     if keep and b.get("h") == core:
         return
-    kb = {"inline_keyboard": [[{"text": "🏠 Графік за адресою", "url": SITE},
+    kb = {"inline_keyboard": [[{"text": "🏠 Мій графік", "url": SITE},
                                {"text": "🔔 Мої сповіщення", "url": "https://t.me/svitlokherson_bot?start=pidpys"}]]}
     if keep and b.get("mid"):
         try:
@@ -4855,7 +4855,7 @@ def xmas_post(st, now=None, send=None):
         return
     st[key] = 1
     share = "https://t.me/share/url?url=" + urllib.parse.quote(SITE) + "&text=" + urllib.parse.quote("Графік світла в Херсоні за адресою — зручно 💡")
-    kb = {"inline_keyboard": [[{"text": "💛 Підтримати", "url": JAR}, {"text": "📤 Поділитися з сусідами", "url": share}]]}
+    kb = {"inline_keyboard": [[{"text": "💛 Підтримати", "url": JAR}, {"text": "📤 Поділитися", "url": share}]]}
     r = (send or api)("sendMessage", chat_id="@" + name, text=XM_TEXT, disable_notification=True, reply_markup=kb)
     if isinstance(r, dict) and r.get("message_id"):
         POSTS.append(r["message_id"])
@@ -4959,7 +4959,7 @@ def tomorrow_channel(st, now=None, send=None):
            ("ХМВА вже оголосила відключення: ⬛ — світла не буде, 🟧 — можливо за графіком." if ann else
             "коли може не бути світла за графіком.\nХМВА ще не оголошувала відключень на завтра — щойно оголосить, бот напише підписаним, а сайт покаже.") +
            "\n\n🏠 Свою підчергу — за адресою на сайті. 🔔 Сповіщення — у боті @" + (links().get("bot") or "svitlokherson_bot"))
-    row = [{"text": "🏠 Графік за адресою", "url": SITE}, {"text": "🔔 Сповіщення в боті", "url": "https://t.me/svitlokherson_bot?start=pidpys"}]
+    row = [{"text": "🏠 Мій графік", "url": SITE}, {"text": "🔔 Сповіщення", "url": "https://t.me/svitlokherson_bot?start=pidpys"}]
     r = (send or send_photo)("@" + name, png, caption=cap, reply_markup={"inline_keyboard": [row]}, name=f"svitlo-zavtra-{day.isoformat()}.png")
     if isinstance(r, dict) and r.get("message_id"):
         POSTS.append(r["message_id"])
@@ -5116,7 +5116,7 @@ def inline_results(text):
         return {"type": "article", "id": rid[:60], "title": title[:100], "description": (desc or _plain(head).replace("\n", " "))[:200],
                 "input_message_content": {"message_text": tel_fix(f"{head}\n\n{line}\n\n<blockquote expandable>{details}</blockquote>"),
                                           "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}},
-                "reply_markup": {"inline_keyboard": [[{"text": "🗓 Графік за адресою", "url": f"{SITE}?q={urllib.parse.quote(text or sub)}"},
+                "reply_markup": {"inline_keyboard": [[{"text": "🗓 Мій графік", "url": f"{SITE}?q={urllib.parse.quote(text or sub)}"},
                                                       {"text": "🤖 Бот", "url": f"https://t.me/{BOT_NAME}"}]]}}
     m = re.fullmatch(r"(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)", text, re.I)
     if m and f"{m.group(1)}.{m.group(2)}" in subs():
@@ -6573,6 +6573,8 @@ def board_text(now, st=None):
         f0 = min(nxt, key=mm)
         head.append(f"⏰ <b>Далі:</b> о {f0} — {', '.join(sorted(set(nxt[f0])))}")
     wl = wx_line(now, nj)
+    if ab_line():                              # 28.12: the morning post must not open with a schedule while the city is dark
+        head = [ab_line()] + head
     lines = [f"💡 <b>Світло в Херсоні — {_day(today)}</b>"] + head + ([wl] if wl else []) + ["",
              "🗓 <b>За графіком можливі відключення, черги:</b>"] + rows + [
              "<i>Точно вимикають лише ті черги, які оголосила ХМВА ↓</i>", "", "📢 <b>Оголошення ХМВА сьогодні:</b>"]
@@ -6589,7 +6591,7 @@ def board_text(now, st=None):
 
 
 def board_kb():
-    return {"inline_keyboard": [[{"text": "🏠 Графік за адресою", "url": SITE},
+    return {"inline_keyboard": [[{"text": "🏠 Мій графік", "url": SITE},
                                  {"text": "🔔 Мої сповіщення", "url": "https://t.me/svitlokherson_bot?start=pidpys"}],
                                 [{"text": "💬 Чат сусідів", "url": links()["chat"] or SITE}, {"text": "❤️ Підтримати", "url": JAR}]]}
 
@@ -6938,7 +6940,7 @@ def greet_new(st, now=None):
             "🤝 Потрібна допомога — тема «Допомога сусідам»")
     try:
         r = api("sendMessage", chat_id=chat, text=text, disable_notification=True,
-                reply_markup={"inline_keyboard": [[{"text": "🏠 Графік за адресою", "url": SITE},
+                reply_markup={"inline_keyboard": [[{"text": "🏠 Мій графік", "url": SITE},
                                                    {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
                                                        {"url": SITE, "text": "💡 Чат сусідів Херсона: світло, продам/обміняю, допомога " + links()["chat"]})}]]})
         st["greet_mid"] = r["message_id"]

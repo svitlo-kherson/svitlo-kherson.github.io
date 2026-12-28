@@ -184,4 +184,12 @@ bot.AB_NOW = {}
 bot.ab_channel(_st, at(23, 30), send); assert len(vbs) == 1 and _st["abp"].get("vb_end") == "23:30"
 bot.ab_channel(_st, at(23, 30) + datetime.timedelta(hours=8), send)
 assert len(vbs) == 2 and vbs[1].startswith("✅ Аварійні відключення закінчилися вночі (о 23:30)") and not _st["abp"].get("vb_end"), vbs
+# the morning post opens with the accident line
+bot.wx_line = lambda now, nj: ""
+bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
+_b = bot.board_text(at(7, 1), {})
+assert _b.split("\n")[1].startswith("🔴"), _b[:200]
+bot.AB_NOW = {}
+assert not bot.board_text(at(7, 1), {}).split("\n")[1].startswith("🔴")
+assert all(len(b["text"]) <= 16 for row in bot.board_kb()["inline_keyboard"] for b in row), bot.board_kb()   # buttons fit on a phone
 print("accbar channel ok")
