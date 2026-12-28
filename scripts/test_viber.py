@@ -15,17 +15,30 @@ def opener(req, timeout=0):
 assert viber.plain('<b>⚠️ Світло</b> &amp; <a href="https://x.ua/">сайт</a>\n<i>ok</i>') == "⚠️ Світло & сайт: https://x.ua/\nok"
 assert viber.plain('<a href="https://x.ua/">https://x.ua/</a>') == "https://x.ua/"
 st = {}
+fb_calls = []
+viber._fb = lambda st, text, picture=None, png=None: fb_calls.append((text, picture, png)) or True
 os.environ.pop("VIBER_TOKEN", None)
-assert viber.post(st, "x", opener=opener) is False and not calls          # no token
+assert viber.post(st, "x", opener=opener) is False and not calls          # no Viber token, but the independent Facebook mirror is attempted
+assert len(fb_calls) == 1 and fb_calls[-1][0].startswith("x")
 os.environ["VIBER_TOKEN"] = "tok"
 viber.ON = False
-assert viber.post(st, "x", opener=opener) is False and not calls          # not switched on yet
+assert viber.post(st, "x", opener=opener) is False and not calls          # Viber not switched on; Facebook still gets the post
+assert len(fb_calls) == 2
 viber.ON = True
 assert viber.post(st, "<b>Привіт</b>", opener=opener) is True
+assert len(fb_calls) == 3
 m, b = calls[-1]
 assert m == "post" and b["from"] == "S" and b["type"] == "text" and b["text"].startswith("Привіт") and viber.SITE in b["text"] and b["auth_token"] == "tok"
 n = len(calls); viber.post(st, "ще", opener=opener)
 assert [c[0] for c in calls[n:]] == ["post"]                                # the sender id is kept
+assert len(fb_calls) == 4
+assert viber.post(st, "fallback", mirror_fb=False, opener=opener) is True and len(fb_calls) == 4  # picture fallback avoids a duplicate
+def refused(req, timeout=0):
+    return R(b'{"status":3}')
+assert viber.post(st, "Viber unavailable", opener=refused) is False and len(fb_calls) == 5
+os.environ.pop("VIBER_TOKEN", None)
+assert viber.post_picture(st, "wide.jpeg", "card") is False and fb_calls[-1][1] == "wide.jpeg"  # Facebook picture works without Viber
+os.environ["VIBER_TOKEN"] = "tok"
 # announcements: the first call of the day remembers, a new one is posted once
 now = datetime.datetime(2026, 12, 26, 9, 10)
 news = {"date": "2026-12-26", "posts": [{"at": "07:00", "items": [{"subs": ["3.1", "6.2"], "from": "06:00", "to": "09:00"}]}]}

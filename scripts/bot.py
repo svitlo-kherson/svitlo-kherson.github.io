@@ -126,11 +126,11 @@ def load():
     return st
 
 
-def vb(html_text, st=None):
-    """The same post in the Viber channel (scripts/viber.py): plain text, quiet no-op without VIBER_TOKEN or before viber.ON."""
+def vb(html_text, st=None, mirror_fb=True):
+    """Send to Viber and, by default, try the independent Facebook mirror too."""
     try:
         import viber
-        return viber.post(st if st is not None else CUR_ST, html_text)
+        return viber.post(st if st is not None else CUR_ST, html_text, mirror_fb=mirror_fb)
     except Exception as e:  # noqa: BLE001
         print("bot: viber mirror failed", type(e).__name__)
         return False
@@ -298,7 +298,7 @@ def vb_ann(st, now=None):
     try:
         import viber
         v = st.get("vb") or {}
-        if not (viber.ON and viber.token()) or st.get("auto_off"):
+        if not ((viber.ON and viber.token()) or viber.facebook_enabled()) or st.get("auto_off"):
             return
         today = now.date().isoformat()
         if v.get("ann_d") != today:
@@ -4987,7 +4987,7 @@ VB_IMG = "img/vb"
 def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallback_text=None, fb_png=None):
     """Viber takes a picture only by a public link: save it into the repo (save.sh pushes img/vb), post it once it is online."""
     import viber
-    if not (viber.token() and viber.ON):
+    if not ((viber.token() and viber.ON) or viber.facebook_enabled()):
         return
     d = ROOT / VB_IMG
     d.mkdir(parents=True, exist_ok=True)
@@ -5068,7 +5068,8 @@ def vb_pic(st, now=None, online=None):
         ok = viber.post_picture(st, url, pend["t"], thumb=RAW + pend["th"] if pend.get("th") else None,
                                 fb_url=RAW + pend["fbf"] if pend.get("fbf") else None)
         if not ok and pend.get("fb", True):
-            vb(pend.get("ft") or pend["t"], st)
+            # post_picture already tried Facebook independently; keep the fallback Viber-only to avoid a duplicate.
+            vb(pend.get("ft") or pend["t"], st, mirror_fb=False)
         st.pop("vb_pic", None)
     elif late:
         if now.hour < 22 and pend.get("fb", True):

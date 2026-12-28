@@ -9,7 +9,7 @@ os.environ["VIBER_TOKEN"] = "x"
 viber.ON = True
 pics, texts = [], []
 viber.post_picture = lambda st, url, t, **k: pics.append((url, t, k.get("thumb"))) or True
-bot.vb = lambda t, st=None: texts.append(t) or True
+bot.vb = lambda t, st=None, **k: texts.append(t) or True
 now = datetime.datetime(2026, 12, 26, 20, 3, tzinfo=K)
 st = {}
 (tmp / "img/vb").mkdir(parents=True)
@@ -43,6 +43,15 @@ bot.vb_pic_queue(st, PNG, "🖼 сьогодні", datetime.date(2026, 12, 27), 
 bot.vb_pic(st, now, online=lambda u: True)
 assert pics and pics[-1][0].endswith("img/vb/sogodni-2026-12-27.jpeg")
 print("ok morning")
+
+# Facebook-only configuration can queue the same wide card without Viber being enabled.
+os.environ.pop("VIBER_TOKEN", None)
+os.environ["FB_PAGE_ID"], os.environ["FB_PAGE_TOKEN"] = "123", "token"
+st = {}
+bot.vb_pic_queue(st, PNG, "🌙 Facebook only", datetime.date(2026, 12, 29), now, fb_png=PNG)
+assert st["vb_pic"].get("fbf", "").endswith("-fb.jpeg")
+assert (tmp / st["vb_pic"]["fbf"]).is_file()
+print("ok Facebook-only queue")
 
 # Viber cuts the sides of a wide picture: its cards are tall (27.12)
 import card as _card, datetime as _dt, io as _io

@@ -25,6 +25,11 @@ def token():
     return os.environ.get("VIBER_TOKEN", "").strip()
 
 
+def facebook_enabled():
+    """Whether the automatic Facebook mirror is configured, even when Viber is unavailable."""
+    return bool(os.environ.get("FB_PAGE_ID", "").strip() and os.environ.get("FB_PAGE_TOKEN", "").strip())
+
+
 def call(method, body, tok=None, opener=None):
     """POST JSON to the Viber channel API; returns the answer (status 0 = ok)."""
     tok = tok or token()
@@ -58,39 +63,47 @@ def sender(st, tok=None, opener=None):
     raise RuntimeError(f"no super admin in the channel (status {a.get('status')})")
 
 
-def post(st, html_text, foot=True, opener=None, force=False, fb_png=None):
-    """One text post in the Viber channel. Quiet no-op without the token or before ON. Returns True when posted."""
+def post(st, html_text, foot=True, opener=None, force=False, fb_png=None, mirror_fb=True):
+    """Post to Viber and mirror independently to Facebook. Return True only when Viber accepted the post."""
     tok = token()
-    if not tok or not (ON or force):
-        return False
     text = plain(html_text)
     if foot and SITE not in text:
         text += FOOT
     text = text[:6900]
+    if not tok or not (ON or force):
+        if mirror_fb:
+            _fb(st, text, png=fb_png)
+        return False
     try:
         r = call("post", {"from": sender(st, tok, opener), "type": "text", "text": text}, tok, opener)
     except Exception as e:  # noqa: BLE001
         print("viber: post failed", type(e).__name__, str(getattr(e, "code", "")))
+        if mirror_fb:
+            _fb(st, text, png=fb_png)
         return False
     if r.get("status") != 0:
         print("viber: post refused, status", r.get("status"))
         if r.get("status") in (2, 3, 7):          # bad token / not a super admin / no such id: forget the cached sender
             st.pop("vb_from", None)
+        if mirror_fb:
+            _fb(st, text, png=fb_png)
         return False
     v = st.setdefault("vb", {})
     v["n"] = v.get("n", 0) + 1
     v["t"] = int(time.time())
-    _fb(st, text, png=fb_png)
+    if mirror_fb:
+        _fb(st, text, png=fb_png)
     return True
 
 
 def _fb(st, text, picture=None, png=None):
-    """Everything that reached the Viber channel goes to the Facebook Page too (fb.py; no-op without its secrets)."""
+    """Try the Facebook copy independently of Viber (fb.py; no-op without its secrets)."""
     try:
         import fb
-        fb.mirror(st, text, picture, png=png)
+        return fb.mirror(st, text, picture, png=png)
     except Exception as e:  # noqa: BLE001
         print("fb: failed", type(e).__name__)
+        return False
 
 
 def subscribers(opener=None):
@@ -107,14 +120,14 @@ def subscribers(opener=None):
 
 def post_picture(st, url, html_text, opener=None, thumb=None, fb_url=None):
     """A picture post with its text under it (768 characters). Viber's channel posts take ONLY a public JPEG ≤1 MB whose link
-    ends in .jpeg (a PNG is accepted by the API but shows as an empty grey picture); thumb: a JPEG ≤100 KB."""
+    ends in .jpeg (a PNG is accepted by the API but shows as an empty grey picture); thumb: a JPEG ≤100 KB. Facebook is tried
+    independently, using fb_url when the Facebook card has a different aspect ratio."""
     tok = token()
-    if not tok or not ON or not url.endswith(".jpeg"):
-        return False
     text = plain(html_text)
     if SITE not in text and len(text) + len(FOOT) <= 760:
         text += FOOT
-    if len(text) > 768:
+    if not tok or not ON or not url.endswith(".jpeg") or len(text) > 768:
+        _fb(st, text, fb_url or url)
         return False
     try:
         body = {"from": sender(st, tok, opener), "type": "picture", "media": url, "text": text}
@@ -123,9 +136,11 @@ def post_picture(st, url, html_text, opener=None, thumb=None, fb_url=None):
         r = call("post", body, tok, opener)
     except Exception as e:  # noqa: BLE001
         print("viber: picture failed", type(e).__name__, str(getattr(e, "code", "")))
+        _fb(st, text, fb_url or url)
         return False
     if r.get("status") != 0:
         print("viber: picture refused, status", r.get("status"))
+        _fb(st, text, fb_url or url)
         return False
     v = st.setdefault("vb", {})
     v["n"] = v.get("n", 0) + 1
