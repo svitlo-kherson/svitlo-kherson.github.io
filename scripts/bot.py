@@ -2003,26 +2003,23 @@ def forward_to_admins(msg, st=None, note=""):
         except Exception as e:  # noqa: BLE001
             print("bot: ideas to owner", e)
         return True
-    lines = [f"✉️ <b>Повідомлення в бот</b> від {html.escape(who_.strip() or 'людини')}:", "", f"«{html.escape(text[:1500])}»"]
+    # 28.12: the owner — «избыточно». A plain «немає світла» the bot handled is not sent at all while the whole city is dark (the
+    # bar already says it); everything else comes short: the words, the підчерга with the neighbours' count, what the bot answered
+    if AB_NOW.get("why") == "official" and (note.startswith("записав «немає світла»") or "запитав підчергу" in note
+                                           or note.startswith(("спитали, що зі світлом", "запитали, як зі світлом"))):
+        return False
+    lines = [f"✉️ <b>{html.escape(who_.strip() or 'Людина')}</b>: «{html.escape(text[:1500])}»"]
     try:
         if st is not None:
             mine = ((st.get("sb") or {}).get(who(u.get("id"))) or {}).get("s") or []
             sm = re.search(r"\b([1-6])\s*[.,]\s*([1-9])\b", text)
             if sm and f"{sm.group(1)}.{sm.group(2)}" in subs() and f"{sm.group(1)}.{sm.group(2)}" not in mine:
                 mine = mine + [f"{sm.group(1)}.{sm.group(2)}"]
-            lines.append("")
-            lines.append("👤 Підчерга: <b>" + ", ".join(mine) + "</b>" if mine else "👤 Підчерга невідома (не підписаний на сповіщення)")
-            for sb in mine:
-                k = sched_now(sb)
-                n = count_off(st, sb)
-                warn = "⚠️ <b>не за графіком / без оголошення</b> · " if k[0] in ("on", "maybe") and n else ""
-                lines.append(f"🗓 {warn}{sched_line(sb)}" + (f" · 🔌 без світла повідомили: <b>{n}</b>" if n else ""))
-            board = sorted(((count_off(st, sb), sb) for sb in subs()), reverse=True)
-            board = [f"{sb} — {n}" + (" ⚠️" if sched_now(sb)[0] in ("on", "maybe") else "") for n, sb in board if n]
-            if board:
-                lines.append("🗺 За годину «немає світла» повідомили: " + ", ".join(board) + ("  (⚠️ — не за графіком)" if "⚠️" in "".join(board) else ""))
+            if mine:
+                lines.append("👤 " + ", ".join(f"<b>{sb}</b>" + (f" (без світла пишуть {count_off(st, sb)})" if count_off(st, sb) else "")
+                                              for sb in mine))
         if note:
-            lines.append(f"🤖 Бот відповів: {note}")
+            lines.append(f"🤖 {note}")
         tag = ("#незрозуміло" if note.startswith("передав адміністратору") else
                "#адреса_не_визначена" if ("не знаходить адресу" in note or "адресу не визначив" in note) else
                "#без_підчерги" if "запитав підчергу" in note else
@@ -2038,7 +2035,7 @@ def forward_to_admins(msg, st=None, note=""):
         print("bot: forward context failed", e)
     chat = (msg.get("chat") or {}).get("id")
     if st is not None and chat:
-        lines.append("\n↩️ <i>Щоб відповісти людині — натисніть «Відповісти» на цьому повідомленні й напишіть текст.</i>")
+        lines.append("<i>↩️ «Відповісти» — і текст піде людині</i>")
     for a in admins():
         try:
             r = api("sendMessage", chat_id=a, text="\n".join(lines))

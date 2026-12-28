@@ -200,4 +200,15 @@ bot.big_acc_channel(_stb, at(8, 10), lambda m, **k: _sent.append((m, k)) or {"me
 assert _sent == [("deleteMessage", {"chat_id": "@svitlokherson", "message_id": 88})] and _stb["big"]["cur"]["gone"], _sent
 bot.big_acc_channel(_stb, at(8, 12), lambda m, **k: _sent.append((m, k)) or {"message_id": 1}); assert len(_sent) == 1
 bot.AB_NOW = {}
+# owner forwards: short; a handled «немає світла» is not sent at all during an official accident
+_sent = []
+bot.api = lambda m, **k: _sent.append((m, k)) or {"message_id": 5}
+bot.admins = lambda: {111}
+_msg = {"chat": {"id": 222, "type": "private"}, "from": {"id": 222, "first_name": "Людмила"}, "text": "В центрі світла немає", "message_id": 1}
+bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
+assert bot.forward_to_admins(_msg, {"sb": {}}, "записав «немає світла» в 4.3 · не за графіком") is False and not _sent
+assert bot.forward_to_admins(dict(_msg, text="Як записатися до лікаря?"), {"sb": {}}, "передав адміністратору, запропонував вибрати підчергу")
+_t = _sent[-1][1]["text"]
+assert _t.startswith("✉️ <b>Людмила</b>: «Як записатися до лікаря?»") and "За годину" not in _t and _t.count("\n") <= 4, _t
+bot.AB_NOW = {}
 print("accbar channel ok")
