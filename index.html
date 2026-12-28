@@ -2838,13 +2838,14 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       (acc.length?`<span class="cq">${acc.slice(0,9).map(nbTile).join('')}</span>${NBS}`:'')+`</span>`:'');
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
       (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span><span class="cq">${tiles}</span></span>`:'')+nbH+
+      (document.documentElement.classList.contains('citydark')?`<span class="cr nb" data-nb="city"><span class="crt">⚡ Аварійні відключення по всьому місту</span><span class="nbn">Графік зараз не діє — світла може не бути в жодній черзі. Немає світла? 📞 <a href="tel:1549">1549</a> або <a href="tel:+380552480620">(0552) 48-06-20</a></span></span>`:
       `<span class="cr on"><span class="crt">💡 ${document.documentElement.classList.contains('citydark')?(off.length?'За графіком світло мало б бути':'За графіком світло мало б бути в усіх чергах'):nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${onT.length?`<span class="cq">${onT.map(o=>`<button type="button" class="qt on${isMe(o.n,o.subs)?' me':''}" data-qgo="${o.n}"><small>${o.lab}</small><b${o.pt?' class="pt"':''}>${esc(o.b)}</b>${hint(o.t)}</button>`).join('')}</span>`:''}</span>`+
-      (nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:'')+
+      (nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:''))+
       (off.length||nbs.length?`<span class="cnf">Натисніть на чергу — побачите її години</span>`:'');
     cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=qcard(b.dataset.qgo);if(!el)return;
       el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')});
     cn.hidden=false}}catch(e){try{console.error('citynow',e)}catch(_){}}
-  box.innerHTML=D.queues.map(q=>{const s=qState(q,now);const me=q.q===myQ;
+  box.innerHTML=D.queues.map(q=>{const s0=qState(q,now),s=(!s0.off&&document.documentElement.classList.contains('citydark'))?{...s0,w:'⚡ Аварійні відключення',t:'графік зараз не діє'}:s0;const me=q.q===myQ;   /* 28.12: no «вимкнуть о 09:00» while the city is dark */
     const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
     const ad=annDay(),anq=[];if(ad)for(const[x,y]of annIv(q.subs.map(z=>z.id),q.q)){if(y>1440){anq.push([x,1440]);anq.push([0,y-1440])}else anq.push([x,y])}
