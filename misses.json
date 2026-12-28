@@ -122,6 +122,12 @@
    "status": "needs a look: Бериславське / Бериславський"
   },
   {
+   "q": "миколаивске км",
+   "users": 2,
+   "last": "2026-12-28",
+   "status": "no close street in the file (a renamed street? not in the file?)"
+  },
+  {
    "q": "шпака",
    "users": 2,
    "last": "2026-12-28",
