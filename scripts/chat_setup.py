@@ -252,6 +252,13 @@ def main():
         if r.get("ok") or "not modified" in str(r.get("description")):
             done["v5"] = True
             save()
+    if not done.get("v6"):
+        # 28.12, 03:17: the owner approved deleting the bot's night «схоже на аварію» posts (1.2, 5.2, 5.3) — the whole city was dark
+        for mid in (4399, 4423, 4432):
+            r = call("deleteMessage", chat_id=chat, message_id=mid)
+            print("видалено", mid, "OK" if r.get("ok") else r.get("description"))
+        done["v6"] = True
+        save()
     # members: may write, send photos and videos, invite; may NOT send voice/audio/round videos/files (spam, other people's
     # recordings, wartime safety), create topics, pin, change the chat, send polls or link previews
     call("setChatPermissions", chat_id=chat, use_independent_chat_permissions=True, permissions={
