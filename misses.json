@@ -3,7 +3,7 @@
  "streets": [
   {
    "q": "ушакова",
-   "users": 5,
+   "users": 6,
    "last": "2026-12-28",
    "status": "learned",
    "fixed_as": "Ушакова"
@@ -71,6 +71,12 @@
    "status": "no close street in the file (a renamed street? not in the file?)"
   },
   {
+   "q": "дорофева",
+   "users": 3,
+   "last": "2026-12-28",
+   "status": "not checked yet"
+  },
+  {
    "q": "шовкуненко",
    "users": 2,
    "last": "2026-12-22",
@@ -113,7 +119,8 @@
    "q": "філатова",
    "users": 2,
    "last": "2026-12-28",
-   "status": "in the file: Філатова"
+   "status": "learned",
+   "fixed_as": "Філатова"
   },
   {
    "q": "олешківська",
@@ -164,7 +171,7 @@
    "status": "not checked yet"
   },
   {
-   "q": "дорофева",
+   "q": "гетмански",
    "users": 2,
    "last": "2026-12-28",
    "status": "not checked yet"
