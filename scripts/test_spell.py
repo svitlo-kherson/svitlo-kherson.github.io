@@ -40,7 +40,8 @@ if nf:
 for typed in ("Перекопська", "на Перекопській", "Ушакова", "Независимости", "Николаевское шоссе", "Степанівка"):
     if not r.streets(spell.key_of(typed)):
         bad.append("not found: " + typed)
-for typed, k in (("на Перекопській 146, кв 5", "перекопски"), ("вул. Ушакова, 75", "ушакова")):
+for typed, k in (("на Перекопській 146, кв 5", "перекопски"), ("вул. Ушакова, 75", "ушакова"),
+                 ("Чорноморська Світло було хвл", "чорноморска"), ("200-річчя Херсона це", "ричя херсона")):
     if spell.key_of(typed) != k:
         bad.append(f"key_of({typed!r}) = {spell.key_of(typed)!r}, want {k!r}")
 lost, n = spell.regress(data, data)

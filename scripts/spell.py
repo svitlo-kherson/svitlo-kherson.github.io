@@ -27,11 +27,13 @@ import addr  # noqa: E402
 ABOUT = ("How people wrote streets (all time) and the street each spelling found. Only words of street names: no house numbers, "
          "no names, no sentences. Before a new schedule file is used, every spelling here must still find a street in it.")
 WORD = re.compile(r"[А-Яа-яІіЇїЄєҐґA-Za-z'’ʼ\-]{2,}")
+NOISE = {"було", "был", "было", "хв", "хвл", "мин", "минут", "це", "що", "шо", "дали",
+         "вимкнули", "включили", "увімкнули", "повернули", "выключили", "підчерга", "черга", "графік", "график"}
 
 
 def key_of(phrase):
     """The street words of what was typed, normalized: «на Перекопській 146, кв 5» → «перекопській»."""
-    raw = " ".join(w for w in WORD.findall(phrase or "") if w.lower() not in addr.STOPW)
+    raw = " ".join(w for w in WORD.findall(phrase or "") if w.lower() not in addr.STOPW and w.lower() not in NOISE)
     ws = [w for w in addr.ns_of(raw).split(" ") if len(w) > 1 and w not in addr.PREP_NS and not re.fullmatch(r"кв|пид'?изд|буд", w)][:4]
     k = " ".join(ws)
     return k if 3 <= len(k) <= 50 else ""
