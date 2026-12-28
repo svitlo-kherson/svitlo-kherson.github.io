@@ -1207,7 +1207,8 @@ def near_off(k, now, mins=20):
 
 def big_fix_text(items, now):
     """The correction added to a big-accident post when the same підчерги turn out to be in a scheduled/announced outage."""
-    subs_ = [x[0] for x in items if sched_now(x[0], now)[0] in ("ann", "sched", "maybe")]
+    subs_ = sorted({x[0] for x in items if sched_now(x[0], now)[0] in ("ann", "sched", "maybe")},
+                   key=lambda s: tuple(int(n) for n in s.split(".")))
     if not subs_:
         return ""
     k = sched_now(subs_[0], now)
@@ -4888,13 +4889,12 @@ def newyear_post(st, now=None, send=None):
 
 
 WATER_ON = True                            # the owner approved WATER_TEXT on 28.12.2026 00:23 («Да завтра»)
-WATER_TEXT = ("💧 <b>Показники лічильника води — щомісяця</b>\n"
-              "Херсонський водоканал нагадує: передавайте показники навіть тоді, коли тимчасово не користуєтеся водою, — "
-              "так рахунок буде за реальне споживання.\n"
-              "• Онлайн-кабінет: water.kherson.ua/new_cabinet/\n"
+WATER_TEXT = ("💧 <b>Корисне для Херсона: показники води</b>\n\n"
+              "Передавайте їх щомісяця, навіть якщо тимчасово не користуєтеся водою, — тоді рахунок буде за реальне споживання.\n"
+              "• Кабінет: water.kherson.ua/new_cabinet/\n"
               "• Бот: Telegram @GKH_IN_UA_BOT · Viber chats.viber.com/gkh_in_ua\n"
-              "• Контакт-центр щодня 8:00–17:00: 095 640 09 07 (є Viber), Viber також 050 396 90 91\n"
-              "• Пункти обслуговування — у Таврійському, Шуменському й Північному мікрорайонах")
+              "• Контакт-центр: 8:00–17:00, 095 640 09 07 (є Viber); Viber також 050 396 90 91\n"
+              "• Пункти обслуговування: Таврійський, Шуменський і Північний мікрорайони")
 
 
 def water_post(st, now=None, send=None):

@@ -92,6 +92,8 @@ for m in range(0, 5 * 60, 10):
         assert r is None, m
 # light due by the schedule only: an outage now is not an accident
 bot.sched_now = lambda sub, now=None: ("sched", "18:00", "21:00")
+fix = bot.big_fix_text([(s, 1, "") for s in ("5.2", "2.2", "5.1", "2.1")], now)
+assert "2.1, 2.2, 5.1, 5.2" in fix, fix
 st3 = {"reports": reps("2.2", 20, now.timestamp()) + reps("3.1", 20, now.timestamp()), "web": []}
 assert bot.ab_neighbours(st3, now) == []
 # the switch
