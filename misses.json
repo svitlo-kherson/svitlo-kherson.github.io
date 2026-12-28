@@ -2,6 +2,13 @@
  "about": "Streets that people wrote and the bot could not find (two or more different people, last 14 days). No house numbers, no names.",
  "streets": [
   {
+   "q": "ушакова",
+   "users": 5,
+   "last": "2026-12-28",
+   "status": "learned",
+   "fixed_as": "Ушакова"
+  },
+  {
    "q": "привокзална",
    "users": 5,
    "last": "2026-12-28",
@@ -12,13 +19,6 @@
    "users": 4,
    "last": "2026-12-22",
    "status": "in the file: ВазоваІ"
-  },
-  {
-   "q": "ушакова",
-   "users": 4,
-   "last": "2026-12-26",
-   "status": "learned",
-   "fixed_as": "Ушакова"
   },
   {
    "q": "кулика",
