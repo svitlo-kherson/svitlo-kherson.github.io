@@ -15,14 +15,14 @@ def power(h, m, text, kind="power"):
 
 # official
 NJ["city"] = [power(17, 56, "У Херсонській громаді фіксуються перебої з електропостачанням. Наразі фахівці з’ясовують причини.")]
-assert bot.ab_official(at(18, 30)) == ("17:56", "https://t.me/kherson_miskrada/1756")
+assert bot.ab_official(at(18, 30)) == ("17:56", "https://t.me/kherson_miskrada/1756", "2026-12-27")
 assert bot.ab_official(at(21, 30)) is None                          # older than 3 hours
 NJ["city"].append(power(19, 10, "Електропостачання відновлено в повному обсязі."))
 assert bot.ab_official(at(19, 20)) is None                          # a later «відновлено» post cancels it
 NJ["city"] = [power(20, 31, "❗️Унаслідок російського обстрілу об’єкта критичної інфраструктури в сусідній області знеструмлено частину "
                      "Херсонського району, зокрема місто Херсон. Наразі встановлюємо масштаби пошкоджень. За попередніми оцінками, "
                      "відновлення електропостачання триватиме щонайменше до другої половини завтрашнього дня.")]
-assert bot.ab_official(at(20, 40)) == ("20:31", "")                # «відновлення … триватиме» is not «відновлено»; no link to it
+assert bot.ab_official(at(20, 40)) == ("20:31", "", "2026-12-27") # «відновлення … триватиме» is not «відновлено»; no link to it
 NJ["city"] = [power(9, 0, "Тролейбуси не курсують через знеструмлення контактної мережі", "transport")]
 assert bot.ab_official(at(9, 30)) is None                           # transport news is not an accident at homes
 NJ["city"] = []
@@ -33,7 +33,7 @@ assert bot.ab_official(at(12, 30)) is None                          # a planned 
 NJ["posts"] = []
 # damage to the grid (a post about a strike): counts, never linked
 NJ["grid"] = [{"id": 10000123, "d": "2026-12-27", "at": "19:40"}]
-assert bot.ab_official(at(19, 45)) == ("19:40", "")
+assert bot.ab_official(at(19, 45)) == ("19:40", "", "2026-12-27")
 NJ["grid"] = []
 import news
 assert news.grid_hit("Зафіксовано влучання в об’єкт критичної інфраструктури, внаслідок чого він зазнав серйозних пошкоджень. "
@@ -61,7 +61,9 @@ assert board.split("\n")[2].startswith("🔴"), board
 NJ["city"] = [power(18, 45, "Через аварію значна частина міста без світла. Фахівці працюють.")]
 a = bot.acc_bar(st, at(18, 50))
 assert a["why"] == "official" and a["at"] == "18:45" and a["since"] == "18:40", a
-assert "повідомленням о 18:45" in bot.ab_line()
+assert a["at_date"] == "2026-12-27", a
+assert "повідомленням від 27.12.2026 о 18:45" in bot.ab_line()
+assert "повідомленням від 27.12.2026 о 18:45" in bot.ab_post_text(a)
 # reports age out, no new signal → after AB_QUIET the bar goes
 st["reports"] = []
 NJ["city"] = []
@@ -164,12 +166,14 @@ NJ["grid"] = []
 bot._news = lambda: NJ
 bot.AB_ON = True
 _st = {"reports": [], "web": []}
-assert bot.acc_bar(_st, at(20, 40))["why"] == "official"
+held = bot.acc_bar(_st, at(20, 40))
+assert held["why"] == "official" and held["at_date"] == "2026-12-27", held
 assert bot.acc_bar(_st, at(23, 50))                                  # past 3 hours: still on
 NJ["city"] = []                                                      # the post scrolled out of news.json
 _d = lambda h, m: at(h, m) + datetime.timedelta(days=1)
 for hh in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9):
-    assert bot.acc_bar(_st, _d(hh, 0)), hh                           # all night long, past the 4-hour cap
+    held = bot.acc_bar(_st, _d(hh, 0))
+    assert held and held["at_date"] == "2026-12-27", hh              # all night long, date stays with the source post
 NJ["city"] = [{"d": "2026-12-28", "at": "10:00", "kind": "power", "url": "", "text": "Електропостачання в Херсоні відновлено."}]
 assert bot.acc_bar(_st, _d(10, 5)) is None                           # «відновлено» — gone
 NJ["city"] = []

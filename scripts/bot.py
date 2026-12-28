@@ -3752,7 +3752,7 @@ def light_reply(st, msg, tp):
                 bump(st, "grp")
                 return True
             st["ab_lr"] = int(time.time())
-            body = (f"⚡ <b>Зараз аварійні відключення по всьому місту</b> — графік не діє (офіційне повідомлення о {AB_NOW.get('at', '')}). "
+            body = (f"⚡ <b>Зараз аварійні відключення по всьому місту</b> — графік не діє (офіційне повідомлення {ab_when(AB_NOW)}). "
                     "Ваше повідомлення записали 👍\nЩо відомо — у закріпленому повідомленні «💡 Світло зараз» вгорі теми.")
         lrb = st.setdefault("lrb", {})
         prev = lrb.get(use[0]) if len(use) == 1 and not r else None
@@ -6024,7 +6024,7 @@ AB_BACK = [0]   # when the latest official «відновлено» post came (i
 
 
 def ab_official(now, nj=None):
-    """(«18:12», url) of the latest official post about an accident now, or None; a later «відновлено» post cancels it."""
+    """(«18:12», url, «YYYY-MM-DD») for the latest official accident post, or None."""
     nj = _news() if nj is None else nj
     rows = []
     for p in list(nj.get("city") or []) + list(nj.get("posts") or []):
@@ -6057,8 +6057,8 @@ def ab_official(now, nj=None):
         AB_LONG[0] = t.timestamp() + AB_LONGWIN    # «відновлення триватиме до завтра»: the bar holds that long (unless «відновлено»)
     nm = news_mod()
     if nm and nm.DANGER.search(p.get("text") or ""):
-        return f"{t:%H:%M}", ""                 # a post that speaks of shelling: counted, never linked
-    return f"{t:%H:%M}", p.get("url") or ""
+        return f"{t:%H:%M}", "", t.date().isoformat()  # a post that speaks of shelling: counted, never linked
+    return f"{t:%H:%M}", p.get("url") or "", t.date().isoformat()
 
 
 def news_mod():
@@ -6082,7 +6082,7 @@ def ab_neighbours(st, now):
 
 
 def acc_bar(st, now=None, nj=None):
-    """The bar now: {"why": "official"|"neighbours", "at", "url", "subs", "since", "until"} or None. Keeps its state in st["ab"]."""
+    """The bar now: {"why": "official"|"neighbours", "at", "at_date", "url", "subs", "since", "until"} or None."""
     global AB_NOW
     now = now or datetime.datetime.now(KYIV)
     t = int(now.timestamp())
@@ -6105,10 +6105,17 @@ def acc_bar(st, now=None, nj=None):
         nb = []
     if AB_LONG[0] > t:
         b["hold"], b["hold_at"] = max(b.get("hold", 0), int(AB_LONG[0])), off[0] if off else b.get("hold_at")
+        b["hold_date"] = off[2] if off else b.get("hold_date")
     if AB_BACK[0]:
         b.pop("hold", None)                   # «відновлено»: no more holding
     if not off and b.get("hold", 0) > t and b.get("hold_at"):
-        off = (b["hold_at"], "")              # the long official post scrolled out of news.json — it still holds
+        hold_date = b.get("hold_date")
+        if not hold_date:                      # older saved state: infer the date from its 24-hour hold expiry
+            try:
+                hold_date = datetime.datetime.fromtimestamp(b["hold"] - AB_LONGWIN, KYIV).date().isoformat()
+            except (TypeError, ValueError, OSError):
+                hold_date = now.date().isoformat()
+        off = (b["hold_at"], "", hold_date)    # the long official post scrolled out of news.json — it still holds
     sig = bool(off) or len(nb) >= AB_SUBS
     if b.get("since") and AB_BACK[0] >= b["since"] - 600:
         sig = False                       # ХМВА: «світло відновлено» — the bar goes now, whatever the old reports say
@@ -6130,7 +6137,7 @@ def acc_bar(st, now=None, nj=None):
     r = {"why": "official" if off else "neighbours", "since": datetime.datetime.fromtimestamp(b["since"], KYIV).strftime("%H:%M"),
          "subs": [s_ for s_, _ in nb][:8], "until": (now + datetime.timedelta(minutes=30)).isoformat(timespec="minutes")}
     if off:
-        r.update(at=off[0], url=off[1])
+        r.update(at=off[0], url=off[1], at_date=off[2])
     AB_NOW = r
     return r
 
@@ -6140,11 +6147,21 @@ def ab_line(html_=True):
     a = AB_NOW
     if not a:
         return ""
-    who_ = f"за офіційним повідомленням о {a['at']}" if a.get("why") == "official" else \
+    who_ = f"за офіційним повідомленням {ab_when(a)}" if a.get("why") == "official" else \
         ("за повідомленнями сусідів" + (f" (підчерги {', '.join(a['subs'])})" if a.get("subs") else ""))
     b_, _b = ("<b>", "</b>") if html_ else ("", "")
     return (f"🔴 {b_}Зараз аварійні відключення в Херсоні — графік може не діяти{_b} ({who_}).\n"
             "Світла немає не за графіком? 📞 1549 або (0552) 48-06-20")
+
+
+def ab_when(a):
+    """A clear source date and time, with a time-only fallback for older in-memory callers."""
+    d = a.get("at_date") or ""
+    try:
+        d = datetime.date.fromisoformat(d).strftime("%d.%m.%Y")
+    except (TypeError, ValueError):
+        d = ""
+    return (f"від {d} о " if d else "о ") + str(a.get("at") or "")
 
 
 # The same bar in the Telegram channel and Viber (27.12, the owner asked for it). Channel: one quiet post, pinned silently — it sits
@@ -6155,7 +6172,7 @@ AB_POST_DAY = 3
 
 
 def ab_post_text(a):
-    who_ = f"за офіційним повідомленням о {a['at']}" if a.get("why") == "official" else \
+    who_ = f"за офіційним повідомленням {ab_when(a)}" if a.get("why") == "official" else \
         ("за повідомленнями сусідів" + (f": підчерги {', '.join(a['subs'][:6])}" if a.get("subs") else ""))
     return (f"🔴 <b>Зараз аварійні відключення в Херсоні — графік може не діяти</b>\n"
             f"<i>{html.escape(who_)}</i>\n\n"
