@@ -178,7 +178,41 @@ for hh in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9):
     assert held and held["at_date"] == "2026-12-27", hh              # all night long, date stays with the source post
 NJ["city"] = [{"d": "2026-12-28", "at": "10:00", "kind": "power", "url": "", "text": "Електропостачання в Херсоні відновлено."}]
 assert bot.acc_bar(_st, _d(10, 5)) is None                           # «відновлено» — gone
+# hold expires after 18h (not 24h), and drops early when 3+ підчерги report light is back
+NJ["city"] = [power(20, 31, "Знеструмлено частину Херсонського району. Відновлення триватиме щонайменше до завтрашнього дня.")]
+_st = {"reports": [], "web": []}
+assert bot.acc_bar(_st, at(20, 40))["why"] == "official"
 NJ["city"] = []
+assert bot.acc_bar(_st, _d(14, 0))["why"] == "official"              # 17.5h: still holding
+assert bot.acc_bar(_st, _d(14, 40)) is None                          # 18h+: expired without fresh signals
+NJ["city"] = [power(20, 31, "Знеструмлено частину Херсонського району. Відновлення триватиме щонайменше до завтрашнього дня.")]
+_st = {"reports": [], "web": []}
+assert bot.acc_bar(_st, at(20, 40))["why"] == "official"
+NJ["city"] = []
+t_on = int(_d(10, 0).timestamp())
+_st["reports"] = [{"u": f"on{s}{i}", "s": s, "off": False, "t": t_on} for s in ("4.3", "6.2", "6.3") for i in (1, 2)]
+assert bot.acc_bar(_st, _d(10, 5)) is None                           # 3+ підчерги back: hold dropped early
+# if 2+ підчерги still have mass outages while 3+ are back, switch to «neighbours» instead of old official post
+bot.sched_now = lambda sub, now=None: ("on", "12:00", "sched")
+NJ["city"] = [power(20, 31, "Знеструмлено частину Херсонського району. Відновлення триватиме щонайменше до завтрашнього дня.")]
+_st = {"reports": [], "web": []}
+assert bot.acc_bar(_st, at(20, 40))["why"] == "official"
+NJ["city"] = []
+_st["reports"] = ([{"u": f"on{s}{i}", "s": s, "off": False, "t": t_on} for s in ("4.3", "6.2", "6.3") for i in (1, 2)]
+                  + [{"u": f"off{s}{i}", "s": s, "off": True, "t": t_on} for s in ("2.2", "5.2") for i in range(bot.BIG_MIN)])
+_sw = bot.acc_bar(_st, _d(10, 5))
+assert _sw and _sw["why"] == "neighbours" and set(_sw["subs"]) >= {"2.2", "5.2"}, _sw
+bot.sched_now = lambda sub, now=None: ("sched", "18:00", "21:00")
+NJ["city"] = []
+# when official accident mode ends, the stale chat reply is edited to say so
+_edits = []
+_st_lr = {"ab_lr_msg": {"chat": -1, "mid": 77, "t": int(_d(10, 0).timestamp()), "txt": "⚡ Зараз аварійні відключення", "kb": {"inline_keyboard": []}}}
+bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
+bot.ab_close_reply(_st_lr, _d(10, 5), lambda m, **k: _edits.append((m, k)))
+assert not _edits and "ab_lr_msg" in _st_lr                          # still official — leave untouched
+bot.AB_NOW = {}
+bot.ab_close_reply(_st_lr, _d(10, 10), lambda m, **k: _edits.append((m, k)))
+assert _edits and _edits[0][0] == "editMessageText" and "завершився" in _edits[0][1]["text"] and "ab_lr_msg" not in _st_lr, _edits
 # the accident ends at night: Viber/Facebook get «✅» at 7:00
 calls.clear(); vbs.clear()
 _st = {}

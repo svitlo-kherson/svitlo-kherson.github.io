@@ -76,14 +76,23 @@ sent.clear()
 if bot.acc_faq(st, msg(7, "Какая авария? Не выдумывайте", 8), tp) or sent:
     bad.append(("faq repeated within 3 hours",))
 
-# 27.12 night: an official accident over the whole city — no «ХМВА не оголошувала, схоже на аварію»; one short reply in 2 hours, then ✍
+# 27.12 night: an official accident — no «ХМВА не оголошувала, схоже на аварію»; one short reply in 2 hours, then ✍
 bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
 sent.clear()
 st2 = {"sb": {}, "reports": [], "grp": {}}
 bot.light_reply(st2, msg(41, "5.3 немає світла", 401), tp)
 txt = [k.get("text", "") for m_, k in sent if m_ == "sendMessage"]
-if not (txt and "по всьому місту" in txt[0] and "не оголошувала" not in txt[0]):
-    bad.append(("official accident reply", txt))
+if not (txt and "в Херсоні" in txt[0] and "може не діяти" in txt[0] and "по всьому місту" not in txt[0]
+        and "не оголошувала" not in txt[0] and st2.get("ab_lr_msg")):
+    bad.append(("official accident reply", txt, st2.get("ab_lr_msg")))
+# when neighbours already report light is back, the reply mentions it honestly
+sent.clear()
+t_now = time.time()
+st3 = {"sb": {}, "reports": [{"u": f"on{i}", "s": "4.3", "off": False, "t": t_now} for i in (1, 2)], "grp": {}}
+bot.light_reply(st3, msg(43, "5.3 немає світла", 403), tp)
+txt3 = [k.get("text", "") for m_, k in sent if m_ == "sendMessage"]
+if not (txt3 and "4.3" in txt3[0] and "світло є" in txt3[0]):
+    bad.append(("official accident reply with neighbours on", txt3))
 sent.clear()
 bot.light_reply(st2, msg(42, "1.2 нема світла", 402), tp)
 if [m_ for m_, k in sent if m_ == "sendMessage"]:

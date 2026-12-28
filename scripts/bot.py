@@ -3736,6 +3736,7 @@ def light_reply(st, msg, tp):
     r = None if sm else addr_in(text, sentence=True)
     use = list(dict.fromkeys(sm or ([r["sub"]] if r else [])))[:3]
     site_q = ""
+    ab_lr_flag = False
     if not use:
         if not (off or on) or not in_light:
             return False
@@ -3785,7 +3786,7 @@ def light_reply(st, msg, tp):
                 lines.append(f"🗓 {head}{sched_line(sb)}.")
         body = "\n".join(lines)
         if off and AB_NOW.get("why") == "official":
-            # 27.12 night: the whole city is dark by an official post — «ХМВА не оголошувала, схоже на аварію» for every підчерга is
+            # 27.12 night: official emergency outage — «ХМВА не оголошувала, схоже на аварію» for every підчерга is
             # nonsense. One short reply in 2 hours, then only ✍ (the report is counted all the same)
             g["lr"] = int(time.time())
             if time.time() - st.get("ab_lr", 0) < 7200:
@@ -3793,10 +3794,18 @@ def light_reply(st, msg, tp):
                 bump(st, "grp")
                 return True
             st["ab_lr"] = int(time.time())
-            body = (f"⚡ <b>Зараз аварійні відключення по всьому місту</b> — графік не діє (офіційне повідомлення {ab_when(AB_NOW)}). "
-                    "Ваше повідомлення записали 👍\nЩо відомо — у закріпленому повідомленні «💡 Світло зараз» вгорі теми.")
+            ab_lr_flag = True
+            on_note = ""
+            try:
+                on_s = ab_on_subs(st, datetime.datetime.now(KYIV))
+                if on_s:
+                    on_note = f" Подекуди сусіди вже пишуть, що світло є ({', '.join(on_s[:4])})."
+            except Exception:  # noqa: BLE001
+                pass
+            body = (f"⚡ <b>Зараз аварійні відключення в Херсоні</b> — графік може не діяти (офіційне повідомлення {ab_when(AB_NOW)}). "
+                    f"Ваше повідомлення записали 👍{on_note}\nЩо відомо — у закріпленому повідомленні «💡 Світло зараз» вгорі теми.")
         lrb = st.setdefault("lrb", {})
-        prev = lrb.get(use[0]) if len(use) == 1 and not r else None
+        prev = lrb.get(use[0]) if len(use) == 1 and not r and not ab_lr_flag else None
         if prev and time.time() - prev.get("t", 0) < 1200 and prev.get("off") == bool(off) and prev.get("th") == thread:
             g["lr"] = int(time.time())
             react(msg, "✍")                                # 27.12: 278 near-identical answers a week — noise people got angry at
@@ -3818,6 +3827,8 @@ def light_reply(st, msg, tp):
         if thread:
             params["message_thread_id"] = thread
         r_ = api("sendMessage", **params)
+        if ab_lr_flag and isinstance(r_, dict) and r_.get("message_id"):
+            st["ab_lr_msg"] = {"chat": msg["chat"]["id"], "mid": r_["message_id"], "t": int(time.time()), "txt": body, "kb": kb}
         if pending_used and isinstance(r_, dict) and r_.get("message_id"):
             (st.get("gpend") or {}).pop(pending_key, None)
         if not use and in_light and (off or on) and isinstance(r_, dict) and r_.get("message_id"):
@@ -6067,7 +6078,7 @@ BACK = re.compile(BACK_DONE + r"\s+(?:[\w’'-]+\s+){0,3}?(?:електропо�
 NOT_YET = re.compile(r"\bне\s+(?:вдалося\s+)?(?:відновлено|відновили|повернули|повернуто|подали|подано|дали|увімкнули)|ще\s+не|триватим|трива[єю]|очіку[єю]ть?ся|орієнтовн|планують|до\s+(?:другої|першої)?\s*половини|щонайменше", re.I)
 AB_NOW = {}
 AB_LONG = [0]   # an official post says it will take long («триватиме щонайменше до завтра»): hold the bar until then
-AB_LONGWIN = 24 * 3600
+AB_LONGWIN = 18 * 3600
 AB_LONGTXT = re.compile(r"триватим|щонайменше|до\s+(?:ранку|завтра|другої\s+половини|кінця\s+(?:дня|доби|тижня))|завтрашн|кілька\s+(?:днів|діб)|декілька\s+(?:днів|діб)", re.I)
 BACK_ONLY = lambda tx: bool(BACK.search(tx) and not NOT_YET.search(tx))  # noqa: E731
 AB_BACK = [0]   # when the latest official «відновлено» post came (it is newer than any accident post)
@@ -6131,6 +6142,17 @@ def ab_neighbours(st, now):
     return sorted(out, key=lambda x: -x[1])
 
 
+def ab_on_subs(st, now):
+    """Підчерги, де щонайменше 2 сусіди пишуть, що світло є (і таких більше, ніж «немає»)."""
+    t = now.timestamp()
+    out = []
+    for sub in subs():
+        off, on = live_users(st, sub, t)
+        if len(on) >= 2 and len(on) > len(off):
+            out.append(sub)
+    return out
+
+
 def acc_bar(st, now=None, nj=None):
     """The bar now: {"why": "official"|"neighbours", "at", "at_date", "url", "subs", "since", "until"} or None."""
     global AB_NOW
@@ -6159,13 +6181,23 @@ def acc_bar(st, now=None, nj=None):
     if AB_BACK[0]:
         b.pop("hold", None)                   # «відновлено»: no more holding
     if not off and b.get("hold", 0) > t and b.get("hold_at"):
-        hold_date = b.get("hold_date")
-        if not hold_date:                      # older saved state: infer the date from its 24-hour hold expiry
-            try:
-                hold_date = datetime.datetime.fromtimestamp(b["hold"] - AB_LONGWIN, KYIV).date().isoformat()
-            except (TypeError, ValueError, OSError):
-                hold_date = now.date().isoformat()
-        off = (b["hold_at"], "", hold_date)    # the long official post scrolled out of news.json — it still holds
+        try:
+            on_s = ab_on_subs(st, now)
+        except Exception as e:  # noqa: BLE001
+            print("bot: acc bar on-subs failed", e)
+            on_s = []
+        if len(on_s) >= 3:
+            b.pop("hold", None)               # the post scrolled out and 3+ підчерги already report light back
+            if len(nb) >= AB_SUBS:
+                b["since"] = t                # switch straight to «neighbours» without a 30-min gap
+        else:
+            hold_date = b.get("hold_date")
+            if not hold_date:                  # older saved state: infer the date from its hold expiry
+                try:
+                    hold_date = datetime.datetime.fromtimestamp(b["hold"] - AB_LONGWIN, KYIV).date().isoformat()
+                except (TypeError, ValueError, OSError):
+                    hold_date = now.date().isoformat()
+            off = (b["hold_at"], "", hold_date)    # the long official post scrolled out of news.json — it still holds
     sig = bool(off) or len(nb) >= AB_SUBS
     if b.get("since") and AB_BACK[0] >= b["since"] - 600:
         sig = False                       # ХМВА: «світло відновлено» — the bar goes now, whatever the old reports say
@@ -6235,10 +6267,31 @@ def ab_end_text(b):
     return f"✅ {datetime.datetime.now(KYIV):%H:%M} — аварійні відключення, схоже, закінчилися: світло дають за графіком. Свій графік: {SITE}"
 
 
+def ab_close_reply(st, now=None, send=None):
+    """When official accident mode ends, mark the last official chat reply so readers don't think it is still active."""
+    m = st.get("ab_lr_msg")
+    if not m or AB_NOW.get("why") == "official":
+        return
+    now = now or datetime.datetime.now(KYIV)
+    send = send or api
+    st.pop("ab_lr_msg", None)
+    if now.timestamp() - m.get("t", 0) >= 12 * 3600:
+        return
+    extra = {"reply_markup": m["kb"]} if m.get("kb") else {}
+    try:
+        send("editMessageText", chat_id=m["chat"], message_id=m["mid"],
+             text=m["txt"] + "\n\n✅ <i>Цей режим уже завершився — актуальний стан у закріпленому повідомленні вгорі теми.</i>",
+             **extra)
+    except Exception as e:  # noqa: BLE001
+        if "not modified" not in str(e):
+            print("bot: acc bar close reply failed", str(e)[:80])
+
+
 def ab_channel(st, now=None, send=None):
     """Keep the channel/Viber copy of the bar in step with AB_NOW (called every ~2 minutes)."""
     now = now or datetime.datetime.now(KYIV)
     send = send or api
+    ab_close_reply(st, now, send)
     p = st.setdefault("abp", {})
     today = now.date().isoformat()
     if p.get("d") != today:
