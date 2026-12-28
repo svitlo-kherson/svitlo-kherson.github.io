@@ -192,4 +192,12 @@ assert _b.split("\n")[1].startswith("🔴"), _b[:200]
 bot.AB_NOW = {}
 assert not bot.board_text(at(7, 1), {}).split("\n")[1].startswith("🔴")
 assert all(len(b["text"]) <= 16 for row in bot.board_kb()["inline_keyboard"] for b in row), bot.board_kb()   # buttons fit on a phone
+# an official accident: no «4.3: світла немає не за графіком» post in the channel; one made meanwhile is deleted
+_sent = []
+bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
+_stb = {"big": {"d": at(8, 0).date().isoformat(), "n": 1, "cur": {"mid": 88, "t": int(at(8, 7).timestamp()), "items": [["4.3", 17, ""]]}}}
+bot.big_acc_channel(_stb, at(8, 10), lambda m, **k: _sent.append((m, k)) or {"message_id": 1})
+assert _sent == [("deleteMessage", {"chat_id": "@svitlokherson", "message_id": 88})] and _stb["big"]["cur"]["gone"], _sent
+bot.big_acc_channel(_stb, at(8, 12), lambda m, **k: _sent.append((m, k)) or {"message_id": 1}); assert len(_sent) == 1
+bot.AB_NOW = {}
 print("accbar channel ok")

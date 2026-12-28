@@ -1250,6 +1250,17 @@ def big_acc_channel(st, now=None, send=None):
         b.update(d=today, n=0)
     if not BIG_ON or not name or st.get("auto_off"):
         return
+    if AB_NOW.get("why") == "official":
+        # 28.12: the whole city is dark by an official post — the pinned 🔴 post says it; a «4.3: світла немає не за графіком» post is
+        # noise and reads as if only 4.3 were dark. A post of this kind made meanwhile goes away
+        cur = b.get("cur")
+        if cur and cur.get("mid") and not cur.get("gone"):
+            try:
+                send("deleteMessage", chat_id="@" + name, message_id=cur["mid"])
+            except Exception as e:  # noqa: BLE001
+                print("bot: big post delete failed", str(e)[:80])
+            cur["gone"] = 1
+        return
     live = []
     for sub in subs():
         off, on = live_users(st, sub, t)
@@ -1300,7 +1311,7 @@ def big_acc_channel(st, now=None, send=None):
     live.sort(key=lambda x: -x[1])
     try:
         r = send("sendMessage", chat_id="@" + name, text=big_text(live), disable_notification=True, disable_web_page_preview=True,
-                 reply_markup={"inline_keyboard": [[{"text": "📍 Моя підчерга і графік", "url": "https://svitlo-kherson.github.io/"},
+                 reply_markup={"inline_keyboard": [[{"text": "📍 Мій графік", "url": "https://svitlo-kherson.github.io/"},
                                                     {"text": "🔌 Повідомити", "url": "https://t.me/svitlokherson_bot?start=nl_"}]]})
         b["cur"] = {"mid": r["message_id"], "t": int(t), "items": live}
         vb(big_text(live), st)
@@ -2302,7 +2313,7 @@ def auto_reply(st, msg, chat, uid, text):
             api("sendMessage", chat_id=chat, text="🙏 Якщо сайт і бот допомогли — можна подякувати, скільки не шкода. Навіть 10 гривень допомагають."
                                                    + ("\n\n📢 А в нашому каналі — оголошення ХМВА й зміни графіка: коротко і без спаму." if ch else ""),
                 reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]
-                                                 + ([[{"text": "📢 Новини в каналі", "url": ch}]] if ch else [])})
+                                                 + ([[{"text": "📢 Канал", "url": ch}]] if ch else [])})
         return True, None
     if kind == "hello":
         api("sendMessage", chat_id=chat, text=WELCOME, reply_markup=MENU)
@@ -4461,7 +4472,7 @@ def topic_boards(st, now=None):
     if not st.pop("ub_dirty", None) and time.time() - st.get("ub_t", 0) < 3600:
         return
     st["ub_t"] = int(time.time())
-    kb = {"inline_keyboard": [[{"text": "🏠 Графік світла за адресою", "url": SITE}, {"text": "❤️ Підтримати", "url": JAR}]]}
+    kb = {"inline_keyboard": [[{"text": "🏠 Мій графік", "url": SITE}, {"text": "❤️ Підтримати", "url": JAR}]]}
     for key, fn in (("util", util_board_text), ("warm", warm_board_text)):
         if not tp.get(key):
             continue
@@ -4516,7 +4527,7 @@ def new_topics_hello(st):
         return
     base = links().get("chat", "").rstrip("/")
     link = lambda k: f"{base}/{tp[k]}" if base else ""  # noqa: E731
-    kb = {"inline_keyboard": [[{"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?url=" + urllib.parse.quote(base or SITE)}]]}
+    kb = {"inline_keyboard": [[{"text": "📤 Запросити", "url": "https://t.me/share/url?url=" + urllib.parse.quote(base or SITE)}]]}
     if st.get("nt_hello") and not st.get("nt_fix"):
         st["nt_fix"] = 1
         old = (st.get("tb") or {}).pop("open", None)
@@ -6294,7 +6305,7 @@ def _remind(st, chat, key, text, share_text):
     try:
         r = api("sendMessage", chat_id=chat, disable_notification=True, text=text,
                 reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR},
-                                                   {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
+                                                   {"text": "📤 Запросити", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
                                                        {"url": SITE, "text": share_text})}]]})
         st[key + "_mid"] = r["message_id"]
     except Exception as e:  # noqa: BLE001
@@ -6941,7 +6952,7 @@ def greet_new(st, now=None):
     try:
         r = api("sendMessage", chat_id=chat, text=text, disable_notification=True,
                 reply_markup={"inline_keyboard": [[{"text": "🏠 Мій графік", "url": SITE},
-                                                   {"text": "📤 Запросити сусідів", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
+                                                   {"text": "📤 Запросити", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
                                                        {"url": SITE, "text": "💡 Чат сусідів Херсона: світло, продам/обміняю, допомога " + links()["chat"]})}]]})
         st["greet_mid"] = r["message_id"]
         bump(st, "ap_greet")
