@@ -167,6 +167,158 @@ def alias_name(raw, al=None):
     return False
 
 
+_KNOWN = []
+
+
+def known():
+    """Real streets of Kherson that the file may not have (const KNOWN in index.html): [name, …]."""
+    if not _KNOWN:
+        try:
+            m = re.search(r"const KNOWN=(\[.*?\]);", (ROOT / "index.html").read_text(encoding="utf-8"), re.S)
+            _KNOWN.append(json.loads(m.group(1)))
+        except Exception as e:  # noqa: BLE001
+            print("addr: known", e)
+            _KNOWN.append([])
+    return _KNOWN[0]
+
+
+def _nm_tk(s):
+    return [w for w in ns_of(s).split(" ") if len(w) > 1 or w.isdigit()]
+
+
+def _names(data=None):
+    """Every real street name — of the file, the renamed ones and the ones the file lacks: [(name, words, initials)]."""
+    out = {}
+
+    def add(n):
+        t = _nm_tk(n)
+        if t and len("".join(t)) >= 4:
+            out.setdefault(" ".join(sorted(t)), (n, t, [x for x in ns_of(n).split(" ") if len(x) == 1 and not x.isdigit()]))
+    for street in dict.fromkeys(r["street"] for r in rows(data)):
+        if "/" in street or "усе село" in street:
+            continue
+        add(re.sub(r"\s*\([^)]*\)", "", street).strip())
+        for b in re.findall(r"\(([^)]*)\)", street):
+            add(b)
+    try:
+        m = re.search(r"const ALIAS_RAW=(\[.*?\]\]);", (ROOT / "index.html").read_text(encoding="utf-8"), re.S)
+        for p in json.loads(m.group(1)):
+            for n in p:
+                add(n)
+    except Exception as e:  # noqa: BLE001
+        print("addr: names", e)
+    for n in known():
+        add(n)
+    return list(out.values())
+
+
+_NMS = {}
+
+
+def nearest_name(street, data=None):
+    """What was typed is compared with ALL real street names before any look-alike is taken: «Ігора Шпака» is «Ігоря Шпака» (not in the
+    file), never «Ігоря Сікорського». → {"d": distance, "names": the equally near names, "unsure": two letters off in a short name} or
+    None (nothing close). The same as nearestName on the site."""
+    w = _nm_tk(street)
+    if len(" ".join(w)) < 5:
+        return None
+    src = DATA.stat().st_mtime_ns if data is None else id(data)
+    if _NMS.get("src") != src:
+        _NMS.clear()
+        _NMS.update(src=src, data=data, names=_names(data), memo={})       # data is kept, so its id() is not reused
+    k = " ".join(w)
+    if k in _NMS["memo"]:
+        return _NMS["memo"][k]
+
+    def wd(a, t):
+        if a == t:
+            return 0
+        if re.search(r"\d", a + t) or len(a) < 4 or len(t) < 4:
+            return 99
+        d = lev(a, t)
+        return d if d <= 1 or d == 2 and len(a) >= 7 and a[0] == t[0] else 99
+    best, out = 99, []
+    for n, t, _ in _NMS["names"]:
+        if len(t) != len(w):
+            continue
+        left, total = list(t), 0
+        for a in w:
+            d, i = min((wd(a, x), i) for i, x in enumerate(left))
+            total += d
+            if total >= 99:
+                break
+            left.pop(i)
+        if total < best:
+            best, out = total, [n]
+        elif total == best < 99:
+            out.append(n)
+    if best >= 99 and len(w) == 2:            # «Кості Хитагурова»: the file's «ХетагуроваК»
+        for i in (0, 1):
+            for n, t, ini in _NMS["names"]:
+                if len(t) != 1 or w[1 - i][0] not in ini:
+                    continue
+                d = wd(w[i], t[0])
+                if d == 2 and len(w[i]) < 10:         # «Ігоря Франчука» is not «ФранкаІ»
+                    continue
+                if d < best:
+                    best, out = d, [n]
+                elif d == best < 99 and n not in out:
+                    out.append(n)
+
+    def near2(t):                             # only vowels differ («покришиво»), or one letter and the ending («шокуненко»)
+        a = w[0]
+        return re.sub("[аеиоуюя]", "", a) == re.sub("[аеиоуюя]", "", t) or lev(re.sub("[аеиоуюя]+$", "", a), re.sub("[аеиоуюя]+$", "", t)) <= 1
+    unsure = best >= 2 and len(w) == 1 and len(w[0]) <= 9 and not all(any(near2(t) for t in _nm_tk(n)) for n in out)
+    r = {"d": best, "names": out, "unsure": unsure} if best < 99 else None
+    _NMS["memo"][k] = r
+    return r
+
+
+def file_has(name, data=None):
+    """The file has this street under this name or its other one."""
+    R = rows(data)
+    w = _nm_tk(name)
+    return any(all(a in r["tk"] for a in w) for r in R) or any(strict_hits(a, city_rows(R), last=False) for a in alias_for(name, aliases() or []))
+
+
+def real_name(street, data=None):
+    """The typed street, when the file reaches nothing by it as it is → (the one real name nearest to it, does the file have it), else None."""
+    R = rows(data)
+    n = ns_of(street)
+    if not _nm_tk(street) or strict_hits(n, R, last=False) or any(strict_hits(a, city_rows(R), last=False) for a in alias_for(street, aliases() or [])):
+        return None
+    fem = re.sub(r"([а-яіїєґ'’ʼ]{4,})(ій|ої|ою)(?![а-яіїєґ'’ʼ])", r"\1а", street, flags=re.I)     # «Партизанській» is «Партизанська»
+    if fem != street and strict_hits(ns_of(fem), R, last=False):
+        return None
+    N = nearest_name(street, data)
+    if not N:
+        t = TITLES.sub(" ", street)            # «Генерала Шевчука» is read as «Шевчука»
+        return real_name(t, data) if t != street else None
+    if len(N["names"]) > 1 or N["unsure"]:
+        return "", False                       # two streets equally near, or too far to be sure: the person chooses, the bot does not guess
+    return N["names"][0], file_has(N["names"][0], data)
+
+
+def gone_name(street, data=None):
+    """The real street that was typed (maybe with a typo) and that the file does not have: «Привокзална» → «Привокзальна», else «»."""
+    r = real_name(street, data)
+    return re.sub(r"([а-яіїєґ])([А-ЯІЇЄҐ])$", r"\1", r[0]) if r and r[0] and not r[1] else ""
+
+
+def alias_whole(words, hits, alts, al):
+    """The same for the other names: «Новий», a street of the file, is not the beginning of «Віталія Новицького»."""
+    if not any("/" not in r["street"] and all(w in r["tk"] for w in words) for r in hits):
+        return alts
+    return [b for b in alts if any(b in p and any(all(w in x.split(" ") for w in words) for x in p if x != b) for p in al)]
+
+
+def whole_rows(words, hits):
+    """The whole name typed: «Новий 45» is only the lane Новий, never «Новицького», whose name begins the same way."""
+    words = [w for w in words if not w.isdigit()]
+    f = [r for r in hits if words and all(w in r["tk"] for w in words)]
+    return f if len(f) < len(hits) and any("/" not in r["street"] for r in f) else list(hits)
+
+
 def alias_exact(raw, al=None):
     """A renamed street typed by its full name («Латиських стрільців», «2-а Комарова»): both of its names, else None.
     Then only that street counts — never a look-alike by one word («Січових стрільців», «Забалківська (Комарова)»)."""
@@ -184,6 +336,10 @@ def alias_exact(raw, al=None):
             tk = [w for w in x.split(" ") if len(w) > 1 or w.isdigit()]
             if len(tk) == len(tw) and all(any(t == w or (len(w) >= 4 and v(t) == v(w)) for t in tk) for w in tw):
                 names += [n for n in (x, y) if n not in names]
+    for a, b in al if names else ():          # «Генерала Видригана» → «Широка» → the file's plain «Видригана»
+        for x, y in ((a, b), (b, a)):
+            if y in names and x not in names and set(x.split(" ")) < set(names[0].split(" ")) | set(tw):
+                names.append(x)
     return names or None
 
 
@@ -306,6 +462,8 @@ def parse(text):
     v = re.sub(r"(^|[\s,])49\s*(?:-?\s*(?:ї|ої|ой|а))?\s*(?:хгд|гхд)(?![а-яіїєґ])", r"\1 49 Гвардійської Херсонської дивізії", v, flags=re.I).strip()   # 29.12: «49 ХГД 3»
     # «лет Херсона», «200 років Херсона», «рокив херсона» — people drop the «200» or write it in Russian
     v = re.sub(r"(?:^|(?<=[\s,]))(?:200\s*[-–]?\s*)?(?:лет|летия|летие|років|рокив|роки|річчя|річчя|риччя|рiччя)\s+херсон[а-яіїєa-z]*", "200-річчя Херсона", v, flags=re.I)
+    v = re.sub(r"(^|[\s,])200\s*р\.?\s*херсон[а-яіїє]*", r"\g<1>200-річчя Херсона", v, flags=re.I)
+    v = re.sub(r"(^|[\s,])(?:\d+\s*(?:-?\s*[йи]\s*)?(?:км|километр\S*|кілометр\S*)|км)\.?(?:\s*\d+)?(?=[\s,]|$)", r"\1", v, flags=re.I)   # «Миколаївське шосе 5 км»: not house 5
     v = re.sub(r"(^|[\s,])(кв|квартира)\.?\s*\d+\S*", " ", v, flags=re.I)
     v = re.sub(r"(^|[\s,])(корпус|корп|секція|секц|під['’ʼ]?їзд|підїзд|поверх|пов)\.?\s*№?\s*\d+\S*", " ", v, flags=re.I)
     v = re.sub(r"(\d)\s*,?\s*к\.?\s*\d+(?=[\s,]|$)", r"\1", v, flags=re.I)            # «16 к2» — корпус 2 of house 16
@@ -357,7 +515,7 @@ LWORD = re.compile(r"(?i)св[іиi]\S{0,3}л[аоуі]?|св[еє]т\S{0,2}|с�
 FIRST_NAME = re.compile(r"(?i)(?:івана|ивана|петра|павла|георгія|георгия|юрія|юрия|володимира|владимира|миколи|николая|олександра|александра|"
                         r"сергія|сергея|андрія|андрея|василя|василия|михайла|михаила|тараса|степана|богдана|дмитра|дмитрия|григорія|григория|"
                         r"олексія|алексея|якова|федора|леоніда|леонида|бориса|віктора|виктора|анатолія|анатолия|ярослава|романа|ігоря|игоря|"
-                        r"лесі|леси|марії|марии|ольги|ганни|анни|катерини|екатерины|олени|елены|софії|софии|героя|академіка|академика)")
+                        r"лесі|леси|марії|марии|валентини|валентины|героїв|героев|ольги|ганни|анни|катерини|екатерины|олени|елены|софії|софии|героя|академіка|академика)")
 
 
 def street_only(text, data=None):
@@ -399,6 +557,10 @@ def street_only(text, data=None):
         alt = from_ru(t)
         if alt and alt != t.lower():
             hits = lookup(alt)
+    if not hits and not village(t, data):
+        rn = real_name(parse(t)[0], data)
+        if rn and rn[0]:
+            return lookup(rn[0]) if rn[1] else []
     if not hits and not village(t, data):   # «Валентини Крицак Армії»: one word too many — drop one, all the rest must lead to one street
         ws = [w for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ0-9]+", t) if w.lower() not in PREP_NS]
         if 3 <= len(ws) <= 4:
@@ -667,6 +829,10 @@ def typo_rows(street, data=None):
     words = [w for w in ns_of(street).split(" ") if len(w) > 1 and w not in PREP_NS and not w.isdigit()]
     if not words or len("".join(words)) < 6 or alias_name(street):
         return []
+    rn = real_name(street, data)
+    if rn:
+        w = _nm_tk(rn[0])
+        return [r for r in rows(data) if all(a in r["tk"] for a in w)] if rn[1] else []
     R = rows(data)
     base = lambda r: re.sub(r"\s*\(.*?\)", "", r["street"]).split("/")[0].strip()  # noqa: E731
     if len(words) >= 2:                                    # «мозолевс кого» → «мозолевского»
@@ -734,6 +900,8 @@ def find_loose(text, data=None):
         r = find(f"{canon} {num}", data)
         if r:
             return dict(r, street=canon, fuzzy=street.strip(), learned=True)
+    if real_name(street, data):
+        return None                                            # find() has already read it by its nearest real name
     R = rows(data)
     for r in R:
         r.setdefault("ns", " ".join(r["tk"]))
@@ -805,9 +973,10 @@ def find_in_sentence(text, data=None):
     if gone_village(text, data):           # the candidate below would lose the village («Антонівка, Садова 5» → «Садова 5»)
         return None
     for run, house in sentence_candidates(text):
-        stop = next((j for j in range(len(run)) if len(run) - j >= 2 and alias_name(" ".join(run[j:]))), None)
+        stop = next((j for j in range(len(run)) if len(run) - j >= 2 and (alias_name(" ".join(run[j:])) or gone_name(" ".join(run[j:]), data))), None)
         for k in range(len(run) if stop is None else stop + 1):   # the longest tail of the run that makes an address
-            if stop is not None and k == stop and not exact_rows(alias_exact(" ".join(run[k:])) or [], city_rows(rows(data))):
+            if stop is not None and k == stop and (gone_name(" ".join(run[k:]), data)
+                                                    or not exact_rows(alias_exact(" ".join(run[k:])) or [], city_rows(rows(data)))):
                 break                                   # «Латиських стрільців» is not in the file — not «Січових стрільців»
             cand = " ".join(run[k:])
             for fn in (find, find_loose):
@@ -827,8 +996,8 @@ def both_names(text, data=None):
     except Exception:  # noqa: BLE001
         return None
     words = [w for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ]+", street or "") if len(w) >= 4 and w.lower() not in PREP_NS]
-    if len(words) != 2 or not num:
-        return None
+    if len(words) != 2 or not num or any(FIRST_NAME.fullmatch(w) or TITLES.fullmatch(w) for w in words) or gone_name(street, data):
+        return None                       # «Андрія Шевчука» is a name and a surname, not two names of one street
     a, b = (find(f"{w} {num}", data) or find_loose(f"{w} {num}", data) for w in words)
     if a and b and a.get("sub") == b.get("sub") and not a.get("village") and not b.get("village"):
         return dict(a, fuzzy=street.strip())
@@ -891,6 +1060,12 @@ def _find(text, data=None):
         r = find0(TITLES.sub(" ", text), data)
         if r and r.get("street"):
             r["street"] = r["street"].strip()[:1].upper() + r["street"].strip()[1:]
+    if r is None:                          # a typo: the nearest of all real names («Ігора Шпака» is not «Ігоря Сікорського»)
+        street, num = parse(text or "")
+        rn = real_name(street, data) if num else None
+        if rn:
+            r = find0(f"{rn[0]} {num}", data) if rn[1] else None
+            return dict(r, street=pretty(rn[0]), fuzzy=street.strip()) if r else None
     if r is None:                          # a typo in a street that exists: ask again by the file's own name
         try:
             street, num = parse(text)
@@ -930,7 +1105,8 @@ def find0(text, data=None):
             if hh:
                 hits = hh
                 break
-    for alt in alias_for(street, al):     # the renamed street too: the file may list it only under the old (or only the new) name
+    hits = whole_rows(words, hits)
+    for alt in alias_whole(words, hits, alias_for(street, al), al):     # the renamed street too: the file may list it only under the old (or only the new) name
         for r in strict_hits(alt, city_rows(R), last=False):
             if r not in hits:
                 hits.append(r)
@@ -988,8 +1164,8 @@ def options(text, data=None):
             return []
         words = [w for w in ns_of(street).split(" ") if len(w) > 1 or w.isdigit()]
         R = rows(data)
-        hits = [r for r in R if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)]
-        for alt in alias_for(street, aliases() or {}):
+        hits = whole_rows(words, [r for r in R if words and all(any(t.startswith(w) for t in r["tk"]) for w in words)])
+        for alt in alias_whole(words, hits, alias_for(street, aliases() or []), aliases() or []):
             for r in strict_hits(alt, city_rows(R), last=False):
                 if r not in hits:
                     hits.append(r)
@@ -1000,6 +1176,9 @@ def options(text, data=None):
                 if hh:
                     hits = hh
                     break
+        rn = real_name(street, data) if not hits else None
+        if rn:                                  # «Генерала Виригана 78» → «Генерала Видригана 78»
+            return options(f"{rn[0]} {num}", data) if rn[1] else []
         if not hits and len(words) == 1 and len(words[0]) >= 5:    # a typo («Ушаква»): one clearly closest street
             near = nearest_streets(words[0])
             if near and near[0][0] <= max(1, len(words[0]) // 5) and (len(near) == 1 or near[1][0] - near[0][0] >= 2):
