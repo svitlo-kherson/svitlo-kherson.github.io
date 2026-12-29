@@ -305,6 +305,21 @@ def city_rubric(st, now=None):
     rubric.city_rubric(st, now)
 
 
+def sunday_post(st, now=None, send=None):
+    """Sunday 12:00: vacancies, a renamed street or a phone number worth keeping, in turn (sunday.py)."""
+    import sunday
+    sunday.run(st, now, send)
+
+
+def _light_week(st, now):
+    try:
+        import sunday
+        return sunday.light_text(st, now)
+    except Exception as e:  # noqa: BLE001
+        print("bot: light of the week failed", type(e).__name__)
+        return ""
+
+
 def _week_has_dates(now):
     import rubric
     return rubric.ON and bool(rubric.week_dates(now.date()))
@@ -4105,7 +4120,7 @@ def weekly_channel(st, now=None):
     rows = [("🔎 Підказок підчерги й графіка за адресою", c.get("ans", 0)),
             ("🔌 Повідомлень «немає світла» від сусідів — так видно, де аварія", c.get("rep", 0)),
             ("⚠️ Разом знайшли аварій", c.get("acc", 0))]
-    text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) + week_facts_text(st, now) +
+    text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) + _light_week(st, now) + week_facts_text(st, now) +
             "\n\n💛 <b>Дякуємо всім, хто нас підтримує!</b> Сайт, бот і канали безкоштовні й без реклами. "
             "Ваша підтримка — це час на нові корисні речі: нагадування, картинки графіка, точніші сповіщення. "
             f"Якщо ми допомогли й вам — <a href=\"{JAR}\">підтримайте</a>, скільки не шкода. "
@@ -7490,7 +7505,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
@@ -7536,6 +7551,7 @@ def wait(seconds):
 
 
 if __name__ == "__main__":
+    sys.modules["bot"] = sys.modules[__name__]       # «import bot» in rubric.py and others must give this bot, not a second copy without AB_NOW and CUR_ST
     if len(sys.argv) >= 3 and sys.argv[1] == "wait":
         wait(int(sys.argv[2]))
     else:

@@ -7,9 +7,10 @@ Readers are children, adults and pensioners: simple words, one thought, nothing 
   Tuesday   12:00  the city: a fact about Kherson
   Wednesday        nothing here: bot.weekly_extra has its safety tip
   Thursday  12:00  home and money: scams, saving electricity
-  Friday    12:00  a riddle; the answer is a spoiler in Telegram and on the page for Viber/Facebook
+  Friday    12:00  a riddle; the answer is a spoiler in Telegram and on the page for Viber/Facebook;
+                   under it the weather for the weekend (sunday.weekend_text)
   Saturday  12:00  something to do together at home without electricity
-  Sunday           nothing here: bot.weekly_channel has the week's summary
+  Sunday           nothing here: sunday.py at 12:00, bot.weekly_channel in the evening
 
 Never while there is an accident (bot.AB_NOW), with /auto off, on the 1st of a month (the month in numbers) or on a day with a greeting.
 A post that found no quiet minute till 18:00 is not lost: the same text goes out next week.
@@ -95,6 +96,9 @@ def city_rubric(st, now=None):
     if not t:
         return
     w["d"] = day.isoformat()                    # first: a failure must not repeat the post every two minutes
+    if kind == "riddle":
+        import sunday
+        t += sunday.weekend_text()              # "" when there is no forecast
     if kind:
         w[kind] = w.get(kind, 0) + 1
     bot.to_channel(t, silent=True)

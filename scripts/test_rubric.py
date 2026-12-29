@@ -1,7 +1,8 @@
 """City rubrics: at most one a day, only in their hours, never during an accident; texts are complete; misto.html is fresh."""
 import datetime, json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import bot, misto, rubric, viber
+import bot, misto, rubric, sunday, viber
+sunday._forecast = lambda: 1 / 0                       # no network here; the weather is checked in test_sunday.py
 K = bot.KYIV
 posted = []
 bot.to_channel = lambda t, **k: posted.append(t) or ""
