@@ -7126,6 +7126,17 @@ def board_kb():
                                 [{"text": "💬 Чат сусідів", "url": links()["chat"] or SITE}, {"text": "❤️ Підтримати", "url": JAR}]]}
 
 
+def today_text(now, st):
+    """The morning post in Telegram: «Херсон сьогодні» (today_post.py); the long board if it is off or fails — the post must come out anyway."""
+    try:
+        import today_post
+        if today_post.ON:
+            return today_post.text(now, st)
+    except Exception as e:  # noqa: BLE001
+        print("bot: today post failed", type(e).__name__, e)
+    return board_text(now, st)
+
+
 def daily_board(st, now=None):
     """One post a day in the channel (and in the chat «Новини» topic), quietly edited when something changes —
     instead of a new loud post for every announcement."""
@@ -7134,7 +7145,7 @@ def daily_board(st, now=None):
     if st.get("auto_off") or not name:
         return
     b = st.get("board") or {}
-    text = board_text(now, st)
+    text = today_text(now, st)
     core = hashlib.sha256(re.sub(r"<i>Оновлено о \d\d:\d\d", "", text).encode()).hexdigest()[:12]
     today = now.date().isoformat()
     if b.get("d") != today:
@@ -7143,7 +7154,7 @@ def daily_board(st, now=None):
         b = {"d": today}
         try:
             b["ch"] = api("sendMessage", chat_id="@" + name, text=text, reply_markup=board_kb(), disable_notification=True)["message_id"]
-            vb_today_pic(st, now, vb_board_text(text))
+            vb_today_pic(st, now, vb_board_text(board_text(now, st)))     # Viber/Facebook keep the longer text
             try:
                 import viber
                 viber.announcements(st, _news(), now)           # the first call of the day only remembers what the morning post had
