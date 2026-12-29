@@ -17,7 +17,7 @@ got = [bool(bot.month_ask(e, d)[0]) for _ in range(6)]
 if got != [False, False, False, True, False, False]:
     bad.append(("once, after the 4th message", got))
 t, kb = bot.month_ask({"cm": "2026-12", "cn": 9}, d)
-if "10 разів" not in t or kb[0][0]["callback_data"] != "don":
+if "10 разів" not in t or "monobank" not in kb[0][0]["url"] or "&t=" not in kb[0][0]["url"]:
     bad.append(("own number and the button", t, kb))
 if bot.month_ask({"cm": "2026-12", "cn": 9}, datetime.datetime(2026, 12, 3, 9, 0, tzinfo=K))[0]:
     bad.append(("not in the first days of a month", ))
@@ -26,11 +26,35 @@ if bot.month_ask({"cm": "2026-12", "cn": 9, "dn": int(time.time()) - 86400}, d)[
 e2 = {"cm": "2026-11", "cn": 30, "ak": "2026-11"}
 if bot.month_ask(e2, d)[0] or e2["cn"] != 1:
     bad.append(("a new month starts counting again", e2))
+e3 = {"cm": "2026-12", "cn": 9}
+if bot.month_ask(e3, d, ask=False)[0] or e3["cn"] != 10 or "ak" in e3:
+    bad.append(("before an outage: count the help, do not ask", e3))
+# the light is back: ready amounts, once in 7 days per person; other messages — no ask at all
+sent = []
+real_api, real_dec = bot.api, bot._dec
+bot.api, bot._dec = lambda m, **k: sent.append(k) or {"message_id": 1}, lambda c: 5
+sj = {"sb": {"h": {"s": ["1.1"], "c": "x"}}}
+bot.tell_subs(sj, "1.1", "аварія")
+bot.tell_subs(sj, "1.1", "дали", joy=True)
+bot.tell_subs(sj, "1.1", "дали", joy=True)
+if [("reply_markup" in k) for k in sent] != [False, True, False] or sj["wk"].get("ds_light") != 1:
+    bad.append(("light is back: once in 7 days", sent))
+# a tap is counted by its source; old buttons still work
+sc = {}
+for src in ("don", "don:addr", "don:help", "don:week"):
+    bot.handle_callback(sc, {"id": "1", "data": src, "from": {"id": 77}, "message": {"chat": {"id": 77, "type": "private"}, "message_id": 1}})
+if {k: v for k, v in sc.get("wk", {}).items() if k.startswith("d")} != {"don": 4, "dt_old": 1, "dt_addr": 1, "dt_help": 1, "dt_week": 1}:
+    bad.append(("taps by source", sc.get("wk")))
+if "банці" not in bot.watch_week({}, {"mask": 1, "dt_addr": 2}):
+    bad.append("owner's week: the hint about payment comments")
+bot.api, bot._dec = real_api, real_dec
 # the New Year post: once, 31 December 11:00–13:00, silent, with the jar
 calls = []
 bot.channel_name = lambda: "svitlokherson"
 st = {}
 bot.NY_ON = False
+bot._chat = lambda: "@chat"
+bot.vb = lambda *a, **k: True
 bot.newyear_post(st, now=datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), send=lambda m, **k: calls.append(k) or {"message_id": 1})
 if calls or st:
     bad.append(("NY_ON = False must stop the post", calls))
@@ -38,7 +62,7 @@ bot.NY_ON = True
 for dt in (datetime.datetime(2026, 12, 30, 11, 30, tzinfo=K), datetime.datetime(2026, 12, 31, 10, 59, tzinfo=K),
            datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), datetime.datetime(2026, 12, 31, 12, 30, tzinfo=K), datetime.datetime(2026, 12, 31, 17, 30, tzinfo=K)):
     bot.newyear_post(st, now=dt, send=lambda m, **k: calls.append(k) or {"message_id": 1})
-if len(calls) != 1 or calls[0]["chat_id"] != "@svitlokherson" or not calls[0]["disable_notification"] or "send.monobank.ua" not in str(calls[0]["reply_markup"]):
+if [c["chat_id"] for c in calls] != ["@svitlokherson", "@chat"] or "цей чат" not in calls[1]["text"] or not all(c["disable_notification"] for c in calls) or "send.monobank.ua" not in str(calls[0]["reply_markup"]):
     bad.append(("new year post", len(calls)))
 # «💛 Подякувати» under a report only when the light is back
 if "monobank" in str(bot.after_report("1.1", True, {})[1]) or "monobank" not in str(bot.after_report("1.1", False, {})[1]):

@@ -152,7 +152,7 @@ _sent = []
 bot.api = lambda m, **k: _sent.append((m, k)) or {"message_id": 1}
 
 bot._dec = lambda c: 777
-bot.month_ask = lambda e, now: ("", [])
+bot.month_ask = lambda e, now, ask=True: ("", [])
 bot.channel_invite = lambda st, e, uid, now: ("", [])
 bot._news = lambda: {"date": "2026-12-27", "posts": [{"at": "17:00", "items": [{"subs": ["1.1"], "from": "18:00", "to": "21:00"}]}]}
 _st = {"sb": {"h1": {"s": ["1.1"], "c": "x", "ld": 30}}}
