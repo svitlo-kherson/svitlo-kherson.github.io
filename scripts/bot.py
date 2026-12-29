@@ -116,7 +116,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found")
 
 
 def _prv_stream(raw, nonce):
@@ -293,6 +293,38 @@ SAFETY = [
 ]
 
 
+def pin_post(st, now=None):
+    """The post to pin in Viber and on Facebook: 30.12.2026, once (pin_post.py)."""
+    import pin_post as pp
+    pp.pin_post(st, now)
+
+
+def city_rubric(st, now=None):
+    """One «interesting» post a day about the city and home (rubric.py; off until the owner says yes)."""
+    import rubric
+    rubric.city_rubric(st, now)
+
+
+def sunday_post(st, now=None, send=None):
+    """Sunday 12:00: vacancies, a renamed street or a phone number worth keeping, in turn (sunday.py)."""
+    import sunday
+    sunday.run(st, now, send)
+
+
+def _light_week(st, now):
+    try:
+        import sunday
+        return sunday.light_text(st, now)
+    except Exception as e:  # noqa: BLE001
+        print("bot: light of the week failed", type(e).__name__)
+        return ""
+
+
+def _week_has_dates(now):
+    import rubric
+    return rubric.ON and bool(rubric.week_dates(now.date()))
+
+
 def weekly_extra(st, now=None):
     """Monday ~10:00 «how to find your підчерга», Wednesday ~12:00 a winter safety tip, the 1st of a month ~12:00 the month
     in numbers — in the Telegram channel (silent) and the Viber channel. Each once; nothing while auto_off."""
@@ -301,7 +333,7 @@ def weekly_extra(st, now=None):
         return
     w = st.setdefault("wx2", {})
     day = now.date().isoformat()
-    if HOWTO_ON and now.weekday() == 0 and 10 <= now.hour < 11 and w.get("howto") != day:
+    if HOWTO_ON and now.weekday() == 0 and 10 <= now.hour < 11 and w.get("howto") != day and not _week_has_dates(now):
         w["howto"] = day
         to_channel(HOWTO, silent=True)
     if SAFETY_ON and now.weekday() == 2 and 12 <= now.hour < 13 and w.get("safety") != day:
@@ -1952,7 +1984,7 @@ def handle_admin(chat, text, st=None, photo=None):
         elif arg in ("on", "вкл", "увімк", "1"):
             st.pop("auto_off", None)
         on = not (st or {}).get("auto_off")
-        api("sendMessage", chat_id=chat, text=("✅ Автопости <b>увімкнені</b>: щодня о 6 — один тихий пост «Світло сьогодні», "
+        api("sendMessage", chat_id=chat, text=("✅ Автопости <b>увімкнені</b>: щодня після 7:00 — один тихий пост «Світло сьогодні», "
                                                "який сам оновлюється з кожним оголошенням ХМВА; окремі тихі пости — лише про аварії води, газу, тепла, транспорту.\nВимкнути: /auto off") if on else
             "⏸ Автопости <b>вимкнені</b>. Увімкнути: /auto on")
         return
@@ -4088,7 +4120,7 @@ def weekly_channel(st, now=None):
     rows = [("🔎 Підказок підчерги й графіка за адресою", c.get("ans", 0)),
             ("🔌 Повідомлень «немає світла» від сусідів — так видно, де аварія", c.get("rep", 0)),
             ("⚠️ Разом знайшли аварій", c.get("acc", 0))]
-    text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) + week_facts_text(st, now) +
+    text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) + _light_week(st, now) + week_facts_text(st, now) +
             "\n\n💛 <b>Дякуємо всім, хто нас підтримує!</b> Сайт, бот і канали безкоштовні й без реклами. "
             "Ваша підтримка — це час на нові корисні речі: нагадування, картинки графіка, точніші сповіщення. "
             f"Якщо ми допомогли й вам — <a href=\"{JAR}\">підтримайте</a>, скільки не шкода. "
@@ -5117,13 +5149,6 @@ def xmas_post(st, now=None, send=None):
 
 
 NY_ON = True                               # the owner approved NY_TEXT on 24.12.2026
-
-
-def city_rubrics(st, now=None, send=None):
-    """The weekly rubrics (jobs, tips, quiz, weekend weather, the week's light, streets, phones) live in rubrics.py. This module is
-    handed over as it is: the bot runs as a script, and «import bot» there would give a second copy with its own AB_NOW and POSTS."""
-    import rubrics
-    rubrics.run(st, sys.modules[__name__], now, send)
 
 
 def newyear_post(st, now=None, send=None):
@@ -6550,6 +6575,39 @@ def ab_channel(st, now=None, send=None):
         p["vb"] = bool(vb(ab_post_text(AB_NOW).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", ""), st))
 
 
+def publish_streets(st, now=None):
+    """misses.json and queries.json are public and hold street words. Written at once, they would be committed together with the traces of
+    the person who has just written to the bot, so the time of the commit would hint who asked about the street. So both are written once
+    a day, with the first save after midnight, all streets of the past day together. Until then they wait in st["found"] (see PRIVATE)."""
+    fd = st.setdefault("found", {})                      # {typed street words: [street, times]}
+    for k, street in FOUND.items():
+        fd[k] = [street, (fd.get(k) or [street, 0])[1] + 1]
+    FOUND.clear()
+    for k in list(fd)[:-3000]:
+        fd.pop(k, None)
+    day = (now or datetime.datetime.now(KYIV)).date().isoformat()
+    if st.setdefault("pub_d", day) == day:
+        return
+    st["pub_d"] = day
+    try:
+        mo, mold = misses_out(st), None
+        try:
+            mold = json.loads(MISSES.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
+        if mo != mold:
+            MISSES.write_text(json.dumps(mo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print("bot: misses export failed", e)
+    if fd:
+        try:
+            import spell
+            spell.add({k: v[0] for k, v in fd.items()}, times={k: v[1] for k, v in fd.items()})
+            fd.clear()                                   # not written → they wait for the next day
+        except Exception as e:  # noqa: BLE001
+            print("bot: spellings export failed", e)
+
+
 def write_out(st, me):
     now = time.time()
     prune_group(st)
@@ -6593,23 +6651,7 @@ def write_out(st, me):
         ics.write_all()
     except Exception as e:  # noqa: BLE001
         print("bot: ics failed", e)
-    try:
-        mo, mold = misses_out(st), None
-        try:
-            mold = json.loads(MISSES.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
-            pass
-        if mo != mold:
-            MISSES.write_text(json.dumps(mo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    except Exception as e:  # noqa: BLE001
-        print("bot: misses export failed", e)
-    if FOUND:
-        try:
-            import spell
-            spell.add(dict(FOUND))
-        except Exception as e:  # noqa: BLE001
-            print("bot: spellings export failed", e)
-        FOUND.clear()
+    publish_streets(st)
     STATE.write_text(json.dumps(seal(st), ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -7463,7 +7505,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, city_rubrics, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
@@ -7509,6 +7551,7 @@ def wait(seconds):
 
 
 if __name__ == "__main__":
+    sys.modules["bot"] = sys.modules[__name__]       # «import bot» in rubric.py and others must give this bot, not a second copy without AB_NOW and CUR_ST
     if len(sys.argv) >= 3 and sys.argv[1] == "wait":
         wait(int(sys.argv[2]))
     else:

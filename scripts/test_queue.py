@@ -81,7 +81,7 @@ bot._news = lambda: {"date": "2026-12-29", "posts": [{"at": "15:00", "items": [{
 for f in ("remind_donate", "set_meta", "members", "acc_bar", "autopost", "daily_board", "accidents", "fact_track", "light_board", "topic_boards",
           "new_topics_hello", "meet_hello", "tmp_cleanup", "evening_summary", "gpv_changed", "daily_prompt", "chat_question", "morning_digest",
           "hist_record", "weekly_personal", "monthly_thanks", "weekly_quiz", "jobs_digest", "greet_new", "prune_city", "web_reports", "acc_followup",
-          "big_acc_channel", "vb_ann", "weekly_extra", "weather_post", "vb_pic", "early_back", "weekly_owner", "weekly_channel", "tomorrow_channel",
+          "big_acc_channel", "vb_ann", "weekly_extra", "city_rubric", "sunday_post", "pin_post", "weather_post", "vb_pic", "early_back", "weekly_owner", "weekly_channel", "tomorrow_channel",
           "market_digest", "newyear_post", "xmas_post", "water_post", "ideas_hello", "site_lessons", "triage_misses", "city_renames", "ab_channel",
           "remind_back", "chat_back_ask", "back_notify"):
     fn = (lambda name: (lambda *a, **k: None))(f)

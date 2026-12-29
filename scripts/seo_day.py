@@ -27,6 +27,7 @@ def apply(html, d):
 def sitemap(d):
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             f'  <url><loc>https://svitlo-kherson.github.io/</loc><lastmod>{d.isoformat()}</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url>\n'
+            '  <url><loc>https://svitlo-kherson.github.io/misto.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n'
             '</urlset>\n')
 
 

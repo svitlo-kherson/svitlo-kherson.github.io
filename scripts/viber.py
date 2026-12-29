@@ -45,6 +45,7 @@ def plain(html_text):
     t = re.sub(r'<a\s+href="([^"]+)"[^>]*>(.*?)</a>',
                lambda m: m.group(2) if re.sub(r"<[^>]+>", "", m.group(2)).strip() in (m.group(1), m.group(1).rstrip("/")) else f"{m.group(2)}: {m.group(1)}",
                t, flags=re.S)
+    t = re.sub(r"<tg-spoiler>.*?</tg-spoiler>", SITE + "misto.html#zagadky", t, flags=re.S)   # no spoilers in Viber: the answer is on the page
     t = re.sub(r"<br\s*/?>", "\n", t)
     t = re.sub(r"<[^>]+>", "", t)
     t = html.unescape(t)

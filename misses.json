@@ -10,7 +10,7 @@
   {
    "q": "ушакова",
    "users": 6,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "learned",
    "fixed_as": "Ушакова"
   },
@@ -67,19 +67,19 @@
   {
    "q": "бородина",
    "users": 3,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "needs a look: Сорокіна / Городній"
   },
   {
    "q": "миколаивске км",
    "users": 3,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "no close street in the file (a renamed street? not in the file?)"
   },
   {
    "q": "дорофева",
    "users": 3,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "not checked yet"
   },
   {
@@ -141,63 +141,63 @@
    "fixed_as": "Філатова"
   },
   {
-   "q": "вищнева",
-   "users": 2,
-   "last": "2026-12-29",
-   "status": "needs a look: Вишнева / Вишневий"
-  },
-  {
    "q": "сенявина",
    "users": 2,
    "last": "2026-12-29",
    "status": "in the file: Кольцова/Сенявіна / Національної Гвардії України (Сенявіна) / Національної Гвардії України(Сенявіна Адмірала)"
   },
   {
+   "q": "вищнева",
+   "users": 2,
+   "last": "2026-12-30",
+   "status": "needs a look: Вишнева / Вишневий"
+  },
+  {
    "q": "береславске",
    "users": 2,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "needs a look: Бериславське / Бериславський"
   },
   {
    "q": "рокив херсону",
    "users": 2,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "no close street in the file (a renamed street? not in the file?)"
   },
   {
    "q": "шпака",
    "users": 2,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "not checked yet"
   },
   {
    "q": "молочна балка",
    "users": 2,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "not checked yet"
   },
   {
    "q": "гетмански",
    "users": 2,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "not checked yet"
   },
   {
    "q": "рхерсону",
    "users": 2,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "not checked yet"
   },
   {
    "q": "нефтяников",
    "users": 2,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "not checked yet"
   },
   {
    "q": "сонячне пионерска",
    "users": 2,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "not checked yet"
   }
  ]
