@@ -58,8 +58,13 @@ st = {"reports": rep("4.3", 10, 0, now.timestamp())[0], "web": [{"s": "4.3", "of
 real_sched = bot.sched_now
 bot.sched_now = lambda sub, now=None: ("maybe", "09:00", "12:00")
 bot.big_acc_channel(st, now, send); assert not posts
-bot.sched_now = lambda sub, now=None: ("on", f"{(now.hour + (1 if now.minute >= 50 else 0)) % 24:02d}:{(now.minute + 10) % 60:02d}", "ann")
-bot.big_acc_channel(st, now, send); assert not posts                   # the outage starts in 10 minutes
+bot.sched_now = lambda sub, now=None: ("on", f"{(now.hour + (1 if now.minute >= 30 else 0)) % 24:02d}:{(now.minute + 30) % 60:02d}", "ann")
+bot.big_acc_channel(st, now, send); assert not posts                   # the outage starts in 30 minutes (no false alarm)
+# cooldown: a subqueue closed <60 min ago must not trigger a duplicate post for itself
+bot.sched_now = lambda sub, now=None: ("on", "", "ann")
+st_cd = {"reports": rep("4.3", 10, 0, now.timestamp())[0], "web": [{"s": "4.3", "off": True, "t": int(now.timestamp()) - 60, "n": 8}],
+         "big": {"d": now.date().isoformat(), "n": 1, "last_closed": {"4.3": int(now.timestamp()) - 20 * 60}}}
+bot.big_acc_channel(st_cd, now, send); assert not posts
 # an open post whose підчерги turn out to be in an announced outage → one correction (only once the owner switched it on)
 bot.sched_now = lambda sub, now=None: ("on", "", "ann")
 bot.big_acc_channel(st, now, send); assert posts and posts[-1][0] == "sendMessage"

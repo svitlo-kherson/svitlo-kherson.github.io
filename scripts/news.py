@@ -184,6 +184,9 @@ def subs_in(chunk):
 
 def subs_one(chunk):
     """Sub-queues named in a piece of text: "1.3", "1.1–1.3", "черги 2 та 3", "1 та 2 черги"."""
+    # ХМВА typo (29.12.2026): «(підчерги 2,1, 2.2)» — comma inside a subqueue number; leave «черги 1, 2, 3» alone
+    chunk = re.sub(r"підчерг\w*\s*\([^)]*\)|підчерг\w*\s+[1-6.,;:\sтаій\-–—]+",
+                   lambda m: re.sub(r"(?<![\d.,])([1-6]),([1-9])(?![\d.])", r"\1.\2", m.group(0)), chunk, flags=re.I)
     found = []
     for a, b, c, d in SUBRANGE.findall(chunk):
         if a == c and b <= d:

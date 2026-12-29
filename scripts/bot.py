@@ -1193,7 +1193,7 @@ BIG_BOT = 3
 BIG_DAY = 3         # at most this many such posts a day
 
 
-def near_off(k, now, mins=20):
+def near_off(k, now, mins=35):
     """sched_now said «on», but the next outage (schedule or announcement) starts within `mins` minutes: light switched off a little
     early is not an accident — and ХМВА often announces it a few minutes after it began (26.12: 09:00 outage, post at 09:06)."""
     try:
@@ -1231,7 +1231,7 @@ def big_text(items, closed=""):
     who_ = ", ".join(f"{s_} — {n}" for s_, n, _ in items)
     text = ("\n".join(head) + f"\n\nЗа останню годину так написали сусіди: {who_}.\n"
             "📞 Аварійна Херсонобленерго: (0552) 48-06-20\n\n"
-            "У вас так само або вже дали? Натисніть у боті «🔌 Немає світла» чи на сайті «Як у вас зараз?» — так усі бачать, де насправді немає світла.")
+            "У вас так само або вже дали? Натисніть у боті «Немає світла» чи на сайті (після пошуку адреси) «Як у вас зараз?» — так усі бачать, де насправді немає світла.")
     if closed:
         text += f"\n\n✅ <b>{closed} — сусіди пишуть, що світло повернули.</b>"
     return text
@@ -1300,6 +1300,9 @@ def big_acc_channel(st, now=None, send=None):
                 print("bot: big accident edit failed", str(e)[:80])
         elif len(gone) == len(cur["items"]):
             cur["closed"] = f"{now:%H:%M}"
+            lc = b.setdefault("last_closed", {})
+            for x in cur["items"]:
+                lc[x[0]] = int(t)
             try:
                 send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"], cur["closed"]),
                      disable_web_page_preview=True)
@@ -1308,6 +1311,10 @@ def big_acc_channel(st, now=None, send=None):
                 print("bot: big accident close failed", str(e)[:80])
         return
     if not live or not 8 <= now.hour < 21 or b.get("n", 0) >= BIG_DAY:
+        return
+    lc = b.get("last_closed") or {}
+    live = [x for x in live if t - lc.get(x[0], 0) >= 3600]
+    if not live:
         return
     live.sort(key=lambda x: -x[1])
     try:
@@ -6612,6 +6619,14 @@ def extras_lines(st, today):
         out.append("🚌 Сьогодні курсують: " + "; ".join(parts))
         if t.get("note"):
             out.append("❗ " + t["note"])
+        # reflect a newer transport update posted today (e.g. suspension or partial route restoration)
+        upd = [p for p in (_news().get("city") or []) if p.get("kind") == "transport"
+               and (p.get("d") or "") == today.isoformat() and (p.get("at") or "") > (t.get("at") or "")]
+        if upd:
+            latest = max(upd, key=lambda p: p.get("at") or "")
+            first = re.split(r"\n+|(?<=[.!?])\s+", (latest.get("text") or "").strip())[0].strip()
+            if first:
+                out.append(f"❗ Оновлення о {latest['at']}: {first[:140]}")
     try:
         r = json.loads((ROOT / "rates.json").read_text(encoding="utf-8"))
         pv = (r.get("banks") or {}).get("privat") or {}
@@ -6671,7 +6686,8 @@ def board_text(now, st=None):
         for p in posts:
             for it in p.get("items") or []:
                 if it.get("subs") and it.get("from") and it.get("to"):
-                    body = f"{', '.join(it['subs'])} — з {it['from']} до {it['to']}"
+                    to_ = "24:00" if it["to"] == "00:00" else it["to"]
+                    body = f"{', '.join(it['subs'])} — з {it['from']} до {to_}"
                     if p.get("cancel"):
                         out.append((it["from"], "✅ скасовано: <b>" + body.replace(" — ", "</b> — ", 1)))
                     elif today_ and span(it)[1] <= nowm:          # already over: greyed, so the eye goes to what is now and next
@@ -6696,7 +6712,8 @@ def board_text(now, st=None):
                     nxt.setdefault(it["from"], []).extend(it["subs"])
     head = []
     for to, subs in sorted(cur.items(), key=lambda x: span({"from": "00:00", "to": x[0]})[1]):
-        head.append(f"🔌 <b>Зараз без світла:</b> {', '.join(sorted(set(subs)))} — до {to}")
+        to_ = "24:00" if to == "00:00" else to
+        head.append(f"🔌 <b>Зараз без світла:</b> {', '.join(sorted(set(subs)))} — до {to_}")
     if nxt:
         f0 = min(nxt, key=mm)
         head.append(f"⏰ <b>Далі:</b> о {f0} — {', '.join(sorted(set(nxt[f0])))}")
