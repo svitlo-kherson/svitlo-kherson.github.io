@@ -882,7 +882,7 @@ HELP = ("ℹ️ <b>Як користуватися ботом</b>\n\n"
 
 HELP_KB = {"inline_keyboard": [[{"text": "⚡ Хто зараз без світла", "callback_data": "cmd_zaraz"}, {"text": "📆 Завтра", "callback_data": "cmd_zavtra"}],
                                [{"text": "🌅 Графік щоранку", "callback_data": "cmd_ranok"}, {"text": "⚙️ Налаштування", "callback_data": "st_open"}],
-                               [{"text": "☎️ Телефони", "callback_data": "cmd_telefony"}, {"text": "❤️ Підтримати", "callback_data": "don"}]]}
+                               [{"text": "☎️ Телефони", "callback_data": "cmd_telefony"}, {"text": "❤️ Підтримати", "callback_data": "don:help"}]]}
 
 
 # ---------- subscriptions: who gets a private message about their підчерга ----------
@@ -1479,10 +1479,16 @@ def sub_times(sub):
 JAR = "https://send.monobank.ua/jar/57vSCo5spS"
 
 
-def dn_amounts():
-    """Ready amounts: the jar link fills the sum in by itself (?a=)."""
-    return [{"text": "☕ 20 ₴", "url": JAR + "?a=20"}, {"text": "🥤 50 ₴", "url": JAR + "?a=50"},
-            {"text": "🥐 100 ₴", "url": JAR + "?a=100"}]
+def dn_amounts(note=""):
+    """Ready amounts: the jar link fills the sum in by itself (?a=). note — the payment comment (?t=): the person sees it and
+    can change it, and the owner sees in the jar which message the payment came from."""
+    t = "&t=" + urllib.parse.quote(note) if note else ""
+    return [{"text": "☕ 20 ₴", "url": JAR + "?a=20" + t}, {"text": "🥤 50 ₴", "url": JAR + "?a=50" + t},
+            {"text": "🥐 100 ₴", "url": JAR + "?a=100" + t}]
+
+
+DN_LIGHT = "Дякую! Світло дали"                # payment comments = where the person came from
+DN_MORN = "Дякую за ранковий графік"
 DONATE = ("💛 <b>Підтримати «Світло Херсон»</b>\n\n"
           "Бот і сайт безкоштовні й без реклами — щодня самі перевіряють графік і новини ХМВА за вас. "
           "Працюють, поки їх підтримують ті, кому вони допомагають. Ваша підтримка дає час на нове корисне.\n\n"
@@ -2805,7 +2811,7 @@ def addr_answer(chat, text, st=None):
             if re.sub(r"\W", "", typed.lower()) != re.sub(r"\W", "", r["street"].lower()):
                 note = f"ℹ️ Читаю «{html_escape(typed)}» як «{html_escape(r['street'])}». Якщо це не ваша вулиця — напишіть її ще раз.\n\n" + note
         head, details = status_parts(sub)
-        kb["inline_keyboard"].append([{"text": "❤️ Подякувати", "callback_data": "don"}])
+        kb["inline_keyboard"].append([{"text": "❤️ Подякувати", "callback_data": "don:addr"}])
         if ab_line() and not head.startswith("⚡"):
             note = ab_line() + "\n\n" + note
         api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{shown}</b> — підчерга <b>{sub}</b>\n\n" + note +
@@ -3212,6 +3218,7 @@ def handle_private(st, msg):
         return
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
         bump(st, "don")
+        bump(st, "dt_menu")
         api("sendMessage", chat_id=chat, text=donate_text(), reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         if uid not in admins() and not text.startswith("/"):
             forward_to_admins(msg, st, "показав, як підтримати")
@@ -3263,8 +3270,10 @@ def handle_callback(st, cb):
         handle_private(st, {"chat": cb["message"]["chat"], "from": cb["from"], "text": "/" + data[4:], "message_id": cb["message"].get("message_id", 0)})
         return
     answer_cb(cb)
-    if data == "don":
+    dm = re.match(r"don(?::(help|addr|week))?$", data)     # «don» alone — buttons under messages sent before 30.12.2026
+    if dm:
         bump(st, "don")
+        bump(st, "dt_" + (dm.group(1) or "old"))
         e_ = (st.get("sb") or {}).get(who(cb["from"]["id"]))
         if e_ is not None:
             e_["dn"] = int(time.time())
@@ -3329,7 +3338,7 @@ def handle_callback(st, cb):
         soft = time.time() - thx.get(h, 0) > 7 * 86400     # a gentle «thank you» button at most once a week
         if soft:
             thx[h] = int(time.time())
-        extra = {"reply_markup": {"inline_keyboard": [dn_amounts()]}} if soft else {}      # the moment of joy: one tap, the sum is filled in
+        extra = {"reply_markup": {"inline_keyboard": [dn_amounts(DN_LIGHT)]}} if soft else {}      # the moment of joy: one tap, the sum is filled in
         if soft:
             bump(st, "joy")
         api("sendMessage", chat_id=chat, text="💡 Ура, світло є! Дякую — сусіди вже бачать 💛"
@@ -4100,10 +4109,18 @@ def auto_week(c):
 def watch_week(st, c):
     """What to watch after the changes of December: ideas from people, the asks for support and the channel."""
     rows = [("🛠 Повідомлень у темі «Ідеї, побажання, помилки»", c.get("ideas", 0)),
-            ("💛 Показано місячне «Підтримати» в боті", c.get("mask", 0)),
+            ("💛 Місячне прохання в ранковому графіку", c.get("mask", 0)),
+            ("💡 Прохання після «світло дали»", c.get("ds_light", 0) + c.get("joy", 0)),
+            ("❤️ «Підтримати»: меню або /donate", c.get("dt_menu", 0)),
+            ("❤️ «Підтримати» в довідці", c.get("dt_help", 0)),
+            ("❤️ «Подякувати» під адресою", c.get("dt_addr", 0)),
+            ("❤️ «Подякувати» в особистому тижні", c.get("dt_week", 0)),
+            ("❤️ Старі кнопки", c.get("dt_old", 0)),
             ("📣 Запрошено в канал (один раз кожного)", c.get("chi", 0))]
     rows = [f"{t}: <b>{n}</b>" for t, n in rows if n]
-    return ("\n\n👀 <b>Спостерігаємо</b>\n" + "\n".join(rows)) if rows else ""
+    tip = ("\n<i>Хто заплатив — видно в банці за коментарем: «" + DN_LIGHT + "» або «" + DN_MORN + "».</i>"
+           if c.get("mask") or c.get("ds_light") or c.get("joy") else "")
+    return ("\n\n👀 <b>Спостерігаємо</b>\n" + "\n".join(rows) + tip) if rows else ""
 
 
 def weekly_owner(st, now=None):
@@ -4159,19 +4176,20 @@ def neigh(n):
     return f"{n} " + ("сусід" if n % 10 == 1 and n % 100 != 11 else "сусіди" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "сусідів")
 
 
-def month_ask(e, now):
-    """Once a month, to someone the bot really helped (4+ reminders or morning messages this month): one honest line with
-    their own number and a «💛 Підтримати» button. Not to someone who pressed «Підтримати» in the last 60 days."""
+def month_ask(e, now, ask=True):
+    """ask=False: only count the help — before an outage or during an accident nobody is asked for money (30.12.2026).
+    Once a month, to someone the bot really helped (4+ reminders or morning messages this month): one honest line with
+    their own number and ready amounts. Not to someone who pressed «Підтримати» in the last 60 days."""
     mk = now.strftime("%Y-%m")
     if e.get("cm") != mk:
         e["cm"], e["cn"] = mk, 0
     e["cn"] = e.get("cn", 0) + 1
-    if e.get("ak") == mk or e["cn"] < 4 or now.day < 5 or time.time() - e.get("dn", 0) < 60 * 86400:
+    if not ask or e.get("ak") == mk or e["cn"] < 4 or now.day < 5 or time.time() - e.get("dn", 0) < 60 * 86400:
         return "", []
     e["ak"] = mk
     n = e["cn"]
     return (f"\n\n💛 <i>Цього місяця я вже {n} {_times(n)} нагадав вам про світло. Бот і сайт — без реклами, їх робить херсонець "
-            "у вільний час. Якщо допомагають — підтримайте, хоч 20 ₴.</i>"), [[{"text": "💛 Підтримати", "callback_data": "don"}]]
+            "у вільний час. Якщо допомагають — підтримайте, хоч 20 ₴.</i>"), [dn_amounts(DN_MORN)]
 
 
 def channel_invite(st, e, uid, now):
@@ -4193,14 +4211,21 @@ def channel_invite(st, e, uid, now):
             [[{"text": "📣 Канал «Світло Херсон»", "url": f"https://t.me/{name}"}]])
 
 
-def tell_subs(st, sub, text, kb=None):
-    """A quiet message to everyone subscribed to this підчерга (they got the accident alert — they should get its ending too)."""
+def tell_subs(st, sub, text, joy=False):
+    """A quiet message to everyone subscribed to this підчерга (they got the accident alert — they should get its ending too).
+    joy=True — the light is back: ready amounts under the message, at most once in 7 days per person."""
     for h, e in list((st.get("sb") or {}).items()):
         if sub in e.get("s", []):
             uid = _dec(e.get("c", ""))
             if uid:
+                show = joy and time.time() - e.get("dl", 0) > 7 * 86400
                 try:
-                    api("sendMessage", chat_id=uid, text=text, disable_notification=True, **({"reply_markup": kb} if kb else {}))
+                    api("sendMessage", chat_id=uid, disable_notification=True,
+                        text=text + ("\n\n💛 Бот допоміг? Можна подякувати, скільки не шкода:" if show else ""),
+                        **({"reply_markup": {"inline_keyboard": [dn_amounts(DN_LIGHT)]}} if show else {}))
+                    if show:
+                        e["dl"] = int(time.time())
+                        bump(st, "ds_light")
                 except Exception:  # noqa: BLE001
                     pass
 
@@ -4287,7 +4312,7 @@ def accidents(st, now=None):
                         print("bot: accident end failed", e)
                 if ons:
                     tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали ({now:%H:%M}). Дякуємо всім, хто повідомляв!",
-                              kb={"inline_keyboard": [[{"text": "💛 Подякувати", "callback_data": "don"}]]})   # the moment of relief: a quiet thank-you button
+                              joy=True)        # the moment of relief: one tap, the sum is filled in
                 day = st.get("day") or {}
                 if day.get("d") == now.date().isoformat():
                     day.setdefault("acc", []).append([sub, a.get("at", ""), a["end"], a.get("n", 0)])
@@ -5045,7 +5070,7 @@ NY_ON = True                               # the owner approved NY_TEXT on 24.12
 
 
 def newyear_post(st, now=None, send=None):
-    """31 December, 11:00–13:00: one quiet New Year post in the channel with the jar (NY_ON: approved by the owner)."""
+    """31 December, 11:00–13:00: one quiet New Year post in the channel, Viber and once in the neighbours' chat, with the jar (NY_ON: approved by the owner)."""
     now = now or datetime.datetime.now(KYIV)
     name = channel_name()
     key = f"ny{now.year}"
@@ -5057,6 +5082,11 @@ def newyear_post(st, now=None, send=None):
     vb(NY_TEXT + f"\n\n💛 Підтримати: {JAR}", st)
     if isinstance(r, dict) and r.get("message_id"):
         POSTS.append(r["message_id"])
+    if _chat():                                # most neighbours are in the chat, not in the channel (the owner agreed 29.12.2026)
+        try:
+            (send or api)("sendMessage", chat_id=_chat(), text=NY_TEXT.replace("цей канал", "цей чат"), disable_notification=True, reply_markup=kb)
+        except Exception as e:  # noqa: BLE001
+            print("bot: new year post in the chat failed", e)
 
 
 WATER_ON = True                            # the owner approved WATER_TEXT on 28.12.2026 00:23 («Да завтра»)
@@ -5384,7 +5414,7 @@ def morning_digest(st, now=None):
         hol = {(12, 25): "🎄 <b>З Різдвом Христовим!</b> ", (1, 1): "🎄 <b>З Новим роком!</b> "}.get((now.month, now.day), "")
         text = (f"{hol}🌅 <b>Доброго ранку!</b> Сьогодні, {_day(now.date())}:\n\n" + "\n\n".join(parts) +
                 f"\n\n💡 {tip_of_day(now.date())}\n\n<i>Коли ХМВА оголосить точний час — я напишу.</i>")
-        ask_t, ask_kb = month_ask(e, now)
+        ask_t, ask_kb = month_ask(e, now, ask=not ab_line())
         if ask_kb:
             bump(st, "mask")
         else:
@@ -5458,7 +5488,7 @@ def weekly_personal(st, now=None):
         try:
             api("sendMessage", chat_id=uid, disable_notification=True,
                 text="🗓 <b>Ваш тиждень</b>\n\n" + "\n\n".join(lines) + "\n\nДякуємо, що з нами 💛 Сайт і бот безкоштовні й без реклами.",
-                reply_markup={"inline_keyboard": [[{"text": "❤️ Подякувати", "callback_data": "don"}, {"text": "Не надсилати", "callback_data": "wk_off"}]]})
+                reply_markup={"inline_keyboard": [[{"text": "❤️ Подякувати", "callback_data": "don:week"}, {"text": "Не надсилати", "callback_data": "wk_off"}]]})
         except Exception as ex:  # noqa: BLE001
             if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
                 st["sb"].pop(h, None)
@@ -6945,11 +6975,8 @@ def remind_soon(st, now=None):
             uid = _dec(e.get("c", ""))
             if not uid:
                 continue
-            ask_t, ask_kb = month_ask(e, now)
-            if ask_kb:
-                bump(st, "mask")
-            else:
-                ask_t, ask_kb = channel_invite(st, e, uid, now)
+            month_ask(e, now, ask=False)       # counts the help; the request itself comes with the morning message, not with bad news
+            ask_t, ask_kb = channel_invite(st, e, uid, now)
             try:
                 api("sendMessage", chat_id=uid, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
                     text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{sub}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n" +
