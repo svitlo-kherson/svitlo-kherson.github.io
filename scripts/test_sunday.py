@@ -26,6 +26,10 @@ bot.AB_NOW = {"why": "official"}; go(at(3)); assert not sent                    
 bot.AB_NOW = {}; st["vb_pic"] = {"f": "x"}; go(at(3)); assert not sent            # another picture waits: do not overwrite it
 st.pop("vb_pic"); go(at(3, 13)); go(at(3, 13, 10)); assert len(sent) == 1         # … then the same day, once
 go(at(10), {"auto_off": 1}); go(at(1, mo=8), {}); assert len(sent) == 1           # /auto off; the 1st of a month (a Sunday)
+hol = [d for d in bot.HOLIDAYS if datetime.date.fromisoformat(d).weekday() == 6]
+assert "2027-02-14" in hol and "2027-05-02" in hol                                # a holiday post on a Sunday: ours is silent, its turn is kept
+for d in hol:
+    s = {"sun": {"n": 1}}; go(datetime.datetime.fromisoformat(d + "T12:05").replace(tzinfo=K), s); assert len(sent) == 1 and s == {"sun": {"n": 1}}, d
 # ---- in turn; no new vacancies → the next kind
 for d in (10, 17, 24, 31):
     go(at(d))
