@@ -5069,6 +5069,13 @@ def xmas_post(st, now=None, send=None):
 NY_ON = True                               # the owner approved NY_TEXT on 24.12.2026
 
 
+def city_rubrics(st, now=None, send=None):
+    """The weekly rubrics (jobs, tips, quiz, weekend weather, the week's light, streets, phones) live in rubrics.py. This module is
+    handed over as it is: the bot runs as a script, and «import bot» there would give a second copy with its own AB_NOW and POSTS."""
+    import rubrics
+    rubrics.run(st, sys.modules[__name__], now, send)
+
+
 def newyear_post(st, now=None, send=None):
     """31 December, 11:00–13:00: one quiet New Year post in the channel, Viber and once in the neighbours' chat, with the jar (NY_ON: approved by the owner)."""
     now = now or datetime.datetime.now(KYIV)
@@ -7401,7 +7408,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, city_rubrics, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
