@@ -1963,7 +1963,7 @@ def handle_admin(chat, text, st=None, photo=None):
         elif arg in ("on", "вкл", "увімк", "1"):
             st.pop("auto_off", None)
         on = not (st or {}).get("auto_off")
-        api("sendMessage", chat_id=chat, text=("✅ Автопости <b>увімкнені</b>: щодня о 6 — один тихий пост «Світло сьогодні», "
+        api("sendMessage", chat_id=chat, text=("✅ Автопости <b>увімкнені</b>: щодня після 7:00 — один тихий пост «Світло сьогодні», "
                                                "який сам оновлюється з кожним оголошенням ХМВА; окремі тихі пости — лише про аварії води, газу, тепла, транспорту.\nВимкнути: /auto off") if on else
             "⏸ Автопости <b>вимкнені</b>. Увімкнути: /auto on")
         return
