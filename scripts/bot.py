@@ -2587,6 +2587,9 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
     if not nosub and not explicit and len(use) > 1:
         ask_report_sub(chat, use, off=not on)
         return True
+    if not explicit and gone_village(text):              # «Антонівка, Садова 5 немає світла»: never the city's Садова
+        gone_village_say(chat, gone_village(text), report="on" if on else "off")
+        return True
     if not use:
         if on:                                      # «💡 Світло дали» from the site: only the «no such house» answer is shared
             try:
@@ -2755,10 +2758,33 @@ def street_lines(hits, limit=8):
     return (clean(hits[0]) if one else ""), ["• " + x for x in out[:limit]] + (["…"] if more else [])
 
 
+def gone_village(text):
+    """The village named in the text when the schedule file does not have it («Антонівка»), else «»."""
+    try:
+        import addr
+        return addr.gone_village(text)
+    except Exception as e:  # noqa: BLE001
+        print("bot: gone village failed", e)
+        return ""
+
+
+def gone_village_say(chat, name, report=False):
+    """A village that the file does not have: say it plainly instead of a city street with the same name."""
+    t = (f"📍 Населеного пункту <b>{html_escape(name)}</b> немає в нинішньому графіку Херсонобленерго, тому підчергу для нього не скажу. "
+         "Вулиця з такою ж назвою в Херсоні — це інша адреса.\n\n"
+         "Дізнатися підчергу: Херсонобленерго <b>(0552) 48-06-20</b>. ")
+    api("sendMessage", chat_id=chat, text=t + ("Знаєте її — натисніть, і я запишу для сусідів." if report else "Знаєте її — напишіть, наприклад, «2.3»."),
+        **({"reply_markup": sub_keyboard(report)} if report else {}))
+
+
 def street_answer(chat, text):
     """Only a street, no house number («Вишнева»): say where it is in the file (which houses — which підчерга) and ask for the number."""
     try:
         import addr
+        gv_ = gone_village(text) if len(text) <= 40 and len(text.split()) <= 4 and "?" not in text else ""
+        if gv_:
+            gone_village_say(chat, gv_)
+            return True
         hits = addr.street_only(text) or addr.street_only(addr.apply_learned(text))
         name, lines = street_lines(hits) if hits else ("", [])
     except Exception as e:  # noqa: BLE001
@@ -2894,6 +2920,10 @@ def addr_answer(chat, text, st=None):
             if t2 == text.strip() or not addr.looks_like_address(t2):
                 return False
             text = t2
+        gv_ = gone_village(text)
+        if gv_:
+            gone_village_say(chat, gv_)
+            return "nf"
         if not addr.find(text):
             text = addr.apply_learned(text)          # «вищнева 4» → «Вишнева 4» (learned.json)
         r = addr.find_any(text, sentence=True)
@@ -5801,7 +5831,7 @@ def lesson(st, h, nk, canon, lane=False):
     different people taught it; an unrelated name (an old name → the new one) goes to rename_lesson, which needs more people."""
     import addr
     ck = norm_key(canon)
-    if not nk or not ck or nk == ck:
+    if not nk or not ck or nk == ck or addr.gone_village(nk):      # «сонячне пионерска» must not become the city's Піонерська
         return
     if addr.lev(nk, ck) > max(3, len(ck) // 3) and nk[:4] != ck[:4]:
         rename_lesson(st, h, nk, canon, lane)
@@ -6148,7 +6178,7 @@ def note_miss(st, uid, phrase, raw=None):
         ws = [w.lower().replace("’", "'") for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ\-]{3,}", phrase or "")]
         ws = [w for w in ws if w not in addr.STOPW and addr.ns_of(w) not in addr.PREP_NS][:3]
         key = " ".join(ws)
-        if not 4 <= len(key) <= 40:
+        if not 4 <= len(key) <= 40 or addr.gone_village(raw or phrase):   # the street is right, the village is not in the file: no lesson
             return
         m = st.setdefault("missn", {})
         e = m.setdefault(key, {"u": [], "d": ""})

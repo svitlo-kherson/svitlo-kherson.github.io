@@ -219,6 +219,49 @@ def valiases():
     return _VAL[0]
 
 
+_NOVIL = []
+
+
+def _novil():
+    """{word: village} — villages of the hromada that the file may not have (const NOVIL in index.html), with their case endings («в Антонівці»)."""
+    if not _NOVIL:
+        out = {}
+        try:
+            m = re.search(r"const NOVIL=(\[\[.*?\]\]);", (ROOT / "index.html").read_text(encoding="utf-8"), re.S)
+            for names in json.loads(m.group(1).replace("'", '"')):
+                for n in names:
+                    k = norm(n)
+                    if k.endswith("ка"):
+                        forms = [k, k[:-1] + "и", k[:-1] + "у", k[:-2] + "ци", k[:-1] + "е"]
+                    elif k.endswith("ое"):
+                        forms = [k, k[:-1] + "м", k[:-1] + "го"]
+                    elif k.endswith("е"):
+                        forms = [k, k[:-1] + "ому", k[:-1] + "ого"]
+                    else:
+                        forms = [k, k[:-1] + "ах"]
+                    out.update({f: names[0] for f in forms})
+        except Exception as e:  # noqa: BLE001
+            print("addr: villages", e)
+        _NOVIL.append(out)
+    return _NOVIL[0]
+
+
+def gone_village(text, data=None):
+    """«Антонівка, Садова 5» → «Антонівка» when the file has no such village: its street must never get the підчерга of a city street with
+    the same name (the same rule as villageGone on the site). «» otherwise; «Сонячне 5» alone may be a street with a wrong ending."""
+    ws = [w for w in norm(text or "").split(" ") if len(w) > 1 and not w[0].isdigit()]
+    names = _novil()
+    hit = [w for w in ws if w in names]
+    if not hit:
+        return ""
+    if re.search(r"\d", text) and not [w for w in ws if w not in names and w not in ("село", "селище", "вул", "вулиця", "вулица", "улица", "пров", "провулок")]:
+        return ""
+    forms = {w for w, v in names.items() if v == names[hit[0]]}
+    if any(forms & (set(r["tk"]) | set(norm(r["d"] or "").split(" "))) for r in rows(data)):
+        return ""
+    return names[hit[0]]
+
+
 def village_rename(d, street, vr):
     """«Михайла Дрознеса» typed in Степанівка → «Ломоносова», the name the file still uses (when the file has no street by the new name)."""
     words = [w for w in ns_of(street).split(" ") if len(w) > 1]
@@ -320,6 +363,8 @@ FIRST_NAME = re.compile(r"(?i)(?:івана|ивана|петра|павла|г�
 def street_only(text, data=None):
     """«Вишнева» with no house number: the rows of that street (exact name or its other name), else []."""
     t = (text or "").strip()
+    if gone_village(t, data):
+        return []
     named = re.sub(r"(?<!\S)\d+\s*-\s*[а-яіїєґ’']+|(?<!\S)\d+(?=[а-яіїєґ])", "", t, flags=re.I)   # «200-річчя Херсона», «28-ї армії», «40років Жовтня»
     if not (3 <= len(t) <= 40) or re.search(r"\d", named) or len(t.split()) > 4 or t.startswith("/") or "?" in t:
         return []
@@ -679,7 +724,7 @@ def find_loose(text, data=None):
     two candidates → None (the site shows a list of them). Result carries 'fuzzy' (the name as the file has it)."""
     text = re.sub(r"(?<=[А-Яа-яІіЇїЄєҐґ'’ʼ])-(?=\d)", " ", text or "")
     street, num = parse(text)
-    if not num or len(norm(street)) < 3:
+    if not num or len(norm(street)) < 3 or gone_village(text, data):
         return None
     words = [w for w in ns_of(street).split(" ") if len(w) > 1 and w not in PREP_NS]
     if not words or alias_name(street):
@@ -757,6 +802,8 @@ def sentence_candidates(text):
 def find_in_sentence(text, data=None):
     """An address inside a sentence: «добрий день, у нас немає світла, Перекопська 146, коли дадуть?» → the result of find()
     for «Перекопська 146». Looks at the words just before a house number; not at «3 години», «2 рази», «о 15:00»."""
+    if gone_village(text, data):           # the candidate below would lose the village («Антонівка, Садова 5» → «Садова 5»)
+        return None
     for run, house in sentence_candidates(text):
         stop = next((j for j in range(len(run)) if len(run) - j >= 2 and alias_name(" ".join(run[j:]))), None)
         for k in range(len(run) if stop is None else stop + 1):   # the longest tail of the run that makes an address
@@ -803,6 +850,8 @@ def find_any(text, data=None, sentence=False):
 
 def find(text, data=None):
     """→ {'sub', 'street', 'num'} when the address leads to exactly one підчерга, else None."""
+    if gone_village(text, data):
+        return None
     v = village(text, data)
     if v:                                  # a village named: look only in it, never at a same-named street elsewhere
         d, rest, vr = v
@@ -935,7 +984,7 @@ def options(text, data=None):
     try:
         street, num = parse(text)
         n = int(re.match(r"\d+", num).group(0)) if num else 0
-        if not n or len(norm(street)) < 3:
+        if not n or len(norm(street)) < 3 or gone_village(text, data):
             return []
         words = [w for w in ns_of(street).split(" ") if len(w) > 1 or w.isdigit()]
         R = rows(data)
