@@ -2,17 +2,17 @@
  "about": "Streets that people wrote and the bot could not find (two or more different people, last 14 days). No house numbers, no names.",
  "streets": [
   {
+   "q": "-річчя херсона",
+   "users": 6,
+   "last": "2026-12-29",
+   "status": "in the file: 200-річчя Херсона"
+  },
+  {
    "q": "ушакова",
    "users": 6,
    "last": "2026-12-29",
    "status": "learned",
    "fixed_as": "Ушакова"
-  },
-  {
-   "q": "-річчя херсона",
-   "users": 5,
-   "last": "2026-12-29",
-   "status": "in the file: 200-річчя Херсона"
   },
   {
    "q": "привокзална",
