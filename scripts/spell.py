@@ -58,8 +58,8 @@ def save(d):
     FILE.write_text(json.dumps(d, ensure_ascii=False, indent=0, sort_keys=False) + "\n", encoding="utf-8")
 
 
-def add(found, src="people"):
-    """found: {spelling: street}. Merged into queries.json (counts and the last day)."""
+def add(found, src="people", times=None):
+    """found: {spelling: street}, times: {spelling: how many times} (1 if not given). Merged into queries.json (counts and the last day)."""
     if not found:
         return
     d = load()
@@ -73,7 +73,7 @@ def add(found, src="people"):
         typed = re.sub(r"\s+", " ", " ".join(WORD.findall(raw_k))).strip()[:40]
         if typed and src == "people":
             e["t"] = typed                               # as people wrote it (no numbers): the site is checked with this
-        e["n"] = e.get("n", 0) + (1 if src == "people" else 0)
+        e["n"] = e.get("n", 0) + ((times or {}).get(raw_k, 1) if src == "people" else 0)
         if src == "people":
             e["src"] = "people"
     save(d)
