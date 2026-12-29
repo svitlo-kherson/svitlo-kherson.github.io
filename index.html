@@ -1928,6 +1928,41 @@ a.dnbtn svg{animation:hbeat 2.4s ease-in-out infinite;transform-origin:50% 55%}
 .thx-sh .shx .shl small{white-space:normal}
 @media(max-width:700px){.phj a{font-size:15px!important;padding:6px 8px!important;gap:4px}.phj a::after{margin-left:2px}}
 @media(max-width:440px){body[style*='1.22'] .phj{grid-template-columns:1fr}}
+/* 30.12 (обрав власник): телефон — спершу світло й години. Лише до 1000 px, комп'ютер без змін. Див. ARCHITECTURE.md, «Спершу світло й години» */
+.shr a .shw{font-style:normal}
+@media(max-width:999px){
+/* 1. шапка нижча (Viber і Facebook є внизу сторінки); «Світло зараз» одразу під пошуком, «Херсон зараз» — після нього */
+html body .hchips .hc3w{display:none}
+#sumw{order:4}
+/* 2. відповідь: години відключень — перед «Як у вас зараз?» і рядком підтримки */
+#ans .big{display:flex;flex-direction:column}
+#ans .big>.hrs{display:contents}
+#ans .big>.hrs>*{margin-inline:22px;order:4}
+#ans .big>.hrs>h3{margin-top:16px;order:0}#ans .big>.hrs>h3+ul{order:0}
+#ans .big>.ask{order:1;margin:16px 16px 4px}#ans .big>.dnl{order:2}
+@media(max-width:380px){#ans .big>.ask{margin-inline:0;padding-inline:8px}}
+#ans .big>.hrs>.acts.up{order:3}
+#ans .big>.hrs>.warn{margin-bottom:16px}
+#ans .big>.hrs~*{order:5}
+/* 3. плитки черг — один раз: коли є «Світло зараз», другого набору внизу немає */
+html.cmp body:has(#citynow:not([hidden]) .qt) #qpick :is(.qph,.qpg,.qpn){display:none}
+html.cmp body:has(#citynow:not([hidden]) .qt) #qpick{padding:0;border:0;background:none}
+/* 4. низ сторінки: спокійне тло, «поділитися» в один ряд, канали — короткими рядками */
+main>.thx .thxc{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+main>.thx .thx-sh{border-top-color:var(--line)}
+main>.thx .thx-sh>:is(h3,p,small){color:var(--ink)!important}
+#shr-site-slot #shr-site.shr{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+#shr-site-slot #shr-site.shr a{flex-direction:column;justify-content:center!important;gap:4px!important;min-height:76px!important;padding:8px 2px!important}
+#shr-site .shw{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#shr-site-slot #shr-site.shr a span{font-size:16px;line-height:1.2}
+main>.thx .tgk2{gap:8px}
+main>.thx .tgk2 .tgk{box-shadow:inset 0 0 0 2px var(--line)!important;border:0!important}
+main>.thx .tgk2 .tgk:not(.tgk-chat){display:flex;flex-direction:row;align-items:center;min-height:68px;padding:10px 14px!important}
+main>.thx .tgk2 .tgk:not(.tgk-chat) :is(.tgk-t,.tgk-b){display:none}
+main>.thx .tgk2 .tgk:not(.tgk-chat) .tgk-h{flex:1;justify-content:flex-start;text-align:left}
+main>.thx .tgk2 .tgk:not(.tgk-chat)::before{display:none}
+main>.thx .tgk2 .tgk:not(.tgk-chat)::after{content:'›';position:static;transform:none;background:none;width:auto;height:auto;font-size:26px;font-weight:700;color:var(--mute)}
+}
 </style>
 <div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
@@ -2083,7 +2118,7 @@ function dayBar(q,now,sub){const segs=[];for(const[a,b]of q.times){let x=hm(a),y
 /* share: Viber, Telegram, the phone's own menu, copy */
 const SITE='https://svitlo-kherson.github.io/';
 function shareBtns(text,id){const lk=(text.match(/https:\/\/svitlo-kherson\.github\.io\/\S*/)||[SITE])[0],t=encodeURIComponent(text),u=encodeURIComponent(lk);
-  return `<div class="shr" id="${id}"><a class="sv" href="viber://forward?text=${t}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c-5 0-8.7 2.6-8.7 7.6 0 2.9 1.2 4.8 3.2 6v3.4l2.9-2.5c.8.2 1.7.3 2.6.3 5 0 8.7-2.6 8.7-7.2S17 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 7.3c.4-.2.8-.1 1 .3l.7 1.2c.2.4.1.8-.2 1l-.4.3c.4 1 1.2 1.8 2.2 2.3l.3-.4c.3-.3.7-.4 1-.2l1.2.7c.4.2.5.7.2 1-.6.9-1.5 1.2-2.4.8-2-.9-3.5-2.4-4.4-4.4-.4-.9-.1-1.9.8-2.6z" fill="currentColor"/></svg><span>Надіслати у Viber</span></a><a class="sw" href="https://wa.me/?text=${t}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.6a9.3 9.3 0 0 0-8 14l-1.3 4.8 4.9-1.3A9.3 9.3 0 1 0 12 2.6z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.6 7.4c.3-.3.8-.3 1 .1l.9 1.8c.1.3 0 .6-.2.8l-.5.5c.6 1.3 1.6 2.3 2.9 2.9l.5-.5c.2-.2.5-.3.8-.2l1.8.9c.4.2.4.7.1 1-.7.8-1.7 1.1-2.7.7-2.2-.9-3.9-2.6-4.8-4.8-.4-1 0-2.1.7-2.7z" fill="currentColor"/></svg><span>Надіслати у WhatsApp</span></a><a class="st" href="https://t.me/share/url?url=${u}&text=${encodeURIComponent(text.replace(lk,'').replace(/[:\s—-]+$/,'').trim())}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.4 11.3l16-6.2c.8-.3 1.5.2 1.2 1.4l-2.7 12.8c-.2.9-.8 1.1-1.5.7l-4.2-3.1-2 2c-.2.2-.4.4-.9.4l.3-4.3 7.8-7.1c.3-.3-.1-.5-.5-.2l-9.7 6.1-4.2-1.3c-.9-.3-.9-.9.2-1.2z" fill="currentColor"/></svg><span>Надіслати в Telegram</span></a><button type="button" class="sc" data-copy>Копіювати</button></div>`}
+  return `<div class="shr" id="${id}"><a class="sv" href="viber://forward?text=${t}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c-5 0-8.7 2.6-8.7 7.6 0 2.9 1.2 4.8 3.2 6v3.4l2.9-2.5c.8.2 1.7.3 2.6.3 5 0 8.7-2.6 8.7-7.2S17 2.5 12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 7.3c.4-.2.8-.1 1 .3l.7 1.2c.2.4.1.8-.2 1l-.4.3c.4 1 1.2 1.8 2.2 2.3l.3-.4c.3-.3.7-.4 1-.2l1.2.7c.4.2.5.7.2 1-.6.9-1.5 1.2-2.4.8-2-.9-3.5-2.4-4.4-4.4-.4-.9-.1-1.9.8-2.6z" fill="currentColor"/></svg><span><i class="shw">Надіслати у </i>Viber</span></a><a class="sw" href="https://wa.me/?text=${t}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.6a9.3 9.3 0 0 0-8 14l-1.3 4.8 4.9-1.3A9.3 9.3 0 1 0 12 2.6z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.6 7.4c.3-.3.8-.3 1 .1l.9 1.8c.1.3 0 .6-.2.8l-.5.5c.6 1.3 1.6 2.3 2.9 2.9l.5-.5c.2-.2.5-.3.8-.2l1.8.9c.4.2.4.7.1 1-.7.8-1.7 1.1-2.7.7-2.2-.9-3.9-2.6-4.8-4.8-.4-1 0-2.1.7-2.7z" fill="currentColor"/></svg><span><i class="shw">Надіслати у </i>WhatsApp</span></a><a class="st" href="https://t.me/share/url?url=${u}&text=${encodeURIComponent(text.replace(lk,'').replace(/[:\s—-]+$/,'').trim())}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.4 11.3l16-6.2c.8-.3 1.5.2 1.2 1.4l-2.7 12.8c-.2.9-.8 1.1-1.5.7l-4.2-3.1-2 2c-.2.2-.4.4-.9.4l.3-4.3 7.8-7.1c.3-.3-.1-.5-.5-.2l-9.7 6.1-4.2-1.3c-.9-.3-.9-.9.2-1.2z" fill="currentColor"/></svg><span><i class="shw">Надіслати в </i>Telegram</span></a><button type="button" class="sc" data-copy>Копіювати</button></div>`}
 document.addEventListener('click',e=>{if(e.target.closest('[data-qr]')){const d=document.getElementById('qrd');if(d){if(d.showModal)d.showModal();else{d.setAttribute('open','');d.classList.add('fb')}try{window.gcEvent&&window.gcEvent('Показали QR-код')}catch(_){}}}
   if(e.target.closest('#qrx')||e.target.id==='qrd'){const d=document.getElementById('qrd');if(d.close)d.close();else{d.removeAttribute('open');d.classList.remove('fb')}}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(!b)return;  if(window.gcEvent)try{window.gcEvent(b.classList.contains('sh2')?'Поділитися (низ)':'Поділитися (відповідь)')}catch(_){}
@@ -2422,7 +2457,7 @@ const DNV=[
  {ic:'⏱',h:'Скільки часу вам зекономив цей сайт?',l:'Не треба шукати по каналах і перепитувати в чатах — графік, оголошення й погода тут за секунду. Якщо допомагає — віддячте, скільки не шкода.'},
  {ic:'🤝',h:'Херсонці тримають цей сайт разом',l:'Він живе лише на підтримці тих, кому допомагає: без реклами й без платних функцій. Долучайтеся — навіть 20 ₴ мають значення.'},
  {ic:'🔧',h:'Що зробимо далі — залежить від вас',l:'Ваша підтримка — це час на нове: точніші нагадування, підказки для літніх людей, усі новини міста в одному місці.'},
- {ic:'🕯',h:'Тепла вам цієї зими',l:'Ми стежимо за світлом за вас, щоб ви могли бути з рідними. Якщо сайт допоміг — підтримайте його, щоб він працював і далі.'}];
+ {ic:'🧣',h:'Тепла вам цієї зими',l:'Ми стежимо за світлом за вас, щоб ви могли бути з рідними. Якщо сайт допоміг — підтримайте його, щоб він працював і далі.'}];
 const DNVI=(()=>{let s=+store.get('gpv-dnseed');if(!(s>=0)){s=Math.floor(Math.random()*1000);store.set('gpv-dnseed',String(s))}
   const w=Math.floor((Date.now()/864e5+3)/7);return (s+w)%DNV.length})();
 document.documentElement.dataset.dnv=DNVI;
@@ -3106,10 +3141,10 @@ function skyChat(el){const T=[
  ['Як ви там?','Тримаємось! Херсон — це сила 💛']],
  M=[['Доброго ранку! ☀️','Доброго! Кава вже є ☕'],['Ранку! Світло є?','Є! Встигну зварити кашу 🥣']],
  N=[['Добраніч, сусіде 🌙','Добраніч! Хай світло буде 💛'],['Ще не спите?','Дочитую книжку при лампі 📖']],
- D=[['Привіт! Чи є у вас світло?','Немає 🔌 А у вас?','У нас є. Приходьте на чай!'],['У нас темно 🔌','Тримайтеся! Скоро дадуть 💛'],['Свічки маєте?','Ліхтарик є, і павербанк 🔦']];
+ D=[['Привіт! Чи є у вас світло?','Немає 🔌 А у вас?','У нас є. Приходьте на чай!'],['У нас темно 🔌','Тримайтеся! Скоро дадуть 💛'],['Ліхтарик маєте?','Є, і павербанк теж 🔦']];
  /* the red «аварійні відключення» bar: the whole city is dark — no «світло дали», no fridges humming */
  const A=[['Світла немає в усьому місті 🔌','Тримаймося разом 💛'],['Павербанк заряджений?','Так, і ліхтарик під рукою 🔦'],['Не знаєте, коли дадуть?','Дивлюся червону смугу на сайті — там усе нове ⚡'],
-  ['Вдягніться тепліше 🧣','І чай у термос — заздалегідь ☕'],['Як ви там?','Тримаємось! Херсон — це сила 💛'],['Свічки маєте?','Ліхтарик є, і павербанк 🔦']];
+  ['Вдягніться тепліше 🧣','І чай у термос — заздалегідь ☕'],['Як ви там?','Тримаємось! Херсон — це сила 💛'],['Ліхтарик маєте?','Є, і павербанк теж 🔦']];
  let on=0,vis=1,tm=[],last=-1,prev={};const live=[];
  const hr=()=>{try{return +new Intl.DateTimeFormat('uk-UA',{hour:'numeric',hourCycle:'h23',timeZone:'Europe/Kyiv'}).format(new Date())}catch(e){return new Date().getHours()}};
  const dark=()=>el.querySelectorAll('.hz.off').length>0;
