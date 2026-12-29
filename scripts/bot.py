@@ -293,6 +293,12 @@ SAFETY = [
 ]
 
 
+def pin_post(st, now=None):
+    """The post to pin in Viber and on Facebook: 30.12.2026, once (pin_post.py)."""
+    import pin_post as pp
+    pp.pin_post(st, now)
+
+
 def city_rubric(st, now=None):
     """One «interesting» post a day about the city and home (rubric.py; off until the owner says yes)."""
     import rubric
@@ -7484,7 +7490,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
