@@ -116,7 +116,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq")
 
 
 def _prv_stream(raw, nonce):
@@ -1012,6 +1012,56 @@ def unsubscribe(st, uid):
     return bool((st.get("sb") or {}).pop(who(uid), None))
 
 
+# ---------- messages to many people: a queue, sent in small portions ----------
+# 29.12: the reminder to ~300 people took a whole 2-minute cycle, and until it ended nobody in the chat or the bot was answered
+# (17:30–18:00). Now the functions only put messages in st["oq"]; wait() sends them a few seconds at a time and answers people in between.
+QUEUE_ON = False      # wait() switches it on; elsewhere (tests, manual scripts) a message goes at once
+SEND_SLICE = 8        # seconds of sending between two looks at new messages
+OQ_KEEP = 3600        # an unsent message older than this is dropped
+
+
+def mass_send(st, h, c, exp=0, **params):
+    """One of many equal private messages. h — the subscriber's hash ("" — not a subscriber), c — the encrypted chat id,
+    exp — when the message loses its sense («О 18:00 вимкнуть» after 18:00). Equal texts are kept once: bot.json stays small."""
+    if not QUEUE_ON:
+        return api("sendMessage", chat_id=_dec(c), **params)
+    q = st.setdefault("oq", [])
+    exp = int(exp or time.time() + OQ_KEEP)
+    for b in reversed(q[-20:]):
+        if b["p"] == params and b["x"] == exp // 60:
+            b["to"].append([h, c])
+            return None
+    q.append({"p": params, "x": exp // 60, "to": [[h, c]]})
+    return None
+
+
+def flush_out(st, budget=SEND_SLICE):
+    """Send the queue for at most `budget` seconds, oldest first. → how many were sent."""
+    q, n, t0 = st.get("oq") or [], 0, time.time()
+    while q and time.time() - t0 < budget:
+        b = q[0]
+        if not b["to"] or time.time() >= b["x"] * 60:
+            q.pop(0)
+            continue
+        h, c = b["to"].pop(0)
+        if h and h not in (st.get("sb") or {}):
+            continue                       # unsubscribed meanwhile
+        uid = _dec(c)
+        if not uid:
+            continue
+        try:
+            api("sendMessage", chat_id=uid, **b["p"])
+            n += 1
+        except Exception as ex:  # noqa: BLE001
+            if h and ("403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower()):
+                (st.get("sb") or {}).pop(h, None)       # the person stopped the bot
+            else:
+                print("bot: queued message failed", str(ex)[:80])
+    if not q:
+        st.pop("oq", None)
+    return n
+
+
 def notify_subs(st, fresh, now):
     """Private messages to people subscribed to the підчерги in fresh ХМВА announcements."""
     d = st.get("sb") or {}
@@ -1036,7 +1086,7 @@ def notify_subs(st, fresh, now):
         if not uid:
             continue
         try:
-            api("sendMessage", chat_id=uid, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
+            mass_send(st, h, e.get("c", ""), disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
                 text="🔔 <b>Оголошення ХМВА для вашої підчерги</b>\n\n" + "\n".join(dict.fromkeys(lines)) +
                      "\n\n<i>Час орієнтовний.</i> Вимкнути сповіщення: /vidpys",
                 reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{e['s'][0]}"},
@@ -4220,7 +4270,7 @@ def tell_subs(st, sub, text, joy=False):
             if uid:
                 show = joy and time.time() - e.get("dl", 0) > 7 * 86400
                 try:
-                    api("sendMessage", chat_id=uid, disable_notification=True,
+                    mass_send(st, h, e.get("c", ""), disable_notification=True,
                         text=text + ("\n\n💛 Бот допоміг? Можна подякувати, скільки не шкода:" if show else ""),
                         **({"reply_markup": {"inline_keyboard": [dn_amounts(DN_LIGHT)]}} if show else {}))
                     if show:
@@ -4276,7 +4326,7 @@ def accidents(st, now=None):
                     uid = _dec(e.get("c", ""))
                     if uid:
                         try:
-                            api("sendMessage", chat_id=uid, disable_notification=True,
+                            mass_send(st, h, e.get("c", ""), disable_notification=True,
                                 text=f"⚠️ <b>У вашій підчерзі {sub} схоже на аварію</b>: {neigh(n)} повідомили, що світла немає не за графіком.\n\n"
                                      "📞 Аварійна Херсонобленерго: (0552) 48-06-20",
                                 reply_markup={"inline_keyboard": [[{"text": "💡 Світло є", "callback_data": f"on_{sub}"},
@@ -5428,7 +5478,7 @@ def morning_digest(st, now=None):
             ask_t, ask_kb = channel_invite(st, e, uid, now)
         text += ask_t
         try:
-            api("sendMessage", chat_id=uid, text=text, disable_notification=True,
+            mass_send(st, h, e.get("c", ""), text=text, disable_notification=True,
                 reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{mine[0]}"},
                                                    {"text": "🖼 Картинка", "callback_data": f"pic_{mine[0]}"}],
                                                   [{"text": "Не надсилати зранку", "callback_data": "mo_off"}]] + ask_kb})
@@ -5493,7 +5543,7 @@ def weekly_personal(st, now=None):
                 row += "\n" + fl.replace("📊 За тиждень, зі слів сусідів: ", "📊 Зі слів сусідів: ")
             lines.append(row)
         try:
-            api("sendMessage", chat_id=uid, disable_notification=True,
+            mass_send(st, h, e.get("c", ""), disable_notification=True,
                 text="🗓 <b>Ваш тиждень</b>\n\n" + "\n\n".join(lines) + "\n\nДякуємо, що з нами 💛 Сайт і бот безкоштовні й без реклами.",
                 reply_markup={"inline_keyboard": [[{"text": "❤️ Подякувати", "callback_data": "don:week"}, {"text": "Не надсилати", "callback_data": "wk_off"}]]})
         except Exception as ex:  # noqa: BLE001
@@ -5534,7 +5584,7 @@ def monthly_thanks(st, now=None):
             continue
         n = e["n"]
         try:
-            api("sendMessage", chat_id=uid, disable_notification=True,
+            mass_send(st, "", e.get("c", ""), disable_notification=True,
                 text=f"💛 <b>Дякуємо!</b> У {word} ви {n} {_times(n)} повідомили, є у вас світло чи ні.\n\n"
                      "Завдяки таким повідомленням сусіди бачать, де аварія, а графік «як справджується» стає точнішим. Ви допомагаєте всьому місту 🙏")
         except Exception:  # noqa: BLE001
@@ -6985,7 +7035,7 @@ def remind_soon(st, now=None):
             month_ask(e, now, ask=False)       # counts the help; the request itself comes with the morning message, not with bad news
             ask_t, ask_kb = channel_invite(st, e, uid, now)
             try:
-                api("sendMessage", chat_id=uid, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
+                mass_send(st, h, e.get("c", ""), now.timestamp() + (_mins(hit[0]) - nm) * 60, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
                     text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{sub}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n" +
                           PREP[(now.date().toordinal() * 3 + now.hour) % len(PREP)] + ask_t),
                     reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{sub}"}]] + ask_kb +
@@ -7055,7 +7105,7 @@ def remind_back(st, now=None):
             if not uid:
                 continue
             try:
-                api("sendMessage", chat_id=uid, disable_notification=True,
+                mass_send(st, h, e.get("c", ""), disable_notification=True,
                     text=(f"💡 <b>Світло мають повернути о {to}</b> — підчерга <b>{sub}</b> (за оголошенням ХМВА).\n\n"
                           "Дали? Натисніть — сусіди побачать на сайті, як є насправді."),
                     reply_markup={"inline_keyboard": [[{"text": "💡 Так, світло є", "callback_data": f"on_{sub}"},
@@ -7333,7 +7383,9 @@ def gpv_changed(st, now=None):
 
 
 def wait(seconds):
+    global QUEUE_ON
     end = time.time() + seconds
+    QUEUE_ON = True
     if not TOKEN:
         time.sleep(max(0, seconds))
         return
@@ -7377,8 +7429,11 @@ def wait(seconds):
         left = int(end - time.time())
         if left <= 1:
             break
+        if st.get("oq"):
+            flush_out(st, min(SEND_SLICE, left - 1))
+            left = max(1, int(end - time.time()))
         try:
-            ups = api("getUpdates", offset=st["offset"], timeout=min(50, left),
+            ups = api("getUpdates", offset=st["offset"], timeout=0 if st.get("oq") else min(50, left),
                       allowed_updates=["message", "callback_query", "inline_query"])
         except Exception as e:  # noqa: BLE001
             print("bot:", e)
