@@ -116,7 +116,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found")
 
 
 def _prv_stream(raw, nonce):
@@ -6554,6 +6554,39 @@ def ab_channel(st, now=None, send=None):
         p["vb"] = bool(vb(ab_post_text(AB_NOW).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", ""), st))
 
 
+def publish_streets(st, now=None):
+    """misses.json and queries.json are public and hold street words. Written at once, they would be committed together with the traces of
+    the person who has just written to the bot, so the time of the commit would hint who asked about the street. So both are written once
+    a day, with the first save after midnight, all streets of the past day together. Until then they wait in st["found"] (see PRIVATE)."""
+    fd = st.setdefault("found", {})                      # {typed street words: [street, times]}
+    for k, street in FOUND.items():
+        fd[k] = [street, (fd.get(k) or [street, 0])[1] + 1]
+    FOUND.clear()
+    for k in list(fd)[:-3000]:
+        fd.pop(k, None)
+    day = (now or datetime.datetime.now(KYIV)).date().isoformat()
+    if st.setdefault("pub_d", day) == day:
+        return
+    st["pub_d"] = day
+    try:
+        mo, mold = misses_out(st), None
+        try:
+            mold = json.loads(MISSES.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
+        if mo != mold:
+            MISSES.write_text(json.dumps(mo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print("bot: misses export failed", e)
+    if fd:
+        try:
+            import spell
+            spell.add({k: v[0] for k, v in fd.items()}, times={k: v[1] for k, v in fd.items()})
+            fd.clear()                                   # not written → they wait for the next day
+        except Exception as e:  # noqa: BLE001
+            print("bot: spellings export failed", e)
+
+
 def write_out(st, me):
     now = time.time()
     prune_group(st)
@@ -6597,23 +6630,7 @@ def write_out(st, me):
         ics.write_all()
     except Exception as e:  # noqa: BLE001
         print("bot: ics failed", e)
-    try:
-        mo, mold = misses_out(st), None
-        try:
-            mold = json.loads(MISSES.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
-            pass
-        if mo != mold:
-            MISSES.write_text(json.dumps(mo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    except Exception as e:  # noqa: BLE001
-        print("bot: misses export failed", e)
-    if FOUND:
-        try:
-            import spell
-            spell.add(dict(FOUND))
-        except Exception as e:  # noqa: BLE001
-            print("bot: spellings export failed", e)
-        FOUND.clear()
+    publish_streets(st)
     STATE.write_text(json.dumps(seal(st), ensure_ascii=False) + "\n", encoding="utf-8")
 
 
