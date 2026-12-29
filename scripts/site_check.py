@@ -389,6 +389,37 @@ def village_check(pw, url):
     (ok if not wrong else bad)("пошук: села, яких немає у файлі, «нефтяников», «Сонячна»" + (" · не так: " + ", ".join(wrong) if wrong else ""))
 
 
+def look_alike_check(pw, url):
+    """A real street never gets the підчерга of a look-alike (the same cases as test_realnames.py for the bot)."""
+    b = pw.chromium.launch()
+    pg = b.new_page()
+    pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1200)
+    js = """q=>{const s=document.getElementById('st'),a=document.getElementById('ans');s.value=q;document.getElementById('sf').requestSubmit();
+      const nf=a.querySelector('.msg.nf h2');return{big:!!a.querySelector('.big'),nf:nf?nf.innerText:'',t:a.innerText}}"""
+    _addr_rows()
+    import addr
+    wrong = []
+    for name, qs in (("Ігоря Шпака", ("Ігора Шпака 5", "Ігорь Шпака 5")), ("40-річчя Перемоги", ("40-річчя Перемоги 5",)), ("Героїв Херсона", ("Героїв Херсона 5",)),
+                     ("Марії Фортус", ("Марїі Фортус 5",)), ("Гетьманський", ("гетмански 5",))):
+        for q in qs if not addr.file_has(name) else ():
+            r = pg.evaluate(js, q)
+            if r["big"] or name not in r["nf"]:
+                wrong.append(q)
+    rows = addr.rows()
+    for name in ("Новий", "Нафтовий", "Котляревського"):       # the house is not in the file: «немає», never another street
+        own = [r for r in rows if name in r["street"]]
+        n = next((n for n in range(150, 40, -1) if not any(addr.house_score(r["houses"], n, "") for r in own)), 0)
+        if own and n and pg.evaluate(js, f"{name} {n}")["big"]:
+            wrong.append(f"{name} {n}")
+    for q in ("Героїв Коваленка 5", "Шевчука 5", "Миколаївське шосе 5 км"):
+        if pg.evaluate(js, q)["big"]:
+            wrong.append(q)
+    b.close()
+    (ok if not wrong else bad)("пошук: схожа назва не дає чужої підчерги" + (" · не так: " + ", ".join(wrong) if wrong else ""))
+
+
 def _addr_rows():
     sys.path.insert(0, str(ROOT / "scripts"))
     import addr
@@ -505,6 +536,7 @@ def main():
         alert_check(pw, url)
         spelling_check(pw, url)
         village_check(pw, url)
+        look_alike_check(pw, url)
         typo_check(pw, url)
         tools_check(pw, url)
     if PROBLEMS:

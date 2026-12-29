@@ -3040,13 +3040,13 @@ def addr_answer(chat, text, st=None):
             return "nf"
         try:
             import addr as _a
-            gone = _a.alias_name(st_ or "") and not _a.street_only(st_ or "")
+            gone = _a.gone_name(st_ or "") or (_a.alias_name(st_ or "") and not _a.street_only(st_ or "") and (st_ or "").strip())
         except Exception:  # noqa: BLE001
             gone = False
         if not hits and street_answer(chat, text):   # «200-річчя Херсона», «28-ї армії»: the number is part of the name, no house
             return "nf"
         if gone:                              # a renamed street that the file does not have under either name — say it plainly
-            api("sendMessage", chat_id=chat, text=f"📍 Вулиці <b>{html_escape((st_ or '').strip())}</b> немає в нинішньому графіку Херсонобленерго "
+            api("sendMessage", chat_id=chat, text=f"📍 Вулиці <b>{html_escape(gone)}</b> немає в нинішньому графіку Херсонобленерго "
                                                   "(ні під новою, ні під старою назвою), тому підчергу для неї не скажу.\n\n"
                                                   "Дізнатися підчергу: Херсонобленерго <b>(0552) 48-06-20</b>. Знаєте її — напишіть, наприклад, «2.3».")
             return "nf"
