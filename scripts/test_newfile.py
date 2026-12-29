@@ -26,6 +26,7 @@ bad = []
 tmp = Path(tempfile.mkdtemp())
 addr.LEARNED = tmp / "learned.json"                  # never touch the real learned.json
 addr.LEARNED.write_text('{"aliases": {}}', encoding="utf-8")
+OLD = spell.Resolver(data)                           # the current schedule: read once, compared with every variant
 
 
 def rows(H=("Час", "№ черги", "№ підчерги", "Адреси"), tf=lambda a, b: f"{a}-{b}", qf=str, sf=lambda s: s, itf=lambda x: x,
@@ -59,7 +60,7 @@ def check(label, rs):
     except Exception as e:  # noqa: BLE001
         bad.append(f"{label}: не розібрано — {e}")
         return None
-    lost, n = spell.regress(p, data)
+    lost, n = spell.regress(p, data, old=OLD)
     subs = lambda d: {s["id"] for q in d["queues"] for s in q["subs"]}  # noqa: E731
     hours = lambda d: [[list(x) for x in q["times"]] for q in d["queues"]]  # noqa: E731
     if lost:

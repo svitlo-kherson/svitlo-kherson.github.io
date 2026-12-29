@@ -458,7 +458,7 @@ def main():
         tools_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
-        (ROOT / "site_check_problems.txt").write_text("\n".join("- " + p for p in PROBLEMS), encoding="utf-8")
+        (ROOT / "site_check_problems.txt").write_text("".join(f"- {p}\n" for p in PROBLEMS), encoding="utf-8")
         sys.exit(1)
     print("\nУсе працює.")
 

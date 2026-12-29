@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
 N = sum(len(b["items"]) for q in data["queues"] for s in q["subs"] for b in s["blocks"])
 bad = []
+OLD = spell.Resolver(data)                           # the current schedule: read once, compared with every variant
 
 
 def rows(head=("Час", "№ черги", "№ підчерги", "Адреси"), title=True):
@@ -48,7 +49,7 @@ def compare(parsed, label):
     n = sum(len(b["items"]) for q in parsed["queues"] for s in q["subs"] for b in s["blocks"])
     if abs(n - N) > N * 0.01:
         bad.append(f"{label}: {n} адрес замість {N}")
-    lost, k = spell.regress(parsed, data)
+    lost, k = spell.regress(parsed, data, old=OLD)
     if lost:
         bad.append(f"{label}: {len(lost)} з {k} вулиць не знаходяться: {lost[:6]}")
 
@@ -163,7 +164,7 @@ for q in drop["queues"]:
     for s in q["subs"]:
         for b in s["blocks"]:
             b["items"] = b["items"][::2]
-lost, k = spell.regress(drop, data)
+lost, k = spell.regress(drop, data, old=OLD)
 if len(lost) < max(10, k * 0.03):
     bad.append(f"пів файлу пропало, а захист не спрацював: {len(lost)} з {k}")
 

@@ -6,6 +6,7 @@ site with that address instead (the site shows the choice).
 """
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +23,8 @@ SPLIT = re.compile(r",\s*(?=(?:\d+-?)?(?![А-ЯІЇЄҐ]{2,}-)(?!(?:корп|б�
 HOUSE = re.compile(r"(?:^|[\s,])(\d+)([^\s,;\-]*)(?:-(\d+)([а-яіїєґa-z]?)(?![а-яіїєґa-z])|-([а-яіїєґa-z])(?![а-яіїєґa-z]))?", re.I)
 
 
+# the same few thousand words are compared again and again: remembering the answers makes the search and its tests about twice as fast
+@lru_cache(maxsize=65536)
 def norm(s):
     s = s.lower()
     s = re.sub(r"[’'`ʼ.ьъ]", "", s)
@@ -35,6 +38,7 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+@lru_cache(maxsize=65536)
 def ns_of(s):
     # «ГетьманаСагайдачного» → two words; a word in CAPITALS («СЛОВ’ЯНСЬКИЙ») is left whole
     return norm(re.sub(r"\S+", lambda m: re.sub(r"([а-яіїєґ’'])([А-ЯІЇЄҐ])", r"\1 \2", m.group(0))
@@ -483,6 +487,7 @@ def village(text, data=None):
 
 
 # ---- looser reading of what people type: cases, typos, an address inside a sentence (the same steps as the site's core()) ----
+@lru_cache(maxsize=65536)
 def lev(a, b):
     """Typo distance; two swapped letters count as one mistake."""
     if abs(len(a) - len(b)) > 2:
