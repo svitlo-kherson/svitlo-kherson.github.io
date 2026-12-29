@@ -509,7 +509,7 @@ def main():
         print("no change: the PDF table is not used yet (ХМВА still announces by the current numbers)")
         return
     if data[:4] == b"%PDF" and nxt.exists():
-        nxt.unlink()                            # the new table is the main one now
+        nxt.write_text('{"none":true}\n', encoding="utf-8")  # keep HTTP 200 so the site gets no 404
     core = json.dumps(parsed, ensure_ascii=False, sort_keys=True)
     sha = hashlib.sha256(core.encode()).hexdigest()[:16]
 

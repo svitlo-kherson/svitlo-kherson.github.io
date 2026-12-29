@@ -682,7 +682,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 </style>
 <header class="top">
   <div class="wrap">
-    <div class="hbt"><button type="button" class="fsz" id="fsz" data-on="0"><svg viewBox="0 0 32 18" width="34" height="19" aria-hidden="true" focusable="false"><circle cx="7.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13.3 9.2q2.7-2 5.4 0M1.7 9 0 4M30.3 9 32 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="fl">Більший шрифт</span></button><button type="button" class="thm" id="thm" aria-label="Темна тема"><span class="ti" aria-hidden="true">🌙</span><span class="tl">Темна</span></button></div>
+    <div class="hbt"><button type="button" class="fsz" id="fsz" data-on="0" aria-pressed="false"><svg viewBox="0 0 32 18" width="34" height="19" aria-hidden="true" focusable="false"><circle cx="7.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13.3 9.2q2.7-2 5.4 0M1.7 9 0 4M30.3 9 32 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="fl">Більший шрифт</span></button><button type="button" class="thm" id="thm" aria-label="Темна тема"><span class="ti" aria-hidden="true">🌙</span><span class="tl">Темна</span></button></div>
     <h1><a class="home" href="./" title="Оновити сторінку"><svg class="bulb0" viewBox="0 0 32 40" aria-hidden="true" focusable="false"><circle cx="16" cy="15" r="15" fill="url(#bg0)"/><defs><radialGradient id="bg0"><stop offset=".35" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs><path d="M16 4a10 10 0 0 0-6 18c1.4 1.1 2 2.4 2 4v1h8v-1c0-1.6.6-2.9 2-4A10 10 0 0 0 16 4z" fill="#ffd23f"/><path d="M13 22c0-3 1-5 3-8 2 3 3 5 3 8" fill="none" stroke="#b07d00" stroke-width="1.6" stroke-linecap="round"/><path d="M12 29h8M12.5 32h7M14 35h4" stroke="#c9c7bf" stroke-width="2.2" stroke-linecap="round"/></svg>Світло <span>Херсон</span></a></h1>
     <p><!--SEODAY-->Графік відключень світла за вашою адресою — на 29 грудня.<!--/SEODAY--></p>
     <p class="unof">ℹ️ Неофіційний сайт · за даними <b>Херсонобленерго</b> та <b>ХМВА</b></p>
@@ -1321,8 +1321,8 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 </main>
 <footer class="foot"><div class="wrap" id="foot"></div></footer>
 <style>
-.totop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;border:0;background:var(--on);color:#141519;font-size:13px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 14px #0005,0 0 0 2px #141519;opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .2s,transform .2s}
-.totop.show{opacity:1;transform:none;pointer-events:auto}.totop.show.away{opacity:0;transform:translateY(20px);pointer-events:none}
+.totop{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;border:0;background:var(--on);color:#141519;font-size:11.5px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 14px #0005,0 0 0 2px #141519;opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .2s,transform .2s}
+.totop.show{opacity:.92;transform:none;pointer-events:auto}.totop.show:hover,.totop.show:focus-visible{opacity:1}.totop.show.away{opacity:0;transform:translateY(20px);pointer-events:none}
 .totop svg{width:26px;height:26px;margin-bottom:1px}
 @media(max-width:420px){.totop{width:52px;height:52px;font-size:0;right:10px;bottom:max(12px,env(safe-area-inset-bottom));box-shadow:0 2px 8px #0005,0 0 0 2px #141519}.totop svg{width:24px;height:24px;margin:0}}
 
@@ -1335,7 +1335,7 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .top h1 span{color:inherit}
 .top p{color:var(--mute);font-size:17px;margin-top:4px}
 .top p.wish{color:light-dark(#7a5c00,#ffe27a);font-size:16px}
-.top .fsz{top:0;right:28px;background:light-dark(#fff,#1c1e22);color:var(--ink);border:2px solid var(--ink)}
+.top .fsz{top:0;right:28px;background:light-dark(#fff,#1c1e22);color:var(--ink);border:2px solid var(--ink)}.top .fsz[data-on="1"]{background:var(--on);color:#141519;border-color:var(--on)}.top .fsz[data-on="1"] svg{color:#141519}
 @media(max-width:1140px){.top .fsz{position:static;margin:0 0 6px auto;display:flex;width:fit-content}.top h1{padding-right:0}}
 .hchips{justify-content:flex-start}
 .hq{margin-top:14px;padding:16px;border-radius:20px;gap:14px;font-size:19px;min-height:84px;background:#141519!important;color:#fff!important;box-shadow:none!important}
@@ -1571,10 +1571,10 @@ html body .hchips .hc3w{flex:1 0 100%;text-align:center;font-size:15.5px;font-we
 html body .hchips .hc3w a.hc3{display:inline!important;flex:none!important;padding:0 2px!important}
 html body .hchips a.hc4{color:light-dark(#1259c3,#8ab8ff)!important}
 .tgk-fb .tgk-i{background:#1877f2}.tgk-fb .tgk-b{background:#1877f2!important;color:#fff!important;box-shadow:none!important}.tgk-fb .tgk-h small{color:light-dark(#1259c3,#8ab8ff)}
-.wxwarn{margin:12px 0 0;border-radius:16px;padding:10px 14px;background:#fff4c2;color:#3d3200;box-shadow:inset 0 0 0 2px #f0c94a}
-.wxwarn.lv2{background:#ffe2c2;color:#4a2400;box-shadow:inset 0 0 0 2px #f39a3d}.wxwarn.lv3{background:#ffd6d6;color:#4a0000;box-shadow:inset 0 0 0 2px #e05555}
+.wxwarn{margin:12px 0 0;border-radius:16px;padding:10px 14px;background:light-dark(#fff4c2,#332a10);color:light-dark(#3d3200,#ffebb0);box-shadow:inset 0 0 0 2px light-dark(#f0c94a,#c99f1d)}
+.wxwarn.lv2{background:light-dark(#ffe2c2,#3d2610);color:light-dark(#4a2400,#ffd7b0);box-shadow:inset 0 0 0 2px light-dark(#f39a3d,#c97622)}.wxwarn.lv3{background:light-dark(#ffd6d6,#3d1717);color:light-dark(#4a0000,#ffcaca);box-shadow:inset 0 0 0 2px light-dark(#e05555,#c24242)}
 .wxwarn[hidden]{display:none}.wxwarn p{display:flex;gap:10px;align-items:flex-start;font-size:17px;line-height:1.4;margin:0;text-align:left}
-.wxwarn p+p{margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.12)}.wxwarn .we{flex:0 0 34px;font-size:26px;line-height:1.1;text-align:center}
+.wxwarn p+p{margin-top:8px;padding-top:8px;border-top:1px solid light-dark(rgba(0,0,0,.12),rgba(255,255,255,.16))}.wxwarn .we{flex:0 0 34px;font-size:26px;line-height:1.1;text-align:center}
 .wxwarn small{display:block;font-size:14px;opacity:.85;margin-top:3px}.wxwarn a{color:inherit;text-decoration:underline}
 .alsov{margin:.4em 0 .2em;padding:.35em .6em;border-radius:12px;background:rgba(127,127,127,.13);color:inherit;font-size:.86em;line-height:1.45}.alsov .avb{font:inherit;margin:.2em .25em .2em 0;padding:.25em .7em;border-radius:999px;border:1px solid rgba(127,127,127,.55);background:transparent;color:inherit;cursor:pointer}.alsov small{display:block;opacity:.75}
 .tgl.abot{box-shadow:inset 0 0 0 3px #2aabee!important}.tgl.abot b{font-size:1.06em}.tgl.abot small{display:block;opacity:.85;font-weight:500}.more1{margin:.4em 0 0;font-size:.95em;opacity:.85}
@@ -1623,7 +1623,7 @@ html body .citynow .qt.me{position:relative;box-shadow:0 0 0 3px #22c55e,0 4px 1
 .ask{margin:12px 0 4px;padding:12px;border-radius:16px;background:#fff8d6;border:2px solid #f0c419;text-align:center;color:#1b1b1f}
 .ask>b{display:block;font-size:20px;margin-bottom:8px;color:#1b1b1f}.ask small{display:block;margin-top:8px;font-size:15px;color:#555;line-height:1.35}
 .askb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.askb button,.askc{min-height:56px;border-radius:14px;font:inherit;font-size:17px;line-height:1.15;padding:6px 4px;font-weight:800;cursor:pointer;color:#1b1b1f;border:2px solid #1b1b1f;background:#ffd23f;box-shadow:0 3px 0 #1b1b1f}
+.askb button,.askc{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:56px;border-radius:14px;font:inherit;font-size:17px;line-height:1.15;padding:6px 8px;font-weight:800;cursor:pointer;color:#1b1b1f;border:2px solid #1b1b1f;background:#ffd23f;box-shadow:0 3px 0 #1b1b1f}.askb button svg{flex:none;width:20px;height:20px}
 .askb button[data-ask=off]{background:#2b2e36;color:#fff;border-color:#2b2e36;box-shadow:0 3px 0 #000}
 .askb button:active,.askc:active{transform:translateY(3px);box-shadow:none}
 .ask.done{background:#e9f7ec;border-color:#2f9e44}.ask.done>b{font-size:17px;color:#1b5e2a}.askc{margin-top:10px;width:100%}
@@ -1832,7 +1832,7 @@ footer.foot{background:var(--bg)!important;border-top:0!important;overflow-x:cli
 /* footer (22.12): a calm dark band — the name, four even centred lines, «Нагору» */
 .foot .fend{margin:26px -16px 0;padding:26px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#1b2033,#10131d);color:#e9e6dc;text-align:center;border-radius:26px 26px 0 0}
 @media(min-width:700px){.foot .fend{margin:26px 0 0;border-radius:26px 26px 0 0}}
-.fz>.fend{grid-column:1/-1}footer.foot{padding-bottom:0!important}body.has-fab .foot .fend{padding-bottom:calc(90px + env(safe-area-inset-bottom))}.fend .fbrand{display:grid;gap:4px;margin:0 0 16px}
+.fz>.fend{grid-column:1/-1}footer.foot{padding-bottom:0!important}body.has-fab .foot .fend{padding-bottom:calc(114px + env(safe-area-inset-bottom))}.fend .fbrand{display:grid;gap:4px;margin:0 0 16px}
 .fend .fbrand b{font-size:22px;color:#fff}
 .fend .fbrand span{font-size:15px;color:#ffd23f;font-weight:700}
 .fend .finfo{list-style:none;margin:0 auto 18px;padding:0;max-width:560px;display:grid;gap:8px}
@@ -2013,8 +2013,8 @@ setInterval(()=>{try{drawTrn()}catch(e){}},5*60*1000);   /* hides itself in the 
 /* official vacancies of the city community (t.me/robotaKS) — collapsed, one line each */
 function drawJobs(){setTimeout(()=>window.eqTips&&window.eqTips(),50);const el=document.getElementById('jobsw');if(!el)return;const j=(window.NEWS&&window.NEWS.jobs)||[];
  if(!j.length){el.innerHTML='';return}if(el.contains(document.activeElement))return;const open=el.querySelector('details[open]')?' open':'';
- const cap=x=>x?x[0].toUpperCase()+x.slice(1):'';
- el.innerHTML=`<details class="jobs"${open}><summary><i aria-hidden="true">💼</i><span>Вакансії в Херсоні <small>${j.length} ${j.length>=5?'нових':'нові'}: ${esc(j.slice(0,2).map(x=>{const t=String(x.title||'').toLowerCase();return t.length>26?t.slice(0,25)+'…':t}).join(', ')).replace(/…$/,'')}…</small><em class="cta"><span class="o">👆 Показати ${j.length} ${j.length>=5?'вакансій':'вакансії'} ▾</span><span class="c">Згорнути ▴</span></em></span></summary>
+ const _hm={A:'А',B:'В',C:'С',E:'Е',H:'Н',I:'І',K:'К',M:'М',O:'О',P:'Р',T:'Т',X:'Х',Y:'У',a:'а',b:'в',c:'с',e:'е',h:'н',i:'і',k:'к',m:'м',o:'о',p:'р',t:'т',x:'х',y:'у'};const cyr=x=>String(x||'').replace(/(^|[\s«"(])([ABCEHIKMOPTXYabcehikmoptxy])(?=[а-яіїєґА-ЯІЇЄҐ])/g,(_,p,c)=>p+_hm[c]);const cap=x=>{x=cyr(x);return x?x[0].toUpperCase()+x.slice(1):''};
+ el.innerHTML=`<details class="jobs"${open}><summary><i aria-hidden="true">💼</i><span>Вакансії в Херсоні <small>${j.length} ${j.length>=5?'нових':'нові'}: ${esc(j.slice(0,2).map(x=>{const t=cyr(x.title||'').toLowerCase();return t.length>26?t.slice(0,25)+'…':t}).join(', ')).replace(/…$/,'')}…</small><em class="cta"><span class="o">👆 Показати ${j.length} ${j.length>=5?'вакансій':'вакансії'} ▾</span><span class="c">Згорнути ▴</span></em></span></summary>
   <ul>${j.map((x,i)=>`<li${i>2&&!window.JALL?' class="jmore" hidden':''}><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(cap(x.title))}</b><span class="jo">${esc(x.org)}</span>${x.pay?`<span class="jp">💰 ${esc(x.pay)}</span>`:''}</a></li>`).join('')}</ul>${j.length>3&&!window.JALL?`<button type="button" class="jall" onclick="window.JALL=1;this.parentNode.querySelectorAll('.jmore').forEach(e=>e.hidden=false);this.remove()">👇 Ще ${j.length-3} ${j.length-3>=5?'вакансій':j.length-3===1?'вакансія':'вакансії'}</button>`:''}
   <p class="jn">Натисніть на вакансію — відкриється повний опис і як подати резюме. Усі вакансії: <a class="tgl" href="https://telegram.me/robotaKS" data-tg="tg://resolve?domain=robotaKS" target="_blank" rel="noopener">канал «Вакансії | Херсонська громада»</a>.</p></details>`}
 /* dangerous-weather warnings of the regional hydrometeorological centre (news.json "weather", from t.me/kherson_pogoda) */
@@ -2232,7 +2232,7 @@ function showSug(){if(queueOf(st.value)){hideSug();return}const pr=parse(),raw=p
   const sl=k=>/\//.test(k)?1:0;   /* a corner «Шевченка/Ладичука» after the street itself */
   sugList=[...m.entries()].sort((a,b)=>(has.has(b[0])-has.has(a[0]))||(sl(a[0])-sl(b[0]))||(norm(disp(b[0])).startsWith(nq)-norm(disp(a[0])).startsWith(nq))||a[0].localeCompare(b[0],'uk')).slice(0,6);act=-1;
   if(!sugList.length){hideSug();return}
-  sug.innerHTML=sugList.map(([s,ds],i)=>{const nm=disp(s),mm=nm.match(/^(.*?)\s*(\([^()]*\))$/);return `<li><button type="button" role="option" data-i="${i}" tabindex="-1">${mm?`${esc(mm[1])} <span class="old">${esc(mm[2])}</span>`:esc(nm)}<small>${esc([...ds].slice(0,2).join(' · '))}</small></button></li>`}).join('');
+  sug.innerHTML=sugList.map(([s,ds],i)=>{const nm=disp(s),mm=nm.match(/^(.*?)\s*(\([^()]*\))$/);return `<li><button type="button" role="option" data-i="${i}" tabindex="-1">${mm?`${esc(mm[1])} <span class="old">${esc(mm[2])}</span>`:esc(nm)}<small>${esc([...new Set([...ds].flatMap(x=>String(x||'').split(/\s*,\s*/)).map(x=>x.trim()).filter(Boolean))].slice(0,4).join(', '))}</small></button></li>`}).join('');
   sug.hidden=false;st.setAttribute('aria-expanded','true');
   sug.querySelectorAll('button').forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(+b.dataset.i)})}
 /* phone: when typing, lift the field to the very top of the screen so the suggestions fit above the keyboard */
@@ -2791,7 +2791,7 @@ function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace
      :'Телефон не дав дозволу. Найпростіше — напишіть вулицю й номер будинку, наприклад «Перекопська 146». Або натисніть 🔒 ліворуч від адреси сайту → «Дозволи» → «Місцезнаходження».')
      :'Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або напишіть адресу, наприклад «Перекопська 146».',1);try{st.focus({preventScroll:true})}catch(_){}},
    )}}
-document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();window.LASTSUBMIT=Date.now();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();window.LASTSUBMIT=Date.now();hideSug();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
 /* a queue card on a day ХМВА announces: who of its підчерги is really without light now */
 function qState(q,now){const w=status(q,now);if(!annDay())return w;
@@ -2861,11 +2861,11 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       <span class="st"><i class="sti" aria-hidden="true">${s.off?'🔌':'💡'}</i>${s.w||(s.off?'Зараз світла немає':'Зараз світло є')}${me?'<span class="me-l">ваша</span>':''}<br><span>${s.t||(s.off?`увімкнуть ${when(s.until)}`:`вимкнуть ${when(s.from)}`)}</span>${(()=>{const m=(s.off?s.until:s.from)-now;return Number.isFinite(m)&&m>0&&m<1440?`<span class="cnt">через ${durS(m)}</span>`:''})()}${(()=>{if(s.off)return'';const hot=q.subs.filter(x=>{const r=repOf(x.id);return r&&r.off>=REPMIN&&r.off>r.on}).map(x=>x.id);return hot.length?`<span class="rept">🔌 Повідомляють: немає світла у ${hot.join(', ')}</span>`:''})()}</span></span>
       <span class="mbar">${(()=>{const g=hourGrid(qSegs(q),anq,now,ad,'Черга '+q.q+', без світла: '+((ad?anq:qSegs(q)).length?(ad?anq:qSegs(q)).map(([x,y])=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')+'–'+String(Math.floor(y/60)%24).padStart(2,'0')+':'+String(y%60).padStart(2,'0')).join(', '):'немає'),1).replace(/^<div/,'<span').replace(/<\/div>$/,'</span>'),m=g.includes('s-mb');return g+(ad?`<span class="qlg qlb"><span class="y">світло є</span><span class="d">світла немає</span>${m?'<span class="p">може бути (графік)</span>':''}</span>`:`<span class="qlg"><span class="y">світло є</span><span class="d">світла немає</span></span>`)})()}</span>
       <span class="hr2${ad?' adh':''}"><span class="hr">${ad?'За графіком можуть вимкнути:':'Без світла щодня:'}</span><span class="pls">${hrs}</span></span>
-      <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<button type="button" class="sbb" data-goto="${x.id}" aria-label="Підчерга ${x.id}: показати вулиці">${x.id}</button>`).join('')}</span><span class="vb"><span class="o1">📍 Показати вулиці</span><span class="o2">Сховати вулиці</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
-  box.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
+      <span class="mo2"><span class="sbw"><span class="sbl">Підчерги</span> ${q.subs.map(x=>`<span role="button" tabindex="0" class="sbb" data-goto="${x.id}" aria-label="Підчерга ${x.id}: показати вулиці">${x.id}</span>`).join('')}</span><span class="vb"><span class="o1">📍 Показати вулиці</span><span class="o2">Сховати вулиці</span><i><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></span></summary><div class="qb"></div></details>`}).join('');
+  box.querySelectorAll('[data-goto]').forEach(b=>{const go=e=>{e.preventDefault();e.stopPropagation();
     const el=b.closest('details.qc'),id=b.dataset.goto;if(!el.open)el.open=true;fillQ(el,+el.dataset.q);openQ.add(+el.dataset.q);
     setTimeout(()=>{const t=el.querySelector(`.sb[data-sb="${id}"]`);if(!t)return;t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
-      t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');const d=t.querySelector('details.ds2');if(d&&t.querySelectorAll('details.ds2').length===1)d.open=true},60)}));
+      t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');const d=t.querySelector('details.ds2');if(d&&t.querySelectorAll('details.ds2').length===1)d.open=true},60)};b.addEventListener('click',go);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){go(e)}})});
   const hint=document.getElementById('qhint');if(hint)hint.hidden=!!myQ;
   qAllLbl();
   box.querySelectorAll('details.qc').forEach(el=>{const n=+el.dataset.q;if(el.open)fillQ(el,n);
@@ -3134,8 +3134,8 @@ function skyChat(el){const T=[
  if(document.readyState==='complete')setTimeout(start,0);else addEventListener('load',()=>setTimeout(start,0))})();
 /* the "up" button steps aside while the bottom of the footer is on screen */
 (function(){const tt=document.getElementById('totop'),f=document.querySelector('.foot');if(!tt||!f||!window.IntersectionObserver)return;
- const io=new IntersectionObserver(es=>{for(const e of es)tt.classList.toggle('away',e.isIntersecting)},{rootMargin:'0px 0px -40px 0px'});
- const watch=()=>{const t=document.querySelector('.fend .up2');if(t){io.observe(t)}else setTimeout(watch,400)};watch()})();   /* the footer has its own «Нагору»: the round one steps aside */
+ const io=new IntersectionObserver(es=>{for(const e of es)tt.classList.toggle('away',e.isIntersecting)},{rootMargin:'0px 0px 0px 0px'});
+ const watch=()=>{const t=document.querySelector('.foot .fend');if(t){io.observe(t)}else setTimeout(watch,400)};watch()})();   /* the footer has its own «Нагору»: the round one steps aside */
 /* visit counter: GoatCounter (no cookies, no personal data). Loads after the page, only on the real site.
    Stats: https://svitlo-kherson.goatcounter.com — visits plus clicks on the main buttons (events, no addresses) */
 /* the site learns streets like the bot: a search that found nothing (only the street's words — no house numbers) and, if the same visitor then
@@ -3397,7 +3397,7 @@ function askGet(sub){try{const a=JSON.parse(localStorage.getItem(askKey(sub))||'
 function askBox(sub,offNow){if(!sub)return'';const a=askGet(sub);
  if(a)return `<div class="ask done"><b>✓ Дякуємо! Ви повідомили о ${esc(a.at)}: ${a.off?'🔌 світла немає':'💡 світло є'}.</b>
   <small>Сусіди з ${esc(sub)} побачать за 2–3 хвилини.</small>${a.off?`<button type="button" class="askc" data-ask="on" data-sub="${esc(sub)}">💡 Світло вже дали</button>`:''}</div>`;
- return `<div class="ask"><b>Як у вас зараз?</b><div class="askb"><button type="button" data-ask="on" data-sub="${esc(sub)}">💡 Світло є</button><button type="button" data-ask="off" data-sub="${esc(sub)}">🔌 Світла немає</button></div>
+ return `<div class="ask"><b>Як у вас зараз?</b><div class="askb"><button type="button" data-ask="on" data-sub="${esc(sub)}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.2 1.4 1.3 2.4h5c.1-1 .6-1.8 1.3-2.4A6 6 0 0 0 12 3z"/></svg>Світло є</button><button type="button" data-ask="off" data-sub="${esc(sub)}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10M18.36 6.64A9 9 0 1 1 5.64 6.64"/></svg>Світла немає</button></div>
   <small>Одне натискання — і сусіди з підчерги ${esc(sub)} побачать, як є насправді. Без реєстрації.</small></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const sub=b.dataset.sub,off=b.dataset.ask==='off';
  const gc=window.goatcounter,k=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=t=>(k.find(x=>x.type===t)||{}).value||'00';
@@ -3551,7 +3551,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
   try{if(n==='auto')localStorage.removeItem('gpv-theme');else localStorage.setItem('gpv-theme',n)}catch(e){}
   if(window.themeSet)window.themeSet();else if(n!=='auto')r.setAttribute('data-theme',n);lab(true)})})();
 /* "Аа+" in the header: bigger text for people who see poorly; remembered on this phone */
-(function(){const b=document.getElementById('fsz');if(!b)return;const set=on=>{document.body.style.setProperty('--uz',on?'1.22':'1');b.dataset.on=on?"1":"0";b.querySelector('.fl').textContent=on?'Звичайний шрифт':'Більший шрифт'};
+(function(){const b=document.getElementById('fsz');if(!b)return;const set=on=>{document.body.style.setProperty('--uz',on?'1.22':'1');b.dataset.on=on?"1":"0";b.setAttribute('aria-pressed',on?'true':'false');b.querySelector('.fl').textContent=on?'Звичайний шрифт':'Більший шрифт'};
  set(store.get('gpv-big')==='1');b.addEventListener('click',()=>{const on=store.get('gpv-big')!=='1';store.set('gpv-big',on?'1':null);set(on);try{window.dispatchEvent(new Event('resize'))}catch(e){}})})();
 {const T=`Світло Херсон — графік відключень світла за адресою. Напишіть вулицю і будинок — побачите, коли не буде світла: ${SITE}`;document.getElementById('shr-site-slot').innerHTML=shareBtns(T,'shr-site');wireShare('shr-site',T)}
 /* a kind word on every visit */
