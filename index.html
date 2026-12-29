@@ -516,7 +516,7 @@ body.has-fab footer.foot{padding-bottom:calc(clamp(24px,4vw,36px) + 72px)}
  .phones .pg.open:not(.pgw)>.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:8px;grid-auto-rows:1fr}}
 
 /* one even step between the blocks of the page (phone and computer); empty blocks take no space */
-main .wrap:is(#mine,#nudge,#fw,#ans,#newsw,#cityd,#day,#sosw,#wxw,#trnw,#fxw,#trk,#jobsw,#tips,#volt,#pwr){padding-top:16px!important;padding-bottom:0!important}
+main .wrap:is(#mine,#nudge,#fw,#ans,#sumw,#newsw,#cityd,#day,#sosw,#wxw,#trnw,#fxw,#trk,#jobsw,#tips,#volt,#pwr){padding-top:16px!important;padding-bottom:0!important}
 #chgn>.chgn:first-child{margin-top:0}
 @media(min-width:1000px){.cols>.colR{padding-top:0!important}}
 main .wrap:is(#newsw,#cityd,#sosw,#wxw,#trnw,#fxw,#trk,#jobsw,#tips,#volt,#pwr,#day)>:first-child:not([hidden]){margin-top:0!important}
@@ -1613,8 +1613,8 @@ html body .citynow .qt small{font-size:15px;opacity:1}
 html body .citynow .qt.nb{min-width:92px;padding:8px 10px}html body .citynow .qt.nb small:last-child{line-height:1.25}
 html body .citynow .qt.nb small:first-child{color:light-dark(#3a3a3a,#d9d6cc)}html body .citynow .qt.off small:first-child{color:#e2dfd6}html body .citynow .qt.on small{color:#4a3d10!important;opacity:1}
 html body .citynow .qt.nb small:last-child{font-size:15px}
-html body .citynow .qt.on small.mb,html body .citynow .qt.on small.an{display:block;font-size:13px;line-height:1.2;margin-top:3px;color:#4a3d10!important}html body .citynow .qt.on small.an{font-weight:800;color:#7a1d00!important}
-html body .citynow .qt.me{position:relative;box-shadow:0 0 0 3px #22c55e,0 4px 12px rgba(0,0,0,.25)}html body .citynow .qt.me::after{content:'ваша';position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#22c55e;color:#fff;font:800 11px/1 system-ui,sans-serif;padding:3px 6px;border-radius:8px;white-space:nowrap}
+html body .citynow .qt.on small.mb,html body .citynow .qt.on small.an{display:block;font-size:15px;line-height:1.2;margin-top:3px;color:#4a3d10!important}html body .citynow .qt.on small.an{font-weight:800;color:#7a1d00!important}
+html body .citynow .qt.me{position:relative;box-shadow:0 0 0 3px #22c55e,0 4px 12px rgba(0,0,0,.25)}html body .citynow .qt.me::after{content:'ваша';position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#22c55e;color:#06250f;font:800 14px/1 system-ui,sans-serif;padding:3px 8px;border-radius:8px;white-space:nowrap}html body .citynow .qt.on.me,html body .citynow .qt.off.me,html body .citynow .qt.nb.me{box-shadow:0 0 0 3px #22c55e!important}
 .tgk-new{font-style:normal;font-size:12px;font-weight:800;vertical-align:middle;padding:2px 7px;border-radius:999px;background:#ffd23f;color:#141519;margin-left:4px}
 #fw .gpsalt{order:3}.gpsalt{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#fff8d6;border:2px solid #f0c419;color:#1b1b1f;text-align:center}
 .gpsalt b{display:block;margin-bottom:6px;font-size:16px}.gpsalt button{display:block;width:100%;margin:6px 0;min-height:46px;border-radius:12px;border:2px solid #1b1b1f;background:#fff;color:#1b1b1f;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
@@ -1660,7 +1660,7 @@ html body .citynow .cr.off{background:repeating-linear-gradient(135deg,#0d0e11 0
 html body .citynow .cr.off .crt{color:#ffb199}
 html body .citynow .qt.off{background:#1a1b20!important;box-shadow:inset 0 0 0 2px #ff6b4a,0 0 14px #ff6b4a33!important;min-width:96px}
 html body .citynow .qt.off b{color:#fff!important;font-size:32px}
-html body .citynow .qt.off small:last-child{color:#ffd23f;font-weight:800;font-size:15px;opacity:1}
+html body .citynow .qt.off small:not(:first-child){color:#ffd23f;font-weight:800;font-size:15px;opacity:1}
 html body .citynow .cr.on{background:radial-gradient(120% 90% at 50% 0%,light-dark(#fff6c8,#4a3f12),light-dark(#ffefa3,#2e2810))!important;padding:12px 10px 14px!important}
 html body .citynow .qt.on{box-shadow:0 3px 0 #c9a21f,0 0 16px #ffd23f55!important}html body .trd{margin:4px 0 6px;text-align:center}html body .trd>summary{display:inline-block;cursor:pointer;font-weight:700;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);list-style:none}html body .trd>summary::-webkit-details-marker{display:none}html body .trd[open]>summary{margin-bottom:8px}html body .nbr{margin:12px 14px 0;padding:10px 12px;border-radius:12px;background:light-dark(#eef3fb,#1f2a3a);text-align:center;font-size:1rem;line-height:1.45}html body .nbr.warn{background:light-dark(#fff1d6,#3a2f12)}html body .nbr small{opacity:.75}html body .rep3 small a{color:inherit;text-decoration:underline}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
 html body .hvote{margin:14px auto 4px;padding:12px;border-radius:14px;background:light-dark(#fff8dc,#22252c);text-align:center;max-width:560px}html body .hvote p{margin:0 0 10px;font-size:16px}
@@ -1693,14 +1693,24 @@ html body .citynow{display:flex;flex-direction:column;align-items:stretch;gap:10
 html body .citynow .cnh{display:block;font-size:24px!important;font-weight:800;line-height:1.2}html body .citynow .cnh small{font-size:.7em;font-weight:600;color:var(--mute);margin-left:6px}
 html body .citynow .cr{display:flex!important;flex-direction:column;align-items:center;gap:8px;padding:10px 10px 12px!important;border-radius:16px!important}
 html body .citynow .crt{font-size:19px;font-weight:800}
-html body .citynow .cq{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+/* tiles: two in a row (four = 2×2), an odd last one takes the whole row; .c3 (3, 5, 6… tiles) — three in a row where they fit */
+html body .citynow{container-type:inline-size}
+html body .citynow .cq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px;width:100%;max-width:440px}
+html body .citynow .cq>.qt:last-child:nth-child(odd){grid-column:1/-1}
+html body .citynow .cq.c1{max-width:220px}
+@container (min-width:310px){html body .citynow .cq.c3{grid-template-columns:repeat(6,minmax(0,1fr))}html body .citynow .cq.c3>.qt,html body .citynow .cq.c3>.qt:last-child:nth-child(3n){grid-column:span 2}
+ html body .citynow .cq.c3>.qt:last-child:nth-child(3n+1){grid-column:1/-1}html body .citynow .cq.c3>.qt:last-child:nth-child(3n+2),html body .citynow .cq.c3>.qt:nth-last-child(2):nth-child(3n+1){grid-column:span 3}}
+html body .citynow .cq .qt{min-width:0!important;padding:8px 4px}
+html body .citynow .cq .qt.me{padding-top:15px}html body .citynow .cq .qt.me::after{top:-11px}
+html body .citynow .qt small.lf{font-weight:700;margin-top:3px;line-height:1.2}html body .citynow .qt.off small.lf{color:#f6f4ec}
+html body .citynow .qt .hn{display:block;margin-top:6px;padding:5px 6px;border-radius:10px;background:#fff1e6;color:#8a2c00;font-size:15px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 html body .citynow .qt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:84px;min-height:64px;padding:6px 12px;border-radius:14px;border:0;font:inherit;cursor:pointer;line-height:1.15}
 html body .citynow .qt small{font-size:14px;font-weight:600;opacity:.85}html body .citynow .qt b{font-size:28px;font-weight:900}
 html body .citynow .qt.off{background:#0d0e11;color:#f6f4ec;box-shadow:inset 0 0 0 2px #3a3b42}html body .citynow .qt.off b{color:#ffd23f}
 html body .citynow .qt.on{background:#ffd23f;color:#1c1e24;min-width:64px}html body .citynow .qt.on b{font-size:24px}
 html body .citynow .qt:active{transform:scale(.96)}html body .citynow .qt:focus-visible{outline:3px solid #1e6fff;outline-offset:2px}
 html body .citynow .cnf{font-size:14px;color:var(--mute)}
-html body .citynow .qt b.pt{font-size:20px}@media(max-width:360px){html body .citynow .qt.on{min-width:50px;padding:6px 6px}html body .citynow .cq{gap:6px}}
+html body .citynow .qt b.pt{font-size:20px}
 html body .citynow .cr.nx{font-size:17px}
 html body details.qc.flash{animation:qflash 1.4s ease}@keyframes qflash{0%,60%{box-shadow:0 0 0 5px #ffd23f}100%{box-shadow:none}}
 html body .citynow .cr{display:block;padding:6px 12px;border-radius:12px;line-height:1.35}
@@ -2733,6 +2743,9 @@ function find0(){
   const where=big.querySelector('.now');/* reporting itself is the «Як у вас зараз?» box (one tap, no Telegram); here only the neighbours' line and «another підчерга» */
   const html=accLine(h.sub,off)+neighLine(h.sub,off)+(h.guess?`<div class="rep2"><a class="btn r2 r2b" href="https://t.me/svitlokherson_bot?start=ad_${nfCode(mainOf(h.street||'')+' '+(h.num||''))}" target="_blank" rel="noopener">✋ У мене інша підчерга</a><small>Відкриється наш бот у Telegram</small></div>`:'');
   (where||big).insertAdjacentHTML('afterend',html)}catch(e){}}}
+/* підчерги where neighbours now write «немає світла» although by the schedule / ХМВА the light should be on (most reports first):
+   one rule for the chat card («Пишуть, що немає світла не за графіком») and the ⚠️ note on the «Світло зараз» tiles */
+window.nbHot=()=>{const AO=window.ANN_OFF||{q:new Set(),s:new Set()};return Object.entries((window.REP&&window.REP.subs)||{}).filter(([k,v])=>v.off>=2&&v.off>v.on&&!AO.q.has(k.split('.')[0])&&!AO.s.has(k)).sort((a,b)=>b[1].off-a[1].off).map(([k])=>k)};
 /* 👥 what neighbours of this підчерга told the bot during the last hour (reports.json: counts only, no personal data) */
 function nbStrong(sub,offNow){const x=repOf(sub);return !offNow&&!!x&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)}
 function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)return'';
@@ -2832,37 +2845,45 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const until=t=>Number.isFinite(t.until)?fmt(t.until%1440).replace(/^00:00$/,'24:00'):'';
     const onQ=S.filter(([,t])=>!t.off).map(([n])=>n);
     /* «ваша»: the підчерга found or saved on this phone, else its черга */
-    const myS=String(window.MYSUB||(savedQ&&savedQ.includes('.')?savedQ:'')||''),isMe=(n,subs)=>myS?subs.includes(myS):myQ!=null&&String(n)===String(myQ);
+    const myS=[window.MYSUB,mine[0]&&mine[0].sub,savedQ].map(x=>String(x||'')).find(x=>x.includes('.'))||'',isMe=(n,subs)=>myS?subs.includes(myS):myQ!=null&&String(n)===String(myQ);
     const subsOf=n=>((D.queues.find(x=>String(x.q)===String(n))||{}).subs||[]).map(x=>x.id);
-    const tiles=S.filter(([,t])=>t.off).map(([n,t])=>{const p=t.part?esc(t.w.replace(/^Без світла:\s*/,'')):'';const sb=t.part?(t.w.match(/\d+\.\d+/g)||[]):subsOf(n);
-      return `<button type="button" class="qt off${isMe(n,sb)?' me':''}" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?' class="pt"':''}>${p||n}</b>${until(t)?`<small>до ${until(t)}</small>`:''}</button>`}).join('');
+    /* something is saved on this phone → «ваша» goes first in its group; nothing saved → the usual order */
+    const meFirst=(a,f)=>savedQ||mine.length?[...a.filter(f),...a.filter(x=>!f(x))]:a;
+    const left=(m,w)=>!document.documentElement.classList.contains('citydark')&&Number.isFinite(m)&&m>now&&m-now<1440?`${w} ${durS(m-now).replace(/ /g,'\u00a0')}`:'';   /* the times are counted past midnight (1440+), so the difference is right at night too; no countdown while the whole city is dark — the schedule is not in force */
+    /* 1–2 tiles in a row, four — 2×2, other counts — up to three in a row on a wide enough screen (tiles with a note need the width) */
+    const cq=(n,h,wide)=>`<span class="cq${n===1?' c1':n===2||n===4||wide?'':' c3'}">${h}</span>`;
+    const offS=S.filter(([,t])=>t.off),offSb=([n,t])=>t.part?(t.w.match(/\d+\.\d+/g)||[]):subsOf(n);
+    const tiles=meFirst(offS,x=>isMe(x[0],offSb(x))).map(([n,t])=>{const p=t.part?esc(t.w.replace(/^Без світла:\s*/,'')):'';const sb=offSb([n,t]);
+      return `<button type="button" class="qt off${isMe(n,sb)?' me':''}" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?' class="pt"':''}>${p||n}</b>${until(t)?`<small>до ${until(t)}</small>`:''}${left(t.until,'ще')?`<small class="lf">${left(t.until,'ще')}</small>`:''}</button>`}).join('');
     const W=when(nf);
     const onT=[];S.forEach(([n,t])=>{const all=subsOf(n);
       if(t.off&&t.part){const o=t.w.match(/\d+\.\d+/g)||[],rest=all.filter(i=>!o.includes(i));if(rest.length){let t2=null;try{t2=statusN(D.queues.find(x=>String(x.q)===String(n)),rest[0],now)}catch(e){}onT.push({n,lab:rest.length>1?'підчерги':'підчерга',b:rest.join(', '),pt:1,subs:rest,t:t2})}}
       else if(!t.off)onT.push({n,lab:'черга',b:String(n),t,subs:all})});
     /* under each «світло є»: when it may go off — sure (ХМВА) or only by the schedule */
-    const hint=t=>!t||!Number.isFinite(t.from)||t.from<=now||t.from-now>=1440?'':`<small class="${t.maybe?'mb':'an'}">${t.maybe?'можливо':'вимкнуть'}<br>о ${fmt(t.from%1440)}</small>`;
+    const hint=t=>!t||!Number.isFinite(t.from)||t.from<=now||t.from-now>=1440?'':`<small class="${t.maybe?'mb':'an'}">${t.maybe?'можливо':'вимкнуть'} о\u00a0${fmt(t.from%1440)}</small><small class="lf">${left(t.from,'через')}</small>`;
     /* light gone NOT by the schedule: many neighbours of a підчерга told the bot «немає світла» in the last hour, or the city
        posted about an accident — the schedule alone must not say «світло є в усіх чергах» then */
     const NBMIN=5,R=(window.REP&&window.REP.subs)||{},offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
     const offSubs=new Set(S.filter(([,t])=>t.off&&t.part).flatMap(([,t])=>String(t.w||'').match(/\d+\.\d+/g)||[]));
     window.ANN_OFF={q:offQ,s:offSubs};
+    /* the neighbours' word, not a fact: the tile keeps its schedule state, the note only says who writes what */
+    const hot=window.nbHot(),hotOf=subs=>subs.filter(x=>hot.includes(x)),hotNote=subs=>{const h=hotOf(subs);return h.length?`<span class="hn">⚠️ ${h.map(esc).join(', ')}: сусіди пишуть, що немає</span>`:''};
     const nbs=Object.entries(R).filter(([sb,x])=>!offQ.has(sb.split('.')[0])&&!offSubs.has(sb)&&(x.off||0)>=NBMIN&&(x.off||0)>2*(x.on||0)).sort((a,b)=>b[1].off-a[1].off);
     const pn=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='power'&&(p.d||kyivDay())===kyivDay()).map(p=>{const m=String(p.at||'').match(/(\d{1,2}):(\d{2})/);return {p,t:m?+m[1]*60+ +m[2]:-1}})
       .filter(x=>x.t>=0&&now%1440>=x.t&&now%1440<x.t+300).sort((a,b)=>b.t-a.t)[0];
     const pnT=pn?safePower(String(pn.p.text).split(/(?<=[.!?])\s/)[0],140).t:'';
     /* two different things: light not given back after an announced outage («після 18:00», reports.json subs.after) and an accident */
-    const nbTile=([sb,x])=>`<button type="button" class="qt nb" data-qgo="${esc(sb.split('.')[0])}"><small>підчерга</small><b>${esc(sb)}</b><small>${x.off} ${x.off%10===1&&x.off%100!==11?'сусід':x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'сусіди':'сусідів'}${x.last?'<br>о '+esc(x.last):''}</small></button>`;
+    const nbTile=([sb,x])=>`<button type="button" class="qt nb${sb===myS?' me':''}" data-qgo="${esc(sb.split('.')[0])}"><small>підчерга</small><b>${esc(sb)}</b><small>${x.off} ${x.off%10===1&&x.off%100!==11?'сусід':x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'сусіди':'сусідів'}${x.last?'<br>о '+esc(x.last):''}</small></button>`;
     const NBS='<span class="nbs">так пишуть сусіди в боті й на сайті за останню годину</span>';
     const late={};nbs.filter(([,x])=>x.after).forEach(e=>(late[e[1].after]=late[e[1].after]||[]).push(e));const acc=nbs.filter(([,x])=>!x.after);
-    const nbH=Object.entries(late).map(([af,l])=>`<span class="cr nb" data-nb="late"><span class="crt">⚠️ Світло не повернули після ${esc(af)}</span><span class="cq">${l.slice(0,9).map(nbTile).join('')}</span>${NBS}</span>`).join('')+
+    const nbH=Object.entries(late).map(([af,l])=>`<span class="cr nb" data-nb="late"><span class="crt">⚠️ Світло не повернули після ${esc(af)}</span>${cq(Math.min(l.length,9),meFirst(l,x=>x[0]===myS).slice(0,9).map(nbTile).join(''))}${NBS}</span>`).join('')+
      (acc.length||pn?`<span class="cr nb" data-nb="acc"><span class="crt">⚠️ Світла немає не за графіком</span>`+
       (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+
-      (acc.length?`<span class="cq">${acc.slice(0,9).map(nbTile).join('')}</span>${NBS}`:'')+`</span>`:'');
+      (acc.length?cq(Math.min(acc.length,9),meFirst(acc,x=>x[0]===myS).slice(0,9).map(nbTile).join(''))+NBS:'')+`</span>`:'');
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
-      (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span><span class="cq">${tiles}</span></span>`:'')+nbH+
+      (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span>${cq(off.length,tiles)}</span>`:'')+nbH+
       (document.documentElement.classList.contains('citydark')?`<span class="cr nb" data-nb="city"><span class="crt">⚡ Аварійні відключення по всьому місту</span><span class="nbn">Графік зараз не діє — світла може не бути в жодній черзі. Немає світла? 📞 <a href="tel:1549">1549</a> або <a href="tel:+380552480620">(0552) 48-06-20</a></span></span>`:
-      `<span class="cr on"><span class="crt">💡 ${document.documentElement.classList.contains('citydark')?(off.length?'За графіком світло мало б бути':'За графіком світло мало б бути в усіх чергах'):nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${onT.length?`<span class="cq">${onT.map(o=>`<button type="button" class="qt on${isMe(o.n,o.subs)?' me':''}" data-qgo="${o.n}"><small>${o.lab}</small><b${o.pt?' class="pt"':''}>${esc(o.b)}</b>${hint(o.t)}</button>`).join('')}</span>`:''}</span>`+
+      `<span class="cr on"><span class="crt">💡 ${document.documentElement.classList.contains('citydark')?(off.length?'За графіком світло мало б бути':'За графіком світло мало б бути в усіх чергах'):nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${onT.length?cq(onT.length,meFirst(onT,o=>isMe(o.n,o.subs)).map(o=>`<button type="button" class="qt on${isMe(o.n,o.subs)?' me':''}" data-qgo="${o.n}"><small>${o.lab}</small><b${o.pt?' class="pt"':''}>${esc(o.b)}</b>${hint(o.t)}${hotNote(o.subs)}</button>`).join(''),onT.some(o=>hotOf(o.subs).length)):''}</span>`+
       (nq.length?`<span class="cr nx">⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(', ')}</b></span>`:''))+
       (off.length||nbs.length?`<span class="cnf">Натисніть на чергу — побачите її години</span>`:'');
     cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=qcard(b.dataset.qgo);if(!el)return;
@@ -3174,23 +3195,14 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
 })();
 /* New Year season (1 Dec – 14 Jan, Kyiv time): snow in the header and holiday wishes */
 window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',month:'numeric',day:'numeric'}).formatToParts(new Date());const g=t=>+pp.find(x=>x.type===t).value;const m=g('month'),d=g('day');return m===12?(d>=25?'xmas':'pre'):m===1&&d<=14?'ny':''}catch(e){return''}})();
-/* «📍 Херсон зараз»: one short card right under the search — light, weather, transport, the city, the money rate — each line
-   goes to its full block. Read from the blocks already drawn on the page, so it always says the same as they do. */
+/* «📍 Херсон зараз»: one short card right under the search — weather, transport, the city, the money rate — each line
+   goes to its full block. Read from the blocks already drawn on the page, so it always says the same as they do.
+   The light is not here: the «💡 Світло зараз» block below says all of it, accidents too, and the red bar is at the top. */
 (function(){const box=document.getElementById('sumc'),w=document.getElementById('sumw');if(!box||!window.CMP)return;
  const T=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
  const go=id=>{const el=document.getElementById(id);if(!el)return;if(!el.offsetParent){document.documentElement.classList.add('more');const b=document.getElementById('moreb');if(b){b.setAttribute('aria-expanded','true');b.querySelector('b').textContent='Згорнути ▴'}}
   setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),60)};
  function draw(){const rows=[];
-  /* light */
-  const offT=[...document.querySelectorAll('#citynow .qt.off')].map(b=>({q:T(b.querySelector('b')),t:T(b.querySelector('small:last-child'))}));
-  if(document.querySelector('#citynow .qt')||document.getElementById('citynow')&&!document.getElementById('citynow').hidden){
-   const nbT=[...document.querySelectorAll('#citynow .qt.nb b')].map(T),nbN=T(document.querySelector('#citynow .nbn'));
-   document.querySelectorAll('#citynow .cr.nb').forEach(g=>{const st=[...g.querySelectorAll('.qt.nb b')].map(T),n=T(g.querySelector('.nbn')),ttl=T(g.querySelector('.crt')).replace(/^[^\p{L}]+/u,'');
-    rows.push({i:'⚠️',c:'warn',nb:1,h:`<b>${esc(ttl)}</b>${st.length?`: ${esc(st.slice(0,6).join(', '))}${st.length>6?'…':''}`:''}${n&&!st.length?` — ${esc(n.replace(/\s*\(\d{1,2}:\d{2}\)$/,''))}`:''}`,to:'nowc'})});
-   const qw=offT.map(x=>x.q),sb=qw.filter(q=>q.includes('.')).join(', '),wh=qw.filter(q=>!q.includes('.'));
-   const offL=[sb?(sb.includes(',')?'підчерги ':'підчерга ')+sb:'',wh.length?(wh.length>1?'черги ':'черга ')+wh.join(', '):''].filter(Boolean).join(' і ');
-   rows.push(offT.length?{i:'🔌',c:'warn',h:`Без світла: <b>${esc(offL)}</b>${offT[0].t?` <em>${esc(offT[0].t)}</em>`:''}`,to:'nowc'}
-                        :nbT.length||nbN?{i:'💡',h:'За графіком світло є в усіх чергах',to:'nowc'}:{i:'💡',h:'<b>Світло є в усіх чергах</b>',to:'nowc'})}
   /* weather */
   const tp=T(document.querySelector('#wx .tp')),ds=T(document.querySelector('#wx .ds')).split(',')[0],hi=document.querySelectorAll('#wx .hl b'),ss=[...document.querySelectorAll('#wx .sn b')].map(T);
   const hNow=(()=>{try{return +new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',hour:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){return new Date().getHours()}})();
@@ -3206,7 +3218,7 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
    rows.push(ch?{i:'🚌',c:ok?'':'warn',h:`Транспорт: <b>${ok?'✅':'⚠️'} ${esc(cht||T(ch).replace(/:$/,''))}</b>`,to:'trnw'}:{i:'🚌',h:`Транспорт: <b>${esc(cnt.replace(' і ',' · '))}</b>`,to:'trnw'})}
   /* city news: water, heat, gas… */
   const cl=[...document.querySelectorAll('#cityd .cityc > ul > li')];
-  const hasOut=rows.some(r=>r.nb&&/не за графіком/.test(r.h));
+  const hasOut=[...document.querySelectorAll('#citynow .cr.nb .crt')].some(e=>/не за графіком/.test(e.textContent));   /* already said in «Світло зараз» */
   if(cl.length){const kinds=[...new Set(cl.map(li=>T(li.querySelector('b')).replace(/^[^\p{L}]+/u,'').split(/\s+\d/)[0]).filter(Boolean))].filter(k=>!(hasOut&&/не за графіком/i.test(k))).slice(0,3);
    if(kinds.length)rows.push({i:'🏙',c:'warn',h:`У місті: <b>${esc(kinds.join(', ').toLowerCase()||cl.length+' новини')}</b>`,to:'cityd'})}
   /* money */
@@ -3499,8 +3511,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 /* «📣 Канал» and «💬 Чат сусідів» — shown once the links are set (reports.json, from scripts/links.json) */
 function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'').match(/t(?:elegram)?\.me\/([A-Za-z0-9_]{4,})/);return m?m[1]:''};
  const ch=nm(r.channel),ct=nm(r.chat);const mb=r.members||{};const pl3=(n,f)=>n%10===1&&n%100!==11?f[0]:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?f[1]:f[2];
- const AO=window.ANN_OFF||{q:new Set(),s:new Set()};
- const hot=Object.entries(r.subs||{}).filter(([k,v])=>v.off>=2&&v.off>v.on&&!AO.q.has(k.split('.')[0])&&!AO.s.has(k)).sort((a,b)=>b[1].off-a[1].off).slice(0,3).map(([k])=>k);
+ const hot=window.nbHot().slice(0,3);
  const chat=ct?`<a class="tgl tgk tgk-chat" href="https://telegram.me/${ct}" data-tg="tg://resolve?domain=${ct}" target="_blank" rel="noopener">
    <span class="tgk-h"><span class="tgk-i" aria-hidden="true">💬</span><span><b>Чат сусідів Херсона</b><small>${mb.chat?`${mb.chat} ${pl3(mb.chat,['сусід','сусіди','сусідів'])} уже тут`:'сусіди з усього міста'}</small></span></span>
    <span class="tgk-t">Напишіть, де немає світла, — бот одразу скаже, це графік чи аварія. А ще: продам, віддам, підвезу, допоможу.</span>
