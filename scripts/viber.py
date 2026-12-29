@@ -51,14 +51,18 @@ def plain(html_text):
     return re.sub(r"\n{3,}", "\n\n", t).strip()
 
 
+_FROM = {}            # token → the super admin's id, in memory only: bot.json is public, the id must never get there
+
+
 def sender(st, tok=None, opener=None):
-    """The channel super admin's id (Viber wants it as «from»), kept in st["vb_from"] — not printed anywhere."""
-    if st.get("vb_from"):
-        return st["vb_from"]
+    """The channel super admin's id (Viber wants it as «from»), asked once per run — not saved or printed anywhere."""
+    tok = tok or token()
+    if _FROM.get(tok):
+        return _FROM[tok]
     a = call("get_account_info", {}, tok, opener)
     for m in a.get("members") or []:
         if m.get("role") == "superadmin" and m.get("id"):
-            st["vb_from"] = m["id"]
+            _FROM[tok] = m["id"]
             return m["id"]
     raise RuntimeError(f"no super admin in the channel (status {a.get('status')})")
 
@@ -84,7 +88,7 @@ def post(st, html_text, foot=True, opener=None, force=False, fb_png=None, mirror
     if r.get("status") != 0:
         print("viber: post refused, status", r.get("status"))
         if r.get("status") in (2, 3, 7):          # bad token / not a super admin / no such id: forget the cached sender
-            st.pop("vb_from", None)
+            _FROM.pop(tok, None)
         if mirror_fb:
             _fb(st, text, png=fb_png)
         return False

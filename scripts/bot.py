@@ -164,6 +164,7 @@ def load():
         st = {}
     st.setdefault("offset", 0)
     st.setdefault("reports", [])
+    st.pop("vb_from", None)          # the Viber channel owner's id was kept here till 29.12: this file is public
     CUR_ST = st
     return st
 

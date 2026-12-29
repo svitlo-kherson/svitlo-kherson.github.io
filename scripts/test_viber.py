@@ -31,6 +31,7 @@ m, b = calls[-1]
 assert m == "post" and b["from"] == "S" and b["type"] == "text" and b["text"].startswith("Привіт") and viber.SITE in b["text"] and b["auth_token"] == "tok"
 n = len(calls); viber.post(st, "ще", opener=opener)
 assert [c[0] for c in calls[n:]] == ["post"]                                # the sender id is kept
+assert "vb_from" not in st and '"S"' not in json.dumps(st)                  # … in memory only: bot.json is public
 assert len(fb_calls) == 4
 assert viber.post(st, "fallback", mirror_fb=False, opener=opener) is True and len(fb_calls) == 4  # picture fallback avoids a duplicate
 def refused(req, timeout=0):
@@ -64,10 +65,17 @@ print("ok")
 for frm, to, hour, want in (("12:00", "15:00", 21, 0), ("12:00", "15:00", 14, 1), ("21:00", "00:00", 21, 1)):
     for old, new in ((["2.2"], ["2.1", "2.2"]), (["2.1", "2.2"], ["2.2"])):
         mk = lambda s: {"date": now.date().isoformat(), "posts": [{"id": 9, "at": "11:43", "items": [{"subs": s, "from": frm, "to": to}]}]}
-        st9 = {"vb_from": "x"}
+        st9 = {}
         viber.announcements(st9, mk(old), now.replace(hour=12), opener=opener)
         assert viber.announcements(st9, mk(new), now.replace(hour=hour, minute=1), opener=opener) == want, (frm, to, hour, new)
         assert viber.announcements(st9, mk(new), now.replace(hour=hour, minute=3), opener=opener) == 0
+
+# an id saved before 29.12 is dropped from bot.json at the next load
+import tempfile, bot as _b
+_old, _b.STATE = _b.STATE, pathlib.Path(tempfile.mkdtemp()) / "bot.json"
+_b.STATE.write_text('{"vb_from": "S", "vb": {"n": 1}}', encoding="utf-8")
+_s = _b.load(); assert "vb_from" not in _s and _s["vb"] == {"n": 1}
+_b.STATE = _old
 
 # bot.vb_ann: the first day (no morning post in Viber yet) posts today's board once, by day only
 import bot
