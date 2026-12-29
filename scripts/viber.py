@@ -152,6 +152,15 @@ def post_picture(st, url, html_text, opener=None, thumb=None, fb_url=None):
 SETTLE_MIN = 6        # minutes a new ХМВА post waits before it goes to Viber (they often fix a post right away)
 
 
+def _over(it, nowm):
+    """The announced outage has already ended today («21:00–00:00» and past-midnight ones have not)."""
+    try:
+        a, b = (int(x[:2]) * 60 + int(x[3:5]) for x in (it["from"], it["to"]))
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (b if b > a else b + 1440) <= nowm
+
+
 def announcements(st, news, now, opener=None, pic=None):
     """Each new ХМВА announcement of today → one short post (Viber cannot edit the morning post as Telegram does).
     The first call of a day only remembers what is already there (it went into the morning post)."""
@@ -184,11 +193,13 @@ def announcements(st, news, now, opener=None, pic=None):
             ids[pid] = subs
             add, gone = [x for x in subs if x not in old], [x for x in sorted(old) if x not in subs]
             lines = []
-            for it in p.get("items") or []:
+            # 29.12: a parser fix «added» 2.1 to the 12:00–15:00 outage and the channel told it at 21:01 — what is over is not news
+            left = [it for it in p.get("items") or [] if not _over(it, nowm)]
+            for it in left:
                 a = [x for x in it.get("subs") or [] if x in add]
                 if a and it.get("from"):
                     lines.append(f"• додано {'підчерги' if len(a) > 1 else 'підчергу'} {', '.join(a)} — з {it['from']} до {it.get('to', '')}")
-            if gone:
+            if gone and (left or not p.get("items")):
                 lines.append(f"• {'підчерги' if len(gone) > 1 else 'підчергу'} {', '.join(gone)} прибрано з оголошення")
             if lines and 7 <= now.hour < 22 and post(st, f"✏️ ХМВА уточнила оголошення ({p.get('at', '')}):\n" + "\n".join(lines), opener=opener):
                 n += 1

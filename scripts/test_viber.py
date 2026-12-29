@@ -60,6 +60,15 @@ assert viber.announcements(st, news, now.replace(minute=25), opener=opener) == 0
 news["posts"].append({"at": "22:30", "items": [{"subs": ["2.1"], "from": "23:00", "to": "24:00"}]})
 assert viber.announcements(st, news, now.replace(hour=22, minute=40), opener=opener) == 0   # not at night
 print("ok")
+# 29.12: a correction of an outage that is already over is remembered but not posted; one that runs till midnight is
+for frm, to, hour, want in (("12:00", "15:00", 21, 0), ("12:00", "15:00", 14, 1), ("21:00", "00:00", 21, 1)):
+    for old, new in ((["2.2"], ["2.1", "2.2"]), (["2.1", "2.2"], ["2.2"])):
+        mk = lambda s: {"date": now.date().isoformat(), "posts": [{"id": 9, "at": "11:43", "items": [{"subs": s, "from": frm, "to": to}]}]}
+        st9 = {"vb_from": "x"}
+        viber.announcements(st9, mk(old), now.replace(hour=12), opener=opener)
+        assert viber.announcements(st9, mk(new), now.replace(hour=hour, minute=1), opener=opener) == want, (frm, to, hour, new)
+        assert viber.announcements(st9, mk(new), now.replace(hour=hour, minute=3), opener=opener) == 0
+
 # bot.vb_ann: the first day (no morning post in Viber yet) posts today's board once, by day only
 import bot
 pics = []
