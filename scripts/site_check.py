@@ -96,12 +96,16 @@ def check(pw, url, label, **ctx):
 
     for q, must in [("Ушакова 75", "підчерга"), ("Миру 22А", "підчерга"), ("2.3", "2.3"),
                     ("Eifrjdf 75", "підчерга"), ("Ushakova 75", "підчерга"), ("Независимости 75", "підчерга"),
-                    ("Фуки 10", "немає у списку")]:
+                    ("Фуки 10", "немає у списку"),
+                    # real streets the file does not have: never another street's hours («Ігоря Шпака» was answered with «Ігоря Сікорського»)
+                    ("Ігоря Шпака 5", "немає в нинішньому графіку"), ("Привокзальна 5", "немає в нинішньому графіку"),
+                    ("Дорофєєва 5", "немає в нинішньому графіку"), ("Молочна балка 5", "немає в нинішньому графіку"),
+                    ("Бородіна 5", "немає в нинішньому графіку"), ("Михайла Драгоманова 5", "немає у списку")]:
         pg.fill("#st", q)
         pg.click(".go")
         pg.wait_for_timeout(500)
         t = pg.inner_text("#ans") if pg.locator("#ans").count() else ""
-        good = must.lower() in t.lower() and (must == "немає у списку" or pg.locator("#ans .now").count() == 1)
+        good = must.lower() in t.lower() and (must.startswith("немає") or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
 
     if pg.locator("#moreb").is_visible():       # the short phone view: «🧰 Ще корисне ▾» opens the tools first
