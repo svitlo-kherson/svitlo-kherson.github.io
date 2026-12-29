@@ -349,6 +349,52 @@ def spelling_check(pw, url):
                               (" · не знайдено: " + ", ".join(miss[:10]) if miss else ""))
 
 
+def village_check(pw, url):
+    """A village the file does not have never gets the підчерга of a city street with the same name; «нефтяников» is Нафтовиків;
+    «Сонячна» answered with the lane «Сонячний» says so. Streets with look-alike names still work."""
+    b = pw.chromium.launch()
+    pg = b.new_page()
+    pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1200)
+    js = """q=>{const s=document.getElementById('st'),a=document.getElementById('ans');s.value=q;document.getElementById('sf').requestSubmit();
+      const big=a.querySelector('.big'),nf=a.querySelector('.msg.nf h2'),fx=a.querySelector('.fixn');
+      return{big:!!big,nf:nf?nf.innerText:'',fix:fx?fx.innerText:'',t:a.innerText}}"""
+    wrong = []
+    in_file = {r["d"] for r in _addr_rows()}
+    for v, ru in (("Сонячне", "Солнечное"), ("Антонівка", "Антоновка"), ("Садове", "Садовое"), ("Приозерне", "Приозерное"), ("Комишани", "Камышаны")):
+        if any(v in (d or "") for d in in_file):
+            continue                                    # a new file has it now
+        for q in (f"{v}, Піонерська 5", f"с. {v} Піонерська 5", f"{ru}, Пионерская 5", f"{v}, Садова 5", v):
+            r = pg.evaluate(js, q)
+            if r["big"] or v not in r["nf"]:
+                wrong.append(q)
+    for q, want in (("нефтяников 8", "Нафтовиків"), ("Піонерська 5", "Піонерська"), ("Молодіжна 5", "Молодіжна"), ("Чорнобаївка Таврійська 5", "Чорнобаївка"),
+                    ("Приозерна", "Приозерна")):
+        r = pg.evaluate(js, q)
+        if r["nf"] or r["fix"] or want not in r["t"]:
+            wrong.append(q)
+    r = pg.evaluate(js, "Сонячна 5")
+    if r["big"] and "Сонячний" in r["t"]:                  # still only the lane in the file (there as «Сибірський»)
+        if "Сонячний" not in r["fix"]:
+            wrong.append("Сонячна 5")
+        pg.evaluate("dispatchEvent(new Event('news'))")       # the page redraws the answer by itself: the line must stay
+        if not pg.query_selector("#ans .fixn"):
+            wrong.append("Сонячна 5 (рядок зник)")
+    else:
+        print("    «Сонячна 5»: у файлі вже не лише провулок — рядок не перевірено")
+    if pg.evaluate(js, "Сонячний 5")["fix"]:
+        wrong.append("Сонячний 5")
+    b.close()
+    (ok if not wrong else bad)("пошук: села, яких немає у файлі, «нефтяников», «Сонячна»" + (" · не так: " + ", ".join(wrong) if wrong else ""))
+
+
+def _addr_rows():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import addr
+    return addr.rows()
+
+
 def typo_check(pw, url):
     """Every street of the file, as people really type it: exact, small letters, «вул. …, N», a glued number, Russian letters, the old name,
     and two kinds of typos (a missing letter, two letters swapped). The right підчерга must be in the answer (alone or in a short list)."""
@@ -458,6 +504,7 @@ def main():
         overflow_check(pw, url)
         alert_check(pw, url)
         spelling_check(pw, url)
+        village_check(pw, url)
         typo_check(pw, url)
         tools_check(pw, url)
     if PROBLEMS:
