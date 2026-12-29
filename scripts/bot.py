@@ -307,6 +307,8 @@ def city_rubric(st, now=None):
 
 def sunday_post(st, now=None, send=None):
     """Sunday 12:00: vacancies, a renamed street or a phone number worth keeping, in turn (sunday.py)."""
+    if (now or datetime.datetime.now(KYIV)).date().isoformat() in HOLIDAYS:      # the day has a holiday post of its own
+        return
     import sunday
     sunday.run(st, now, send)
 
@@ -333,7 +335,7 @@ def weekly_extra(st, now=None):
         return
     w = st.setdefault("wx2", {})
     day = now.date().isoformat()
-    if HOWTO_ON and now.weekday() == 0 and 10 <= now.hour < 11 and w.get("howto") != day and not _week_has_dates(now):
+    if HOWTO_ON and now.weekday() == 0 and 10 <= now.hour < 11 and w.get("howto") != day and not _week_has_dates(now) and day not in HOLIDAYS:
         w["howto"] = day
         to_channel(HOWTO, silent=True)
     if SAFETY_ON and now.weekday() == 2 and 12 <= now.hour < 13 and w.get("safety") != day:
@@ -1571,6 +1573,33 @@ def dn_amounts(note=""):
 
 DN_LIGHT = "Дякую! Світло дали"                # payment comments = where the person came from
 DN_MORN = "Дякую за ранковий графік"
+DN_CHAN = "Дякую! З каналу"
+DN_CHAT = "Дякую! З чату"
+DN_HOL = "Зі святом!"
+
+
+def jar_link(note):
+    """The jar with a payment comment, for a link inside HTML text."""
+    return html_escape(JAR + "?t=" + urllib.parse.quote(note))
+
+
+def sunday_ask(now, note, n=0, shift=0):
+    """The donation words of the Sunday posts: four approved endings in turn (the owner, 29.12.2026) — the same words every week stop
+    being read. n — real answers about addresses this week (0 → another ending); shift — the chat gets another one than the channel.
+    On the day of a holiday post nobody is asked twice: only «send it to a neighbour»."""
+    share = "Немає змоги підтримати? Надішліть графік одному сусіду — це теж допомога 📤"
+    if now.date().isoformat() in HOLIDAYS:
+        return "Надішліть графік одному сусіду — це теж допомога 📤"
+    a = f'<a href="{jar_link(note)}">'
+    k = (now.date().toordinal() // 7 + shift) % 4     # not the ISO week: 53 → 1 at New Year would repeat an ending
+    if k == 0 and n:
+        w = "запитання" if n % 10 in (1, 2, 3, 4) and not 11 <= n % 100 <= 14 else "запитань"
+        return f"Цього тижня бот відповів на <b>{n}</b> {w} про адреси. Якщо одне з них ваше — {a}підтримайте</a> 💛"
+    if k == 3:
+        return share
+    if k == 2:
+        return f"Без реклами й платних функцій. Так і залишиться, поки {a}нас підтримують сусіди</a> 🤝"
+    return f"Сайт робить один херсонець у вільний час. {a}Чашка кави від вас</a> — і робота триває ☕"
 DONATE = ("💛 <b>Підтримати «Світло Херсон»</b>\n\n"
           "Бот і сайт безкоштовні й без реклами — щодня самі перевіряють графік і новини ХМВА за вас. "
           "Працюють, поки їх підтримують ті, кому вони допомагають. Ваша підтримка дає час на нове корисне.\n\n"
@@ -4121,10 +4150,7 @@ def weekly_channel(st, now=None):
             ("🔌 Повідомлень «немає світла» від сусідів — так видно, де аварія", c.get("rep", 0)),
             ("⚠️ Разом знайшли аварій", c.get("acc", 0))]
     text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) + _light_week(st, now) + week_facts_text(st, now) +
-            "\n\n💛 <b>Дякуємо всім, хто нас підтримує!</b> Сайт, бот і канали безкоштовні й без реклами. "
-            "Ваша підтримка — це час на нові корисні речі: нагадування, картинки графіка, точніші сповіщення. "
-            f"Якщо ми допомогли й вам — <a href=\"{JAR}\">підтримайте</a>, скільки не шкода. "
-            "Немає змоги — перешліть канал сусідам і рідним, це теж дуже допомагає 🙏")
+            "\n\n" + sunday_ask(now, DN_CHAN, c.get("ans", 0)))
     to_channel(text, silent=True)
     st["posts"] = (st.get("posts", []) + POSTS)[-20:]
     POSTS.clear()
@@ -5169,6 +5195,44 @@ def newyear_post(st, now=None, send=None):
             (send or api)("sendMessage", chat_id=_chat(), text=NY_TEXT.replace("цей канал", "цей чат"), disable_notification=True, reply_markup=kb)
         except Exception as e:  # noqa: BLE001
             print("bot: new year post in the chat failed", e)
+
+
+HOL_ON = True                              # the owner approved these four texts on 29.12.2026
+HOLIDAYS = {                               # date → text; no posts asking for money on memorial days (24.02 etc.)
+    "2027-02-14": ("💛 <b>З Днем закоханих, херсонці!</b>\n\n"
+                   "Любов — це коли пишуть: «У тебе світло є?»\n\n"
+                   "Надішліть рідним їхній графік. А якщо сайт допомагає і вам — підтримайте його, скільки не шкода."),
+    "2027-03-01": ("🌱 <b>Зиму пройшли. Разом.</b>\n\n"
+                   "Дякуємо всім, хто писав сусідам «світло дали» і підказував у чаті.\n\n"
+                   "Якщо цієї зими ми вам допомогли — можна подякувати, хоч 20 ₴."),
+    "2027-05-02": ("🐣 <b>Христос воскрес, херсонці!</b>\n\n"
+                   "Миру, тепла і світла у ваш дім.\n\n"
+                   "Якщо бажаєте, пригостіть сайт пасочкою: 20, 50 або 100 ₴ 💛"),
+    "2027-05-09": ("🌷 <b>З Днем матері!</b>\n\n"
+                   "Допоможіть мамі зберегти її адресу на сайті — графік відкриватиметься сам.\n\n"
+                   "А якщо сайт корисний вашій родині — підтримайте його 💛"),
+}
+
+
+def holiday_post(st, now=None, send=None):
+    """From 10:00 (or later that day: after a restart or when an accident is over): one quiet holiday post in the channel, Viber and
+    the neighbours' chat, like the New Year one. Not during an accident; never in private messages."""
+    now = now or datetime.datetime.now(KYIV)
+    name, d = channel_name(), now.date().isoformat()
+    if not HOL_ON or not name or st.get("auto_off") or d not in HOLIDAYS or not 10 <= now.hour < 17 or st.get("hol_d") == d or ab_line():
+        return
+    st["hol_d"] = d
+    note = DN_HOL if d != "2027-03-01" else "Дякую за зиму"
+    share = "https://t.me/share/url?" + urllib.parse.urlencode({"url": SITE, "text": "Графік світла в Херсоні за адресою — зручно 💡"})
+    kb = {"inline_keyboard": [dn_amounts(note), [{"text": "💛 Інша сума", "url": JAR}, {"text": "📤 Поділитися", "url": share}]]}
+    for chat in ["@" + name] + ([_chat()] if _chat() else []):
+        try:
+            r = (send or api)("sendMessage", chat_id=chat, text=HOLIDAYS[d], disable_notification=True, reply_markup=kb)
+            if chat == "@" + name and isinstance(r, dict) and r.get("message_id"):
+                POSTS.append(r["message_id"])
+        except Exception as e:  # noqa: BLE001
+            print("bot: holiday post failed", chat, e)
+    vb(HOLIDAYS[d] + f"\n\n💛 Підтримати: {JAR}", st)
 
 
 WATER_ON = True                            # the owner approved WATER_TEXT on 28.12.2026 00:23 («Да завтра»)
@@ -6655,13 +6719,13 @@ def write_out(st, me):
     STATE.write_text(json.dumps(seal(st), ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def _remind(st, chat, key, text, share_text):
+def _remind(st, chat, key, text, share_text, note=""):
     """Send one calm reminder and delete the previous one of the same kind, so they never pile up."""
     if st.get(key + "_mid"):
         try_delete(chat, st[key + "_mid"])
     try:
         r = api("sendMessage", chat_id=chat, disable_notification=True, text=text,
-                reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR},
+                reply_markup={"inline_keyboard": [dn_amounts(note), [{"text": "💛 Інша сума", "url": JAR},
                                                    {"text": "📤 Запросити", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
                                                        {"url": SITE, "text": share_text})}]]})
         st[key + "_mid"] = r["message_id"]
@@ -6669,11 +6733,11 @@ def _remind(st, chat, key, text, share_text):
         print("bot: reminder failed", key, e)
 
 
-def remind_donate(st):
-    """Wednesday and Sunday evening — one calm line in the chat; Sunday evening — one in the channel.
+def remind_donate(st, now=None):
+    """Sunday evening — one calm line in the chat, with one of the four endings (sunday_ask).
     The previous reminder is removed each time."""
-    now = datetime.datetime.now(KYIV)
-    if now.weekday() != 6 or not 19 <= now.hour < 21:
+    now = now or datetime.datetime.now(KYIV)
+    if now.weekday() != 6 or not 19 <= now.hour < 21 or now.date().isoformat() in HOLIDAYS:      # the holiday post already asked today
         return
     lk = links()
     m = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", lk["chat"])
@@ -6681,9 +6745,8 @@ def remind_donate(st):
         st["don_t"] = int(time.time())
         _remind(st, "@" + m.group(1), "don",
                 ("💛 <b>Дякуємо, що ви тут і допомагаєте сусідам!</b>\n\n"
-                 "Сайт, бот і цей чат безкоштовні й без реклами. "
-                 "Вони працюють, поки їх підтримують ті, кому вони допомагають. Якщо допомагають і вам — підтримайте, скільки не шкода 💛"),
-                "💡 Графік світла в Херсоні + чат сусідів t.me/" + m.group(1))
+                 + sunday_ask(now, DN_CHAT, week_counters(st, now, False).get("ans", 0), shift=2)),
+                "💡 Графік світла в Херсоні + чат сусідів t.me/" + m.group(1), DN_CHAT)
     name = None                                # the channel: the Sunday weekly post (weekly_channel) already has a quiet donate word — not two
     if now.weekday() == 6 and name and time.time() - st.get("dch_t", 0) > 5 * 86400:
         st["dch_t"] = int(time.time())
@@ -7505,7 +7568,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001
