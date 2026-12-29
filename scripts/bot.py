@@ -16,7 +16,7 @@ Chat moderation (when the bot is an admin of the group with «Delete messages»)
   * messages with links, @mentions of other channels, forwards from channels, or typical spam words
     from people who are not admins are deleted; «joined / left» service messages are deleted too.
 """
-import base64, datetime, hashlib, hmac, html, http.client, json, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, zlib
+import base64, concurrent.futures, datetime, hashlib, hmac, html, http.client, io, json, os, re, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, zlib
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -47,13 +47,48 @@ def tel_fix(t):
     return t
 
 
-def _tg_open(req):
+_TG = threading.local()       # one kept-open connection to Telegram per thread
+
+
+def _tg_request(req):
+    """One request over the kept-open connection (30.12: a new TLS connection for every call cost ~0.75 s, so in a rush — an outage,
+    dozens of taps a minute — people waited for minutes). A connection that Telegram closed meanwhile is reopened once."""
+    head = {k: v for k, v in req.header_items()}
+    head.setdefault("Content-type", "application/x-www-form-urlencoded")
+    for fresh in (False, True):
+        conn = None if fresh else getattr(_TG, "conn", None)
+        reused = conn is not None
+        if not reused:
+            conn = http.client.HTTPSConnection(req.host, timeout=70)
+        _TG.conn = None                      # kept again only after a complete answer
+        t0 = time.monotonic()
+        try:
+            conn.request("POST", req.selector, body=req.data, headers=head)
+            r = conn.getresponse()
+            body = r.read()
+        except TimeoutError:
+            conn.close()
+            raise                            # Telegram may have got it: the caller decides, no silent second send
+        except (http.client.HTTPException, OSError) as e:
+            conn.close()
+            if reused and time.monotonic() - t0 < 2:       # closed while idle; a line lost in the middle of a long wait goes to the caller
+                continue
+            raise e if isinstance(e, OSError) else ConnectionError(str(e) or type(e).__name__) from None
+        if r.will_close:
+            conn.close()
+        else:
+            _TG.conn = conn
+        if r.status >= 400:
+            raise urllib.error.HTTPError(req.full_url.split("/bot")[0], r.status, r.reason, r.headers, io.BytesIO(body))
+        return json.loads(body.decode())
+
+
+def _tg_open(req, again=False):
     """Send one request to Telegram. On an HTTP error keep Telegram's own reason («message is not modified»,
     «query is too old», «bot was blocked»…): the callers look for these words, and a bare «HTTP Error 400: Bad Request» hides them."""
     try:
         try:
-            with urllib.request.urlopen(req, timeout=70) as r:
-                return json.loads(r.read().decode())
+            return _tg_request(req)
         except urllib.error.HTTPError:
             raise
         except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e0:   # a dropped connection: one more try, so a person still gets the answer
@@ -63,8 +98,7 @@ def _tg_open(req):
             for i, wait in enumerate((2, 6)):          # Telegram's line from GitHub drops now and then: two more tries, then give up
                 time.sleep(wait)
                 try:
-                    with urllib.request.urlopen(req, timeout=70) as r:
-                        return json.loads(r.read().decode())
+                    return _tg_request(req)
                 except urllib.error.HTTPError:
                     raise
                 except (urllib.error.URLError, ConnectionError, TimeoutError, OSError):
@@ -72,9 +106,13 @@ def _tg_open(req):
                         raise
     except urllib.error.HTTPError as e:
         try:
-            desc = json.loads(e.read().decode()).get("description", "")
+            j = json.loads(e.read().decode())
+            desc, pause = j.get("description", ""), int((j.get("parameters") or {}).get("retry_after") or 0)
         except Exception:  # noqa: BLE001
-            desc = ""
+            desc, pause = "", 0
+        if e.code == 429 and 0 < pause <= 10 and not again:         # «Too Many Requests: retry after 3»: wait as asked, once
+            time.sleep(pause)
+            return _tg_open(req, True)
         raise RuntimeError(f"HTTP {e.code}: {desc or e.reason}") from None
 
 
@@ -1735,10 +1773,27 @@ def gone_msg(e):
 def answer_cb(cb, **k):
     """Answer a button tap. When the bot was busy (e.g. sending hundreds of notifications) the tap may be too old to answer:
     that must not stop the actual reply."""
+    if cb.pop("_acked", None) and not k:
+        return                                 # ack_all() has already done it
     try:
         api("answerCallbackQuery", callback_query_id=cb["id"], **k)
     except Exception as e:  # noqa: BLE001
         print("bot: late button answer", str(e)[:80])
+
+
+def ack_all(ups):
+    """In a rush many taps come at once and are handled one by one: stop the «loading» on all the buttons right away (30.12).
+    Taps answered with a pop-up text (cv…, st_…) are left to their own code."""
+    cbs = [u["callback_query"] for u in ups if "callback_query" in u]
+    cbs = [c for c in cbs if c.get("data") == "st_open" or not (c.get("data") or "").startswith(("cv", "st_"))]
+    if len(ups) < 2 or not cbs:
+        return
+
+    def one(c):
+        answer_cb(c)
+        c["_acked"] = True
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        list(ex.map(one, cbs))
 
 
 def closed_topic(key, tp=None):
@@ -4811,6 +4866,8 @@ def topic_boards(st, now=None):
         text = fn(st, now)
         core = hashlib.sha256(re.sub(r"станом на \d\d:\d\d", "", text).encode()).hexdigest()[:12] + (f"|{now.hour}" if 7 <= now.hour < 22 else "")
         b = (st.setdefault("tb", {})).get(key) or {}
+        if b.get("gone") == tp[key]:
+            continue                       # the topic was deleted in the chat: silent until topics.json gets a new id
         today = now.date().isoformat()
         night = not 7 <= now.hour < 22      # a new day's summary comes at 7, not right after midnight: at night only quiet edits
         keep = b.get("d") == today or (night and b.get("mid"))
@@ -4841,6 +4898,8 @@ def topic_boards(st, now=None):
             st["tb"][key] = {"d": today, "mid": mid, "h": core}
         except Exception as e:  # noqa: BLE001
             print("bot: topic board failed", key, e)
+            if "thread not found" in str(e):
+                st["tb"][key] = {"gone": tp[key]}
 
 
 def hello_text(link):
@@ -7517,10 +7576,66 @@ def gpv_changed(st, now=None):
     print("bot: gpv changed", to_channel(text, silent=True).strip())
 
 
+LOOK = {"t": 0.0, "pause": 1}     # when the bot last asked Telegram for messages; how long to rest after a failure
+
+
+def serve(st, timeout):
+    """Take what people wrote or tapped and answer it. → the updates, or None when Telegram did not answer."""
+    LOOK["t"] = time.time()
+    try:
+        ups = api("getUpdates", offset=st["offset"], timeout=timeout, allowed_updates=["message", "callback_query", "inline_query"])
+    except Exception as e:  # noqa: BLE001
+        print("bot:", e)
+        LOOK["pause"] = min(10, LOOK["pause"] * 3)       # 3, 9, 10 s: one dropped connection must not cost people 10 s
+        return None
+    LOOK["pause"] = 1
+    ack_all(ups)
+    for u in ups:
+        st["offset"] = u["update_id"] + 1
+        try:
+            if "callback_query" in u:
+                handle_callback(st, u["callback_query"])
+            elif "inline_query" in u:
+                handle_inline(st, u["inline_query"])
+            elif "message" in u:
+                msg = u["message"]
+                if msg["chat"]["type"] == "private":
+                    handle_private(st, msg)
+                elif msg["chat"]["type"] in ("group", "supergroup"):
+                    handle_group(msg, st)
+        except Exception as e:  # noqa: BLE001
+            if "blocked by the user" in str(e) or "user is deactivated" in str(e):
+                who_ = ((u.get("message") or u.get("callback_query") or {}).get("from") or {}).get("id")
+                if who_ and (st.get("sb") or {}).pop(who(who_), None) is not None:
+                    print("bot: a person blocked the bot — subscription removed")
+                continue                       # they blocked the bot: nothing to answer, not an error
+            print("bot: update failed", e)
+    LOOK["t"] = time.time()
+    return ups
+
+
+def run_jobs(st, jobs):
+    """The regular jobs one after another; when they take long, people are answered in between. A slow job is named in the log."""
+    got = False
+    for f in jobs:
+        t = time.time()
+        try:
+            f(st)
+        except Exception as e:  # noqa: BLE001
+            print("bot:", f.__name__, "failed", e)
+        if time.time() - t > 5:
+            print(f"bot: {f.__name__} took {time.time() - t:.0f} s")
+        if time.time() - LOOK["t"] > 3:
+            got = bool(serve(st, 0)) or got
+    return got
+
+
 def wait(seconds):
     global QUEUE_ON
     end = time.time() + seconds
     QUEUE_ON = True
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)      # the log shows when things really happened, not all at the end of the cycle
     if not TOKEN:
         time.sleep(max(0, seconds))
         return
@@ -7550,11 +7665,7 @@ def wait(seconds):
         acc_bar(st)                       # the red bar's state before the pinned board is drawn
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar failed", e)
-    for f in (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, meet_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, morning_digest, hist_record, weekly_personal, monthly_thanks, weekly_quiz, jobs_digest, greet_new, prune_city):
-        try:
-            f(st)
-        except Exception as e:  # noqa: BLE001
-            print("bot:", f.__name__, "failed", e)
+    run_jobs(st, (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, meet_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, morning_digest, hist_record, weekly_personal, monthly_thanks, weekly_quiz, jobs_digest, greet_new, prune_city))
     st["posts"] = (st.get("posts", []) + POSTS)[-20:]
     POSTS.clear()
     st["cfw"] = (st.get("cfw", []) + CHAT_FW)[-100:]
@@ -7567,42 +7678,15 @@ def wait(seconds):
         if st.get("oq"):
             flush_out(st, min(SEND_SLICE, left - 1))
             left = max(1, int(end - time.time()))
-        try:
-            ups = api("getUpdates", offset=st["offset"], timeout=0 if st.get("oq") else min(50, left),
-                      allowed_updates=["message", "callback_query", "inline_query"])
-        except Exception as e:  # noqa: BLE001
-            print("bot:", e)
-            time.sleep(min(10, max(0, end - time.time())))
+        ups = serve(st, 0 if st.get("oq") else min(50, left))
+        if ups is None:
+            time.sleep(min(LOOK["pause"], max(0, end - time.time())))
             continue
-        for u in ups:
-            st["offset"] = u["update_id"] + 1
-            try:
-                if "callback_query" in u:
-                    handle_callback(st, u["callback_query"])
-                elif "inline_query" in u:
-                    handle_inline(st, u["inline_query"])
-                elif "message" in u:
-                    msg = u["message"]
-                    if msg["chat"]["type"] == "private":
-                        handle_private(st, msg)
-                    elif msg["chat"]["type"] in ("group", "supergroup"):
-                        handle_group(msg, st)
-            except Exception as e:  # noqa: BLE001
-                if "blocked by the user" in str(e) or "user is deactivated" in str(e):
-                    who_ = ((u.get("message") or u.get("callback_query") or {}).get("from") or {}).get("id")
-                    if who_ and (st.get("sb") or {}).pop(who(who_), None) is not None:
-                        print("bot: a person blocked the bot — subscription removed")
-                    continue                       # they blocked the bot: nothing to answer, not an error
-                print("bot: update failed", e)
         if st.get("greet"):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
-                try:
-                    f(st)
-                except Exception as e:  # noqa: BLE001
-                    print("bot:", f.__name__, "failed", e)
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
