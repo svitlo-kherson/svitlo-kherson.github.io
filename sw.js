@@ -12,7 +12,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  const key = u.pathname.endsWith('/data.json') ? DATA : (e.request.mode === 'navigate' ? './' : u.pathname);
+  const key = u.pathname.endsWith('/data.json') ? DATA : (e.request.mode === 'navigate' && !u.pathname.endsWith('/privacy.html') ? './' : u.pathname);
   e.respondWith(
     fetch(new Request(u.href, { cache: 'no-cache', credentials: 'same-origin' })).then(r => {
       if (r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(key, cp)); }
