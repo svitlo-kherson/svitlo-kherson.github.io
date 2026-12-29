@@ -48,6 +48,31 @@ if {k: v for k, v in sc.get("wk", {}).items() if k.startswith("d")} != {"don": 4
 if "банці" not in bot.watch_week({}, {"mask": 1, "dt_addr": 2}):
     bad.append("owner's week: the hint about payment comments")
 bot.api, bot._dec = real_api, real_dec
+# the support screen: the «development» text for half of the people, always the same half; no candle anywhere
+two = [bot.donate_text(uid=u) for u in range(400)]
+if not 140 < sum("ставати кращим" in t for t in two) < 260 or bot.donate_text(uid=7) != bot.donate_text(uid=7) or "🕯" in "".join(two):
+    bad.append("development text: about half of the people")
+# urgent news and outage announcements: no «Підтримати»; the morning Viber post asks on Wednesdays only
+kbs = []
+real = bot.api, bot.channel_name, bot.vb, bot.topics
+bot.api, bot.channel_name, bot.vb, bot.topics = lambda m, **k: kbs.append(str(k.get("reply_markup"))) or {"message_id": 1}, lambda: "x", lambda *a, **k: False, lambda: {}
+bot.to_channel("t", ask=False)
+bot.to_channel("t")
+bot.api, bot.channel_name, bot.vb, bot.topics = real
+if [bot.JAR in k for k in kbs] != [False, True]:
+    bad.append(("urgent post without the jar", kbs))
+asks = [bot.JAR in bot.vb_board_text("a", datetime.datetime(2027, 1, d_, 7, tzinfo=K)) for d_ in range(4, 11)]
+if asks != [False, False, True, False, False, False, False]:
+    bad.append(("Viber: Wednesday only", asks))
+# «what is new» in the Sunday post of 3 January, the usual ending a week later
+wk_ = []
+real_tc, bot.to_channel = bot.to_channel, lambda t, **k: wk_.append(t)
+for d_ in (3, 10):
+    n_ = datetime.datetime(2027, 1, d_, 19, 5, tzinfo=K)
+    bot.weekly_channel({"wk": {"w": n_.strftime("%G-W%V"), "ans": 40}}, n_)
+bot.to_channel = real_tc
+if len(wk_) != 2 or ["Що нового" in t for t in wk_] != [True, False] or wk_[0].count(bot.JAR) != 1 or "{a}" in wk_[0]:
+    bad.append(("what is new", wk_))
 # the New Year post: once, 31 December 11:00–13:00, silent, with the jar
 calls = []
 bot.channel_name = lambda: "svitlokherson"
