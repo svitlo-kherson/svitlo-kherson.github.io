@@ -13,6 +13,7 @@ import spell  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 data = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
 bad = []
+OLD = spell.Resolver(data)                           # the current schedule: read once, compared with every variant
 
 
 def rows():
@@ -33,7 +34,7 @@ def rows():
 def compare(parsed, label):
     if len(parsed["queues"]) != len(data["queues"]):
         bad.append(f"{label}: {len(parsed['queues'])} черг замість {len(data['queues'])}")
-    lost, n = spell.regress(parsed, data)
+    lost, n = spell.regress(parsed, data, old=OLD)
     if lost:
         bad.append(f"{label}: {len(lost)} з {n} вулиць не знаходяться: {lost[:8]}")
     a = {s["id"] for q in data["queues"] for s in q["subs"]}

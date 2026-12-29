@@ -90,6 +90,13 @@ class Resolver:
         self.learned = addr.learned()
         self.villages = {addr.ns_of(re.sub(r"^с\.\s*", "", r["d"])) for r in self.R if r["d"] and not addr.CITYD.search(r["d"])}
         self.raw = {k: v.get("t") for k, v in load()["q"].items() if v.get("t")}     # what people actually typed («Строителей»)
+        self._known = {}
+
+    def finds(self, key):
+        """Does the spelling find any street? Remembered: the tests compare many new files with the same old one."""
+        if key not in self._known:
+            self._known[key] = bool(self.streets(key))
+        return self._known[key]
 
     def _lookup(self, q):
         street, _ = addr.parse(q)
@@ -133,14 +140,15 @@ class Resolver:
         return hits
 
 
-def regress(new_data, old_data=None, keys=None):
-    """The spellings that find a street with the old file but find nothing with the new one. → (lost keys, number checked)."""
+def regress(new_data, old_data=None, keys=None, old=None):
+    """The spellings that find a street with the old file but find nothing with the new one. → (lost keys, number checked).
+    old: a ready Resolver of the old file, when many new files are compared with it."""
     d = load()
     keys = keys or list(d["q"])
-    old, new = Resolver(old_data), Resolver(new_data)
+    old, new = old or Resolver(old_data), Resolver(new_data)
     lost, n = [], 0
     for k in keys:
-        if not old.streets(k):
+        if not old.finds(k):
             continue                    # did not work before either: misses.json and the owner deal with it
         n += 1
         if not new.streets(k):
