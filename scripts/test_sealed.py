@@ -28,7 +28,7 @@ old = {"offset": 5, "reports": [], "sb": {a: {"c": "x", "s": ["2.3"]}},
        "missn": {"шмуцбергська": {"u": [a], "d": bot.datetime.datetime.now(bot.KYIV).date().isoformat(), "nk": "шмуцбергска"}},
        "lastmiss": {a: {"nk": "шмуцбергска", "t": 1.5}}, "learn": {"шмуцбергска": {STREET: [a]}}, "ren": {"шмуцбергска": {STREET: [a], "_d": "2026-12-22"}},
        "ut": {"water": {STREET: {"off": {a: 1}, "on": {}}}}, "hsp": {"c1": {"k": "шмуцбергська|1", "t": 1}},
-       "hv": {"шмуцбергська|1": {"2.3": ["c1"]}}, "nf": ["2026-12-16|шмуцбергська 4"]}
+       "hv": {"шмуцбергська|1": {"2.3": ["c1"]}}, "oq": [{"p": {"text": "x"}, "x": 1, "to": [["h", "c"]]}], "nf": ["2026-12-16|шмуцбергська 4"]}
 bot.STATE.write_text(json.dumps(old, ensure_ascii=False), encoding="utf-8")
 st = bot.load()
 bot.write_out(st, "")
