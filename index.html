@@ -1579,7 +1579,7 @@ html body .hchips a.hc4{color:light-dark(#1259c3,#8ab8ff)!important}
 .wxwarn small{display:block;font-size:14px;opacity:.85;margin-top:3px}.wxwarn a{color:inherit;text-decoration:underline}
 .alsov{margin:.4em 0 .2em;padding:.35em .6em;border-radius:12px;background:rgba(127,127,127,.13);color:inherit;font-size:.86em;line-height:1.45}.alsov .avb{font:inherit;margin:.2em .25em .2em 0;padding:.25em .7em;border-radius:999px;border:1px solid rgba(127,127,127,.55);background:transparent;color:inherit;cursor:pointer}.alsov small{display:block;opacity:.75}
 .tgl.abot{box-shadow:inset 0 0 0 3px #2aabee!important}.tgl.abot b{font-size:1.06em}.tgl.abot small{display:block;opacity:.85;font-weight:500}.more1{margin:.4em 0 0;font-size:.95em;opacity:.85}
-html[data-dnv='1']{--dn1:#f57c00;--dn2:#d84315;--dnsh:#8a2c0b;--dnr:#ffb74d;--dnbg:light-dark(#fff1e0,#3a240f);--dnfg:light-dark(#8a3a07,#ffd9b0);--dnhv:light-dark(#ffe0bd,#4d3018);--dnfgl:#8a3a07}html[data-dnv='2']{--dn1:#00897b;--dn2:#00695c;--dnsh:#003d36;--dnr:#4db6ac;--dnbg:light-dark(#e0f4f1,#0f2e2a);--dnfg:light-dark(#00564b,#bff0e8);--dnhv:light-dark(#c9ece6,#16403a);--dnfgl:#00564b}html[data-dnv='3']{--dn1:#5e35b1;--dn2:#4527a0;--dnsh:#241463;--dnr:#9575cd;--dnbg:light-dark(#ede7f6,#221a3a);--dnfg:light-dark(#3b1f8a,#ddd2ff);--dnhv:light-dark(#ddd2f2,#2e2450);--dnfgl:#3b1f8a}html[data-dnv='4']{--dn1:#e53935;--dn2:#b71c1c;--dnsh:#6a0f0f;--dnr:#ef9a9a;--dnbg:light-dark(#fde7e6,#3a1515);--dnfg:light-dark(#8e1414,#ffd2d0);--dnhv:light-dark(#fbd0ce,#4d1c1c);--dnfgl:#8e1414}
+html[data-dnv='1']{--dn1:#f57c00;--dn2:#d84315;--dnsh:#8a2c0b;--dnr:#ffb74d;--dnbg:light-dark(#fff1e0,#3a240f);--dnfg:light-dark(#8a3a07,#ffd9b0);--dnhv:light-dark(#ffe0bd,#4d3018);--dnfgl:#8a3a07}html[data-dnv='2']{--dn1:#00897b;--dn2:#00695c;--dnsh:#003d36;--dnr:#4db6ac;--dnbg:light-dark(#e0f4f1,#0f2e2a);--dnfg:light-dark(#00564b,#bff0e8);--dnhv:light-dark(#c9ece6,#16403a);--dnfgl:#00564b}html[data-dnv='5']{--dn1:#5e35b1;--dn2:#4527a0;--dnsh:#241463;--dnr:#9575cd;--dnbg:light-dark(#ede7f6,#221a3a);--dnfg:light-dark(#3b1f8a,#ddd2ff);--dnhv:light-dark(#ddd2f2,#2e2450);--dnfgl:#3b1f8a}html[data-dnv='4']{--dn1:#e53935;--dn2:#b71c1c;--dnsh:#6a0f0f;--dnr:#ef9a9a;--dnbg:light-dark(#fde7e6,#3a1515);--dnfg:light-dark(#8e1414,#ffd2d0);--dnhv:light-dark(#fbd0ce,#4d1c1c);--dnfgl:#8e1414}
 html[data-dnv]:not([data-dnv='0']) .dnC a.dnbtn,html[data-dnv]:not([data-dnv='0']) .thx1 .dnmini a.dnbtn{background:linear-gradient(135deg,var(--dn1),var(--dn2))!important;box-shadow:0 4px 0 var(--dnsh),0 0 22px color-mix(in srgb,var(--dn1) 45%,transparent)!important;--wv:var(--dn1)}
 /* 27.12 «вирви око»: every «Підтримати» is one loud neon — acid yellow → orange → red, black text, a glow that breathes and a shine
    that runs across. The same in light and dark themes; the variant texts (DNV) still rotate */
@@ -2451,23 +2451,25 @@ function eveLine(sub,q){/* from 20:00 — tomorrow in one line, near the top: in
   return `<p class="eve">🌙 <b>Завтра</b> за графіком можливо без світла: ${q.times.map(([a,b])=>`${a}–${b24(b)}`).join(', ')}.<small>Точний час ХМВА оголосить увечері або зранку.</small></p>`}
 /* 27.12: the same donate words for weeks stop being seen. Five honest messages (no guilt, no false urgency), each with its own
    colour; a visitor gets one per week (their own seed + the week), so every week all five are shown equally and the clicks
-   («Донат v2 · відповідь») tell which one works */
+   («Донат v2 · відповідь») tell which one works.
+   30.12: the «development» text (v5, instead of v3) — always for half of the visitors (odd seed), the other four rotate for the other half */
 const DNV=[
- {ic:'🏠',h:'Цей сайт зробив херсонець для херсонців',l:'Без реклами, грантів і фірм — сусід, який щодня перевіряє графік за вас. Чашка кави від вас — і сайт працює далі.'},
- {ic:'⏱',h:'Скільки часу вам зекономив цей сайт?',l:'Не треба шукати по каналах і перепитувати в чатах — графік, оголошення й погода тут за секунду. Якщо допомагає — віддячте, скільки не шкода.'},
- {ic:'🤝',h:'Херсонці тримають цей сайт разом',l:'Він живе лише на підтримці тих, кому допомагає: без реклами й без платних функцій. Долучайтеся — навіть 20 ₴ мають значення.'},
- {ic:'🔧',h:'Що зробимо далі — залежить від вас',l:'Ваша підтримка — це час на нове: точніші нагадування, підказки для літніх людей, усі новини міста в одному місці.'},
- {ic:'🧣',h:'Тепла вам цієї зими',l:'Ми стежимо за світлом за вас, щоб ви могли бути з рідними. Якщо сайт допоміг — підтримайте його, щоб він працював і далі.'}];
+ {v:0,ic:'🏠',h:'Цей сайт зробив херсонець для херсонців',l:'Без реклами, грантів і фірм — сусід, який щодня перевіряє графік за вас. Чашка кави від вас — і сайт працює далі.'},
+ {v:1,ic:'⏱',h:'Скільки часу вам зекономив цей сайт?',l:'Не треба шукати по каналах і перепитувати в чатах — графік, оголошення й погода тут за секунду. Якщо допомагає — віддячте, скільки не шкода.'},
+ {v:2,ic:'🤝',h:'Херсонці тримають цей сайт разом',l:'Він живе лише на підтримці тих, кому допомагає: без реклами й без платних функцій. Долучайтеся — навіть 20 ₴ мають значення.'},
+ {v:5,dev:1,ic:'🔧',h:'Допоможіть сайту ставати кращим',l:'Сайт і бот робить херсонець у вільний час. Нещодавно пошук навчився краще розуміти назви вулиць і сіл, а години без світла тепер видно одразу. Далі — ще точніший пошук і зручніший бот. Підтримайте, скільки не шкода.'},
+ {v:4,ic:'🧣',h:'Тепла вам цієї зими',l:'Ми стежимо за світлом за вас, щоб ви могли бути з рідними. Якщо сайт допоміг — підтримайте його, щоб він працював і далі.'}];
 const DNVI=(()=>{let s=+store.get('gpv-dnseed');if(!(s>=0)){s=Math.floor(Math.random()*1000);store.set('gpv-dnseed',String(s))}
-  const w=Math.floor((Date.now()/864e5+3)/7);return (s+w)%DNV.length})();
-document.documentElement.dataset.dnv=DNVI;
+  const w=Math.floor((Date.now()/864e5+3)/7);if(s%2)return DNV.findIndex(x=>x.dev);
+  const o=DNV.map((x,i)=>i).filter(i=>!DNV[i].dev);return o[((s>>1)+w)%o.length]})();
+document.documentElement.dataset.dnv=DNV[DNVI].v;
 /* 29.12: one short line right after «Завтра» instead of the big card far below the answer. Not shown when the light is off,
    during an accident or a site alert (html.noask), or next to the «address saved» card */
 const dnLineT=window.dnLineT=()=>{const n=seenN();return DND()?'💛 <b>Дякуємо за підтримку!</b> Можна ще раз:':n>=3?`💛 Ви перевіряли тут світло вже <b>${n} ${times_(n)}</b>. Підтримати сайт:`:'💛 Сайт безкоштовний і без реклами. Підтримати:'};
 const dnLine=()=>`<div class="dnl"><p>${dnLineT()}</p><div class="dnl-b" role="group" aria-label="Підтримати — оберіть суму">${[20,50,100].map(x=>`<a href="${JAR}?a=${x}" target="_blank" rel="noopener">${x}&nbsp;₴</a>`).join('')}</div></div>`;
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="send.monobank.ua/jar"]');if(!a)return;
   const w=a.closest('.dnl')?'рядок у відповіді':a.closest('.joy')?'після збереження':a.closest('#thxr')?'нагадування':a.closest('.fab')?'кнопка внизу':a.closest('.hchips')?'шапка':a.closest('.thx')?'головний блок':'інше';
-  try{window.gcEvent&&gcEvent('Донат v'+DNVI+' · '+w)}catch(_){}},true);
+  try{window.gcEvent&&gcEvent('Донат v'+DNV[DNVI].v+' · '+w)}catch(_){}},true);
 function bigAnswer(h){try{if(h&&h.sub){window.ACCSUB=h.sub;setTimeout(()=>{try{showAcc(window.REP&&window.REP.acc)}catch(e){}},0)}}catch(e){}
   /* 28.12: the whole city is dark by an official post — the card's headline must not be «Зараз світло є · Вимкнуть о 18:00» */
   setTimeout(()=>{try{const nw=document.querySelector('#ans .big .now.on');if(!nw||!document.documentElement.classList.contains('citydark'))return;
@@ -3311,7 +3313,7 @@ function seenN(){try{return +localStorage.getItem('gpv-seen')||0}catch(e){return
 function seenAdd(){try{const t=+localStorage.getItem('gpv-seen-t')||0;if(Date.now()-t<30*60e3)return;localStorage.setItem('gpv-seen-t',Date.now());localStorage.setItem('gpv-seen',seenN()+1);dnText()}catch(e){}}
 function dnText(){const h=document.getElementById('thxh'),l=document.getElementById('thxl');if(!h||!l||(typeof DND==='function'&&DND()))return;const n=seenN(),v=DNV[DNVI];
  h.innerHTML=`<span class="dhh" aria-hidden="true">${v.ic}</span>${v.h}`;
- l.textContent=(n>=3?`Ви перевіряли тут світло вже ${n} ${times_(n)}. `:'')+v.l}
+ l.textContent=(n>=3&&!v.dev?`Ви перевіряли тут світло вже ${n} ${times_(n)}. `:'')+v.l}
 (function(){const K='gpv-days',today=new Date().toISOString().slice(0,10);let d=[];try{d=JSON.parse(store.get(K)||'[]')}catch(e){}
  if(!d.includes(today)){d.push(today);d=d.slice(-60);store.set(K,JSON.stringify(d))}
  const n=d.length,later=+store.get('gpv-thx-later')||0,done=+store.get('gpv-thx-done')||0,now=Date.now();

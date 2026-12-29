@@ -193,14 +193,20 @@ def vb_tomorrow_text(day, data, nj):
     return head + "\n\n" + "\n".join(lines) + "\n\n⬛ — світла не буде, 🟧 — можливо за графіком."
 
 
-def vb_board_text(html_text):
+def vb_ask(now=None):
+    """The support line of the morning post in Viber and Facebook: on Wednesdays only (Sunday evening has its own), not every day."""
+    now = now or datetime.datetime.now(KYIV)
+    return f"💛 Сайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: {JAR}" if now.weekday() == 2 else ""
+
+
+def vb_board_text(html_text, now=None):
     """The morning post for Viber: the Telegram board without its Telegram-only lines (it is not edited there)."""
     import viber
     t = viber.plain(html_text)
     t = re.split(r"\n[^\n]*Оновлено о \d\d:\d\d", t)[0].rstrip()
     return (t + "\n\n📢 Нові оголошення ХМВА — окремими повідомленнями тут."
             "\n🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot"
-            f"\n\n💛 Сайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: {JAR}")
+            + ("\n\n" + vb_ask(now)).rstrip())
 
 
 # dangerous-weather warnings of the regional hydrometeorological centre (news.json "weather", made by news.py from t.me/kherson_pogoda):
@@ -382,7 +388,7 @@ def vb_ann(st, now=None):
             # no morning post in Viber today yet (the first day, or it failed at 07:00): post today's board now, by day only
             if 7 <= now.hour < 21 and (st.get("board") or {}).get("d") == today and v.get("catch_d") != today:
                 st.setdefault("vb", {})["catch_d"] = today
-                vb_today_pic(st, now, vb_board_text(board_text(now, st)))
+                vb_today_pic(st, now, vb_board_text(board_text(now, st), now))
                 viber.announcements(st, _news(), now)          # remembers what the post already has
             return
         viber.announcements(st, _news(), now, pic=lambda text, tall, wide: vb_ann_pic(st, text, tall, wide, now))
@@ -1123,8 +1129,7 @@ def notify_subs(st, fresh, now):
             mass_send(st, h, e.get("c", ""), disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
                 text="🔔 <b>Оголошення ХМВА для вашої підчерги</b>\n\n" + "\n".join(dict.fromkeys(lines)) +
                      "\n\n<i>Час орієнтовний.</i> Вимкнути сповіщення: /vidpys",
-                reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{e['s'][0]}"},
-                                                   {"text": "❤️ Підтримати", "url": JAR}]]})
+                reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{e['s'][0]}"}]]})      # no «Підтримати» next to bad news
             sent_n += 1
         except Exception as ex:  # noqa: BLE001
             if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
@@ -1604,21 +1609,27 @@ DONATE = ("💛 <b>Підтримати «Світло Херсон»</b>\n\n"
           "Бот і сайт безкоштовні й без реклами — щодня самі перевіряють графік і новини ХМВА за вас. "
           "Працюють, поки їх підтримують ті, кому вони допомагають. Ваша підтримка дає час на нове корисне.\n\n"
           "Натисніть суму — відкриється monobank, сума вже вписана. Будь-яка картка, без реєстрації 🙏")
-DONATE_V = [   # 27.12: the same words every time stop being read — a different honest one each week (same five as on the site)
+DONATE_V = [   # 27.12: the same words every time stop being read — a different honest one each week (same four as on the site)
     "🏠 <b>Цей сайт і бот зробив херсонець для херсонців</b>\n\nБез реклами, грантів і фірм — сусід, який щодня перевіряє графік за вас. "
     "Чашка кави від вас — і все працює далі.",
     "⏱ <b>Скільки часу вам зекономив цей бот?</b>\n\nНе треба шукати по каналах і перепитувати в чатах — графік і оголошення ХМВА приходять самі. "
     "Якщо допомагає — віддячте, скільки не шкода.",
     "🤝 <b>Херсонці тримають «Світло Херсон» разом</b>\n\nБот і сайт живуть лише на підтримці тих, кому допомагають: без реклами й платних функцій. "
     "Навіть 20 ₴ мають значення.",
-    "🔧 <b>Що зробимо далі — залежить від вас</b>\n\nВаша підтримка — це час на нове: точніші нагадування, підказки для літніх людей, усі новини міста в одному місці.",
     "🧣 <b>Тепла вам цієї зими</b>\n\nМи стежимо за світлом за вас, щоб ви могли бути з рідними. Якщо бот допоміг — підтримайте, щоб він працював і далі.",
 ]
 
 
-def donate_text(now=None):
+DONATE_DEV = ("🔧 <b>Допоможіть сайту ставати кращим</b>\n\n"         # approved by the owner 30.12.2026
+              "Сайт і бот робить херсонець у вільний час. Нещодавно пошук навчився краще розуміти назви вулиць і сіл, "
+              "а години без світла тепер видно одразу. Далі — ще точніший пошук і зручніший бот. Підтримайте, скільки не шкода.")
+
+
+def donate_text(now=None, uid=None):
+    """The support screen: half of the people (by their hash) always see the «development» text, the others — one of four, by week."""
     now = now or datetime.datetime.now(KYIV)
-    return DONATE_V[now.isocalendar()[1] % len(DONATE_V)] + "\n\nНатисніть суму — відкриється monobank, сума вже вписана. Будь-яка картка, без реєстрації 🙏"
+    dev = uid is not None and int(who(uid)[-1], 16) % 2
+    return (DONATE_DEV if dev else DONATE_V[now.isocalendar()[1] % len(DONATE_V)]) + "\n\nНатисніть суму — відкриється monobank, сума вже вписана. Будь-яка картка, без реєстрації 🙏"
 
 
 
@@ -1860,15 +1871,16 @@ CHAT_FW = []
 FOUND = {}        # this run's found addresses: typed text → street (only the street words go to queries.json, see spell.py)      # [channel message id, chat, its copy in the chat «Новини» topic] — to remove both together
 
 
-def to_channel(html_text, photo=None, poll=None, silent=False):
-    """Post to the public channel (the bot must be its admin). Returns a line for the owner with the post link."""
+def to_channel(html_text, photo=None, poll=None, silent=False, ask=True):
+    """Post to the public channel (the bot must be its admin). Returns a line for the owner with the post link.
+    ask=False — urgent news: no «Підтримати» under it."""
     name = channel_name()
     if not name:
         return ""
     row = [{"text": "🏠 Мій графік", "url": SITE}]
     if links()["chat"]:
         row.append({"text": "💬 Чат сусідів", "url": links()["chat"]})
-    kb = {"inline_keyboard": [row, [{"text": "❤️ Підтримати", "url": JAR}]]}
+    kb = {"inline_keyboard": [row] + ([[{"text": "❤️ Підтримати", "url": JAR}]] if ask else [])}
     try:
         if poll:
             r = api("sendPoll", chat_id="@" + name, question=poll[0][:300], options=[{"text": o[:100]} for o in poll[1][:10]], is_anonymous=True)
@@ -2095,7 +2107,7 @@ def handle_admin(chat, text, st=None, photo=None):
         until = now + datetime.timedelta(hours=hours)
         ALERT.write_text(json.dumps({"text": body, "until": until.isoformat(timespec="minutes"), "set": now.isoformat(timespec="minutes")}, ensure_ascii=False) + "\n", encoding="utf-8")
         n_posts, n_fw = len(POSTS), len(CHAT_FW)
-        ch = to_channel(f"🔴 <b>ТЕРМІНОВО</b>\n\n{html.escape(body)}", photo=photo)
+        ch = to_channel(f"🔴 <b>ТЕРМІНОВО</b>\n\n{html.escape(body)}", photo=photo, ask=False)
         if st is not None and len(POSTS) > n_posts:            # remember it: «/alert off» takes this post away too
             st.setdefault("alert_posts", []).append({"ch": POSTS[-1], "fw": (CHAT_FW[-1][1:] if len(CHAT_FW) > n_fw else None)})
             st["alert_posts"] = st["alert_posts"][-5:]
@@ -3360,7 +3372,7 @@ def handle_private(st, msg):
     if text.startswith("/donate") or re.search(r"донат|задонат|підтрима|поддерж|подякув|баночк|банку", text, re.I):
         bump(st, "don")
         bump(st, "dt_menu")
-        api("sendMessage", chat_id=chat, text=donate_text(), reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
+        api("sendMessage", chat_id=chat, text=donate_text(uid=uid), reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         if uid not in admins() and not text.startswith("/"):
             forward_to_admins(msg, st, "показав, як підтримати")
         return
@@ -3418,7 +3430,7 @@ def handle_callback(st, cb):
         e_ = (st.get("sb") or {}).get(who(cb["from"]["id"]))
         if e_ is not None:
             e_["dn"] = int(time.time())
-        api("sendMessage", chat_id=chat, text=donate_text(), reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
+        api("sendMessage", chat_id=chat, text=donate_text(uid=cb["from"]["id"]), reply_markup={"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]})
         return
     mz = re.match(r"mz:(7|ban):(\d+)$", data)
     if mz:
@@ -4166,6 +4178,18 @@ def week_counters(st, now, finished):
     return dict(wk) if wk.get("w") == cur else {}
 
 
+# Sunday date → «what is new» in the weekly post instead of the usual donation words, once a month. Every text is shown to the owner
+# first; no entry for a Sunday = the usual ending. The first one approved 30.12.2026.
+WHATS_NEW = {
+    "2027-01-03": ("🔧 <b>Що нового в «Світло Херсон»</b>\n"
+                   "• пошук краще розуміє назви вулиць і сіл\n"
+                   "• години без світла на телефоні — одразу у відповіді\n"
+                   "• бот відповідає і тоді, коли розсилає нагадування\n\n"
+                   "Далі — ще точніший пошук і менше помилок. Якщо хочете допомогти розвитку — {a}підтримайте</a>, скільки не шкода 💛\n"
+                   "Немає змоги? Надішліть графік сусідові, це теж допомога."),
+}
+
+
 def weekly_channel(st, now=None):
     """Sunday evening — one short post in the channel: what the bot and the site did this week (numbers) and a quiet word about donations."""
     now = now or datetime.datetime.now(KYIV)
@@ -4180,7 +4204,8 @@ def weekly_channel(st, now=None):
             ("🔌 Повідомлень «немає світла» від сусідів — так видно, де аварія", c.get("rep", 0)),
             ("⚠️ Разом знайшли аварій", c.get("acc", 0))]
     text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) + _light_week(st, now) + week_facts_text(st, now) +
-            "\n\n" + sunday_ask(now, DN_CHAN, c.get("ans", 0)))
+            "\n\n" + (WHATS_NEW[d].replace("{a}", f'<a href="{jar_link(DN_CHAN)}">') if (d := now.date().isoformat()) in WHATS_NEW
+                      else sunday_ask(now, DN_CHAN, c.get("ans", 0))))
     to_channel(text, silent=True)
     st["posts"] = (st.get("posts", []) + POSTS)[-20:]
     POSTS.clear()
@@ -5418,7 +5443,7 @@ def vb_today_pic(st, now, board=""):
         cap = (f"🌅 Світло в Херсоні — {day.day} {card.MONTHS[day.month - 1]}\n" + (re.sub(r"</?b>", "", html.unescape(wl)) + "\n" if wl else "") +
                "⬛ — оголосила ХМВА, світла не буде; 🟧 — можливо за графіком. Нові оголошення ХМВА — тут удень.\n"
                "🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot\n"
-               f"💛 Сайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: {JAR}")
+               + vb_ask(now)).rstrip()
         vb_pic_queue(st, png, cap, day, now, prefix="sogodni", fallback=True, fallback_text=board or None, fb_png=wide)
     except Exception as e:  # noqa: BLE001
         print("bot: viber today picture failed", type(e).__name__)
@@ -7095,7 +7120,7 @@ def daily_board(st, now=None):
         b = {"d": today}
         try:
             b["ch"] = api("sendMessage", chat_id="@" + name, text=text, reply_markup=board_kb(), disable_notification=True)["message_id"]
-            vb_today_pic(st, now, vb_board_text(board_text(now, st)))     # Viber/Facebook keep the longer text
+            vb_today_pic(st, now, vb_board_text(board_text(now, st), now))     # Viber/Facebook keep the longer text
             try:
                 import viber
                 viber.announcements(st, _news(), now)           # the first call of the day only remembers what the morning post had
