@@ -1,0 +1,62 @@
+"""Regression test: bot.json (public) never shows which street or house a person wrote about, and nothing is lost by it.
+Run:  python scripts/test_sealed.py"""
+import json
+import pathlib
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import bot  # noqa: E402
+
+bad = []
+
+
+def check(name, cond):
+    if not cond:
+        bad.append(name)
+
+
+tmp = pathlib.Path(tempfile.mkdtemp())
+bot.TOKEN = "1:test-token-for-the-sealed-records"
+bot.STATE, bot.OUT, bot.MISSES = tmp / "bot.json", tmp / "reports.json", tmp / "misses.json"
+bot.api = lambda m, **p: {"message_id": 1}
+STREET = "Шмуцбергська"
+
+# 1) a file from before the encryption: read as it is, saved without streets, every count kept
+a, b = bot.who(1), bot.who(2)
+old = {"offset": 5, "reports": [], "sb": {a: {"c": "x", "s": ["2.3"]}},
+       "missn": {"шмуцбергська": {"u": [a], "d": bot.datetime.datetime.now(bot.KYIV).date().isoformat(), "nk": "шмуцбергска"}},
+       "lastmiss": {a: {"nk": "шмуцбергска", "t": 1.5}}, "learn": {"шмуцбергска": {STREET: [a]}}, "ren": {"шмуцбергска": {STREET: [a], "_d": "2026-12-22"}},
+       "ut": {"water": {STREET: {"off": {a: 1}, "on": {}}}}, "hsp": {"c1": {"k": "шмуцбергська|1", "t": 1}},
+       "hv": {"шмуцбергська|1": {"2.3": ["c1"]}}, "nf": ["2026-12-16|шмуцбергська 4"]}
+bot.STATE.write_text(json.dumps(old, ensure_ascii=False), encoding="utf-8")
+st = bot.load()
+bot.write_out(st, "")
+txt = bot.STATE.read_text(encoding="utf-8")
+check("no street in the public file", "шмуцберг" not in txt.lower() and "\\u0448" not in txt.lower())
+check("the private fields are not in the public file", not set(bot.PRIVATE) & set(json.loads(txt)))
+check("saving does not change the records in memory", st["missn"] == old["missn"] and "prv" not in st)
+st = bot.load()
+check("everything is read back", all(st[k] == old[k] for k in bot.PRIVATE) and st["sb"] == old["sb"] and st["offset"] == 5)
+
+# 2) nothing new → the file does not change (no empty commits)
+bot.write_out(st, "")
+check("the same records give the same file", bot.STATE.read_text(encoding="utf-8") == txt)
+
+# 3) the counting goes on across restarts: the same person is one, a second person brings the street to misses.json
+check("one person is not published", not json.loads(bot.MISSES.read_text(encoding="utf-8"))["streets"])
+bot.note_miss(st, 1, STREET)
+check("the same person counts once", st["missn"]["шмуцбергська"]["u"] == [a])
+bot.note_miss(st, 2, STREET)
+bot.write_out(st, "")
+rows = json.loads(bot.MISSES.read_text(encoding="utf-8"))["streets"]
+check("two people: the street is in misses.json", [(r["q"], r["users"]) for r in rows] == [("шмуцбергська", 2)])
+check("both are remembered", bot.load()["missn"]["шмуцбергська"]["u"] == [a, b])
+
+# 4) another token cannot read the records, and the bot goes on
+bot.TOKEN = "2:another"
+st = bot.load()
+check("another token reads nothing", not set(bot.PRIVATE) & set(st) and st["offset"] == 5)
+
+print("OK" if not bad else "FAILED: " + "; ".join(bad))
+sys.exit(1 if bad else 0)

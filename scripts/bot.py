@@ -16,7 +16,7 @@ Chat moderation (when the bot is an admin of the group with «Delete messages»)
   * messages with links, @mentions of other channels, forwards from channels, or typical spam words
     from people who are not admins are deleted; «joined / left» service messages are deleted too.
 """
-import datetime, hashlib, html, http.client, json, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import base64, datetime, hashlib, hmac, html, http.client, json, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, zlib
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -114,10 +114,52 @@ def who_in(uid, salt):
 CUR_ST = {}
 
 
+# The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
+# in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf")
+
+
+def _prv_stream(raw, nonce):
+    k = hashlib.sha256(("streets:" + TOKEN).encode()).digest()
+    ks = b"".join(hashlib.sha256(k + nonce + i.to_bytes(4, "big")).digest() for i in range(len(raw) // 32 + 1))
+    return bytes(x ^ y for x, y in zip(raw, ks))
+
+
+def _prv_nonce(raw):
+    """Made from the content: the same records give the same text, so bot.json does not change (and is not committed) for nothing."""
+    return hmac.new(("streets-n:" + TOKEN).encode(), raw, hashlib.sha256).digest()[:16]
+
+
+def seal(st):
+    """What is written to bot.json: a copy of st where the PRIVATE records are one encrypted block. st itself is not changed."""
+    out = {k: v for k, v in st.items() if k not in PRIVATE and k != "prv"}
+    prv = {k: st[k] for k in PRIVATE if k in st}
+    if prv:
+        raw = zlib.compress(json.dumps(prv, ensure_ascii=False).encode(), 9)
+        nonce = _prv_nonce(raw)
+        out["prv"] = base64.b64encode(nonce + _prv_stream(raw, nonce)).decode()
+    return out
+
+
+def unseal(st):
+    """The opposite of seal(). A file from before the encryption has these records in the clear: they are read as they are."""
+    t = st.pop("prv", None)
+    if t:
+        try:
+            b = base64.b64decode(t)
+            raw = _prv_stream(b[16:], b[:16])
+            if not hmac.compare_digest(_prv_nonce(raw), b[:16]):
+                raise ValueError("another bot token?")
+            st.update(json.loads(zlib.decompress(raw)))
+        except Exception as e:  # noqa: BLE001
+            print("bot: the private records were not read, starting them anew:", type(e).__name__, e)
+    return st
+
+
 def load():
     global CUR_ST
     try:
-        st = json.loads(STATE.read_text(encoding="utf-8"))
+        st = unseal(json.loads(STATE.read_text(encoding="utf-8")))
     except Exception:  # noqa: BLE001
         st = {}
     st.setdefault("offset", 0)
@@ -4381,7 +4423,7 @@ def light_board(st, now=None):
 
 # ---------- more topics of the neighbours' chat: water/heat/gas, where to warm up, what is open ----------
 # Like the «Світло» topic: people write, the bot answers under the message and keeps one pinned, quietly edited summary.
-# Kept in bot.json (public repository): only street names, a hashed author, times, and short excerpts of what people posted
+# Kept in bot.json (public repository): street names with a hashed author — encrypted (see PRIVATE), times, and short excerpts of what people posted
 # in the public chat — phone numbers, @names and links are cut out.
 UT_KINDS = [  # key, icon, «немає …», what, the service to call
     ("hot", "♨️", "гарячої води", re.compile(r"гаряч\w*\s+вод|горяч\w*\s+вод", re.I), "Тепло (гаряча вода): <b>067 174 88 42</b>"),
@@ -6419,7 +6461,7 @@ def write_out(st, me):
         except Exception as e:  # noqa: BLE001
             print("bot: spellings export failed", e)
         FOUND.clear()
-    STATE.write_text(json.dumps(st, ensure_ascii=False) + "\n", encoding="utf-8")
+    STATE.write_text(json.dumps(seal(st), ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _remind(st, chat, key, text, share_text):
