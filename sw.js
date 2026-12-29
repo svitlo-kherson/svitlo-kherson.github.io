@@ -1,7 +1,11 @@
 // Offline support: always try the network first (bypassing the browser cache),
-// fall back to the last saved copy only when there is no internet.
+// fall back to the last saved copy when there is no internet, the server fails,
+// or — for the page itself — the network is too slow (mobile internet during an outage):
+// after SLOW ms the saved page opens, and the fresh one is still saved for the next time.
+// The data files are never swapped for old ones because of slowness: the page asks for them itself.
 const C = 'grafik-v189';
 const DATA = './data.json';
+const SLOW = 4000;
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(['./', DATA, './manifest.webmanifest', './icon-192.png'])));
   self.skipWaiting();
@@ -13,10 +17,14 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const key = u.pathname.endsWith('/data.json') ? DATA : (e.request.mode === 'navigate' && !/\/(privacy|misto)\.html$/.test(u.pathname) ? './' : u.pathname);
-  e.respondWith(
-    fetch(new Request(u.href, { cache: 'no-cache', credentials: 'same-origin' })).then(r => {
-      if (r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(key, cp)); }
-      return r;
-    }).catch(() => caches.match(key, { ignoreSearch: true }))
-  );
+  const saved = () => caches.match(key, { ignoreSearch: true });
+  const net = fetch(new Request(u.href, { cache: 'no-cache', credentials: 'same-origin' })).then(r => {
+    if (r.ok) { const cp = r.clone(); e.waitUntil(caches.open(C).then(c => c.put(key, cp)).catch(() => {})); }
+    return r;
+  });
+  const answer = net.then(r => r.status >= 500 ? saved().then(c => c || r) : r, () => saved().then(c => c || Response.error()));
+  if (e.request.mode !== 'navigate') { e.respondWith(answer); return; }
+  e.waitUntil(answer.catch(() => {}));       // keep downloading after the saved page is shown
+  const late = new Promise(ok => setTimeout(ok, SLOW)).then(saved).then(c => c || answer);
+  e.respondWith(Promise.race([answer, late]));
 });
