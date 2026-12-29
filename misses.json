@@ -116,13 +116,6 @@
    "status": "not checked yet"
   },
   {
-   "q": "філатова",
-   "users": 2,
-   "last": "2026-12-28",
-   "status": "learned",
-   "fixed_as": "Філатова"
-  },
-  {
    "q": "олешківська",
    "users": 2,
    "last": "2026-12-28",
@@ -151,6 +144,13 @@
    "users": 2,
    "last": "2026-12-28",
    "status": "not checked yet"
+  },
+  {
+   "q": "філатова",
+   "users": 2,
+   "last": "2026-12-29",
+   "status": "learned",
+   "fixed_as": "Філатова"
   },
   {
    "q": "вищнева",
