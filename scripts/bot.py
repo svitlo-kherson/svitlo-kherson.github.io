@@ -6860,7 +6860,7 @@ def remind_soon(st, now=None):
                 if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
                     d.pop(h, None)
                     break
-    st["rem"] = sorted(k for k in done if today in k)[-500:]
+    st["rem"] = sorted(k for k in done if today in k)
     return sent_n
 
 
@@ -6929,7 +6929,7 @@ def remind_back(st, now=None):
                 if "403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower():
                     d.pop(h, None)
                     break
-    st["rem"] = sorted(k for k in done if today in k)[-500:]
+    st["rem"] = sorted(k for k in done if today in k)
     return sent_n
 
 
