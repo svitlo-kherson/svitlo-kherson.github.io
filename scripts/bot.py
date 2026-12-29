@@ -293,6 +293,17 @@ SAFETY = [
 ]
 
 
+def city_rubric(st, now=None):
+    """One «interesting» post a day about the city and home (rubric.py; off until the owner says yes)."""
+    import rubric
+    rubric.city_rubric(st, now)
+
+
+def _week_has_dates(now):
+    import rubric
+    return rubric.ON and bool(rubric.week_dates(now.date()))
+
+
 def weekly_extra(st, now=None):
     """Monday ~10:00 «how to find your підчерга», Wednesday ~12:00 a winter safety tip, the 1st of a month ~12:00 the month
     in numbers — in the Telegram channel (silent) and the Viber channel. Each once; nothing while auto_off."""
@@ -301,7 +312,7 @@ def weekly_extra(st, now=None):
         return
     w = st.setdefault("wx2", {})
     day = now.date().isoformat()
-    if HOWTO_ON and now.weekday() == 0 and 10 <= now.hour < 11 and w.get("howto") != day:
+    if HOWTO_ON and now.weekday() == 0 and 10 <= now.hour < 11 and w.get("howto") != day and not _week_has_dates(now):
         w["howto"] = day
         to_channel(HOWTO, silent=True)
     if SAFETY_ON and now.weekday() == 2 and 12 <= now.hour < 13 and w.get("safety") != day:
@@ -7456,7 +7467,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
+            for f in (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames):
                 try:
                     f(st)
                 except Exception as e:  # noqa: BLE001

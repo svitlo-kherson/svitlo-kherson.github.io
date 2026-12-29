@@ -1,0 +1,102 @@
+"""misto.html — the page about the city: stories, home tips, riddles, games. Made from rubrics.json, the same texts as the posts.
+
+  python scripts/misto.py      after every change of rubrics.json (test_rubric.py checks that the page is fresh)
+Plain HTML: opens on an old phone, readable without JavaScript, found by search engines. Every card has a link of its own to forward."""
+import html
+import json
+import pathlib
+import urllib.parse
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SITE = "https://svitlo-kherson.github.io/"
+PAGE = SITE + "misto.html"
+JAR = "https://send.monobank.ua/jar/57vSCo5spS"
+E = html.escape
+
+CSS = """:root{color-scheme:light dark;--bg:#fff;--ink:#141519;--mute:#4f535b;--line:#d9d8d2;--card:#f5f4ef;--link:#0b57a4}
+@media (prefers-color-scheme:dark){:root{--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+header{background:#141519;color:#f6f4ec;padding:20px 16px 26px}header>div,main{max-width:860px;margin:0 auto}
+header a.back{color:#ffd21f;display:inline-block;padding:10px 0}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.15;margin:8px 0}header p{margin:0;max-width:34em}
+main{padding:8px 16px 48px}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}
+nav a,.btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 18px;border-radius:14px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+nav a{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn{border:0;background:#ffd21f;color:#141519}
+h2{font-size:28px;line-height:1.2;margin:40px 0 4px;scroll-margin-top:12px}h2+p{margin:0 0 14px;color:var(--mute)}
+article{background:var(--card);border-radius:18px;padding:16px 18px;margin:12px 0;scroll-margin-top:12px}
+article:target{outline:4px solid #ffd21f}
+h3{font-size:22px;line-height:1.25;margin:0 0 6px}article p{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px;font-size:17px}
+.row a,.row button{color:var(--link);background:none;border:0;padding:10px 0;font:inherit;text-decoration:underline;cursor:pointer;min-height:44px}
+details{margin-top:8px}summary{cursor:pointer;font-weight:700;color:var(--link);padding:10px 0;min-height:44px}
+.end{margin-top:44px;padding-top:8px;border-top:2px solid var(--line)}.end .btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+a{color:var(--link)}:focus-visible{outline:3px solid #ffd21f;outline-offset:3px}"""
+
+JS = """document.querySelectorAll('[data-sh]').forEach(function(b){b.onclick=function(){
+ var a=document.getElementById(b.dataset.sh),u=location.origin+location.pathname+'#'+b.dataset.sh,h=a.querySelector('h3'),t=h?h.textContent:a.querySelector('p').textContent;
+ if(navigator.share){navigator.share({title:t,text:t,url:u}).catch(function(){});return}
+ var done=function(){var o=b.textContent;b.textContent='Посилання скопійовано';setTimeout(function(){b.textContent=o},2500)};
+ if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(done,function(){prompt('Скопіюйте посилання:',u)});else prompt('Скопіюйте посилання:',u)}});
+document.querySelectorAll('[data-sh]').forEach(function(b){b.hidden=false})"""
+
+
+def card(aid, x):
+    ans = f"<details><summary>Показати відповідь</summary><p>{E(x['a'][:1].upper() + x['a'][1:])}</p></details>" if "a" in x else ""
+    src = f'<a href="{E(urllib.parse.quote(x["s"], safe=":/()%"))}" target="_blank" rel="noopener">Джерело</a>' if x.get("s") else ""
+    head = f"<h3>{E(x['t'])}</h3>" if x.get("t") else ""
+    return (f'<article id="{aid}">{head}<p>{E(x["b"])}</p>{ans}'
+            f'<div class="row"><button type="button" data-sh="{aid}" hidden>Переслати</button>{src}</div></article>')
+
+
+def page(d, links):
+    parts = [("istorii", "🏛 Херсон, який ми любимо", "Короткі історії про місто й край.", "city", "Історії"),
+             ("dim", "🏠 Дім і гаманець", "Як не попастися шахраям і менше платити.", "home", "Дім"),
+             ("zagadky", "🧩 Загадки", "Для дітей і дорослих. Спершу подумайте, потім відкрийте відповідь.", "riddle", "Загадки"),
+             ("razom", "🎲 Разом, без екранів", "Ігри, для яких не потрібні ні світло, ні інтернет.", "family", "Ігри")]
+    nav = "".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, _, n in parts)
+    body = "\n".join(f'<h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + "\n".join(card(f"{k}-{n}", x) for n, x in enumerate(d[k], 1)) for i, h, p, k, _ in parts)
+    desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
+    return f"""<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Херсон: історії міста, загадки, поради | Світло Херсон</title>
+<meta name="description" content="{E(desc)}">
+<link rel="canonical" href="{PAGE}">
+<meta property="og:title" content="Херсон: історії міста, загадки й поради"><meta property="og:description" content="{E(desc)}">
+<meta property="og:url" content="{PAGE}"><meta property="og:image" content="{SITE}og.png"><meta property="og:locale" content="uk_UA">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+{CSS}
+</style>
+</head>
+<body>
+<header><div><a class="back" href="./">← Графік світла за адресою</a>
+<h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div></header>
+<main>
+<nav aria-label="Розділи">{nav}</nav>
+{body}
+<section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
+<div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
+<p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
+<p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p></section>
+</main>
+<script>
+{JS}
+</script>
+</body>
+</html>
+"""
+
+
+def build():
+    here = pathlib.Path(__file__).parent
+    return page(json.loads((here / "rubrics.json").read_text(encoding="utf-8")), json.loads((here / "links.json").read_text(encoding="utf-8")))
+
+
+if __name__ == "__main__":
+    (ROOT / "misto.html").write_text(build(), encoding="utf-8", newline="\n")
