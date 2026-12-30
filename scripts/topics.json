@@ -15,14 +15,19 @@
  "open_removed": true,
  "safety_v2": true,
  "auto": 1859,
- "general_h": "b1dc36d73f52",
+ "general_h": "50f2264cb976",
  "docs": 1868,
  "school": 1870,
  "meet": 2322,
  "ideas": 2592,
  "closed": [
+  "auto",
+  "docs",
+  "help",
+  "ideas",
   "meet",
-  "school"
+  "school",
+  "talk"
  ],
  "move_ads": true,
  "v3": true,
@@ -30,5 +35,18 @@
  "v5": true,
  "v6": true,
  "warm": 6066,
- "v7": true
+ "v7": true,
+ "gone": [
+  "help",
+  "pets",
+  "rent",
+  "ride",
+  "auto",
+  "docs",
+  "ideas",
+  "school",
+  "meet"
+ ],
+ "v8": true,
+ "channel_v1": true
 }
