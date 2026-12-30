@@ -130,6 +130,8 @@ def report(st, now, fetch=None, page=None):
         text += "\n\n<b>«Місто» в боті</b>, відкривали: " + " · ".join(f"{lab} <b>{n}</b>" for lab, n in rows if n)
         sent = sum(c.get("cs_" + k, 0) for k in bot.citymenu.TOPICS)
         text += f"\nНадіслано за темами: <b>{sent}</b>" if sent else ""
+    if bot.masters.live(st) or c.get("ms"):
+        text += f"\n\n<b>Майстри</b>: у списку <b>{len(bot.masters.live(st))}</b>, номерів узяли за тиждень <b>{c.get('ms_p', 0)}</b>"
     if c.get("hp"):
         top = sorted(((n, k[3:]) for k, n in c.items() if k.startswith("hp_") and k[3:] in bot.helpme.CASES), reverse=True)[:5]
         text += f"\n\n<b>«Куди звернутися?»</b>, підказали: <b>{c['hp']}</b>" + (". Найчастіше: " + " · ".join(f"{bot.helpme.CASES[k]['b']} {n}" for n, k in top) if top else "")

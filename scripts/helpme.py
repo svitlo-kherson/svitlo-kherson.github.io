@@ -149,6 +149,12 @@ def find(text):
     return None
 
 
+def hot(text):
+    """Danger, violence, fraud: these words are answered before anything else."""
+    k = find(text)
+    return bool(k and CASES[k].get("hot"))
+
+
 def _tel(refs, more):
     import city_pages
     ph, rows = city_pages.phones(), []
