@@ -410,6 +410,47 @@ def render_tomorrow_tall(day=None, data=None, news=None, title="Завтра"):
     return buf.getvalue()
 
 
+def render_alarm(kind, now, subs=(), tall=False):
+    """The red picture over an accident post (30.12.2026): text can't be coloured in Telegram or Viber, a picture can. The same red as
+    the bar on the site. kind «city» — «Аварійні відключення» (ab_channel), «subs» — «Світла немає не за графіком» (big_acc_channel).
+    tall: for Viber (it cuts the sides of a wide one); wide: Telegram and Facebook. No reason and no source here: they can change
+    while the post is up, the text under the picture says them."""
+    RED, DARK = "#c62828", "#8e1b1b"
+    W, H = (900, 1080) if tall else (1200, 675)
+    img = Image.new("RGB", (W, H), RED)
+    d = ImageDraw.Draw(img)
+
+    def fit(text, size, bold, maxw):
+        while size > 22 and d.textlength(text, font=_font(size, bold)) > maxw:
+            size -= 2
+        return _font(size, bold)
+    if kind == "city":
+        lines, sub = ["Аварійні", "відключення", "в Херсоні"], "Графік зараз може не діяти"
+    else:
+        lines, sub = ["Світла немає", "не за графіком"], ("Підчерги: " if len(subs) > 1 else "Підчерга ") + ", ".join(subs) if subs else "Так пишуть сусіди"
+    m = 56
+    d.text((m, 44), f"{now.day} {MONTHS[now.month - 1]}, {now:%H:%M}", font=_font(38, True), fill=WHITE)
+    k = 1.5 if tall else 1.25                                      # a lightning bolt, drawn: the font has no colour emoji
+    bx, by = W - m - 110 * k, 40
+    d.polygon([(bx + x * k, by + y * k) for x, y in ((66, 0), (0, 92), (46, 92), (28, 168), (110, 64), (60, 64), (92, 0))], fill=YEL)
+    size = min(fit(t, 112 if tall else 88 if len(lines) > 2 else 100, True, W - 2 * m - (0 if tall else 170)).size for t in lines)
+    foot = 230 if tall else 150
+    step = size * 1.16
+    room = H - foot - 110
+    y = 104 + max(0, (room - step * len(lines) - 80) / 2) + (40 if tall else 0)
+    for t in lines:
+        d.text((m, y), t, font=_font(size, True), fill=WHITE)
+        y += step
+    d.text((m, y + 16), sub, font=fit(sub, 46 if tall else 42, True, W - 2 * m), fill=YEL)
+    d.rectangle((0, H - foot, W, H), fill=DARK)
+    ph, site = "Херсонобленерго: 1549, (0552) 48-06-20", "Ваша підчерга: svitlo-kherson.github.io"
+    d.text((m, H - foot * 0.68), ph, font=fit(ph, 38, True, W - 2 * m), fill=WHITE, anchor="lm")
+    d.text((m, H - foot * 0.30), site, font=fit(site, 34, False, W - 2 * m), fill=WHITE, anchor="lm")
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["tomorrow"]:
         Path("card-tomorrow.png").write_bytes(render_tomorrow())

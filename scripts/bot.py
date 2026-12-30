@@ -1591,11 +1591,59 @@ def big_text(items, closed=""):
     return text
 
 
-def big_acc_channel(st, now=None, send=None):
+# The red picture on accident posts (30.12.2026, the owner's ask): text can't be red in Telegram or Viber. Off → the same posts as text.
+RED_ON = True
+
+
+def red_send(send, name, kind, text, now, kb=None, photo=None):
+    """An accident post in the channel: the red picture with the text under it, or the text alone if the picture did not go.
+    Returns (message id, is it a picture) — a picture's text is edited by another method (red_edit)."""
+    if RED_ON and photo and len(re.sub(r"<[^>]+>", "", text)) <= 900:            # Telegram takes 1024 under a picture; room for «✅ …»
+        try:
+            import card
+            return photo("@" + name, card.render_alarm(kind, now), caption=text, reply_markup=kb)["message_id"], True
+        except Exception as e:  # noqa: BLE001
+            print("bot: red picture failed", str(e)[:80])
+    extra = {"reply_markup": kb} if kb else {}
+    return send("sendMessage", chat_id="@" + name, text=text, disable_notification=True, disable_web_page_preview=True, **extra)["message_id"], False
+
+
+def red_edit(send, name, mid, text, pic):
+    if pic:
+        return send("editMessageCaption", chat_id="@" + name, message_id=mid, caption=text, parse_mode="HTML")
+    return send("editMessageText", chat_id="@" + name, message_id=mid, text=text, disable_web_page_preview=True)
+
+
+def vb_red(st, kind, text, now, subs_=()):
+    """The same post in Viber (tall picture) and Facebook (wide). The text alone when another picture waits, or late in the evening
+    (vb_pic posts nothing after 22:00); not online in 8 minutes → the text alone too."""
+    if RED_ON and not st.get("vb_pic") and (now.hour, now.minute) < (21, 45):
+        try:
+            import card
+            if vb_pic_queue(st, card.render_alarm(kind, now, subs_, tall=True), text, now.date(), now, prefix=f"acc-{now:%H%M}",
+                            fb_png=card.render_alarm(kind, now, subs_)):
+                st["vb_pic"].update(late=480, red=kind)
+                return True
+        except Exception as e:  # noqa: BLE001
+            print("bot: red picture for viber failed", type(e).__name__)
+            st.pop("vb_pic", None)
+    return vb(text, st)
+
+
+def vb_red_drop(st, kind):
+    """The accident ended before its picture went out: don't post it. True → Viber never heard of it, so no «✅» there either."""
+    if (st.get("vb_pic") or {}).get("red") != kind:
+        return False
+    st.pop("vb_pic")
+    return True
+
+
+def big_acc_channel(st, now=None, send=None, photo=None):
     """A big accident (BIG_MIN neighbours of a підчерга, light due by the schedule and announcements) → one silent post in the channel;
     more підчерги meanwhile → the same post is edited; when the neighbours say light is back → «✅ 19:40 — світло повернули» added.
     By day only (8–21), at most BIG_DAY posts a day, nothing while the owner stopped automatic posts (auto_off)."""
     now = now or datetime.datetime.now(KYIV)
+    photo = photo or (None if send else send_photo)
     send = send or api
     name = channel_name()
     b = st.setdefault("big", {})
@@ -1631,9 +1679,9 @@ def big_acc_channel(st, now=None, send=None):
             cur["closed"] = f"{now:%H:%M}"
             bump(st, "ap_bigfix")
             try:
-                send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"]) + "\n\n" + fx,
-                     disable_web_page_preview=True)
-                vb(fx, st)
+                red_edit(send, name, cur["mid"], big_text(cur["items"]) + "\n\n" + fx, cur.get("pic"))
+                if not vb_red_drop(st, "subs"):
+                    vb(fx, st)
             except Exception as e:  # noqa: BLE001
                 print("bot: big accident correction failed", str(e)[:80])
             return
@@ -1649,7 +1697,7 @@ def big_acc_channel(st, now=None, send=None):
         if (new or grew) and 8 <= now.hour < 21:
             cur["items"] = [(y[0], max(y[1], cnt.get(y[0], 0)), *y[2:]) for y in cur["items"] if y[0] in subs_now or y not in gone] + new
             try:
-                send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"]), disable_web_page_preview=True)
+                red_edit(send, name, cur["mid"], big_text(cur["items"]), cur.get("pic"))
             except Exception as e:  # noqa: BLE001
                 print("bot: big accident edit failed", str(e)[:80])
         elif len(gone) == len(cur["items"]):
@@ -1658,9 +1706,9 @@ def big_acc_channel(st, now=None, send=None):
             for x in cur["items"]:
                 lc[x[0]] = int(t)
             try:
-                send("editMessageText", chat_id="@" + name, message_id=cur["mid"], text=big_text(cur["items"], cur["closed"]),
-                     disable_web_page_preview=True)
-                vb(f"✅ {cur['closed']} — сусіди пишуть, що світло повернули: {', '.join(x[0] for x in cur['items'])}.", st)
+                red_edit(send, name, cur["mid"], big_text(cur["items"], cur["closed"]), cur.get("pic"))
+                if not vb_red_drop(st, "subs"):
+                    vb(f"✅ {cur['closed']} — сусіди пишуть, що світло повернули: {', '.join(x[0] for x in cur['items'])}.", st)
             except Exception as e:  # noqa: BLE001
                 print("bot: big accident close failed", str(e)[:80])
         return
@@ -1672,11 +1720,11 @@ def big_acc_channel(st, now=None, send=None):
         return
     live.sort(key=lambda x: -x[1])
     try:
-        r = send("sendMessage", chat_id="@" + name, text=big_text(live), disable_notification=True, disable_web_page_preview=True,
-                 reply_markup={"inline_keyboard": [[{"text": "📍 Мій графік", "url": "https://svitlo-kherson.github.io/"},
-                                                    {"text": "🔌 Повідомити", "url": "https://t.me/svitlokherson_bot?start=nl_"}]]})
-        b["cur"] = {"mid": r["message_id"], "t": int(t), "items": live}
-        vb(big_text(live), st)
+        mid, pic = red_send(send, name, "subs", big_text(live), now, photo=photo,
+                            kb={"inline_keyboard": [[{"text": "📍 Мій графік", "url": "https://svitlo-kherson.github.io/"},
+                                                     {"text": "🔌 Повідомити", "url": "https://t.me/svitlokherson_bot?start=nl_"}]]})
+        b["cur"] = {"mid": mid, "t": int(t), "items": live, "pic": pic}
+        vb_red(st, "subs", big_text(live), now, [x[0] for x in live])
         b["n"] = b.get("n", 0) + 1
         bump(st, "ap_big")
     except Exception as e:  # noqa: BLE001
@@ -7313,9 +7361,10 @@ def ab_close_reply(st, now=None, send=None):
             print("bot: acc bar close reply failed", str(e)[:80])
 
 
-def ab_channel(st, now=None, send=None):
+def ab_channel(st, now=None, send=None, photo=None):
     """Keep the channel/Viber copy of the bar in step with AB_NOW (called every ~2 minutes)."""
     now = now or datetime.datetime.now(KYIV)
+    photo = photo or (None if send else send_photo)
     send = send or api
     ab_close_reply(st, now, send)
     p = st.setdefault("abp", {})
@@ -7333,12 +7382,12 @@ def ab_channel(st, now=None, send=None):
             send("deleteMessage", chat_id="@" + name, message_id=p["mid"])
         except Exception as e:  # noqa: BLE001
             print("bot: acc bar delete failed", str(e)[:80])
-        if p.get("vb"):
+        if p.get("vb") and not vb_red_drop(st, "city"):
             if 7 <= now.hour < 22:
                 vb(ab_end_text(p), st)
             else:
                 p["vb_end"] = f"{now:%H:%M}"      # ended at night: «✅» goes to Viber/Facebook at 7:00, not never
-        for k in ("mid", "since", "vb", "txt"):
+        for k in ("mid", "since", "vb", "txt", "pic"):
             p.pop(k, None)
     if p.get("vb_end") and 7 <= now.hour < 22:
         if not up:
@@ -7350,7 +7399,7 @@ def ab_channel(st, now=None, send=None):
     if p.get("mid"):
         if txt != p.get("txt"):                 # the reason changed (neighbours → ХМВА): a quiet edit
             try:
-                send("editMessageText", chat_id="@" + name, message_id=p["mid"], text=txt, disable_web_page_preview=True)
+                red_edit(send, name, p["mid"], txt, p.get("pic"))
                 p["txt"] = txt
             except Exception as e:  # noqa: BLE001
                 if "not modified" not in str(e):
@@ -7359,11 +7408,11 @@ def ab_channel(st, now=None, send=None):
     if not 7 <= now.hour < 22 or p.get("n", 0) >= AB_POST_DAY:
         return
     try:
-        mid = send("sendMessage", chat_id="@" + name, text=txt, disable_notification=True, disable_web_page_preview=True)["message_id"]
+        mid, pic = red_send(send, name, "city", txt, now, photo=photo)
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar post failed", str(e)[:80])
         return
-    p.update(mid=mid, since=AB_NOW.get("since"), txt=txt, n=p.get("n", 0) + 1)
+    p.update(mid=mid, pic=pic, since=AB_NOW.get("since"), txt=txt, n=p.get("n", 0) + 1)
     bump(st, "ap_abar")
     try:
         send("pinChatMessage", chat_id="@" + name, message_id=mid, disable_notification=True)
@@ -7375,7 +7424,7 @@ def ab_channel(st, now=None, send=None):
         print("bot: acc bar pin failed", str(e)[:80])
     big = (st.get("big") or {}).get("cur") or {}
     if not (big and now.timestamp() - big.get("t", 0) < 3600):       # the big-accident post went to Viber within the hour
-        p["vb"] = bool(vb(ab_post_text(AB_NOW).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", ""), st))
+        p["vb"] = bool(vb_red(st, "city", ab_post_text(AB_NOW).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", ""), now))
 
 
 def publish_streets(st, now=None):
