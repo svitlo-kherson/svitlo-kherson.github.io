@@ -128,3 +128,59 @@ def tap(st, cb):
     st["tip"].pop(k)
     bot.answer_cb(cb)
     bot.api("sendMessage", chat_id=cb["message"]["chat"]["id"], text=said)
+
+
+# ---------- one time, 30.12.2026: the bot's subscribers are invited to the channel because of «Херсон сьогодні» (the owner approved the text) ----------
+INVITE_DAYS = {"2026-12-30": (11, 19), "2026-12-31": (11, 15)}      # hours; after that the rest is not invited
+INVITE = ("☀️ Щоранку в нашому каналі — «Херсон сьогодні»: світло, вода, транспорт і погода в одному короткому повідомленні.\n"
+          "Без звуку й без спаму. Ваші сповіщення в боті лишаються як є.")
+SLICE = 15                                    # seconds in one go: between the goes the bot answers people
+
+
+def invite(st, now=None):
+    """Each subscriber who is not in the channel gets one silent message, ever. The mark is put before sending: at worst someone is missed."""
+    import bot
+    now = now or datetime.datetime.now(bot.KYIV)
+    a, b = INVITE_DAYS.get(now.date().isoformat(), (0, 0))
+    name = bot.channel_name()
+    if not a <= now.hour < b or st.get("auto_off") or bot.AB_NOW or not name or st.get("oq"):
+        return
+    t0, n, c = time.time(), 0, st.setdefault("invc", {"sent": 0, "in": 0, "no": 0})
+    for h, e in list((st.get("sb") or {}).items()):
+        if e.get("inv"):
+            continue
+        if time.time() - t0 > SLICE:
+            break
+        uid = bot._dec(e.get("c", ""))
+        if not uid:
+            continue
+        try:
+            there = (bot.api("getChatMember", chat_id="@" + name, user_id=uid) or {}).get("status") in ("member", "administrator", "creator", "restricted")
+        except Exception as ex:  # noqa: BLE001
+            if not re.search(r"not found|PARTICIPANT_ID_INVALID", str(ex), re.I):
+                print("bot: invite check failed", str(ex)[:80])
+                if "429" in str(ex):
+                    break
+                continue                      # not known: asked again in the next go
+            there = False
+        e["inv"] = e["chi"] = 1               # chi: the short line of channel_invite is not needed either
+        n += 1
+        if there:
+            c["in"] += 1
+            continue
+        try:
+            bot.api("sendMessage", chat_id=uid, text=INVITE, disable_notification=True,
+                    reply_markup={"inline_keyboard": [[{"text": "📣 Відкрити канал", "url": f"https://t.me/{name}"}]]})
+            c["sent"] += 1
+        except Exception as ex:  # noqa: BLE001
+            if "429" in str(ex):
+                e.pop("inv")                  # refused, not delivered
+                break
+            c["no"] += 1
+            if re.search(r"403|blocked|deactivated", str(ex), re.I):
+                st["sb"].pop(h, None)         # the person stopped the bot
+            else:
+                print("bot: invite failed", str(ex)[:80])
+    if n:
+        bot.STATE.write_text(bot.json.dumps(bot.seal(st), ensure_ascii=False) + "\n", encoding="utf-8")     # a crash must not invite twice
+        print("bot: invite", c)
