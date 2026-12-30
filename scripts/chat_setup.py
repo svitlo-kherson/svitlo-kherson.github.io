@@ -49,7 +49,7 @@ PLAN = [
      "<b>Шукаю:</b> що потрібно + район\n<b>Пропоную:</b> що вмію + район + ціна + контакт\n\n"
      "Одне оголошення на день. Без посилань — бот видаляє."),
     ("rent", "🏠 Оренда житла", 9367192,
-     "🏠 <b>Оренда житла</b>\n\n<b>Здам / Шукаю</b> · кімнат · район · ціна · чи є генератор/укриття поруч · контакт. Бажано з фото.\n\n"
+     "🏠 <b>Оренда житла</b>\n\n<b>Здам / Шукаю</b> · кімнат · район · ціна · чи є генератор/укриття поруч · контакт.\n\n"
      "Одне оголошення на день. Без посилань і агентств-спамерів."),
     ("ride", "🚗 Попутки й підвезти", 7322096,
      "🚗 <b>Попутки й підвезти</b>\n\n<b>Звідки → куди · коли · скільки місць · контакт</b>.\nНаприклад: «Херсон → Миколаїв, завтра 8:00, 2 місця»."),
@@ -103,7 +103,12 @@ GENERAL = ("👋 <b>Вітаємо в чаті сусідів «Світло Х�
            "📣 Термінові новини — у каналі @svitlokherson\n\n"
            "🙏 Запросіть сусідів і рідних — що більше нас, то точніше видно, де немає світла.\n"
            "Без реклами, спаму й сварок — бот видаляє такі повідомлення.\n"
-           "🛡 Не пишемо про прильоти й наслідки обстрілів і не публікуємо адреси укриттів, пунктів незламності й місць, де збираються люди, а також де стоять ТЦК чи блокпости: ворог читає відкриті чати.")
+           "\n🛡 <b>Щоб не допомогти ворогу, тут не пишемо:</b>\n"
+           "• про прильоти, вибухи, дрони, пошкодження й роботу рятувальників;\n"
+           "• про військових, техніку, блокпости, ТЦК і захисні сітки;\n"
+           "• адреси укриттів, пунктів незламності й місць, де збираються люди.\n"
+           "📷 Фото — лише в темах «Продам» і «Тварини», без вулиць і будинків.\n"
+           "Бот прибирає такі повідомлення, навіть виправлені. Потрібна допомога — 112.")
 
 
 # 27.12: people write in General — it becomes «Загальне», five quiet topics are closed (history stays, the bot posts their things in General)
@@ -261,6 +266,13 @@ def main():
             print("видалено", mid, "OK" if r.get("ok") else r.get("description"))
         done["v6"] = True
         save()
+    if done.get("rent") and not done.get("v7"):
+        # 30.12: photos only in «Продам» and «Тварини» — «Оренда» no longer asks for them
+        r = call("editMessageText", chat_id=chat, message_id=done["rent"] + 1, text=rules["rent"][1])
+        print("правило rent", "оновлено" if r.get("ok") or "not modified" in str(r.get("description")) else r.get("description"))
+        if r.get("ok") or "not modified" in str(r.get("description")):
+            done["v7"] = True
+            save()
     # members: may write, send photos and videos, invite; may NOT send voice/audio/round videos/files (spam, other people's
     # recordings, wartime safety), create topics, pin, change the chat, send polls or link previews
     call("setChatPermissions", chat_id=chat, use_independent_chat_permissions=True, permissions={

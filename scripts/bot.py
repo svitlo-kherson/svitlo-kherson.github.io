@@ -21,6 +21,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lively  # noqa: E402
 import safety  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -157,7 +158,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip")
 
 
 def _prv_stream(raw, nonce):
@@ -1908,7 +1909,7 @@ def ack_all(ups):
     """In a rush many taps come at once and are handled one by one: stop the «loading» on all the buttons right away (30.12).
     Taps answered with a pop-up text (cv…, st_…) are left to their own code."""
     cbs = [u["callback_query"] for u in ups if "callback_query" in u]
-    cbs = [c for c in cbs if c.get("data") == "st_open" or not (c.get("data") or "").startswith(("cv", "st_"))]
+    cbs = [c for c in cbs if c.get("data") == "st_open" or not (c.get("data") or "").startswith(("cv", "st_", "pr_"))]
     if len(ups) < 2 or not cbs:
         return
 
@@ -3601,6 +3602,9 @@ def handle_callback(st, cb):
         e_ = (st.get("sb") or {}).get(who(cb["from"]["id"]))
         if e_ and e_.get("bkn"):
             e_["bkn"] = 0
+    if data.startswith("pr_"):
+        lively.tap(st, cb)                      # «Порада тижня»
+        return
     if data.startswith("cv"):
         bump(st, "ar_cv")                       # the «у вас є?» post is answered by its buttons
         chat_vote(st, cb)                       # a tap in the chat: a quiet pop-up, no new messages there
@@ -3985,6 +3989,8 @@ def handle_group(msg, st=None):
                 if nm not in st["greet"]:
                     st["greet"] = (st["greet"] + [nm])[-10:]
         try_delete(chat, msg["message_id"])
+        return
+    if lively.porada(st, msg):
         return
     uid = (msg.get("from") or {}).get("id")
     if not uid or is_admin(chat, uid) or (msg.get("sender_chat") or {}).get("id") == chat:
@@ -7963,7 +7969,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
