@@ -174,6 +174,9 @@ def main():
                 done["general"] = r["result"]["message_id"]
         TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         return
+    if os.environ.get("RECOVER") == "icons":            # only look: which topic icons Telegram offers
+        print("значки:", " ".join(x.get("emoji", "") for x in call("getForumTopicIconStickers").get("result", [])))
+        return
     save = lambda: TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     lost = [k for k in os.environ.get("RECOVER", "").split(",") if k and not done.get(k)]
     if lost:            # topics a crashed run created but did not save: find them (reopen on an open topic changes nothing)
