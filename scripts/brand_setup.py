@@ -19,6 +19,7 @@ API = "https://api.telegram.org"
 
 
 def call(m, files=None, **p):
+    p = p or {"_": "1"}                                        # Telegram refuses a multipart body with no fields
     b = uuid.uuid4().hex
     body = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{json.dumps(v) if isinstance(v, dict) else v}\r\n'.encode() for k, v in p.items())
     for k, v in (files or {}).items():
@@ -29,7 +30,7 @@ def call(m, files=None, **p):
             res = json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
         res = json.loads(e.read().decode() or "{}")
-    print(m, "OK" if res.get("ok") else res.get("description"))
+    print(m, "OK" if res.get("ok") else res)
     return res
 
 
