@@ -10,26 +10,26 @@ SITE = "https://svitlo-kherson.github.io/"
 
 # (key, name, icon colour from the allowed Telegram set, pinned rule)
 PLAN = [
-    ("news", "📢 Новини «Світло Херсон»", 16749490,
-     "📢 <b>Новини «Світло Херсон»</b>\n\nТут — термінові новини про світло, воду, газ і зміни графіка. Писати сюди може тільки адміністрація; обговорюйте в «💡 Світло»."),
-    ("light", "💡 Світло: де є, де немає", 16766590,
+    ("news", "Новини міста", 16749490,
+     "📢 <b>Новини міста</b>\n\nТут — термінові новини про світло, воду, газ і зміни графіка. Писати сюди може тільки адміністрація; обговорюйте в «💡 Світло»."),
+    ("light", "Світло: де є, де немає", 16766590,
      "💡 <b>Світло: де є, де немає</b>\n\nПишіть коротко: <b>вулиця + підчерга + що сталося</b>.\n"
      "Наприклад: «Перекопська 20, 2.3 — немає світла з 14:10».\n\n"
      f"📅 Графік за вашою адресою: {SITE}\n"
      "🔌 Немає світла не за графіком? Натисніть у боті @svitlokherson_bot свою підчергу — коли повідомить багато сусідів, сайт покаже це всім.\n\n"
      "ℹ️ Ми не Херсонобленерго — світло не вимикаємо, а збираємо графік і повідомлення сусідів. "
      "Заявка про аварію: <b>1549</b> або <b>(0552) 48-06-20</b>."),
-    ("util", "💧 Вода, тепло, газ", 7322096,
+    ("util", "Вода, тепло, газ", 7322096,
      "💧 <b>Вода, тепло, газ</b>\n\nПишіть коротко: <b>вулиця (без номера будинку) — що сталося</b>.\nНаприклад: «Перекопська — немає води», «Ушакова — дали опалення».\n\n"
      "Бот підкаже, куди дзвонити, і порахує, скільки сусідів без води, тепла чи газу. Адрес у підсумку не показує.\n\n"
      "🛡 Про прильоти, вибухи й пошкодження тут не пишемо — ворог читає відкриті чати.\n\n"
      "📞 Водоканал 066 040 01 32 · Тепло 067 174 88 42 · Херсонгаз 050 396 75 10 · запах газу 104"),
-    ("warm", "🔋 Як зарядитися й зігрітися", 16766590,
+    ("warm", "Як зарядитися й зігрітися", 16766590,
      "🔋 <b>Як зарядитися й зігрітися</b>\n\n📍 Пункти незламності — на офіційній мапі в застосунку <b>Дія</b> (працює й без інтернету).\n"
      "☎️ Гаряча лінія Херсонської ОВА: <b>0 800 101 102</b>.\n\n"
      "🛡 Адрес пунктів незламності, укриттів і місць, де збираються люди, у чаті не пишемо — ворог читає відкриті чати. "
      "Тому тема лише для читання; питання — у «💬 Загальне»."),
-    ("market", "🛒 Оголошення: продам, оренда, попутки, тварини", 7322096,
+    ("market", "Оголошення", 7322096,
      "🛒 <b>Оголошення сусідів</b>\n\nПродам · куплю · обміняю · віддам · оренда · попутки · загубилися чи знайшлися тварини.\n\n"
      "Одне оголошення — одне повідомлення:\n"
      "<b>Що:</b> павербанк 20 000 мА·год\n<b>Ціна:</b> 800 грн, обмін або віддам\n<b>Район:</b> Шуменський\n<b>Контакт:</b> пишіть в особисті\n\n"
@@ -46,7 +46,7 @@ PLAN = [
      "☎️ Екстрено — 112. Аварія світла — Херсонобленерго (0552) 48-06-20."),
     ("pets", "🐾 Загубилися / знайшлися тварини", 16749490,
      "🐾 <b>Загубилися / знайшлися тварини</b>\n\nФото, район, коли бачили, як зв’язатися. Поділіться з сусідами — так знаходять найшвидше 💛"),
-    ("masters", "🔧 Майстри й послуги", 16478047,
+    ("masters", "Майстри й послуги", 16478047,
      "🔧 <b>Майстри й послуги</b>\n\nЕлектрик, сантехнік, ремонт техніки, генераторів, перевезення.\n\n"
      "<b>Шукаю:</b> що потрібно + район\n<b>Пропоную:</b> що вмію + район + ціна. Телефон — в особисті, не в чаті.\n\n"
      "Одне оголошення на день. Без посилань — бот видаляє."),
@@ -55,7 +55,7 @@ PLAN = [
      "Одне оголошення на день. Без посилань і агентств-спамерів."),
     ("ride", "🚗 Попутки й підвезти", 7322096,
      "🚗 <b>Попутки й підвезти</b>\n\n<b>Звідки → куди · коли · скільки місць · контакт</b>.\nНаприклад: «Херсон → Миколаїв, завтра 8:00, 2 місця»."),
-    ("jobs", "💼 Робота", 16766590,
+    ("jobs", "Робота", 16766590,
      "💼 <b>Робота</b>\n\nВакансії й пошук роботи в Херсоні: що за робота · район · оплата · контакт.\n"
      "Офіційні вакансії міста — на сайті svitlo-kherson.github.io (блок «Вакансії»).\n\n"
      "🚫 «Робота на дому», «легкі гроші», криптосхеми — видаляються."),
@@ -116,7 +116,11 @@ GENERAL = ("👋 <b>Вітаємо в чаті сусідів «Світло Х�
 
 
 # 27.12: people write in General — it becomes «Загальне», five quiet topics are closed (history stays, the bot posts their things in General)
-GENERAL_NAME = "💬 Загальне: питання, балачки"       # 30.12, the owner's choice: the light has its own topic
+GENERAL_NAME = "Загальне: питання, балачки"       # 30.12, the owner's choice: the light has its own topic
+# 30.12, 21:50: names without an emoji (Telegram drew «?» for it in the bubble), the emoji is the topic's icon. Bots may use only Telegram's own set
+# (run the workflow with recover=icons to see it); it has no water, so «Вода, тепло, газ» keeps the bubble with its first letter
+ICONS = {"news": "📣", "light": "💡", "market": "🛒", "masters": "🏠", "jobs": "💼", "warm": "⚡"}
+SERVICE_V12 = [6058, 6068, 6079, 6098, 6556, 6557]       # «закріпив», «тему закрито/перейменовано» of 30.12, each looked at on t.me; the ones that open a topic stay
 CLOSE_V3 = ["talk", "meet", "school", "docs", "auto"]
 # 30.12: 18 topics → 8. The owner chose to delete the nine where people wrote 0–2 messages in 16 days; «Балачки» is only closed, its history stays
 GONE_V8 = ["help", "pets", "rent", "ride", "auto", "docs", "ideas", "school", "meet"]
@@ -125,6 +129,16 @@ CHANNEL_ABOUT = ("Щоранку: світло, погода, транспорт
                  "📅 Графік за адресою: svitlo-kherson.github.io\n💬 Чат сусідів: @svitlo_kherson_chat\n🤖 Немає світла? Напишіть: @svitlokherson_bot")
 CLOSE_NOTE = ("🔒 <b>Тему закрито, щоб усе було в одному місці.</b>\n\n"
               "Пишіть, будь ласка, у «💬 Загальне» — там вас побачать більше сусідів. Бот і там підкаже телефони й відповість 💛")
+
+
+def service(chat_name, mid):
+    """Is this message a service one («тему перейменовано»)? By its public page; when in doubt — no: a person's message must not be deleted."""
+    try:
+        with urllib.request.urlopen(f"https://t.me/{chat_name}/{mid}?embed=1&mode=tme", timeout=15) as r:
+            page = r.read().decode("utf-8", "replace")
+    except OSError:
+        return False
+    return "Service message" in page and "tgme_widget_message_text" not in page
 
 
 def call(m, **p):
@@ -173,6 +187,9 @@ def main():
                 call("pinChatMessage", chat_id=chat, message_id=r["result"]["message_id"], disable_notification=True)
                 done["general"] = r["result"]["message_id"]
         TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        return
+    if os.environ.get("RECOVER") == "icons":            # only look: which topic icons Telegram offers
+        print("значки:", " ".join(x.get("emoji", "") for x in call("getForumTopicIconStickers").get("result", [])))
         return
     save = lambda: TOPICS.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     lost = [k for k in os.environ.get("RECOVER", "").split(",") if k and not done.get(k)]
@@ -324,6 +341,28 @@ def main():
         r = call("editMessageText", chat_id=chat, message_id=done["masters"] + 1, text=rules["masters"][1])
         print("v11: правило masters", "оновлено" if r.get("ok") else r.get("description"))
         done["v11"] = bool(r.get("ok") or "not modified" in str(r.get("description")).lower())
+        save()
+    if done.get("v11") and not done.get("v12"):
+        # 30.12, 21:53: icons, «Новини міста» and «Оголошення» (the owner's yes), then the traces of it go from the list of topics
+        ok = lambda r: r.get("ok") or "not modified" in str(r.get("description")).lower() or "NOT_MODIFIED" in str(r.get("description"))  # noqa: E731
+        ids = {x.get("emoji", "").replace("\ufe0f", ""): x.get("custom_emoji_id") for x in call("getForumTopicIconStickers").get("result", [])}
+        good = [ok(call("editGeneralForumTopic", chat_id=chat, name=GENERAL_NAME))]
+        for k in ("news", "light", "util", "warm", "market", "masters", "jobs"):
+            icon = ids.get(ICONS.get(k))
+            good.append(ok(call("editForumTopic", chat_id=chat, message_thread_id=done[k], name=rules[k][0], **({"icon_custom_emoji_id": icon} if icon else {}))))
+            print("v12:", k, bool(good[-1]), "значок" if icon else "без значка")
+        good.append(ok(call("editMessageText", chat_id=chat, message_id=done["news"] + 1, text=rules["news"][1])))
+        probe = call("sendMessage", chat_id=chat, text="🔧", disable_notification=True)
+        if probe.get("ok"):
+            last = probe["result"]["message_id"]
+            call("deleteMessage", chat_id=chat, message_id=last)
+            import time
+            time.sleep(3)
+            name = info.get("username")
+            for mid in SERVICE_V12 + list(range(last - 20, last)):
+                if name and service(name, mid):
+                    print("v12: службове", mid, bool(call("deleteMessage", chat_id=chat, message_id=mid).get("ok")))
+        done["v12"] = all(good)
         save()
     if not done.get("channel_v1"):
         ch = "@" + links["channel"].rstrip("/").split("/")[-1]
