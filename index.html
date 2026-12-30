@@ -1441,6 +1441,7 @@ html body .citynow .qt.me{position:relative;box-shadow:0 0 0 3px #22c55e,0 4px 1
 .tgk-new{font-style:normal;font-size:12px;font-weight:800;vertical-align:middle;padding:2px 7px;border-radius:999px;background:#ffd23f;color:#141519;margin-left:4px}
 #fw .gpsalt{order:3}.gpsalt{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#fff8d6;border:2px solid #f0c419;color:#1b1b1f;text-align:center}
 .gpsalt b{display:block;margin-bottom:6px;font-size:16px}.gpsalt button{display:block;width:100%;margin:6px 0;min-height:46px;border-radius:12px;border:2px solid #1b1b1f;background:#fff;color:#1b1b1f;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.gpsalt button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;text-align:left}.gpsalt button em{flex:none;font-style:normal;font-size:15px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ffd23f;color:#141519}
 .gpsalt small{display:block;font-size:14px;color:#555;margin-top:4px}
 .acts.up{padding:14px 0 6px}#add small{display:block;font-size:14px;font-weight:600;opacity:.9;margin-top:2px}#add{line-height:1.2;padding-top:10px;padding-bottom:10px}
 .now.nbw{box-shadow:inset 0 0 0 4px #e8590c}.nbr.warn a{color:inherit;font-weight:800;white-space:nowrap}
@@ -2837,21 +2838,34 @@ function dGroups(list){const ds=[...new Set(list.map(h=>h.d))],P=ds.map(dParts),
   const m=new Map();ds.forEach((d,i)=>m.set(d,f(i)));return m}
 /* a street or house the file does not have: find it on the map (OpenStreetMap) and look at the nearest houses that ARE in the file */
 const NOISEW=/^(?:вулиця|вул\.?|проспект|просп\.?|пр-т|провулок|пров\.?|шосе|бульвар|бул\.?|площа|пл\.?|узвіз|проїзд|тупик|набережна)$/i;
-function fileSub(road,num){const nm=String(road||'').split(/\s+/).filter(w=>w&&!NOISEW.test(w)).join(' '),n=parseInt(num,10);if(!nm||!n)return null;
-  const keep=APPROX;let hits=[];try{hits=matchStreet(nm)}catch(e){}const ap=APPROX;APPROX=keep;if(!hits.length||ap)return null;
+/* place: the village the map names ('' — the city itself, undefined — not known). A village answers only from its own rows */
+const vilOf=p=>{const k=norm(p||'');return k?ALL.find(x=>x.d&&!CITYD.test(x.d)&&norm(x.d.replace(/^с\.\s*/,''))===k):null};
+function vilRows(place,nm){const v=vilOf(place);if(!v)return[];const R=ALL.filter(x=>x.d===v.d),all=R.find(x=>/\(усе село\)/.test(x.street));
+  const by=n=>{const w=norm(n).split(' ').filter(x=>x.length>1||/^\d+$/.test(x));return w.length?R.filter(x=>x!==all&&w.every(a=>x.tk.includes(a))):[]};
+  const h=by(nm);if(h.length)return h;
+  for(const[o,n]of VALIAS_RAW[v.d.replace(/^с\.\s*/,'')]||[])if(SKEY(n)===SKEY(nm))return by(o);
+  return all?[all]:[]}
+function fileSub(road,num,place){const nm=String(road||'').split(/\s+/).filter(w=>w&&!NOISEW.test(w)).join(' '),n=parseInt(num,10);if(!nm||!n)return null;
+  const keep=APPROX;let hits=[];try{hits=place?vilRows(place,nm):matchStreet(nm)}catch(e){}const ap=!place&&APPROX;APPROX=keep;if(!hits.length||ap)return null;
+  if(place==='')hits=hits.filter(h=>!h.d||CITYD.test(h.d));
+  if(place&&/\(усе село\)/.test(hits[0].street))return{sub:hits[0].sub,row:hits[0],name:place+', '+nm};
   const want=String(num).replace(/^\d+/,''),ok=hits.filter(h=>{const v=houseScore(h.houses,n,want);return v===3||v===1});
   const ss=[...new Set(ok.map(h=>h.sub||String(h.q)))];return ss.length===1?{sub:ss[0],row:ok[0],name:disp(ok[0].street,ok[0].d)}:null}
+/* houses with a number around a point, the nearest first; null — the map did not answer */
+async function housesAt(lat,lon,R){
+  try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
+    const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(`[out:json][timeout:8];nwr(around:${R},${lat},${lon})["addr:housenumber"]["addr:street"];out tags center 600;`),{signal:ac.signal});clearTimeout(t);if(!r.ok)return null;
+    const seen=new Set(),out=[];
+    for(const e of (await r.json()).elements||[]){const y=e.lat??(e.center&&e.center.lat),x=e.lon??(e.center&&e.center.lon),g=e.tags||{};if(y==null||!g['addr:street']||!g['addr:housenumber'])continue;
+      out.push({street:g['addr:street'].trim(),num:String(g['addr:housenumber']).split(/[;,]/)[0].trim(),m:Math.round(Math.hypot((y-lat)*111e3,(x-lon)*76e3))})}
+    return out.sort((a,b)=>a.m-b.m).filter(h=>{const k=h.street+'|'+h.num;return !seen.has(k)&&seen.add(k)})}catch(e){return null}}
 async function nearFile(q){
   /* found by GPS a moment ago: the phone's own point is better than looking the address up again */
   const gp=window.GPSPOS&&Date.now()-window.GPSPOS.t<180e3&&window.GPSPOS.q===q?window.GPSPOS:null;
   try{const g=gp?{lat:gp.lat,lon:gp.lon,display_name:'1'}:(await (await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ua&bounded=1&viewbox=32.40,46.78,32.85,46.52&accept-language=uk&q=${encodeURIComponent(q+', Херсон')}`)).json())[0];
     if(!g)return null;const lat=+g.lat,lon=+g.lon,house=/\d/.test(String(g.display_name||'').split(',')[0]);
-    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
-    const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(`[out:json][timeout:8];nwr(around:${house?200:300},${lat},${lon})["addr:housenumber"]["addr:street"];out center 150;`),{signal:ac.signal});clearTimeout(t);if(!r.ok)return null;
-    const dist=e=>{const y=e.lat??(e.center&&e.center.lat),x=e.lon??(e.center&&e.center.lon);return y==null?1e9:Math.sqrt(((y-lat)*111e3)**2+((x-lon)*76e3)**2)};
-    const list=[],seen=new Set();for(const e of ((await r.json()).elements||[]).sort((a,b)=>dist(a)-dist(b))){
-      const num=String(e.tags['addr:housenumber']).split(/[;,]/)[0].trim(),k=e.tags['addr:street']+'|'+num;if(seen.has(k))continue;seen.add(k);
-      const f=fileSub(e.tags['addr:street'],num);if(f){list.push({...f,num,m:Math.round(dist(e))});if(list.length>=5)break}}
+    let hs=gp&&gp.near?await gp.near:null;if(!hs)hs=await housesAt(lat,lon,house?200:300);if(!hs)return null;
+    const list=[];for(const e of hs){const f=fileSub(e.street,e.num,gp?gp.place:undefined);if(f){list.push({...f,num:e.num,m:e.m});if(list.length>=5)break}}
     return{house,list}}catch(e){return null}}
 function nearBox(msg,q,hv){if(!msg||!msg.querySelector('h2'))return;const box=document.createElement('div');box.className='guess nearf';
   box.innerHTML='<p>🔎 Шукаємо на карті найближчі будинки, які є в графіку…</p>';msg.querySelector('h2').after(box);
@@ -3033,63 +3047,81 @@ function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)
 function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace(/\s*\(.*?\)/g,''));const plain=names.filter(n=>!n.includes('/'));const pool=plain.length?plain:names;
   const cnt={};for(const n of pool)cnt[n]=(cnt[n]||0)+1;let best='',bn=0;for(const n of Object.keys(cnt).sort())if(cnt[n]>bn){best=n;bn=cnt[n]}
   const k=best.toLowerCase().replace(/[^a-zа-яіїєґ0-9]/g,'');return k&&num?k+'|'+String(num).toUpperCase():''}
-/* "I'm at home": GPS -> street and house via OpenStreetMap */
+/* "I'm at home": GPS -> street and house via OpenStreetMap. 30.12: a wrong place would show somebody else's підчерга, so one address is
+   answered at once only when the phone is sure (±60 m) and the map knows the house; otherwise the person picks their house from the list */
 {const gb=document.getElementById('gps'),gm=document.getElementById('gpsm'),lab=gb.querySelector('span'),L0=lab.textContent;
+ const SURE=60,ROUGH=300,ev=t=>{try{window.gcEvent&&window.gcEvent(t)}catch(_){}};
  const msg=(t,err)=>{gm.textContent=t;gm.classList.toggle('err',!!err)};
  const done=()=>{gb.disabled=false;lab.textContent=L0};
+ const inCity=c=>c.latitude>=46.52&&c.latitude<=46.78&&c.longitude>=32.40&&c.longitude<=32.85;
+ const short=s=>String(s||'').replace(/^вулиця\s+|\s+вулиця$/i,'').trim();
+ const one=n=>String(n||'').split(/[;,]/)[0].trim();
+ /* place: '' — Херсон, a name — a village, null — the map did not say */
+ const vil=(...l)=>{const v=l.find(Boolean);return v?/^(?:м\.\s*)?херсон$/i.test(v)?'':v.replace(/^(?:с\.|село|селище)\s*/i,''):null};
+ async function get(u){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),7000);try{const r=await fetch(u,{signal:ac.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}}
  async function rev(lat,lon){
-   try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=uk`);if(r.ok){const a=(await r.json()).address||{};const road=a.road||a.pedestrian||a.residential||a.square||'';if(road)return{road,num:a.house_number||''}}}catch(e){}
-   try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);if(r.ok){const p=((await r.json()).features||[])[0];const q=p&&p.properties||{};const road=q.street||(q.type==='street'?q.name:'');if(road)return{road,num:q.housenumber||''}}}catch(e){}
+   let j=await get(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&layer=address&addressdetails=1&accept-language=uk`);
+   if(j){const a=j.address||{},road=a.road||a.pedestrian||a.residential||a.square||'';place=vil(a.village,a.hamlet,a.town,a.city);
+     /* the map gives the nearest house it knows, sometimes 200 m away: farther than 40 m it is not «your house», farther than 80 m not «your street» */
+     const B=(j.boundingbox||[]).map(Number),m=B.length===4?Math.hypot(Math.max(B[0]-lat,lat-B[1],0)*111e3,Math.max(B[2]-lon,lon-B[3],0)*76e3):0;
+     if(road||place)return{road:m<=80?road:'',num:road&&m<=40?one(a.house_number):'',place}}
+   j=await get(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);
+   if(j){const q=((j.features||[])[0]||{}).properties||{},road=q.street||(q.type==='street'?q.name:'');if(road)return{road,num:one(q.housenumber),place:vil(q.city)}}
    return null}
- /* OSM often knows the street but not the house: take the nearest building with a number (within ~70 m) */
- async function nearList(lat,lon,acc){
-   try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),9000);const R=Math.round(Math.min(150,Math.max(50,(acc||50)*1.5)));
-     const q=`[out:json][timeout:8];nwr(around:${R},${lat},${lon})["addr:housenumber"]["addr:street"];out center 60;`;
-     const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{signal:ac.signal});clearTimeout(t);if(!r.ok)return[];
-     const els=(await r.json()).elements||[];
-     const d=e=>{const y=e.lat??(e.center&&e.center.lat),x=e.lon??(e.center&&e.center.lon);return y==null?1e9:((y-lat)*111e3)**2+((x-lon)*76e3)**2};
-     const seen=new Set(),out=[];for(const e of els.filter(e=>e.tags&&e.tags['addr:housenumber']).sort((a,b)=>d(a)-d(b))){
-       const k=(e.tags['addr:street']+' '+String(e.tags['addr:housenumber']).split(/[;,]/)[0]).replace(/^вулиця\s+/i,'').trim();if(!seen.has(k)){seen.add(k);out.push(k)}if(out.length>=4)break}
-     return out}catch(e){return[]}}
- /* GPS gives a rough place first (Wi-Fi, towers: ±100–1000 m), then the satellites: wait up to 10 s for a good fix */
- function bestFix(ok,bad){let best=null,done_=false,id=null;const end=()=>{if(done_)return;done_=true;try{navigator.geolocation.clearWatch(id)}catch(e){}best?ok(best):bad({code:2})};
-   const t1=setTimeout(end,10000);
-   id=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.coords.accuracy)best=p;if(p.coords.accuracy<=25){clearTimeout(t1);end()}},
-     e=>{if(e.code===1){done_=true;clearTimeout(t1);try{navigator.geolocation.clearWatch(id)}catch(x){}bad(e)}},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
- async function nearHouse(lat,lon,road){
-   try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),9000);
-     const q=`[out:json][timeout:8];nwr(around:70,${lat},${lon})["addr:housenumber"]["addr:street"];out center 40;`;
-     const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{signal:ac.signal});clearTimeout(t);if(!r.ok)return null;
-     const els=(await r.json()).elements||[];const nr=norm(road.replace(/^вулиця\s+/i,''));
-     const d=e=>{const y=e.lat??(e.center&&e.center.lat),x=e.lon??(e.center&&e.center.lon);return y==null?1e9:((y-lat)*111e3)**2+((x-lon)*76e3)**2};
-     const cand=els.filter(e=>e.tags&&e.tags['addr:housenumber']).sort((a,b)=>d(a)-d(b));
-     const same=cand.find(e=>norm(e.tags['addr:street'].replace(/^вулиця\s+/i,''))===nr);const best=same||cand[0];
-     return best?{road:best.tags['addr:street'],num:best.tags['addr:housenumber']}:null}catch(e){return null}}
+ /* GPS gives a rough place first (Wi-Fi, towers: ±100–1000 m), then the satellites: wait up to 10 s for a good fix. A point outside the city does
+    not end the wait; with no good point the phone is asked once more without the satellites (Wi-Fi and towers) */
+ function bestFix(ok,bad){let best=null,out=null,fin=false,id=null;
+   const stop=()=>{fin=true;clearTimeout(t1);clearTimeout(t2);try{navigator.geolocation.clearWatch(id)}catch(e){}};
+   const end=()=>{if(fin)return;stop();if(best)return ok(best);
+     navigator.geolocation.getCurrentPosition(p=>ok(inCity(p.coords)||!out?p:out),e=>out?ok(out):bad(e),{enableHighAccuracy:false,timeout:7000,maximumAge:60000})};
+   const t2=setTimeout(()=>{if(best&&best.coords.accuracy<=40)end()},6000),t1=setTimeout(end,10000);
+   id=navigator.geolocation.watchPosition(p=>{if(fin)return;if(!inCity(p.coords)){out=p;return}
+     if(!best||p.coords.accuracy<best.coords.accuracy)best=p;if(p.coords.accuracy<=25)end()},
+     e=>{if(e.code===1&&!fin){stop();bad(e)}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+   if(fin)try{navigator.geolocation.clearWatch(id)}catch(e){}}
+ const addr=(h,place)=>(place?place+', ':'')+short(h.street)+(h.num?' '+h.num:'');
+ /* the list of nearest houses, each with its підчерга, so that a neighbour's house is easy to tell from one's own */
+ function pick(head,list,place,foot){document.querySelectorAll('.gpsalt').forEach(x=>x.remove());if(!list.length)return;
+   const w=document.createElement('div');w.className='gpsalt';w.setAttribute('role','group');w.setAttribute('aria-label',head);
+   w.innerHTML=`<b>${esc(head)}</b>`+list.map(x=>`<button type="button"><span>${esc(addr(x,place))}</span>${x.sub?`<em>підчерга ${esc(x.sub)}</em>`:''}</button>`).join('')+`<small>${foot}</small>`;
+   w.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{st.value=addr(list[i],place);if(window.GPSPOS)window.GPSPOS.q=st.value.trim();w.remove();msg('');ev('GPS: обрали іншу адресу');find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
+   gm.after(w)}
  gb.onclick=()=>{
    if(!('geolocation' in navigator)){msg('Цей браузер не вміє визначати місцезнаходження. Напишіть адресу вручну.',1);return}
-   gb.disabled=true;lab.textContent='Шукаємо, зачекайте… (до 10 секунд)';msg('');document.querySelectorAll('.gpsalt').forEach(x=>x.remove());
+   const was=st.value;gb.disabled=true;lab.textContent='Шукаємо, зачекайте…';msg('');document.querySelectorAll('.gpsalt').forEach(x=>x.remove());
    bestFix(async pos=>{
-     const {latitude:la,longitude:lo,accuracy:acc}=pos.coords;
-     if(la<46.52||la>46.78||lo<32.40||lo>32.85){done();msg('Схоже, ви зараз не в Херсоні. Напишіть адресу вручну.',1);return}
-     window.GPSPOS={lat:la,lon:lo,t:Date.now(),q:''};
-     let a=await rev(la.toFixed(6),lo.toFixed(6));
-     if(!a||!a.num){lab.textContent='Шукаємо номер будинку…';const h=await nearHouse(la,lo,a?a.road:'');if(h)a=h}
+     const {latitude:la,longitude:lo,accuracy:acc}=pos.coords,near='±'+(acc>=1000?(acc/1000).toFixed(acc<9950?1:0).replace('.',',').replace(',0','')+' км':Math.round(acc)+' м');
+     if(st.value!==was){done();return}   /* the person has typed an address meanwhile */
+     if(!inCity(pos.coords)){done();ev('GPS: поза містом');msg('Телефон показує місце за межами Херсона. Якщо ви в місті, він помилився — таке буває. Напишіть адресу вручну.',1);return}
+     ev('GPS: точність '+(acc<=25?'до 25 м':acc<=60?'до 60 м':acc<=150?'до 150 м':'гірше 150 м'));
+     if(acc>ROUGH){done();msg(`Телефон визначив місце дуже неточно (${near}) — так можна показати чужу підчергу. Напишіть адресу вручну. ${acc>=1000?'Або дозвольте сайту «Точне місцезнаходження» в налаштуваннях телефону.':'Або увімкніть на телефоні Wi-Fi і спробуйте ще раз.'}`,1);return}
+     const y=la.toFixed(5),x=lo.toFixed(5),gp=window.GPSPOS={lat:+y,lon:+x,t:Date.now(),q:''};gp.near=housesAt(y,x,acc<=SURE?200:300);
+     const a=await rev(y,x);if(a&&a.place!=null)gp.place=a.place;const place=a&&a.place||'';
+     if(st.value!==was){done();return}
+     if(place&&!vilOf(place)){done();st.value=addr({street:a.road,num:a.num},place).replace(/,\s*$/,'');
+       if(villageGone(place+' '+a.road,a.num)&&NOVIL.some(l=>l.includes(place))){find();ans.scrollIntoView({behavior:'smooth',block:'start'})}
+       else{last=null;ans.innerHTML='';msg(`Карта каже, що ви тут: ${place}. Цього населеного пункту немає у графіку Херсонобленерго. Якщо ви не там, напишіть адресу вручну.`,1)}return}
+     let h=a&&a.num&&a.place!=null&&acc<=SURE?{street:a.road,num:a.num}:null,L=null;
+     if(!h){lab.textContent='Шукаємо номер будинку…';L=await gp.near;if(st.value!==was){done();return}
+       if(L&&a&&a.road&&a.place!=null&&acc<=SURE){const k=SKEY(short(a.road));h=L.find(e=>e.m<=35&&SKEY(short(e.street))===k)||null}}
      done();
-     if(!a){msg('Не вдалося дізнатися назву вулиці. Напишіть адресу вручну — або подивіться найближчі будинки з графіка нижче.',1);
-       window.GPSPOS.q='gps';last=null;ans.innerHTML='<div class="msg nf"><h2>Ви тут — найближчі будинки з графіка</h2></div>';nearBox(ans.querySelector('.msg.nf'),'gps','');ans.scrollIntoView({behavior:'smooth',block:'start'});return}
-     const num=String(a.num).split(/[;,]/)[0].trim();
-     st.value=`${a.road}${num?' '+num:''}`;window.GPSPOS.q=st.value.trim();
-     const rn=a.road.replace(/^вулиця\s+/i,"");
-     try{window.gcEvent&&window.gcEvent(num?'GPS: знайшли будинок':'GPS: лише вулиця')}catch(_){}
-     find();
-     msg(num?`Ми знайшли: ${rn}, ${num}${acc>60?` (телефон визначив місце неточно, ±${Math.round(acc)} м)`:''}.`:`Ми знайшли вулицю: ${rn}, але не номер будинку. Оберіть свій будинок нижче або допишіть номер у полі.`,acc>60);
-     /* the nearest other addresses as buttons: at a corner or with a rough fix the first guess is often the neighbour's house */
-     nearList(la,lo,acc).then(l=>{l=l.filter(x=>norm(x)!==norm(`${rn} ${num}`)).slice(0,3);if(!l.length)return;
-       const w=document.createElement('div');w.className='gpsalt';w.innerHTML='<b>Не ваша адреса? Оберіть:</b>'+l.map(x=>`<button type="button">${esc(x)}</button>`).join('')+'<small>або натисніть ✕ у полі й напишіть свою</small>';
-       w.querySelectorAll('button').forEach(b=>b.onclick=()=>{st.value=b.textContent;w.remove();try{window.gcEvent&&window.gcEvent('GPS: обрали іншу адресу')}catch(_){}find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
-       gm.after(w)});
-     try{window.gcEvent&&window.gcEvent('GPS: точність '+(acc<=25?'до 25 м':acc<=60?'до 60 м':acc<=150?'до 150 м':'гірше 150 м'))}catch(_){}
-     if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'});else st.focus()},
+     const subs=l=>l.map(e=>({...e,sub:(fileSub(e.street,e.num,a&&a.place!=null?a.place:undefined)||{}).sub||''}));
+     if(h){st.value=addr(h,place);gp.q=st.value.trim();ev('GPS: знайшли будинок');find();
+       const t=`Ми знайшли: ${addr(h,place)}.`;msg(t);
+       if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'});
+       /* the nearest other addresses as buttons: at a corner the first guess is often the neighbour's house */
+       gp.near.then(l=>{if(!l||st.value.trim()!==gp.q)return;const all=subs(l).filter(e=>norm(addr(e,place))!==norm(gp.q)),mine_=last&&last.sub;
+         if(mine_&&all.some(e=>e.sub&&e.sub!==mine_&&e.m<=Math.max(acc,30)))msg(t+' Поруч є будинки з іншою підчергою — перевірте, чи це ваша адреса.');
+         pick('Не ваша адреса? Оберіть:',all.slice(0,3),place,'або натисніть ✕ у полі й напишіть свою')});
+       return}
+     /* not sure: no підчерга until the person has chosen. At most two houses of a street, so that a rough place shows the streets around */
+     const cnt={},l=subs(L||[]).filter(e=>(cnt[e.street]=(cnt[e.street]||0)+1)<=(acc>SURE?2:4)).slice(0,6);
+     last=null;ans.innerHTML='';
+     if(l.length){ev('GPS: вибір зі списку');msg(acc>SURE?`Телефон визначив місце неточно (${near}).`:'Ми знайшли, де ви, але не номер будинку.',acc>SURE);
+       pick('Оберіть свою адресу:',l,place,'Немає вашої? Напишіть вулицю й номер у полі вгорі');gm.scrollIntoView({behavior:'smooth',block:'start'});return}
+     if(a&&a.road&&acc<=SURE){ev('GPS: лише вулиця');st.value=addr({street:a.road},place);gp.q=st.value.trim();
+       find();msg(`Ми знайшли вулицю: ${addr({street:a.road},place)}, але не номер будинку. Оберіть свій будинок нижче або допишіть номер у полі.`);if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'});return}
+     msg('Не вдалося дізнатися вашу адресу за картою. Напишіть вулицю й номер будинку вручну.',1);try{st.focus({preventScroll:true})}catch(_){}},
    e=>{done();try{window.gcEvent&&window.gcEvent(e.code===1?'GPS: не дозволили':'GPS: не вдалося')}catch(_){}msg(e.code===1?(/Telegram|FBAN|FBAV|Instagram|Viber/i.test(navigator.userAgent)||window.TelegramWebviewProxy?'Тут місцезнаходження заблоковане. Найпростіше — напишіть вулицю й номер будинку, наприклад «Перекопська 146». Або відкрийте сайт у браузері (⋮ → «Відкрити в браузері»).'
      :/iPhone|iPad/i.test(navigator.userAgent)?'Телефон не дав дозволу. Найпростіше — напишіть вулицю й номер будинку, наприклад «Перекопська 146». Або: Параметри → Приватність → Служби локації → Safari → «Коли використовується».'
      :'Телефон не дав дозволу. Найпростіше — напишіть вулицю й номер будинку, наприклад «Перекопська 146». Або натисніть 🔒 ліворуч від адреси сайту → «Дозволи» → «Місцезнаходження».')
