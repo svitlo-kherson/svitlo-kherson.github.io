@@ -28,10 +28,8 @@ def main():
     chat = links["chat"]
     text = ("💬 <b>У нас є чат сусідів!</b>\n\n"
             "💡 <b>Світло</b> — де є, де немає (вулиця + підчерга)\n"
-            "🛒 <b>Продам · Куплю · Обміняю · Віддам</b> — генератори, павербанки, речі, послуги\n"
-            "🤝 <b>Допомога сусідам</b> — зарядити телефон, принести воду, підвезти\n"
-            "🐾 <b>Тварини</b> — загубилися / знайшлися\n"
-            "💬 <b>Балачки</b> — просто поговорити\n\n"
+            "🛒 <b>Оголошення</b> — продам, оренда, попутки, тварини\n"
+            "💬 <b>Загальне</b> — допомога, поради, просто поговорити\n\n"
             "Без реклами й спаму — бот прибирає. Запросіть сусідів і рідних 🙏")
     pinned = (call("getChat", chat_id=ch).get("result", {}).get("pinned_message") or {}).get("text", "")
     r = {} if "чат сусідів" in pinned else call("sendMessage", chat_id=ch, text=text, parse_mode="HTML", link_preview_options={"is_disabled": True},
@@ -42,10 +40,7 @@ def main():
         print("пост:", f"https://t.me/{ch[1:]}/{mid}")
         call("pinChatMessage", chat_id=ch, message_id=mid, disable_notification=True)
     info = call("getChat", chat_id=ch).get("result", {})
-    full = ("💡 Термінові новини про світло в Херсоні: аварії, зміни графіка, повернення світла.\n\n"
-            "📅 Графік за адресою: svitlo-kherson.github.io\n"
-            "💬 Чат сусідів: t.me/" + chat.rstrip("/").split("/")[-1] + "\n"
-            "🤖 Повідомити, що немає світла: @svitlokherson_bot")
+    from chat_setup import CHANNEL_ABOUT as full
     if (info.get("description") or "") != full:
         call("setChatDescription", chat_id=ch, description=full[:255])
     print("опис:", call("getChat", chat_id=ch).get("result", {}).get("description"))
