@@ -52,6 +52,28 @@ bot.AB_NOW = dict(OFF)
 st = {"abp": {"d": "2026-12-30", "n": 1, "mid": 104, "since": "17:03", "txt": "old"}}
 bot.ab_channel(st, now, send, photo)
 assert calls[-1][0] == "editMessageText" and calls[-1][1]["message_id"] == 104
+# … and painted red in place, once; then its caption is edited; a failure is tried twice, the text post stays
+st = {"abp": {"d": "2026-12-30", "n": 1, "mid": 104, "since": "17:03", "txt": "old"}}
+red = []
+repaint = lambda chat, mid, png, caption="": red.append((chat, mid, caption))
+n = len(calls)
+bot.ab_channel(st, now, send, photo, repaint)
+bot.ab_channel(st, later(2), send, photo, repaint)
+assert len(red) == 1 and red[0][:2] == ("@svitlokherson", 104) and "17:01" in red[0][2] and st["abp"]["pic"] is True and len(calls) == n
+bot.AB_NOW["at"] = "17:30"
+bot.ab_channel(st, later(30), send, photo, repaint); assert calls[-1][0] == "editMessageCaption" and len(red) == 1
+bot.AB_NOW = dict(OFF)
+st = {"abp": {"d": "2026-12-30", "n": 1, "mid": 104, "since": "17:03", "txt": "old"}}
+for k in range(4):
+    bot.ab_channel(st, later(2 * k), send, photo, broken)
+assert st["abp"]["tries"] == 2 and not st["abp"].get("pic") and calls[-1][0] == "editMessageText"
+# the request itself: the picture is attached and named in «media»
+reqs = []
+real = bot._tg_open
+bot._tg_open = lambda rq: reqs.append(rq) or {"ok": True, "result": {}}
+bot.edit_photo("@x", 104, b"PNGDATA", "<b>a</b>")
+bot._tg_open = real
+assert reqs[0].full_url.endswith("/editMessageMedia") and b"attach://pic" in reqs[0].data and b'name="pic"' in reqs[0].data and b"PNGDATA" in reqs[0].data
 # the picture is refused → the text; another picture waits for Viber → the text there, the waiting one stays
 calls.clear(); vbs.clear()
 st = {"vb_pic": {"f": "img/vb/ann.jpeg", "t": "x"}}
