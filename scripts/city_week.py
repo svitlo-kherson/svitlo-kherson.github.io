@@ -1,11 +1,11 @@
 """«Тиждень у Херсоні»: Saturday 18:00, one short silent post in the Telegram channel about the city, not about the light.
 The Sunday posts have the rest: sunday.py names vacancies with the pay, bot.weekly_channel counts outages — nothing of that is repeated here.
 Numbers and routes only, no words of people and no news about damage or stopped transport.
-ON = False until the owner says yes to the sample (python scripts/city_week.py prints one from the current state)."""
+`python scripts/city_week.py` prints the post from the current state."""
 import datetime
 import html
 
-ON = False
+ON = True                                     # the owner saw the sample and said yes on 30.12.2026
 HOUR = 18
 
 
@@ -70,7 +70,7 @@ def text(st, now, fetch=None):
         c = {}                                # counted for a part of the week only: no numbers that are too small
     rows = []
     days = list((s.get("rt") or {}).values())
-    if len(days) >= 4:
+    if len(days) >= 3:
         bus, trol = usual(days, 0), usual(days, 1)
         rows.append("🚌 <b>Транспорт.</b> Найчастіше їздили" + (f" автобуси {', '.join('№' + x for x in bus)}" if bus else "") +
                     (" і" if bus and trol else "") + (f" тролейбуси {', '.join('№' + x for x in trol)}" if trol else "") + ". Маршрути на день — щоранку в «Херсон сьогодні».")
@@ -82,13 +82,14 @@ def text(st, now, fetch=None):
         rows.append(f"🐾 <b>Тварини.</b> Гляньте, раптом ви когось бачили: <a href=\"{html.escape(bot.chat_topic('pets'))}\">загубилися і знайшлися</a>")
     if c.get("msg", 0) >= 50:
         rows.append(f"💬 <b>Чат сусідів.</b> {n(c['msg'], 'повідомлення', 'повідомлення', 'повідомлень')} за тиждень. Дякуємо, що підказуєте одне одному 💛")
+    own = len(rows)
     w = weather(fetch)
     if w:
         rows.append(w)
     dates = [f"{d.day} {rubric.MONTHS[d.month - 1]} — {name}" for d, name in rubric.week_dates(now.date() + datetime.timedelta(days=1))]
     if dates:
         rows.append("🗓 <b>Попереду:</b> " + "; ".join(dates) + ".")
-    return "🌇 <b>Тиждень у Херсоні</b>\n\n" + "\n\n".join(rows) + "\n\nТихого вечора вам і вашим рідним!" if len(rows) >= 3 else ""
+    return "🌇 <b>Тиждень у Херсоні</b>\n\n" + "\n\n".join(rows) + "\n\nТихого вечора вам і вашим рідним!" if own and len(rows) >= 2 else ""
 
 
 def run(st, now=None):
