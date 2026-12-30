@@ -78,5 +78,38 @@ bot.handle_group(cmd(), st)
 lively.drop_old(st, st["tip"]["77"]["at"] + 4 * 86400)
 ok("unanswered: forgotten", not st["tip"])
 ok("texts pass the chat's own safety filter", not any(bot.war_kind({"text": t}, {}) for t in lively.QUESTIONS + [lively.THANKS]))
+# the invitation: once, only to those not in the channel, by day, not in an accident; a refused one waits, a blocked one is removed
+import tempfile  # noqa: E402
+bot.STATE = Path(tempfile.mkdtemp()) / "bot.json"
+got, limit = [], [0]
+
+
+def api(m, **k):
+    u = k.get("user_id") or k.get("chat_id")
+    if m == "getChatMember":
+        if u == 3:
+            raise RuntimeError("HTTP 400: Bad Request: PARTICIPANT_ID_INVALID")
+        return {"status": "member" if u == 1 else "left"}
+    if u == 4:
+        raise RuntimeError("HTTP 403: Forbidden: bot was blocked by the user")
+    if u == 5 and not limit[0]:
+        limit[0] = 1
+        raise RuntimeError("HTTP 429: Too Many Requests")
+    got.append((u, k["disable_notification"]))
+    return {"message_id": 1}
+
+
+bot.api = api
+st = {"sb": {f"h{i}": {"c": bot._enc(i)} for i in range(1, 7)}}
+on = lambda h, d=30: datetime.datetime(2026, 12, d, h, 5, tzinfo=bot.KYIV)  # noqa: E731
+for t in (on(9), on(20), datetime.datetime(2027, 1, 2, 12, 0, tzinfo=bot.KYIV)):
+    lively.invite(st, t)
+bot.AB_NOW["why"] = "official"
+lively.invite(st, on(12))
+bot.AB_NOW.clear()
+ok("invite: not now", not got)
+for _ in range(4):
+    lively.invite(st, on(12))
+ok("invite: once, the right people", got == [(2, True), (3, True), (5, True), (6, True)] and "h4" not in st["sb"] and st["invc"] == {"sent": 4, "in": 1, "no": 1})
 print("lively: all OK" if not bad else "lively: FAIL\n  " + "\n  ".join(map(str, bad)))
 sys.exit(1 if bad else 0)

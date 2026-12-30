@@ -8019,7 +8019,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, admin_cmds.chat_reopen)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, admin_cmds.chat_reopen)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
