@@ -1919,6 +1919,35 @@ html body .nr.wait .l2{background:light-dark(#fff1d6,#3a2f12)}html body .nr:is(.
 html body .nr .l3{line-height:1.4;text-wrap:balance}
 html body .nr .mo3{justify-content:center;min-height:48px;padding:8px 12px;border:2px solid light-dark(#d9d8d2,#3b3d44);border-radius:12px;font-size:17px;font-weight:700;text-decoration:none}
 </style>
+<style>
+/* ===== 30.12 (обрав власник, «жовті плитки»): жовтий — лише «світло є» і головна кнопка, червоний — лише «немає»; рамки, погода й новини — спокійні ===== */
+:root[data-theme=dark]{--bg:#0c1018;--card:#1a212d;--line:#364154}
+html[data-theme=dark] body{background:#0c1018}
+html body .citynow{background:light-dark(#fff,#151b26)!important;border:0!important;box-shadow:inset 0 0 0 1.5px light-dark(#cfd5de,#364154),0 6px 18px light-dark(#0001,#0000)!important}
+html body .citynow .cr.on{background:light-dark(#f1f4f8,#212a39)!important;box-shadow:none!important}
+html body .citynow .cr.on .crt{color:light-dark(#141519,#ffd54a)}
+html body .citynow .crs{font-size:16px;font-weight:600;color:light-dark(#4e4b44,#c9d1dd);margin-top:-4px}
+html body .citynow .qt.on:not(.me){box-shadow:none!important}
+html body .citynow .cr.off{background:light-dark(#fbe9e5,#2a1a20)!important;box-shadow:none!important}
+html body .citynow .cr.off .crt{color:light-dark(#a32a14,#ffb199)}
+html body .citynow .qt.off:not(.me){background:light-dark(#1a1b20,#0c0e13)!important;box-shadow:inset 0 0 0 2px #e8644c!important}
+html body .citynow .qt.off small:not(:first-child){color:#ff9d86}html body .citynow .qt.off small.lf{color:#f6f4ec}
+html body .citynow .cr.nx{background:light-dark(#eef1f6,#212a39)}
+html body .citynow .cq .qt{justify-content:flex-start;padding:10px 5px 11px;gap:2px}html body .citynow .cq .qt.me{padding-top:16px}
+html body .citynow .cq .qt b.qn,html body .citynow .cq .qt b{font-size:28px;line-height:34px;white-space:nowrap}
+html body .citynow .cq.c3 .qt b.pl{font-size:20px;letter-spacing:-.3px}
+html body .citynow .qt.off small.tm,html body .citynow .qt.on small.mb{font-size:18px;font-weight:800;line-height:1.25;margin:0;white-space:nowrap}
+.wxwarn:not(.lv2):not(.lv3){background:light-dark(#eaf2fd,#1d2a3d);color:light-dark(#17304f,#dbe7f7);box-shadow:inset 0 0 0 1.5px light-dark(#b4cdee,#3c5375)}
+.cityc li.pw{box-shadow:inset 4px 0 0 #5b8fd6}
+:root[data-theme=dark] #fw .form{background:#151b26!important;box-shadow:0 0 0 1.5px #364154!important}
+:root[data-theme=dark] #fw #st{background:#0c1018!important;border-color:#56657e!important}
+:root[data-theme=dark] .mstt>*{background:#232d3d;color:#f0eee8;border-color:#46546c}:root[data-theme=dark] .mstt button[aria-expanded=true]{background:#33425a;color:#fff;border-color:#8fb4e8}
+:root[data-theme=dark] .qhint{background:#1d2a3d;border-color:#5b7dad;color:#dbe7f7}
+:root[data-theme=dark] .mst details.mr{background:#212a39}:root[data-theme=dark] .mst details.mr[open]{border-color:#8fb4e8}
+html body .nr.on .l2,html body .nr.on .l2 .tm,html body .nr.on .l2 .stt{color:#ff9d86}
+:root[data-theme=dark] :is(.hb.qrb,.hb:has(.shcp)){background:#232d3d!important;color:#f0eee8!important;border-color:#56657e!important}:root[data-theme=dark] :is(.hb.qrb,.hb:has(.shcp)) :is(b,small,svg){color:inherit!important}
+@media(max-width:340px){html body .citynow .cq .qt b.pl{font-size:20px;letter-spacing:-.3px}}
+</style>
 </head>
 <body>
 
@@ -3167,13 +3196,13 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const cq=(n,h,wide)=>`<span class="cq${n===1?' c1':n===2||n===4||wide?'':' c3'}">${h}</span>`;
     const offS=S.filter(([,t])=>t.off),offSb=([n,t])=>t.part?(t.w.match(/\d+\.\d+/g)||[]):subsOf(n);
     const tiles=meFirst(offS,x=>isMe(x[0],offSb(x))).map(([n,t])=>{const p=t.part?esc(t.w.replace(/^Без світла:\s*/,'')):'';const sb=offSb([n,t]);
-      return `<button type="button" class="qt off${isMe(n,sb)?' me':''}" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?' class="pt"':''}>${p||n}</b>${until(t)?`<small>до ${until(t)}</small>`:''}${left(t.until,'ще')?`<small class="lf">${left(t.until,'ще')}</small>`:''}</button>`}).join('');
+      return `<button type="button" class="qt off${isMe(n,sb)?' me':''}" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?` class="pt${p.includes(',')?' pl':''}"`:''}>${p||n}</b>${until(t)?`<small class="tm">до ${until(t)}</small>`:''}${left(t.until,'ще')?`<small class="lf">${left(t.until,'ще')}</small>`:''}</button>`}).join('');
     const W=when(nf);
     const onT=[];S.forEach(([n,t])=>{const all=subsOf(n);
       if(t.off&&t.part){const o=t.w.match(/\d+\.\d+/g)||[],rest=all.filter(i=>!o.includes(i));if(rest.length){let t2=null;try{t2=statusN(D.queues.find(x=>String(x.q)===String(n)),rest[0],now)}catch(e){}onT.push({n,lab:rest.length>1?'підчерги':'підчерга',b:rest.join(', '),pt:1,subs:rest,t:t2})}}
       else if(!t.off)onT.push({n,lab:'черга',b:String(n),t,subs:all})});
     /* under each «світло є»: when it may go off — sure (ХМВА) or only by the schedule */
-    const hint=t=>!t||!Number.isFinite(t.from)||t.from<=now||t.from-now>=1440?'':`<small class="${t.maybe?'mb':'an'}">${t.maybe?'можливо':'вимкнуть'} о\u00a0${fmt(t.from%1440)}</small><small class="lf">${left(t.from,'через')}</small>`;
+    const hint=t=>!t||!Number.isFinite(t.from)||t.from<=now||t.from-now>=1440?'':`<small class="${t.maybe?'mb':'an'}">${t.maybe?'':'вимкнуть '}о\u00a0${fmt(t.from%1440)}</small>${t.from-now<60&&left(t.from,'через')?`<small class="lf">${left(t.from,'через')}</small>`:''}`;   /* 30.12: «можливо» is said once above the tiles (.crs); the countdown shows only in the last hour, when it matters */
     /* light gone NOT by the schedule: many neighbours of a підчерга told the bot «немає світла» in the last hour, or the city
        posted about an accident — the schedule alone must not say «світло є в усіх чергах» then */
     const NBMIN=5,R=(window.REP&&window.REP.subs)||{},offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
@@ -3209,7 +3238,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
       (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span>${cq(off.length,tiles)}</span>`:'')+(city?cityH():nbH)+
       (city?'':
-      `<span class="cr on"><span class="crt">💡 ${nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${onT.length?cq(onT.length,meFirst(onT,o=>isMe(o.n,o.subs)).map(o=>`<button type="button" class="qt on${isMe(o.n,o.subs)?' me':''}" data-qgo="${o.n}"><small>${o.lab}</small><b${o.pt?' class="pt"':''}>${esc(o.b)}</b>${hint(o.t)}${hotNote(o.subs)}</button>`).join(''),onT.some(o=>hotOf(o.subs).length)):''}</span>`+
+      `<span class="cr on"><span class="crt">💡 ${nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${onT.some(o=>hint(o.t).includes('"mb"'))?'<span class="crs">коли можуть вимкнути:</span>':''}${onT.length?cq(onT.length,meFirst(onT,o=>isMe(o.n,o.subs)).map(o=>`<button type="button" class="qt on${isMe(o.n,o.subs)?' me':''}" data-qgo="${o.n}"><small>${o.lab}</small><b${o.pt?` class="pt${String(o.b).includes(',')?' pl':''}"`:''}>${esc(o.b)}</b>${hint(o.t)}${hotNote(o.subs)}</button>`).join(''),onT.some(o=>hotOf(o.subs).length)):''}</span>`+
       (nq.length?`<span class="cr nx"><span>⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(',\u00a0')}</b></span></span>`:''))+
       (off.length||nbs.length?`<span class="cnf">${city?'Натисніть на номер — побачите вулиці':'Натисніть на чергу — побачите її години'}</span>`:'');
     cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=qcard(b.dataset.qgo);if(!el)return;
