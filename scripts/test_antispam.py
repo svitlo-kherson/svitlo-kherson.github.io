@@ -96,6 +96,10 @@ for t in ("Легкий заробіток, пишіть", "Заработок �
           "Нужны люди, пишите в личку", "інвестиції, дохід 20%", "купити закладки", "КУПУЙТЕ ВСІ НАШІ ТОВАРИ НАЙДЕШЕВШЕ В МІСТІ"):
     if not chat(t):
         bad.append(f"an ad left: {t}")
+notes = lambda: [k["text"] for m, k in sent if m == "sendMessage"]  # noqa: E731
+chat("Заработок от 5000 в день")
+if len(notes()) != 1 or "схоже на рекламу" not in notes()[0]:
+    bad.append(f"a removed ad gets its explanation: {notes()}")
 st["grp"] = {}
 for i in range(3):          # the same report again during an accident is not spam
     sent.clear()
