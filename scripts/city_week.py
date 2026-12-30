@@ -19,7 +19,7 @@ def collect(st, now, nj):
         s.setdefault("rt", {})[t["d"]] = [t.get("bus") or [], t.get("trol") or []]
     for j in nj.get("jobs") or []:
         if j.get("id") and j.get("d"):
-            s.setdefault("jobs", {})[str(j["id"])] = j["d"]
+            s.setdefault("jobs", {})[j.get("src", "") + str(j["id"])] = j["d"]        # each source numbers its posts itself
     s["rt"] = {d: v for d, v in s.get("rt", {}).items() if d >= since}
     s["jobs"] = {i: d for i, d in s.get("jobs", {}).items() if d >= since}
 
@@ -75,7 +75,7 @@ def text(st, now, fetch=None):
         rows.append("🚌 <b>Транспорт.</b> Найчастіше їздили" + (f" автобуси {', '.join('№' + x for x in bus)}" if bus else "") +
                     (" і" if bus and trol else "") + (f" тролейбуси {', '.join('№' + x for x in trol)}" if trol else "") + ". Маршрути на день — щоранку в «Херсон сьогодні».")
     if len(s.get("jobs") or {}) >= 3:
-        rows.append(f"💼 <b>Робота.</b> {n(len(s['jobs']), 'нова вакансія', 'нові вакансії', 'нових вакансій')} від міста: https://t.me/robotaKS")
+        rows.append(f"💼 <b>Робота.</b> {n(len(s['jobs']), 'нова вакансія', 'нові вакансії', 'нових вакансій')} у Херсоні: {bot.SITE}robota.html")
     if c.get("ads", 0) >= 3:
         rows.append(f"🛒 <b>Сусіди продають, міняють і віддають:</b> {n(c['ads'], 'оголошення', 'оголошення', 'оголошень')} — <a href=\"{html.escape(bot.chat_topic('market'))}\">подивитися</a>")
     if c.get("petn", 0) and tp.get("pets"):

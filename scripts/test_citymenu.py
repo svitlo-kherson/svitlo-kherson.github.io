@@ -53,7 +53,7 @@ for t in ("🏙️ Місто", "місто", "/misto", "/start misto"):
     ok(t, "ci_ut" in buttons(say(t)) and len(sent) == 1)
 ok("deep link to a page", "курсували" in str(say("/start misto_tr")) and "ci_v_tr" in buttons(sent[-1][1]))
 for t in ("робота", "Вакансії?", "шукаю роботу"):
-    ok(t, "Вакансії громади" in say(t)["text"])
+    ok(t, "Вакансії в Херсоні" in say(t)["text"])
 ok("«не працює» is not about vacancies", "Вакансії" not in str(say("бот не працює")))
 
 # every page opens in the same message and leads back; Telegram's limit
@@ -99,6 +99,18 @@ ok("vacancies not before 10", not sent)
 citymenu.daily(st, at(12))
 citymenu.daily(st, at(13))
 ok("a new vacancy once", len(sent) == 1 and "Лікар" in sent[0][1]["text"] and "Водій" not in sent[0][1]["text"])
+# the second channel has its own, larger numbers
+tomorrow = at(12) + datetime.timedelta(days=1)
+sent.clear()
+NEWS["jobs"] += [{"id": 15000 + i, "title": f"посада {i}", "org": "Х", "pay": "", "url": "", "d": D, "src": "rk"} for i in range(16)]
+citymenu.daily(st, tomorrow)
+ok("a new channel: its old vacancies are not news", not sent)
+NEWS["jobs"].insert(0, {"id": 14, "title": "слюсар", "org": "Х", "pay": "", "url": "", "d": D})
+NEWS["jobs"].append({"id": 15020, "title": "швачка", "org": "Х", "pay": "", "url": "", "d": D, "src": "rk"})
+citymenu.daily(st, tomorrow)
+citymenu.daily(st, tomorrow + datetime.timedelta(days=1))
+ok("both channels are followed", len(sent) == 1 and "Слюсар" in sent[0][1]["text"] and "Швачка" in sent[0][1]["text"] and "Посада" not in sent[0][1]["text"])
+ok("a long list: eight and a link", "Показав 8 з 21" in press("ci_jobs")["text"] and "robota.html" in sent[-1][1]["text"])
 sent.clear()
 citymenu.daily(dict(st, auto_off=1, cd={}), at(9))
 ok("/auto off", not sent)
