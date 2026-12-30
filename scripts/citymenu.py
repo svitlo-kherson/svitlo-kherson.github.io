@@ -7,6 +7,7 @@ Topics: bot.json → "ct": {the person's hash: {"c": encrypted chat id, "t": [to
 import datetime
 import html
 import re
+import time
 
 TOPICS = {"ut": ("💧", "Вода, тепло, газ", "перебої та відновлення"),
           "tr": ("🚌", "Транспорт", "маршрути щоранку і зміни вдень"),
@@ -206,3 +207,44 @@ def daily(st, now=None):
         cd["jobs"] = day
         seen.update({k: max(n, seen[k]) for k, n in top.items()})
         _send(st, "jobs", "💼 <b>Нові вакансії в Херсоні</b>\n\n" + _jobs_text(new), now)
+
+
+# ---------- one time, 4.01.2027: the bot's subscribers are told about «Місто» (the owner approved the text and the day) ----------
+HELLO_DAY, HELLO_HOURS, SLICE = "2027-01-04", (12, 17), 15
+HELLO = ("🏙️ У боті з’явилася кнопка «Місто»: вода, транспорт, робота й телефони служб.\n"
+         "Хочете, щоб бот сам писав вам про це? Натисніть «🔔 Писати мені про місто» й оберіть теми. Без звуку, вимкнути можна одним дотиком.")
+
+
+def hello(st, now=None):
+    """One silent message per subscriber, ever; in portions, so the bot answers people in between. The mark is put before sending."""
+    import bot
+    now = now or datetime.datetime.now(bot.KYIV)
+    if now.date().isoformat() != HELLO_DAY or not HELLO_HOURS[0] <= now.hour < HELLO_HOURS[1] or st.get("auto_off") or bot.AB_NOW or st.get("oq"):
+        return
+    t0, n, c = time.time(), 0, st.setdefault("chc", {"sent": 0, "no": 0})
+    for h, e in list((st.get("sb") or {}).items()):
+        if e.get("ch") or topics_of(st, h):          # those who already chose topics know about it
+            continue
+        if time.time() - t0 > SLICE:
+            break
+        uid = bot._dec(e.get("c", ""))
+        if not uid:
+            continue
+        e["ch"] = 1
+        n += 1
+        try:
+            bot.api("sendMessage", chat_id=uid, text=HELLO, disable_notification=True,
+                    reply_markup={"inline_keyboard": [[B("🔔 Писати мені про місто", "ci_n_top")], [B("🏙️ Місто", "ci_n_home")]]})
+            c["sent"] += 1
+        except Exception as ex:  # noqa: BLE001
+            if "429" in str(ex):
+                e.pop("ch")                          # refused, not delivered: again in the next portion
+                break
+            c["no"] += 1
+            if bot.stopped(ex):
+                bot.forget(st, h)
+            else:
+                print("bot: hello failed", str(ex)[:80])
+    if n:
+        bot.STATE.write_text(bot.json.dumps(bot.seal(st), ensure_ascii=False) + "\n", encoding="utf-8")     # a crash must not write twice
+        print("bot: city hello", c)
