@@ -1541,6 +1541,23 @@ BIG_BOT = 3
 BIG_DAY = 3         # at most this many such posts a day
 
 
+def off_since(st, sub, now):
+    """Neighbours without light, for the public alarms (red bar, big-accident post). Only «немає» written after the last possible outage
+    of the підчерга ended: announced by ХМВА or merely in the schedule. 30.12, 21:02: 60 «немає» of 20:00–21:00 (queue 4 is off
+    18:00–21:00 by the schedule) became «Зараз аварійні відключення в Херсоні» a minute after 21:00. For GRACE minutes after such an end: nobody."""
+    off, t = live_users(st, sub, now.timestamp())[0], now.timestamp()
+    nm = now.hour * 60 + now.minute
+    q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
+    ago = [(nm - _iv(a, b)[1]) % 1440 for a, b in list(announced(sub)) + [tuple(w) for w in (q or {}).get("times") or []]]
+    last = min(ago, default=1440)
+    if last < GRACE:
+        return set()
+    if last > WINDOW // 60:
+        return off
+    end = now.replace(second=0, microsecond=0).timestamp() - last * 60
+    return {x["u"] for x in recent_rows(st, sub, t) if x["off"] and x["t"] >= end} & off
+
+
 def near_off(k, now, mins=35):
     """sched_now said «on», but the next outage (schedule or announcement) starts within `mins` minutes: light switched off a little
     early is not an accident — and ХМВА often announces it a few minutes after it began (26.12: 09:00 outage, post at 09:06)."""
@@ -1677,7 +1694,7 @@ def big_acc_channel(st, now=None, send=None, photo=None):
         return
     live = []
     for sub in subs():
-        off, on = live_users(st, sub, t)
+        off, on = off_since(st, sub, now), live_users(st, sub, t)[1]
         if len(off) >= BIG_MIN and len(live_users(st, sub, t, web=False)[0]) >= BIG_BOT and len(off) > 2 * len(on) \
                 and sched_now(sub, now)[0] == "on" and not near_off(sched_now(sub, now), now) and not ended_recently(sub, now):
             live.append((sub, len(off), after_end(sub, t)))
@@ -7309,6 +7326,7 @@ def _times(n):
 # No posts anywhere: only the bar. The owner's /alert (alert.json) is shown instead of it while set.
 AB_ON = True
 AB_SUBS = 2            # підчерги with BIG_MIN+ neighbours without light
+AB_QUEUES = 2          # …and they are of this many different черги: 4.2 and 4.3 alone are not «аварія в Херсоні»
 AB_QUIET = 10 * 60     # no signal for this long → the bar goes (reports already count for an hour, so ~an hour after the last «немає»)
 AB_MAX = 4 * 3600      # never longer than this in one go (a stuck signal); then 30 minutes without it
 AB_OFFICIAL = 3 * 3600 # an official post about an accident counts this long (unless a later post says light is back)
@@ -7380,7 +7398,7 @@ def ab_neighbours(st, now):
     t = now.timestamp()
     out = []
     for sub in subs():
-        off, on = live_users(st, sub, t)
+        off, on = off_since(st, sub, now), live_users(st, sub, t)[1]
         if len(off) >= BIG_MIN and len(off) > 2 * len(on) and sched_now(sub, now)[0] == "on" \
                 and not near_off(sched_now(sub, now), now) and not ended_recently(sub, now):
             out.append((sub, len(off)))
@@ -7420,6 +7438,11 @@ def acc_bar(st, now=None, nj=None):
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar neighbours failed", e)
         nb = []
+    if len({s_.split(".")[0] for s_, _ in nb}) < AB_QUEUES:
+        nb = []
+    if b.get("since") == 1798657201 and not off:
+        b.clear()                             # 30.12, 21:00: the false bar goes at once, not after AB_QUIET
+        b["cool"] = t
     if AB_LONG[0] > t:
         b["hold"], b["hold_at"] = max(b.get("hold", 0), int(AB_LONG[0])), off[0] if off else b.get("hold_at")
         b["hold_date"] = off[2] if off else b.get("hold_date")

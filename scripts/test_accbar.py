@@ -84,12 +84,28 @@ st2 = {"reports": [], "web": []}
 NJ["city"] = []
 for m in range(0, 5 * 60, 10):
     t_ = at(8, 0) + datetime.timedelta(minutes=m)
-    st2["reports"] = reps("1.1", 20, t_.timestamp()) + reps("1.2", 20, t_.timestamp())
+    st2["reports"] = reps("1.1", 20, t_.timestamp()) + reps("2.1", 20, t_.timestamp())
     r = bot.acc_bar(st2, t_)
     if m == 0:
         assert r
     if m == 4 * 60 + 10:
         assert r is None, m
+# 30.12, 21:02: «немає» written while queues 1 and 4 were off by the schedule (18:00–21:00) is not an accident at 21:02
+_q0 = bot._queues
+bot._queues = lambda: [{"q": q, "times": [("18:00", "21:00")] if q in (1, 4) else []} for q in range(1, 7)]
+_sn, bot.sched_now = bot.sched_now, lambda sub, now=None: ("on", "", "maybe")
+_old = reps("4.3", 40, at(20, 45).timestamp()) + reps("4.2", 25, at(20, 58).timestamp()) + reps("1.1", 20, at(20, 47).timestamp())
+assert bot.acc_bar({"reports": _old, "web": []}, at(21, 2)) is None
+assert bot.acc_bar({"reports": _old, "web": []}, at(21, 41)) is None                     # still only the old ones
+_new = [dict(x, t=int(at(21, 5).timestamp())) for x in _old]
+assert bot.acc_bar({"reports": _new, "web": []}, at(21, 30)) is None                     # light may come back a little late
+assert bot.acc_bar({"reports": _new, "web": []}, at(21, 45))["subs"] == ["4.3", "4.2", "1.1"]    # written after 21:00: real
+assert bot.acc_bar({"reports": [x for x in _new if x["s"][0] == "4"], "web": []}, at(21, 45)) is None    # one черга is not the city
+_mid = reps("2.2", 20, at(21, 0).timestamp()) + reps("3.1", 20, at(21, 0).timestamp())
+assert bot.acc_bar({"reports": _mid, "web": []}, at(21, 2))                               # others are counted as before
+_stuck = {"reports": [], "web": [], "ab": {"since": 1798657201, "seen": int(at(21, 2).timestamp())}}
+assert bot.acc_bar(_stuck, at(21, 3)) is None
+bot._queues, bot.sched_now = _q0, _sn
 # light due by the schedule only: an outage now is not an accident
 bot.sched_now = lambda sub, now=None: ("sched", "18:00", "21:00")
 fix = bot.big_fix_text([(s, 1, "") for s in ("5.2", "2.2", "5.1", "2.1")], now)
