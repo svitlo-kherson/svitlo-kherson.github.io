@@ -146,6 +146,9 @@ fail["deleteMessage"] = "timed out"
 b = button()
 tap(b)
 ok("not removed: still in the list", st["posts"] == [55] and "ще раз" in text())
+fail["deleteMessage"] = "Bad Request: message can't be deleted"
+tap(b)
+ok("older than 48 hours: said plainly", st["posts"] == [55] and "48 годин" in text())
 fail.clear()
 tap(b)
 ok("removed by the button", did("deleteMessage", message_id=55) and st["posts"] == [])
