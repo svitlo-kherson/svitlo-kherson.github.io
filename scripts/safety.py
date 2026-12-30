@@ -62,6 +62,7 @@ MOVE = re.compile(B + r"(?:їде|їдуть|їхал\w*|їздять|їхав|�
                   r"розмістил\w*|разместил\w*|базуют\w*|базируют\w*|сидять|сидят|ночують|ночуют|окопал\w*|копають|копают|привезли|привозять|перекидають|перебрасыв\w*|" + NEAR + r"|колон\w*|позиці\w*|позици\w*)" + E, I)
 MIL_SOFT = re.compile(r"облік|учет|учёт|пенсі|пенси|виплат|выплат|документ|квит|билет|служб|госпітал|госпитал|родин|семь|сім", I)
 WHO = re.compile(MIL_WHO, I)
+OURS, CREW = re.compile(r"наш", I), re.compile(B + r"(?:енергетик|энергетик|електрик|электрик|обленерго|облэнерго|сантехн|водоканал|комунальн|коммунальн)\w*", I)     # «наші хлопці-енергетики приїхали»
 GEAR = re.compile("|".join((
     B + r"(?:танк(?:и|ів|ом|ами|а|ов)?|бтр\w*|бмп\w*|бронетехн\w*|бронемашин\w*|гаубиц\w*|хаймарс\w*|himars|петр[іи]от\w*|patriot|зенітк\w*|зенитк\w*|боєприпас\w*|боеприпас\w*|снаряд(?:и|ів|ы|ов|ами)?)" + E,
     B + r"(?:військов\w*|воєнн\w*|военн\w*)\s+(?:технік\w*|техник\w*|машин\w*|вантажівк\w*|колон\w*|частин\w*|част(?:ь|и)|об.?єкт\w*|объект\w*)" + E,
@@ -119,7 +120,7 @@ def kind(text, place, wiring, selling=False, pets=False):
         return "geo"
     if WAR.search(text) or LOUD.search(text) or _boom(text, wiring):
         return "war"
-    if WHO.search(text) and (MOVE.search(text) or place.search(text) and not MIL_SOFT.search(text)):
+    if any(not (OURS.match(m[0]) and CREW.search(text)) for m in WHO.finditer(text)) and (MOVE.search(text) or place.search(text) and not MIL_SOFT.search(text)):
         return "mil"
     if (GEAR.search(text) or GEAR_CAPS.search(text)) and not (selling and re.search(r"іграшк|игруш|модел", text, I)):
         return "mil"

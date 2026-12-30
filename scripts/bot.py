@@ -46,12 +46,21 @@ TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
 WINDOW = 60 * 60          # a report counts for 60 minutes
 KEEP = 3 * 3600           # reports are forgotten after 3 hours
 PER_HOUR = 6              # max reports from one person per hour
+# 30.12: whole words only. «доставка», «свет заработал», «заробітна плата», «скрипт», «в директора» used to be deleted as ads (test_antispam.py)
 SPAM = re.compile(r"https?://|www\.|t\.me/|telegram\.me/|@\w{4,}|\b[\w-]+\.(?:com|ru|net|org|ua|info|xyz|site|online|shop|top|io|me|link|click)\b"
-                  r"|крипт|crypto|bitcoin|btc\b|usdt|binance|заробіт\w*|заработ\w*|дохід від|доход от|пасивн\w* дох|пассивн\w* дох|інвест|инвест"
-                  r"|казино|casino|слот|ставк|букмекер|18\+|інтим|интим|знайомств|знакомств|ескорт|эскорт|закладк|наркот|вейп опт"
-                  r"|робота на дому|работа на дому|віддалена робота|удаленн\w* работ|пиши\w* в (?:лс|особист|личк)|пишіть в лс|в лс|в личку|в директ"
-                  r"|легкі гроші|легкие деньги|без вкладень|без вложений|розіграш iphone|розыгрыш iphone|кредит\w* без|займ\w* без", re.I)
-OK_LINKS = re.compile(r"svitlo-kherson\.github\.io", re.I)
+                  r"|\bкрипт(?:а|у|и|ы|ою|ой|о(?!н)\w*)\b|crypto|bitcoin|\bbtc\b|usdt|binance"
+                  r"|\bзаробіт(?:ок|ку|ки|ком|ків)\b|\bзаработ(?:ок|ка|ки|ку|ком|ков)\b|\bзаробляй\w*|\bзарабатывай\w*|(?:можна|можно|хоче\w*|хочу|легко|як|как)\s+(?:заробити|заработать)"
+                  r"|дохід від|доход от|пасивн\w* дох|пассивн\w* дох|\b(?:інвестуй|інвестув|инвестиру)\w*|\b[іи]нвестиц\w*.{0,40}(?:дохід|доход|прибут|прибыл|%)"
+                  r"|казино|casino|\bслот(?:и|ы|ів|ов)?\b.{0,20}(?:онлайн|бонус|виграш|выигр)|[іи]гров\w+ автомат"
+                  r"|\bставк\w*\s+(?:на\s+(?:спорт|футбол|матч|бокс)|онлайн)|\bставк\w*.{0,20}(?:виграш|выигр|бонус)|букмекер"
+                  r"|(?<!вік )(?<!возраст )(?<!\d)18\+(?!\s*(?:кг|рок|лет|м\b))|\b[іи]нтим|(?:для|сайт|чат|бот)\s+(?:знайомств|знакомств)|\b(?:знайомства|знакомства)\b|ескорт|эскорт"
+                  r"|\bзакладк(?!\w*\s+(?:в|у)\s+(?:браузер|телефон))|наркот|вейп опт"
+                  r"|робота на дому|работа на дому|віддалена робота|удаленн\w* работ"
+                  r"|легкі гроші|легкие деньги|без вкладень|без вложений|розіграш iphone|розыгрыш iphone|кредит\w* без|\bзайм\w{0,3}\s+без", re.I)
+# «write to me in private»: our own rule for ads says so, so it is spam only outside the ad topics and not in an answer to a neighbour
+SPAM_PM = re.compile(r"пиши\w* в (?:лс|особист|личк)|\bв лс\b|\bв личку\b|\bв директ\b", re.I)
+OK_LINKS = re.compile(r"(?:https?://)?(?:www\.)?svitlo-kherson\.github\.io(?:/[^\s]*)?|(?:https?://)?t\.me/(?:svitlokherson(?:_bot)?|svitlo_kherson_chat)(?![\w])(?:[/?][^\s]*)?"
+                      r"|@(?:svitlokherson(?:_bot)?|svitlo_kherson_chat)(?!\w)", re.I)      # ours: cut out of the text, the rest is checked as usual
 
 
 def tel_fix(t):
@@ -2524,7 +2533,7 @@ def forward_to_admins(msg, st=None, note=""):
     u = msg.get("from") or {}
     if u.get("id") in admins():
         return False                          # the owner's own messages (testing the site's buttons): no copy «від» themselves
-    if SPAM.search(text) or len(text) > 600:
+    if SPAM.search(text) or SPAM_PM.search(text) or len(text) > 600:
         return False                          # links, @channels, long ads: never to the owner
     if st is not None:
         lim = st.setdefault("fwn", {})
@@ -4070,7 +4079,8 @@ TCK_WHERE = re.compile(r"(?<![\w])(?:стоять|стоїть|стоит|сто
                        r"катаються|катаются|їздять|ездят|бус\w*|автобус\w*|машин\w*|біля|возле|коло|на\s+(?:вул|ул|просп|пл|[А-ЯІЇЄҐ][а-яіїєґ']+)|зараз|сейчас|обережно|осторожно)(?![\w])", re.I)
 TCK_OK = re.compile(r"облік\w*|учет\w*|відстрочк\w*|отсрочк\w*|документ\w*|довідк\w*|справк\w*|військово-облік\w*|ВОД|Резерв\+|графік\s+роботи|години\s+прийому|прийом\w*", re.I)
 GATHER = re.compile(r"пункт\w*\s+незламн\w*|незламн\w*|укритт\w*|укрыт\w*|бомбосхов\w*|бомбоубеж\w*|сховищ\w*|гуманітар\w*|гуманитар\w*|гумк\w*"
-                    r"|видач\w*|видають|роздач\w*|раздач\w*|роздають|раздают|видаватим\w*|черг\w*\s+за\s|очеред\w*\s+за\s|збираємо?ся|збираються|собираемся", re.I)
+                    r"|видач\w*|видають|роздач\w*|раздач\w*|роздають|раздают|видаватим\w*|(?<!\w)(?:черг|очеред)\w*\s+за\s+(?!адрес|граф[іи]к|годин|номер|розклад|список)"
+                    r"|(?:збираємо?ся|збираються|собираемся)(?!\s+(?:\w+\s+){0,2}(?:да(?:ва)?ти|дать|давать|в?вімк|увімк|вмик|включ|вимк|вимик|відключ|выключ|отключ|віднов|восстан|ремонт|полагод|почин)\w*)", re.I)
 PLACE = re.compile(r"(?<![\w])(?:вул|ул|просп|пр-т|пров|пер|бульв|пл|площ\w*|мкр|мікрорайон\w*|район\w*|школ\w*|садочк\w*|садик\w*|магазин\w*|аптек\w*|церкв\w*|храм\w*|ринк\w*|рынк\w*|АТБ|Сільпо|Епіцентр\w*)(?![\w])"
                    r"|[А-ЯІЇЄҐ][а-яіїєґ'’ʼ]{3,}\w*\s*,?\s*\d{1,3}(?!\d|[:.]\d)", re.I)
 SAFE_NOTE = {
@@ -4079,7 +4089,7 @@ SAFE_NOTE = {
     "gather": "🛡 Прибрав повідомлення: адрес укриттів, пунктів незламності, видачі допомоги й місць, де збираються люди, у відкритому чаті не пишемо — ворог читає чати.\n"
               "📍 Офіційна мапа — у застосунку Дія. Адресу краще передати знайомим особисто 💛",
     "tck": "🛡 Прибрав повідомлення: де стоять ТЦК чи блокпости, у відкритому чаті не пишемо — через таке в чату можуть бути проблеми із законом, "
-           "а ворог так дізнається про рух людей. Питання про облік і документи — у «📄 Пенсії, виплати, документи» 💛",
+           "а ворог так дізнається про рух людей. Питання про облік і документи можна поставити в «💬 Загальне» 💛",
     "mil": "🛡 Прибрав повідомлення: про військових, техніку, позиції й захисні сітки у відкритому чаті не пишемо — ворог читає чати, а закон це забороняє 💛",
     "damage": "🛡 Прибрав повідомлення: про пошкодження, постраждалих і роботу рятувальників у відкритому чаті не пишемо — ворог так бачить, куди влучив.\n"
               "🚨 Потрібна допомога — телефонуйте 112. Немає світла — напишіть просто підчергу й «немає» 💛",
@@ -4249,6 +4259,12 @@ def handle_edit(msg, st):
     bump(st, "safe")
 
 
+def ent_text(text, e):
+    """The words of a Telegram entity (its offsets count UTF-16 units)."""
+    b = text.encode("utf-16-le")
+    return b[2 * e.get("offset", 0):2 * (e.get("offset", 0) + e.get("length", 0))].decode("utf-16-le", "ignore")
+
+
 def handle_group(msg, st=None):
     """Keep the neighbours' chat clean, like good city chats: no ads, links, forwards, floods, repeats."""
     st = st if st is not None else {}
@@ -4291,11 +4307,15 @@ def handle_group(msg, st=None):
     text = (msg.get("text") or msg.get("caption") or "")
     ents = msg.get("entities") or msg.get("caption_entities") or []
     kinds = ("url", "text_link") if in_market else ("url", "text_link", "mention", "text_mention")
-    has_link = any(e.get("type") in kinds for e in ents)
+    has_link = any(e.get("type") in kinds and not OK_LINKS.fullmatch(e.get("url") or ent_text(text, e)) for e in ents)
     forwarded = bool(msg.get("forward_origin") or msg.get("forward_from_chat") or msg.get("forward_from"))
-    spam = SPAM.search(re.sub(r"@\w+", "", text) if in_market else text)
+    rest = OK_LINKS.sub(" ", text)
+    spam = SPAM.search(re.sub(r"@\w+", "", rest) if in_market else rest) or \
+        not in_market and not msg.get("reply_to_message") and SPAM_PM.search(rest)
     letters = re.sub(r"[^A-Za-zА-Яа-яІіЇїЄєҐґ]", "", text)
     shouting = len(letters) > 25 and sum(c.isupper() for c in letters) / len(letters) > 0.7
+    about_light = len(text) <= 200 and not has_link and not spam and bool(subs_in(text) or re.search(r"(?<!\w)(?:світл|свет)", text, re.I))
+    shouting = shouting and not about_light          # «НЕМАЄ СВІТЛА НА ШУМЕНСЬКОМУ З РАНКУ»: older people write so, it is a report
     doc = (msg.get("document") or {}).get("file_name") or ""
     junk = (forwarded or msg.get("via_bot") or (msg.get("reply_markup") or {}).get("inline_keyboard") or msg.get("contact")
             or msg.get("story") or RISKY_FILE.search(doc) or len(text) > 1500 or shouting)
@@ -4303,7 +4323,7 @@ def handle_group(msg, st=None):
     u["m"] = [t for t in u.get("m", []) if now - t < 30] + [int(now)]
     key = hashlib.sha256(re.sub(r"\W+", "", text.lower()).encode()).hexdigest()[:12] if len(text) > 15 else ""
     u["d"] = [x for x in u.get("d", []) if now - x[1] < 7200]
-    repeat = bool(key) and any(k == key for k, _ in u["d"])
+    repeat = bool(key) and not about_light and any(k == key for k, _ in u["d"])
     if key:
         u["d"].append([key, int(now)])
     flood = len(u["m"]) > 6
@@ -4313,7 +4333,7 @@ def handle_group(msg, st=None):
         too_many_ads = len(u["k"]) >= 3
         if not too_many_ads:
             u["k"].append(int(now))
-    if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
+    if not (junk or flood or repeat or too_many_ads or has_link or spam):
         bump(st, "msg")                             # what stayed in the chat (city_week.py)
         try:
             auto_answer(st, msg)
