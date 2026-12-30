@@ -2061,7 +2061,7 @@ function cityCard(){const n=window.NEWS;if(!n)return'';const city=Array.isArray(
   const now=kyivMin();const until=p=>{const m=String(p.text).match(/до\s+(\d{1,2})[:.](\d{2})/);const t0=pAt(p);if(m&&t0>=0){const e=+m[1]*60+ +m[2];if(e>t0)return e}return t0+360};
   const lastT=Math.max(-1,...city.filter(p=>p.kind==='transport'&&now<until(p)).map(pAt));   /* transport: only the newest post («призупинено» → «відновили») */
   const trnCard=((window.NEWS||{}).transport||{}).d===kyivDay();   /* the «Транспорт сьогодні» card shows the change itself: not twice */
-  const items=city.filter(p=>now<until(p)&&(p.kind!=='transport'||(!trnCard&&pAt(p)===lastT))).map(p0=>{const wf=(p0.kind==='power'?gridFree:warFree)(clean(p0.text)),p={...p0,text:wf.t,war:wf.war};   /* 27.12: sentences about shelling are dropped, the rest stays */const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
+  const items=city.filter(p=>now<until(p)&&(p.kind!=='transport'||(!trnCard&&pAt(p)===lastT))).map(p0=>{const wf=p0.kind==='power'?gridFree(clean(p0.text)):warFree(clean(p0.text),p0.kind),p={...p0,text:wf.t,war:wf.war};   /* 27.12: sentences about shelling are dropped, the rest stays */const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
     const short=p.text.length>230?p.text.slice(0,200).replace(/\s+\S*$/,'')+'…':p.text;
     return {me:me||md,pw:p.kind==='power',id:p.id,t:pAt(p),html:`<li class="${me||md?'me':''}${p.kind==='power'?' pw':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':md?' <i class="yo">ваш район</i>':''}</b> <small>${pAt(p)<0?'вчора ':''}${esc(p.at)}</small>
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
@@ -3379,7 +3379,7 @@ window.XMAS=(()=>{try{const pp=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
   '<p class="src"><a href="#phh">Лікарні, пенсія, пошта, банки — внизу сторінки</a></p>';
  const clean=t=>String(t||'').replace(/#[\p{L}\d_]+/gu,' ').replace(/\s+/g,' ').replace(/^[^\p{L}\d«"(]+/u,'').replace(/^UPD\s*:\s*/i,'').replace(/^[^\p{L}\d«"(]+/u,'').trim();
  const cut=(t,n)=>t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t;
- const calmT=t=>{const f=warFree(t);return f.war?{t:f.t.replace(/^Частина міста без світла\.\s*(Графік зараз може не діяти\.)?\s*/,''),war:1}:f};   /* warFree speaks about light; here is water */
+ const calmT=t=>warFree(t,'water');
  const water=()=>{const n=window.NEWS,ask='<p>Немає води? Телефонуйте:</p>'+VODA;
   const p=n&&(n.city||[]).filter(x=>x.kind==='water').sort((a,b)=>String(a.d+a.at)<String(b.d+b.at)?1:-1)[0];
   if(p){const t=calmT(clean(p.text)).t,when=`${p.d&&p.d!==kyivDay()?'учора ':''}о ${esc(p.at)}`;
@@ -3577,7 +3577,10 @@ var REPMIN=10;
 function repOf(sub){const r=window.REP;return r&&r.subs&&sub?r.subs[sub]:null}
 /* 27.12: an official «light gone» post can speak of shelling — never shown as it is (no posts about strikes); others are cut at a word */
 const WARRX=/обстріл|обстрел|удар|атак|влуч|попадан|дрон|шахед|бпла|ракет|вибух|взрыв|окупант|ворог/i;
-function warFree(t){t=String(t||'');if(!WARRX.test(t))return {t,war:0};const keep=t.split(/(?<=[.!?…])\s+|\n+/).filter(x=>x.trim()&&!WARRX.test(x));
+/* 30.12: «без світла» — only in news about light; water, heat, gas and transport say what is left of their own text */
+const WARLEFT={water:'Є офіційне повідомлення про водопостачання.',heat:'Є офіційне повідомлення про теплопостачання.',gas:'Є офіційне повідомлення про газопостачання.',transport:'Є офіційне повідомлення про роботу транспорту.'};
+function warFree(t,kind='power'){t=String(t||'');if(!WARRX.test(t))return {t,war:0};const keep=t.split(/(?<=[.!?…])\s+|\n+/).filter(x=>x.trim()&&!WARRX.test(x));
+ if(kind!=='power')return {t:keep.join(' ')||WARLEFT[kind]||'Є офіційне повідомлення для жителів міста.',war:1};
  return {t:'Частина міста без світла.'+(keep.length?' '+keep.join(' '):' Графік зараз може не діяти.'),war:1}}
 /* 30.12: news about light — without what was damaged and when it will be mended (the same rules as scripts/safety.py official()); «світло відновлено» stays */
 const BROKENRX=/пошкодж|зруйн|руйнуван|знищ|влучан|влучил|критичн[^\s]*\s+інфраструктур|енергооб.?єкт|об.?єкт[^\s]*\s+(?:енергетик|інфраструктур)|енергетичн[^\s]*\s+(?:інфраструктур|об.?єкт)|підстанц|електропередач|складн[^\s]*\s+аварі|наслідк/i,
