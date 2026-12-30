@@ -22,6 +22,11 @@ for want in ("автобуси №3, №14 і тролейбуси №9.", "<b>8
     assert want in t, (want, t)
 assert "№48" not in t and not bot.war_kind({"text": t}, {}), t
 assert "503" not in cw.text(dict(st, cw=dict(st["cw"], since=D.date().isoformat())), D, fc)       # counted for a part of the week: not told
+def broken():
+    raise OSError("no forecast")
+
+
+assert "Транспорт" in cw.text(st, D, broken)                                  # without a forecast the post still goes out
 assert cw.text({}, D, fc) == ""                                               # too little to say
 cw.forecast, bot._news = fc, lambda: {}
 cw.ON = False
