@@ -140,6 +140,38 @@ def _tg_open(req, again=False):
         raise RuntimeError(f"HTTP {e.code}: {desc or e.reason}") from None
 
 
+# The colours of the buttons (30.12.2026, one look for the bot and the channel): Telegram has three, and only the main buttons get one,
+# so that the red one is seen at once. Off → all the buttons are as before.
+PAINT_ON = True
+PAINT = (("Немає світла", "danger"), ("Мій графік", "primary"), ("Підтримати", "success"))
+
+
+def paint(kb):
+    """A copy of the keyboard with the colours; what is sent into other places is never changed."""
+    if not PAINT_ON or not isinstance(kb, dict):
+        return kb
+    out = dict(kb)
+    for part in ("keyboard", "inline_keyboard"):
+        if isinstance(kb.get(part), list):
+            out[part] = [[dict(b, style=c) if isinstance(b, dict) and "style" not in b and
+                          (c := next((c for w, c in PAINT if re.sub(r"^\W+", "", b.get("text", "")) == w), None)) else b for b in row] for row in kb[part]]
+    return out
+
+
+def _tg_painted(build, kb):
+    """Send with the colours; if Telegram refuses them, once more without: a colour must never cost a message."""
+    global PAINT_ON
+    p = paint(kb)
+    try:
+        return _tg_open(build(p))
+    except RuntimeError as e:
+        if p == kb or not re.search(r"style|button|markup|keyboard", str(e), re.I) or "not modified" in str(e):
+            raise
+        print("bot: colours refused", str(e)[:80])
+        PAINT_ON = False
+        return _tg_open(build(kb))
+
+
 def api(method, **params):
     for k in ("text", "caption"):
         if isinstance(params.get(k), str):
@@ -147,10 +179,12 @@ def api(method, **params):
     if method in ("sendMessage", "editMessageText") and "parse_mode" not in params:
         params["parse_mode"] = "HTML"
         params.setdefault("link_preview_options", {"is_disabled": True})
-    data = urllib.parse.urlencode({k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v)
-                                   for k, v in params.items()}).encode()
-    req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}", data=data)
-    res = _tg_open(req)
+
+    def build(kb):
+        ps = dict(params, reply_markup=kb) if "reply_markup" in params else params
+        return urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}", data=urllib.parse.urlencode(
+            {k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v) for k, v in ps.items()}).encode())
+    res = _tg_painted(build, params.get("reply_markup"))
     if not res.get("ok"):
         raise RuntimeError(res)
     return res["result"]
@@ -3888,7 +3922,7 @@ def handle_private(st, msg):
     if text.startswith("/site"):
         api("sendMessage", chat_id=chat, text="🗓 <b>Сайт «Світло Херсон»</b> — графік відключень за вашою адресою:\n" + SITE, reply_markup={"inline_keyboard": [[{"text": "🗓 Відкрити графік", "web_app": {"url": SITE}}]]})
         return
-    api("sendMessage", chat_id=chat, text=WELCOME, reply_markup=MENU)
+    greet(chat)
 
 
 def handle_callback(st, cb):
@@ -6470,18 +6504,16 @@ def send_photo(chat, png, caption="", reply_markup=None, name="svitlo.png"):
     """sendPhoto with the PNG bytes (multipart/form-data)."""
     import uuid
     b = uuid.uuid4().hex
-    parts = []
-    fields = {"chat_id": str(chat), "caption": tel_fix(caption) if caption else "", "parse_mode": "HTML", "disable_notification": "true"}
-    if reply_markup:
-        fields["reply_markup"] = json.dumps(reply_markup, ensure_ascii=False)
-    for k, v in fields.items():
-        if v != "":
-            parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
-    parts.append(f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="{name}"\r\nContent-Type: image/png\r\n\r\n'.encode() + png + b"\r\n")
-    parts.append(f"--{b}--\r\n".encode())
-    req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/sendPhoto", data=b"".join(parts),
-                                 headers={"Content-Type": f"multipart/form-data; boundary={b}"})
-    res = _tg_open(req)
+
+    def build(kb):
+        fields = {"chat_id": str(chat), "caption": tel_fix(caption) if caption else "", "parse_mode": "HTML", "disable_notification": "true",
+                  "reply_markup": json.dumps(kb, ensure_ascii=False) if kb else ""}
+        parts = [f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items() if v != ""]
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="{name}"\r\nContent-Type: image/png\r\n\r\n'.encode() + png + b"\r\n")
+        parts.append(f"--{b}--\r\n".encode())
+        return urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/sendPhoto", data=b"".join(parts),
+                                      headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+    res = _tg_painted(build, reply_markup)
     if not res.get("ok"):
         raise RuntimeError(res)
     return res["result"]
@@ -6501,6 +6533,25 @@ def edit_photo(chat, mid, png, caption=""):
     if not res.get("ok"):
         raise RuntimeError(res)
     return res["result"]
+
+
+HELLO_PNG = []
+
+
+def greet(chat):
+    """The first words of the bot, under its picture (brand.hello); without the picture if it did not go."""
+    try:
+        if not HELLO_PNG:
+            import io
+
+            import brand
+            f = io.BytesIO()
+            brand.hello().save(f, "PNG")
+            HELLO_PNG.append(f.getvalue())
+        send_photo(chat, HELLO_PNG[0], caption=WELCOME, reply_markup=MENU)
+    except Exception as e:  # noqa: BLE001
+        print("bot: greeting picture failed", str(e)[:80])
+        api("sendMessage", chat_id=chat, text=WELCOME, reply_markup=MENU)
 
 
 def send_card(chat, sub, address=""):

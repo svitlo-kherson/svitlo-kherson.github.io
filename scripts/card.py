@@ -1,6 +1,6 @@
 """A picture of today's hours for one підчерга — the same as the site's «🖼 Картинка графіка», for the bot to send.
-PNG 1080×1350: the підчерга (and the address), «now», 24 hours (by half an hour), what ХМВА announced / what the schedule says, the site.
-Uses only Pillow and the DejaVu fonts kept next to this file. Run: python scripts/card.py 3.2  (writes card-3.2.png)."""
+PNG 1080×1410: the підчерга (and the address), «now», 24 hours (by half an hour), what ХМВА announced / what the schedule says, the site.
+Uses only Pillow and the fonts kept next to this file. The sign, the strips and the evening city are in brand.py. Run: python scripts/card.py 3.2  (writes card-3.2.png)."""
 import datetime
 import io
 import json
@@ -10,10 +10,12 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw, ImageFont
 
+import brand
+
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = Path(__file__).resolve().parent / "fonts"
 KYIV = ZoneInfo("Europe/Kyiv")
-W, H = 1080, 1350
+W, H = 1080, 1410
 INK, YEL, ORG, WHITE, GREY = "#141519", "#ffd23f", "#f2a541", "#ffffff", "#3b3d44"
 DAYS = ["Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця", "Субота", "Неділя"]
 MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
@@ -21,7 +23,7 @@ MONTHS = ["січня", "лютого", "березня", "квітня", "тр�
 
 def _font(size, bold=False):
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
-    for p in (FONTS / name, Path("/usr/share/fonts/truetype/dejavu") / name):
+    for p in (FONTS / ("Rubik-Bold.ttf" if bold else "Rubik-Regular.ttf"), FONTS / name, Path("/usr/share/fonts/truetype/dejavu") / name):
         if p.exists():
             return ImageFont.truetype(str(p), size)
     return ImageFont.load_default()
@@ -97,8 +99,7 @@ def render(sub, now=None, data=None, news=None, address=""):
     for y in range(H):                                                   # white → light yellow
         t = y / H
         d.line([(0, y), (W, y)], fill=(255, int(255 - 12 * t), int(255 - 59 * t)))
-    d.text((64, 56), "Світло Херсон", font=_font(48, True), fill=INK)
-    d.text((64, 120), f"{DAYS[now.weekday()]}, {now.day} {MONTHS[now.month - 1]}", font=_font(34), fill=GREY)
+    brand.top(img, 150, right=f"{DAYS[now.weekday()]}, {now.day} {MONTHS[now.month - 1]}")
     d.rounded_rectangle((64, 196, W - 64, 446), 36, fill=INK)
     d.text((104, 226), "Підчерга для адреси" if address else "Підчерга", font=_font(40, True), fill=YEL)
     if address:
@@ -107,16 +108,16 @@ def render(sub, now=None, data=None, news=None, address=""):
     tw = d.textlength(sub, font=f)
     d.text((W - 104 - tw, 262), sub, font=f, fill=YEL)
     d.rounded_rectangle((64, 480, W - 64, 630), 30, fill="#2a2c33" if off_now else YEL)
-    d.text((104, 500), "Зараз світла немає" if off_now else "Зараз світло є", font=_font(50, True), fill=YEL if off_now else INK)
+    d.text((W / 2, 530), "Зараз світла немає" if off_now else "Зараз світло є", font=_font(56, True), fill=YEL if off_now else INK, anchor="mm")
     # when it changes
     k0 = nm // 30
     nxt = next((k for k in range(k0 + 1, 48) if (state(k) != "off" if off_now else state(k) in ("off", "mb"))), None)
     if nxt is None and not off_now:
-        d.text((104, 570), "сьогодні більше відключень не видно", font=_font(36), fill=GREY)
+        d.text((W / 2, 592), "сьогодні більше відключень не видно", font=_font(36), fill=GREY, anchor="mm")
     if nxt is not None:
         word = "увімкнуть орієнтовно о " if off_now else ("наступне можливе — о " if state(nxt) == "mb" else "вимкнуть о ")
-        d.text((104, 570), word + _T(nxt * 30), font=_font(36), fill="#f2efe4" if off_now else GREY)
-    d.text((64, 664), "Години сьогодні", font=_font(36, True), fill=INK)
+        d.text((W / 2, 592), word + _T(nxt * 30), font=_font(36), fill="#f2efe4" if off_now else GREY, anchor="mm")
+    d.text((W / 2, 684), "Години сьогодні", font=_font(38, True), fill=INK, anchor="mm")
     cw, ch = (W - 128 - 11 * 10) / 12, 92
     col = {"off": INK, "mb": ORG, "on": YEL}
     for r in range(2):
@@ -130,14 +131,15 @@ def render(sub, now=None, data=None, news=None, address=""):
                 d.rounded_rectangle((x, y, x + cw / 2 - 2, y + ch), 10, fill=col[a])
                 d.rounded_rectangle((x + cw / 2 + 2, y, x + cw, y + ch), 10, fill=col[b])
             if a == b == "off":
-                d.text((x + cw / 2, y + ch / 2), "✕", font=_font(40, True), fill=YEL, anchor="mm")
+                d.text((x + cw / 2, y + ch / 2), "×", font=_font(52, True), fill=YEL, anchor="mm")
             elif a == b == "mb":
                 d.text((x + cw / 2, y + ch / 2), "?", font=_font(40, True), fill=INK, anchor="mm")
             if hr == nm // 60:
                 d.rounded_rectangle((x - 4, y - 4, x + cw + 4, y + ch + 4), 16, outline="#d9480f", width=6)
             d.text((x + cw / 2, y + ch + 30), f"{hr:02d}", font=_font(26), fill=GREY, anchor="mm")
-    lx, y = 64, 1056
-    for c, t in [(YEL, "світло є"), (INK, "немає")] + ([(ORG, "може бути (графік)")] if ad else []):
+    leg = [(YEL, "світло є"), (INK, "немає")] + ([(ORG, "може бути (графік)")] if ad else [])
+    lx, y = (W + 48 - sum(94 + d.textlength(t, font=_font(28)) for _, t in leg)) / 2, 1056
+    for c, t in leg:
         d.rounded_rectangle((lx, y, lx + 34, y + 34), 8, fill=c)
         d.text((lx + 46, y + 17), t, font=_font(28), fill=GREY, anchor="lm")
         lx += 46 + d.textlength(t, font=_font(28)) + 48
@@ -148,14 +150,14 @@ def render(sub, now=None, data=None, news=None, address=""):
         s = size
         while d.textlength(text, font=_font(s, bold)) > W - 128 and s > 26:
             s -= 2
-        d.text((64, y), text, font=_font(s, bold), fill=INK)
+        d.text((W / 2, y), text, font=_font(s, bold), fill=INK, anchor="ma")
     if ad and not an:
         fit(f"ХМВА поки не оголошувала для {sub}.", 1130, 38, True)
         fit(("За графіком можливо: " + pl) if pl else "За графіком відключень немає", 1186, 34, False)
     else:
         fit("ХМВА оголосила без світла:" if ad else "Без світла за графіком:", 1130, 38, True)
         fit(lst or "відключень немає", 1186, 44, True)
-    d.text((64, 1280), "Свою чергу за адресою — svitlo-kherson.github.io", font=_font(28), fill=GREY)
+    brand.foot(img, 140, note="Графік за адресою: ")
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
@@ -213,14 +215,14 @@ def render_tomorrow(day=None, data=None, news=None, title="Завтра"):
     groups = tomorrow_groups(rows, ann)
     WW = 1280
     rh = 112 if len(groups) <= 6 else 92
-    top = 218
-    HH = top + rh * len(groups) + 150
+    top = 276
+    HH = top + rh * len(groups) + 220
     HH = max(HH, 960)
     img = Image.new("RGB", (WW, HH), "#fffaf0")
     d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, WW, 190), fill=INK)
-    d.text((56, 40), f"{title}, {DAYS[day.weekday()].lower()}, {day.day} {MONTHS[day.month - 1]}", font=_font(54, True), fill=YEL)
-    d.text((56, 118), "Коли ХМВА оголосила відключення" if ann else "Коли може не бути світла — за графіком", font=_font(36), fill="#f6f4ec")
+    brand.top(img, 116)
+    d.text((WW / 2, 172), f"{title}, {DAYS[day.weekday()].lower()}, {day.day} {MONTHS[day.month - 1]}", font=_font(58, True), fill=INK, anchor="mm")
+    d.text((WW / 2, 232), "Коли ХМВА оголосила відключення" if ann else "Коли може не бути світла — за графіком", font=_font(36), fill=GREY, anchor="mm")
     x_lab, x_t = 56, 320
 
     def fit(text, size, bold, maxw):
@@ -258,11 +260,11 @@ def render_tomorrow(day=None, data=None, news=None, title="Завтра"):
     yb = top + rh * len(groups) + 20
     if ann:
         t_ = "Без світла — за оголошенням ХМВА. «Можливо» — інші години графіка."
-        d.text((56, yb), t_, font=fit(t_, 30, False, WW - 112), fill=GREY)
+        d.text((WW / 2, yb), t_, font=fit(t_, 30, False, WW - 112), fill=GREY, anchor="ma")
     else:
         t_ = "Точний час буде в оголошенні ХМВА — бот і сайт покажуть його одразу."
-        d.text((56, yb), t_, font=fit(t_, 30, False, WW - 112), fill=GREY)
-    d.text((56, yb + 52), "Свою підчергу за адресою: svitlo-kherson.github.io", font=_font(32, True), fill=INK)
+        d.text((WW / 2, yb), t_, font=fit(t_, 30, False, WW - 112), fill=GREY, anchor="ma")
+    brand.foot(img, 130, note="Графік за адресою: ")
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
@@ -280,28 +282,26 @@ def render_announce_tall(items, day, at=""):
         for x in it["subs"]:
             byq.setdefault(x.split(".")[0], []).append(x)
         rows.append((f"{it['from']} – {it.get('to', '')}", [(q, byq[q]) for q in sorted(byq, key=lambda q: int(q) if q.isdigit() else 99)]))
-    H = 310 + sum(166 + 118 * len(qs) for _, qs in rows) + 170
+    H = 420 + sum(166 + 118 * len(qs) for _, qs in rows) + 170
     img = Image.new("RGB", (W, max(H, round(W * 1.1))), "#fffaf0")
     d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, W, 210), fill=INK)
-    d.text((50, 40), "ХМВА оголосила", font=_font(62, True), fill=YEL)
-    d.text((50, 120), "відключення", font=_font(48, True), fill=YEL)
-    y = 240
-    d.text((50, y), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (f" · о {at}" if at else ""), font=_font(36), fill=GREY)
-    y += 70
+    brand.top(img, 130)
+    d.text((W / 2, 190), "ХМВА оголосила", font=_font(66, True), fill=INK, anchor="mm")
+    d.text((W / 2, 262), "відключення", font=_font(66, True), fill=INK, anchor="mm")
+    y = 336
+    d.text((W / 2, y), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (f" · о {at}" if at else ""), font=_font(36), fill=GREY, anchor="mm")
+    y += 44
     for t, qs in rows:
         d.rounded_rectangle((36, y, W - 36, y + 120), 24, fill=INK)
-        d.text((70, y + 34), "без світла", font=_font(32), fill="#f6f4ec", anchor="lm")
-        d.text((W // 2, y + 82), t, font=_font(64, True), fill=YEL, anchor="mm")
+        d.text((W // 2, y + 28), "без світла", font=_font(32), fill="#f6f4ec", anchor="mm")
+        d.text((W // 2, y + 78), t, font=_font(64, True), fill=YEL, anchor="mm")
         y += 146
         for q, subs in qs:
             d.text((70, y + 28), f"{q} черга", font=_font(54, True), fill=INK, anchor="lm")
             d.text((70, y + 82), ("підчерги " if len(subs) > 1 else "підчерга ") + ", ".join(subs), font=_font(40), fill=GREY, anchor="lm")
             y += 118
         y += 20
-    yb = max(y + 20, img.height - 120)
-    d.text((W // 2, yb + 30), "Свою підчергу — за адресою:", font=_font(36), fill=INK, anchor="mm")
-    d.text((W // 2, yb + 80), "svitlo-kherson.github.io", font=_font(44, True), fill=INK, anchor="mm")
+    brand.foot(img, 160, note="Графік за адресою: ")
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
@@ -319,13 +319,13 @@ def render_announce(items, day, at=""):
         for x in it["subs"]:
             byq.setdefault(x.split(".")[0], []).append(x)
         rows.append((f"{it['from']} – {it.get('to', '')}", [(q, byq[q]) for q in sorted(byq, key=lambda q: int(q) if q.isdigit() else 99)]))
-    H = 210 + sum(110 + 64 * len(qs) for _, qs in rows) + 120
+    H = 290 + sum(122 + 64 * len(qs) for _, qs in rows) + 150
     img = Image.new("RGB", (W, max(H, 630)), "#fffaf0")
     d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, W, 170), fill=INK)
-    d.text((56, 34), "ХМВА оголосила відключення", font=_font(54, True), fill=YEL)
-    d.text((56, 108), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (f" · оголошення о {at}" if at else ""), font=_font(34), fill="#f6f4ec")
-    y = 210
+    brand.top(img, 110)
+    d.text((W / 2, 168), "ХМВА оголосила відключення", font=_font(58, True), fill=INK, anchor="mm")
+    d.text((W / 2, 228), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (f" · оголошення о {at}" if at else ""), font=_font(34), fill=GREY, anchor="mm")
+    y = 276
     for t, qs in rows:
         d.rounded_rectangle((40, y, W - 40, y + 84), 20, fill=INK)
         d.text((76, y + 42), "без світла", font=_font(34), fill="#f6f4ec", anchor="lm")
@@ -336,8 +336,7 @@ def render_announce(items, day, at=""):
             d.text((330, y + 26), ("підчерги " if len(subs) > 1 else "підчерга ") + ", ".join(subs), font=_font(38), fill=GREY, anchor="lm")
             y += 64
         y += 14
-    yb = max(y + 10, img.height - 90)
-    d.text((56, yb + 30), "Свою підчергу за адресою: svitlo-kherson.github.io", font=_font(36, True), fill=INK, anchor="lm")
+    brand.foot(img, 124, note="Графік за адресою: ")
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
@@ -355,7 +354,7 @@ def render_tomorrow_tall(day=None, data=None, news=None, title="Завтра"):
             news = {}
     rows, ann = tomorrow_rows(data, news, day)
     groups = tomorrow_groups(rows, ann)
-    WW, top = 900, 230
+    WW, top = 900, 300
     tmp = ImageDraw.Draw(Image.new("RGB", (10, 10)))
 
     def fit(text, size, bold, maxw):
@@ -376,14 +375,14 @@ def render_tomorrow_tall(day=None, data=None, news=None, title="Завтра"):
     layout = [[(w, c, ch) for w, segs, c in (("без світла", off, INK), ("можливо", mb, "#b5530f")) if segs for ch in [chunks(segs)]]
               for _, off, mb in groups]
     heights = [76 + 50 * max(1, sum(len(ch) for _, _, ch in L)) for L in layout]
-    HH = max(top + sum(heights) + 150, int(WW * 1.45))
+    HH = max(top + sum(heights) + 240, int(WW * 1.45))
     img = Image.new("RGB", (WW, HH), "#fffaf0")
     d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, WW, 200), fill=INK)
+    brand.top(img, 130)
     t1 = f"{title}, {DAYS[day.weekday()].lower()}, {day.day} {MONTHS[day.month - 1]}"
-    d.text((44, 44), t1, font=fit(t1, 52, True, WW - 88), fill=YEL)
+    d.text((WW / 2, 186), t1, font=fit(t1, 54, True, WW - 88), fill=INK, anchor="mm")
     t2 = "Коли ХМВА оголосила відключення" if ann else "Коли може не бути світла — за графіком"
-    d.text((44, 124), t2, font=fit(t2, 34, False, WW - 88), fill="#f6f4ec")
+    d.text((WW / 2, 244), t2, font=fit(t2, 36, False, WW - 88), fill=GREY, anchor="mm")
     y = top
     for i, ((lab, off, mb), h) in enumerate(zip(groups, heights)):  # noqa: B007
         if i % 2 == 0:
@@ -400,11 +399,10 @@ def render_tomorrow_tall(day=None, data=None, news=None, title="Завтра"):
                 d.text((44 + w0m, yy), "  ".join(part), font=_font(F, True), fill=col, anchor="lm")
                 yy += 50
         y += h
-    yb = max(y + 20, HH - 130)
+    yb = y + 10
     t_ = "Без світла — за оголошенням ХМВА. «Можливо» — інші години графіка." if ann else "Точний час буде в оголошенні ХМВА — бот і сайт покажуть його одразу."
-    d.text((44, yb), t_, font=fit(t_, 28, False, WW - 130), fill=GREY)
-    t3 = "Свою підчергу за адресою: svitlo-kherson.github.io"
-    d.text((44, yb + 50), t3, font=fit(t3, 32, True, WW - 130), fill=INK)
+    d.text((WW / 2, yb), t_, font=fit(t_, 28, False, WW - 88), fill=GREY, anchor="ma")
+    brand.foot(img, 160, note="Графік за адресою: ")
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
@@ -429,23 +427,29 @@ def render_alarm(kind, now, subs=(), tall=False):
     else:
         lines, sub = ["Світла немає", "не за графіком"], ("Підчерги: " if len(subs) > 1 else "Підчерга ") + ", ".join(subs) if subs else "Так пишуть сусіди"
     m = 56
-    d.text((m, 44), f"{now.day} {MONTHS[now.month - 1]}, {now:%H:%M}", font=_font(38, True), fill=WHITE)
-    k = 1.5 if tall else 1.25                                      # a lightning bolt, drawn: the font has no colour emoji
-    bx, by = W - m - 110 * k, 40
-    d.polygon([(bx + x * k, by + y * k) for x, y in ((66, 0), (0, 92), (46, 92), (28, 168), (110, 64), (60, 64), (92, 0))], fill=YEL)
-    size = min(fit(t, 112 if tall else 88 if len(lines) > 2 else 100, True, W - 2 * m - (0 if tall else 170)).size for t in lines)
-    foot = 230 if tall else 150
-    step = size * 1.16
-    room = H - foot - 110
-    y = 104 + max(0, (room - step * len(lines) - 80) / 2) + (40 if tall else 0)
+    foot, town = (230, 96) if tall else (146, 50)
+    # a dark town: no window is lit; the lines are centred between the date and the roofs
+    brand.paste(img, 0, H - foot - town, brand.city(W, town, house=DARK, lit="#6f1414", dim="#6f1414"))
+    when, f = f"{now.day} {MONTHS[now.month - 1]}, {now:%H:%M}", _font(44 if tall else 38, True)
+    bh = 120 if tall else 84                                       # a lightning bolt, drawn: the font has no colour emoji
+    x = (W - d.textlength(when, font=f) - bh * .65 - 20) / 2
+    y = 100 if tall else 60
+    big = brand.night(bh, bh, RED, RED).resize((bh * 4, bh * 4))
+    brand.bolt(ImageDraw.Draw(big), bh * 2, bh * 2, bh * 4, YEL)
+    img.paste(big.resize((bh, bh), Image.LANCZOS).crop((round(bh * .17), 0, round(bh * .83), bh)), (round(x), round(y - bh / 2)))
+    d.text((x + bh * .65 + 20, y), when, font=f, fill=WHITE, anchor="lm")
+    size = min(fit(t, 116 if tall else 86 if len(lines) > 2 else 112, True, W - 2 * m).size for t in lines)
+    step, fs = size * 1.12, fit(sub, 50 if tall else 42, True, W - 2 * m)
+    a, b = y + bh / 2, H - foot - town
+    y = a + (b - a - step * len(lines) - fs.size * 1.3) / 2 + step / 2
     for t in lines:
-        d.text((m, y), t, font=_font(size, True), fill=WHITE)
+        d.text((W / 2, y), t, font=_font(size, True), fill=WHITE, anchor="mm")
         y += step
-    d.text((m, y + 16), sub, font=fit(sub, 46 if tall else 42, True, W - 2 * m), fill=YEL)
+    d.text((W / 2, y - step / 2 + fs.size * .75), sub, font=fs, fill=YEL, anchor="mm")
     d.rectangle((0, H - foot, W, H), fill=DARK)
     ph, site = "Херсонобленерго: 1549, (0552) 48-06-20", "Ваша підчерга: svitlo-kherson.github.io"
-    d.text((m, H - foot * 0.68), ph, font=fit(ph, 38, True, W - 2 * m), fill=WHITE, anchor="lm")
-    d.text((m, H - foot * 0.30), site, font=fit(site, 34, False, W - 2 * m), fill=WHITE, anchor="lm")
+    d.text((W / 2, H - foot * 0.68), ph, font=fit(ph, 42, True, W - 2 * m), fill=WHITE, anchor="mm")
+    d.text((W / 2, H - foot * 0.30), site, font=fit(site, 36, False, W - 2 * m), fill=WHITE, anchor="mm")
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()

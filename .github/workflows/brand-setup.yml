@@ -1,0 +1,28 @@
+name: "🎨 Аватарки Telegram"
+
+# Запускати вручну. Зберігає старі аватарки каналу, чату й бота (Artifacts цього запуску) і ставить нові з scripts/brand.py.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avatars:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow
+      - name: Аватарки
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+        run: python3 scripts/brand_setup.py
+      - name: Старі аватарки
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: old-avatars
+          path: old_avatars
+          retention-days: 90
+          if-no-files-found: ignore
