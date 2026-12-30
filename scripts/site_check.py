@@ -420,6 +420,26 @@ def look_alike_check(pw, url):
     (ok if not wrong else bad)("пошук: схожа назва не дає чужої підчерги" + (" · не так: " + ", ".join(wrong) if wrong else ""))
 
 
+def suggest_check(pw, url):
+    """The suggestions name real streets that the file lacks, marked «немає у файлі»; a street of the file is never marked so."""
+    b = pw.chromium.launch()
+    pg = b.new_page()
+    pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1200)
+    _addr_rows()
+    import addr
+    wrong = []
+    for name, typed in (("Привокзальна", "Привок"), ("Дорофєєва", "Дорофеева 5"), ("Перекопська", "Перек"), ("Ушакова", "Ушак")):
+        pg.fill("#st", typed)
+        s = pg.evaluate("[...document.querySelectorAll('#sug:not([hidden]) button')].map(b=>b.innerText)")
+        mine = [x for x in s if name in x]
+        if not mine or ("немає у файлі" in mine[0]) == addr.file_has(name):
+            wrong.append(typed)
+    b.close()
+    (ok if not wrong else bad)("підказки: вулиці, яких немає у файлі, позначені" + (" · не так: " + ", ".join(wrong) if wrong else ""))
+
+
 def _addr_rows():
     sys.path.insert(0, str(ROOT / "scripts"))
     import addr
@@ -537,6 +557,7 @@ def main():
         spelling_check(pw, url)
         village_check(pw, url)
         look_alike_check(pw, url)
+        suggest_check(pw, url)
         typo_check(pw, url)
         tools_check(pw, url)
     if PROBLEMS:

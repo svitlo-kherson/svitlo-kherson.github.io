@@ -312,6 +312,79 @@ def alias_whole(words, hits, alts, al):
     return [b for b in alts if any(b in p and any(all(w in x.split(" ") for w in words) for x in p if x != b) for p in al)]
 
 
+def similar(street, num="", data=None, limit=4):
+    """Streets of the file that look like what was typed, best first, for the buttons «Можливо, ви мали на увазі» — the person chooses, the bot
+    does not. With a house number: those that have this house, when any does. [] for a real street that the file lacks (it was typed right)."""
+    w = [x for x in ns_of(street).split(" ") if len(x) > 1 and not x.isdigit() and x not in PREP_NS]
+    if not w or max(map(len, w)) < 4 or gone_name(street, data) or alias_name(street) or gone_village(street, data):
+        return []
+    R = rows(data)
+    main = max(w, key=len)
+
+    def wd(a, t):
+        d = min(lev(a, t), lev(a, t[:len(a)]) + 1 if len(t) > len(a) >= 5 else 9)
+        return d if d <= (1 if len(a) < 6 else 2 if len(a) < 9 else 3) and (d <= 1 or a[0] == t[0]) else 9
+    out = []
+    N = nearest_name(street, data)
+    if N and not any(file_has(n, data) for n in N["names"]):
+        return []                              # «Воошилова» is nearest to «Ворошилова», which the file lacks: no «Войкова»
+    for n, t, _ in _NMS.get("names", ()):
+        if any(x.isdigit() for x in t) or min(wd(main, x) for x in t) >= 9:
+            continue
+        d = sum(min(3, *(wd(a, x) for x in t)) for a in w)
+        own = [r for r in R if all(x in r["tk"] for x in t)]
+        if own:
+            out.append((d, n, own))
+    out.sort(key=lambda x: (x[0], x[1]))
+    out = [x for x in out if x[0] <= out[0][0] + 1]
+    m = re.match(r"\d+", num or "")
+    if m:
+        out = [x for x in out if any(house_score(r["houses"], int(m.group(0)), "") > 0 for r in x[2])] or out
+    by = {}
+    for x in out:                              # «Шевченка» and «ШевченкаТГ» are one button
+        by.setdefault(" ".join(sorted(t for t in _nm_tk(x[1]) if len(t) > 2)), pretty(x[1].strip()))
+    return list(by.values())[:limit]
+
+
+LAY = dict(zip("qwertyuiop[]asdfghjkl;'zxcvbnm,.`", "йцукенгшщзхїфівапролджєячсмитьбю'"))
+TRL = (("shch", "щ"), ("sch", "щ"), ("zh", "ж"), ("kh", "х"), ("ts", "ц"), ("ch", "ч"), ("sh", "ш"), ("yu", "ю"), ("ju", "ю"), ("iu", "ю"), ("ya", "я"), ("ja", "я"),
+       ("ia", "я"), ("ye", "є"), ("je", "є"), ("ie", "є"), ("yi", "ї"), ("yo", "йо"), *zip("abvwhgdezyijkcqlmnoprstuf", "абввггдезиійккклмнопрстуф"), ("x", "кс"), ("'", "ь"))
+
+
+def from_keys(text, data=None):
+    """«Perekopska 146» and «Gthtrjgcmrf 146» (the keyboard left in English) → «перекопська 146», like the site. Only when the result is
+    surely a street — English words, links and commands stay as they are."""
+    t = (text or "").strip()
+    if not 4 <= len(t) <= 60 or re.search(r"[а-яіїєґ]{2}|[@/?!]|\w\.\w{2,}", t, re.I) or not re.search(r"[a-z]{4}", t, re.I):
+        return text
+    lay = " ".join(re.sub(r"[a-z\[\];',.`]", lambda m: LAY[m.group(0)], w) if not w[0].isdigit() else w for w in re.sub(r",(?=\s)", " ", t.lower()).split())
+    lat = t.lower()
+    for a, b in TRL:
+        lat = lat.replace(a, b)
+    R = rows(data)
+
+    def sure(c, near):
+        w = [x for x in ns_of(parse(c)[0]).split(" ") if len(x) > 1]
+        if not w or len("".join(w)) < 4:
+            return False
+        if near:
+            N = nearest_name(parse(c)[0], data)
+            return bool(N and N["d"] <= 1 and len(N["names"]) == 1 and min(map(len, w)) >= 6)
+        ok = lambda tk: all(any(x.startswith(a) and len(x) - len(a) <= 1 for x in tk) for a in w)  # noqa: E731
+        return any(ok(r["tk"]) for r in R) or any(ok(x.split(" ")) for p in (aliases() or []) for x in p) or any(ok(ns_of(n).split(" ")) for n in known())
+    for near in (False, True):
+        for c in (lay, lat, from_ru(lat)):
+            if sure(c, near):
+                street, num = parse(c)
+                N = nearest_name(street, data)     # «Перекопска» → «Перекопська», so the answer shows the proper name
+                if N and len(N["names"]) == 1 and N["d"] <= 2:
+                    street = pretty(N["names"][0].strip())
+                elif not N:                        # a short name («Miru» → «Миру»): nearest_name looks from 5 letters
+                    street = next((pretty(n.strip()) for n, t, _ in _names(data) if t == _nm_tk(street)), street)
+                return f"{street[:1].upper()}{street[1:]} {num}".strip()
+    return text
+
+
 def whole_rows(words, hits):
     """The whole name typed: «Новий 45» is only the lane Новий, never «Новицького», whose name begins the same way."""
     words = [w for w in words if not w.isdigit()]
