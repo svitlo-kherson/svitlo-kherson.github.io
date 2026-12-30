@@ -20,6 +20,9 @@ import base64, concurrent.futures, datetime, hashlib, hmac, html, http.client, i
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import safety  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 STATE, OUT, DATA = ROOT / "bot.json", ROOT / "reports.json", ROOT / "data.json"
 ALERT, OWNER, ADMINS_F = ROOT / "alert.json", ROOT / "owner.json", ROOT / "scripts" / "admins.txt"
@@ -3631,7 +3634,7 @@ RISKY_FILE = re.compile(r"\.(apk|exe|bat|cmd|scr|js|vbs|msi|jar|ps1)$", re.I)
 
 # ---------- war safety in the neighbours' chat: the enemy reads open chats ----------
 WAR_HARD = re.compile(r"(?<![\w])(?:прил[іеё]т\w*|прильот\w*|прилет[іе]л\w*|прилетит\w*|прилетить|влуча\w*|влучи\w*|влучил\w*|обстр[іе]л\w*|артобстр\w*"
-                      r"|шахед\w*|шахід\w*|ракет(?!к)\w*|м[іи]номет\w*|артилер\w*|арт[иі]лер\w*|ппо|пво|кассет\w*|касет\w*"
+                      r"|шахед\w*|шахід\w*|ракет(?!к|н)\w*|ракетн\w*\s+(?:удар|атак|обстр|небезпек|загроз)\w*|м[іи]номет\w*|артилер\w*|арт[иі]лер\w*|ппо|пво|кассет\w*|касет\w*"
                       r"|виход\w*\s+(?:з|с)\s+лів\w*|ліваки|блок-?пост\w*|блокпост\w*|левобереж\w*\s+(?:б'?є|бьет|стріля\w*|стреля\w*))(?![\w])", re.I)
 WAR_CAPS = re.compile(r"(?<![\w])КАБ(?:и|ів|ом|ами)?(?![\w])")
 WAR_SOFT = re.compile(r"(?<![\w])(?:вибух\w*|взрыв\w*|бахн\w*|бабах\w*|гупн\w*|гупа[єюл]\w*|гуп(?![\w])|грюкн\w*)(?![\w])", re.I)
@@ -3652,18 +3655,16 @@ SAFE_NOTE = {
               "📍 Офіційна мапа — у застосунку Дія. Адресу краще передати знайомим особисто 💛",
     "tck": "🛡 Прибрав повідомлення: де стоять ТЦК чи блокпости, у відкритому чаті не пишемо — через таке в чату можуть бути проблеми із законом, "
            "а ворог так дізнається про рух людей. Питання про облік і документи — у «📄 Пенсії, виплати, документи» 💛",
+    "mil": "🛡 Прибрав повідомлення: про військових, техніку, позиції й захисні сітки у відкритому чаті не пишемо — ворог читає чати, а закон це забороняє 💛",
+    "damage": "🛡 Прибрав повідомлення: про пошкодження, постраждалих і роботу рятувальників у відкритому чаті не пишемо — ворог так бачить, куди влучив.\n"
+              "🚨 Потрібна допомога — телефонуйте 112. Немає світла — напишіть просто підчергу й «немає» 💛",
+    "photo": "📷 Прибрав фото: у відкритому чаті воно може показати ворогу місце. Фото можна в темах «Продам · Куплю» і «Тварини», без вулиць і будинків 💛",
     "audio": "🎤 Голосові, аудіо, відео, кружечки й файли в чаті вимкнені — так у чаті немає спаму й чужих записів. Напишіть, будь ласка, текстом 💛",
     "geo": "🛡 Прибрав геолокацію: точне місце у відкритому чаті може побачити ворог. Пишіть просто вулицю без номера будинку 💛",
 }
 
 
-def war_kind(msg, tp):
-    """'war' (strikes, explosions, drones), 'gather' (where people gather + an address), 'geo' (a shared location) or None."""
-    if msg.get("location") or msg.get("venue"):
-        return "geo"
-    text = msg.get("text") or msg.get("caption") or ""
-    if not text:
-        return None
+def _war_text(text, msg, tp):
     thread = msg.get("message_thread_id")
     selling = thread in {tp.get(k) for k in ("market", "masters", "jobs", "auto") if tp.get(k)}
     if WAR_HARD.search(text) or WAR_CAPS.search(text) or (WAR_SOFT.search(text) and not ELEC.search(text)):
@@ -3672,9 +3673,32 @@ def war_kind(msg, tp):
         return "war"
     if GATHER.search(text) and PLACE.search(text):
         return "gather"
-    if TCK.search(text) and TCK_WHERE.search(text) and not TCK_OK.search(text):
+    if TCK.search(text) and (safety.CATCH.search(text) or TCK_WHERE.search(text) and not TCK_OK.search(text)):
         return "tck"
+    return safety.kind(text, PLACE, ELEC, selling, bool(tp.get("pets")) and thread == tp["pets"])
+
+
+def war_kind(msg, tp):
+    """'war' (strikes, explosions, drones), 'mil' (the military, equipment), 'damage' (consequences of strikes, rescuers), 'gather' (where
+    people gather), 'tck', 'geo' (a location, coordinates) or None. Split words and look-alike letters are read too, and the quoted text."""
+    if msg.get("location") or msg.get("venue"):
+        return "geo"
+    for part in (msg.get("text") or msg.get("caption") or "", (msg.get("quote") or {}).get("text") or ""):
+        for t in safety.variants(part) if part else []:
+            k = _war_text(t, msg, tp)
+            if k:
+                return k
     return None
+
+
+def photo_off(msg, tp):
+    """30.12, the owner's choice: photos stay only in «Продам» and «Тварини» (an ad written in General is moved there with its photo)."""
+    if not msg.get("photo"):
+        return False
+    if msg.get("message_thread_id") in {tp.get(k) for k in ("market", "pets") if tp.get(k)}:
+        return False
+    k = ad_kind(msg, tp)
+    return not (k and k[0] in ("market", "pets"))
 
 
 def safe_note(st, chat, thread, uid, kind):
@@ -3783,6 +3807,21 @@ def tmp_cleanup(st):
     st["tmp_del"] = keep[-200:]
 
 
+def handle_edit(msg, st):
+    """A message changed after it was sent («привіт» → an address): the same safety check. Nothing else — no answers, reports or strikes."""
+    chat, uid = msg["chat"]["id"], (msg.get("from") or {}).get("id")
+    if not uid or (msg.get("sender_chat") or {}).get("id") == chat:
+        return
+    tp = topics()
+    danger = war_kind(msg, tp) or ("photo" if photo_off(msg, tp) else None)
+    if not danger or is_admin(chat, uid):
+        return
+    try_delete(chat, msg["message_id"])
+    st["mk"] = [x for x in st.get("mk") or [] if x[0] != msg["message_id"]]      # nor in the evening post with the ads
+    safe_note(st, chat, msg.get("message_thread_id"), uid, danger)
+    bump(st, "safe")
+
+
 def handle_group(msg, st=None):
     """Keep the neighbours' chat clean, like good city chats: no ads, links, forwards, floods, repeats."""
     st = st if st is not None else {}
@@ -3809,6 +3848,8 @@ def handle_group(msg, st=None):
     danger = war_kind(msg, tp)
     if not danger and any(k in msg for k in ("voice", "audio", "video_note", "video", "document")):
         danger = "audio"         # voice, audio, videos, round videos and files are off in the chat (the permissions forbid them too)
+    if not danger and photo_off(msg, tp):
+        danger = "photo"
     if danger:
         try_delete(chat, msg["message_id"])
         safe_note(st, chat, thread, uid, danger)
@@ -4099,9 +4140,7 @@ def light_reply(st, msg, tp):
                        "або аварію. 📞 <b>1549</b> або <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
                        "😔 світла немає, хоча за графіком мало б бути — схоже на <b>аварійне відключення</b>.\n"
                        "📞 Залиште заявку: <b>1549</b> або <b>(0552) 48-06-20</b> — що більше заявок, то швидше бачать масштаб.")
-                info = ((st.get("acc") or {}).get(sb) or {}).get("info")
-                lines.append(f"🔌 {head}{why}" + (f"\n👥 Без світла в {sb} повідомили: <b>{n}</b>" if n > 1 else "") +
-                             (f"\n📞 Сусіди дізналися ({info[1]}): «{html.escape(info[0])}»" if info and k[0] in ("on", "maybe") else ""))
+                lines.append(f"🔌 {head}{why}" + (f"\n👥 Без світла в {sb} повідомили: <b>{n}</b>" if n > 1 else ""))
             elif on:
                 lines.append(f"💡 {head}записали, що світло є. " + ((f"ХМВА оголосила наступне відключення — о {k[1]}." if k[2] == "ann" else
                                                                        f"Наступне можливе за графіком — о {k[1]}.") if k[0] == "on" and k[1] else ""))
@@ -4384,11 +4423,6 @@ ACC_MIN = 4                 # this many neighbours without light against the sch
 INFO = re.compile(r"аварі|ремонт|бригад|обіця|дадуть|дали\s+о|кабел|трансформатор|підстанц|сказали|сказал|кажуть|пошкодж|обрив|авари|обещ|ремонт", re.I)
 
 
-def acc_note(st, sub, text, when):
-    a = st.setdefault("acc", {}).setdefault(sub, {"t": int(time.time())})
-    a["info"] = [re.sub(r"\s+", " ", text).strip()[:140], when]
-
-
 def neigh(n):
     """«4 сусіди», «5 сусідів», «21 сусід»."""
     return f"{n} " + ("сусід" if n % 10 == 1 and n % 100 != 11 else "сусіди" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "сусідів")
@@ -4474,9 +4508,7 @@ def accidents(st, now=None):
                         "але ХМВА його не оголошувала. Можливо, оголосять пізніше або це аварія.\n\n")
             else:
                 text = f"⚠️ <b>{sub}: схоже на аварію</b> — {neigh(n)} повідомили, що світла немає, хоча ХМВА відключення не оголошувала.\n\n"
-            text += ("📞 Аварійна Херсонобленерго: (0552) 48-06-20\n\n"
-                     "💬 Дізналися, що сталося чи коли дадуть? <b>Відповідайте на це повідомлення</b> — бот додасть вашу відповідь "
-                     "у закріплене повідомлення «💡 Світло зараз у Херсоні» вгорі цієї теми, щоб бачили всі.")
+            text += "📞 Аварійна Херсонобленерго: (0552) 48-06-20"
             a = acc.setdefault(sub, {"t": int(t)})
             a.update(t=int(t), n=n, at=f"{now:%H:%M}")
             bump(st, "acc")
@@ -4570,7 +4602,8 @@ def early_back(st, now=None):
 
 
 def light_info(st, msg, tp):
-    """A neighbour shares what they learnt («дзвонила, сказали що аварійне»): note it for the board, 👍 the message."""
+    """A neighbour shares what they learnt («дзвонила, сказали що аварійне»): 👍 the message.
+    30.12: its words are not repeated in the pinned board any more — they can tell what was hit and when it will be mended."""
     if msg.get("message_thread_id") != tp.get("light"):
         return False
     text = (msg.get("text") or "").strip()
@@ -4584,7 +4617,7 @@ def light_info(st, msg, tp):
         sub = sm[0] if sm else None
     if not sub:
         return False
-    acc_note(st, sub, text, datetime.datetime.now(KYIV).strftime("%H:%M"))
+    ((st.get("acc") or {}).get(sub) or {}).pop("info", None)       # words kept by the earlier version
     try:
         api("setMessageReaction", chat_id=msg["chat"]["id"], message_id=msg["message_id"], reaction=[{"type": "emoji", "emoji": "👍"}])
     except Exception:  # noqa: BLE001
@@ -4660,9 +4693,7 @@ def light_board_text(st, now=None):
             else:
                 key = "💡 є" + (f" · можливе відключення о {k[1]} (графік)" if k[1] else "")
             if n:
-                info = ((st.get("acc") or {}).get(sb) or {}).get("info")
-                warn.append(f"⚠️ <b>{sb}</b> — відключення не оголошували, але {n} {'сусід повідомив' if n == 1 else 'сусіди повідомили'}, що світла немає"
-                            + (f"\n   📞 Сусіди дізналися ({info[1]}): «{html.escape(info[0])}»" if info else ""))
+                warn.append(f"⚠️ <b>{sb}</b> — відключення не оголошували, але {n} {'сусід повідомив' if n == 1 else 'сусіди повідомили'}, що світла немає")
         groups.setdefault(key, []).append(sb)
     rows = sorted(groups.items(), key=lambda kv: (not kv[0].startswith("🔌"), kv[1][0]))
     lines = [f"💡 <b>Світло зараз у Херсоні</b> · станом на {now:%H:%M}", ""]
@@ -6891,6 +6922,16 @@ def _clean(text, n=350):
 
 
 
+def city_text(p, n=350):
+    """The text of an official city post for our own posts: no strikes, and in news about light no damage or repair terms."""
+    t = _clean(p.get("text", ""), 2000)
+    if p.get("kind") != "power":
+        return war_free(_clean(p.get("text", ""), n))
+    t = html.unescape(war_free(t))
+    left = safety.official(t)
+    return _clean(left or "Частина міста без світла. Графік зараз може не діяти.", n)
+
+
 def war_free(text):
     """27.12: an official «light gone» post can begin with the shelling that caused it — those sentences are dropped (no posts about
     strikes), the useful rest (who is without light, how long it will take) stays."""
@@ -6963,7 +7004,7 @@ def autopost(st, now=None):
         parts, src = [], []
         for kind, _, p, _ in city:
             ic, lab = KIND.get(kind, ("📢", "Місто"))
-            parts.append(f"{ic} <b>{lab}</b>\n\n{war_free(_clean(p.get('text', '')))}")
+            parts.append(f"{ic} <b>{lab}</b>\n\n{city_text(p)}")
             src.append(p.get("url", ""))
         us = [u for u in dict.fromkeys(src) if u][:6]
         links_ = (f'<a href="{html.escape(us[0])}">джерело</a>' if len(us) == 1 else
@@ -7619,7 +7660,7 @@ def serve(st, timeout):
     """Take what people wrote or tapped and answer it. → the updates, or None when Telegram did not answer."""
     LOOK["t"] = time.time()
     try:
-        ups = api("getUpdates", offset=st["offset"], timeout=timeout, allowed_updates=["message", "callback_query", "inline_query"])
+        ups = api("getUpdates", offset=st["offset"], timeout=timeout, allowed_updates=["message", "edited_message", "callback_query", "inline_query"])
     except Exception as e:  # noqa: BLE001
         print("bot:", e)
         LOOK["pause"] = min(10, LOOK["pause"] * 3)       # 3, 9, 10 s: one dropped connection must not cost people 10 s
@@ -7633,6 +7674,9 @@ def serve(st, timeout):
                 handle_callback(st, u["callback_query"])
             elif "inline_query" in u:
                 handle_inline(st, u["inline_query"])
+            elif "edited_message" in u:
+                if u["edited_message"]["chat"]["type"] in ("group", "supergroup"):
+                    handle_edit(u["edited_message"], st)
             elif "message" in u:
                 msg = u["message"]
                 if msg["chat"]["type"] == "private":
