@@ -15,7 +15,7 @@
  "open_removed": true,
  "safety_v2": true,
  "auto": 1859,
- "general_h": "a03e1381ea97",
+ "general_h": "b1dc36d73f52",
  "docs": 1868,
  "school": 1870,
  "meet": 2322,
@@ -29,5 +29,6 @@
  "v4": true,
  "v5": true,
  "v6": true,
- "warm": 6066
+ "warm": 6066,
+ "v7": true
 }
