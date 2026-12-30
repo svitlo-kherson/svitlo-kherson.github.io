@@ -154,7 +154,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq")
 
 
 def _prv_stream(raw, nonce):
@@ -1011,18 +1011,67 @@ SUB_KB = {"inline_keyboard": SOUND_KB["inline_keyboard"] + [[{"text": "🌅 І �
 LEADS = (15, 30, 60, 0)
 
 
-def settings_view(e):
+NAMES = ("🏠 Дім", "👵 Мама", "👪 Батьки", "💼 Робота", "🧒 Діти", "🌳 Дача")       # ready names only: a typed one could hold an address or a surname
+
+
+def label(st, h, sub):
+    """The name the person gave to this підчерга («🏠 Дім»), or ""."""
+    i = ((st.get("nm") or {}).get(h) or {}).get(sub)
+    return NAMES[i] if isinstance(i, int) and 0 <= i < len(NAMES) else ""
+
+
+def named(st, h, sub):
+    """«5.1» or «5.1 · 🏠 Дім»."""
+    n = label(st, h, sub)
+    return f"{sub} · {n}" if n else sub
+
+
+def set_name(st, h, sub, i):
+    d = st.setdefault("nm", {})
+    for k in [k for k in d if k not in (st.get("sb") or {})]:
+        d.pop(k)                           # they unsubscribed: nothing about them is kept
+    mine = d.setdefault(h, {})
+    if i is None:
+        mine.pop(sub, None)
+    else:
+        mine[sub] = i
+    if not mine:
+        d.pop(h)
+
+
+def names_view(st, h, e, sub=""):
+    """«🏷 Назвати підчерги»: which one, then six ready names; the same message is redrawn."""
+    mine = e.get("s", [])
+    sub = sub or (mine[0] if len(mine) == 1 else "")
+    back = [{"text": "‹ Назад", "callback_data": "st_view"}]
+    if not sub:
+        return ("🏷 <b>Яку підчергу назвати?</b>", {"inline_keyboard": [[{"text": named(st, h, x), "callback_data": f"st_nm_{x}"}] for x in mine] + [back]})
+    now_ = label(st, h, sub)
+    btn = [{"text": ("✓ " if n == now_ else "") + n, "callback_data": f"st_nm_{sub}_{i}"} for i, n in enumerate(NAMES)]
+    return (f"🏷 <b>Як назвати підчергу {sub}?</b>\nНазва буде в моїх повідомленнях замість самих цифр. Її бачите лише ви.",
+            {"inline_keyboard": [btn[i:i + 2] for i in range(0, len(btn), 2)] + ([[{"text": "✕ Прибрати назву", "callback_data": f"st_nm_{sub}_x"}]] if now_ else []) + [back]})
+
+
+def name_row(mine):
+    """Under «Готово!» after subscribing: with two підчерги and more it is easy to mix them up."""
+    return [[{"text": "🏷 Назвати: дім, мама, робота", "callback_data": "st_nm"}]] if len(mine) > 1 else []
+
+
+def settings_view(e, st=None, h=""):
     """One message with all the person's notification settings; taps change it in place (no new messages)."""
+    st = st or {}
     ld = e.get("ld", 30)
     yn = lambda v: "✅ так" if v else "❌ ні"  # noqa: E731
     text = ("⚙️ <b>Ваші сповіщення</b>\n"
-            f"Підчерги: <b>{', '.join(e.get('s', [])) or '—'}</b>\n\n"
+            f"Підчерги: <b>{', '.join(named(st, h, x) for x in e.get('s', [])) or '—'}</b>\n\n"
             f"⏰ Нагадування перед відключенням: <b>{f'за {ld} хв' if ld else 'не надсилати'}</b>\n"
             f"🔔 Звук (лише вдень, 7–22): <b>{yn(e.get('snd'))}</b>\n"
+            f"🌙 Не писати вночі (22:00–6:30): <b>{yn(e.get('nq'))}</b>\n"
             f"💡 «Світло дали?» після відключення (раз на день): <b>{yn(e.get('bk', True))}</b>\n"
             f"🌅 Графік щоранку о 6:30: <b>{yn(e.get('mo'))}</b>\n"
             f"🗓 Підсумок тижня в неділю: <b>{yn(e.get('wk', False))}</b>\n\n"
-            "Оголошення ХМВА про відключення для вашої підчерги приходять завжди — для цього ви й підписані.\n"
+            + ("Оголошення ХМВА, що вийшли вночі, надішлю о 6:30.\n" if e.get("nq") else
+               "Оголошення ХМВА про відключення для вашої підчерги приходять завжди — для цього ви й підписані.\n") +
             "Натисніть, що змінити 👇")
     mark = lambda on, t: ("✓ " if on else "") + t  # noqa: E731
     kb = {"inline_keyboard": [
@@ -1032,6 +1081,8 @@ def settings_view(e):
          {"text": ("💡 Не питати «дали?»" if e.get("bk", True) else "💡 Питати «дали?»"), "callback_data": "st_bk"}],
         [{"text": ("🌅 Вимкнути ранок" if e.get("mo") else "🌅 Увімкнути ранок"), "callback_data": "st_mo"},
          {"text": ("🗓 Вимкнути тиждень" if e.get("wk", False) else "🗓 Увімкнути тиждень"), "callback_data": "st_wk"}],
+        [{"text": ("🌙 Писати й уночі" if e.get("nq") else "🌙 Не писати вночі"), "callback_data": "st_nq"},
+         {"text": "🏷 Назвати підчерги", "callback_data": "st_nm"}],
         [{"text": "➕ Додати підчергу", "callback_data": "st_sub"}, {"text": "🔕 Вимкнути все", "callback_data": "st_off"}]]}
     return text, kb
 
@@ -1056,7 +1107,21 @@ def settings_tap(st, cb, data):
         except Exception:  # noqa: BLE001
             pass
         return
-    say = ""
+    say, h = "", who(cb["from"]["id"])
+    nm_ = re.fullmatch(r"st_nm(?:_([\d.]+)(?:_(\d|x))?)?", data)
+    if nm_:
+        sub, i = nm_.group(1) or "", nm_.group(2)
+        if sub not in e.get("s", []):
+            sub, i = "", None
+        if i is not None and (i == "x" or int(i) < len(NAMES)):
+            set_name(st, h, sub, None if i == "x" else int(i))
+            answer_cb(cb, text=f"🏷 {sub} — {label(st, h, sub)}" if i != "x" else "Назву прибрано")
+            text, kb = settings_view(e, st, h)
+        else:
+            answer_cb(cb)
+            text, kb = names_view(st, h, e, sub)
+        redraw(chat, mid, text, kb)
+        return
     m = re.fullmatch(r"st_ld(\d+)", data)
     if m and int(m.group(1)) in LEADS:
         e["ld"] = int(m.group(1))
@@ -1071,6 +1136,9 @@ def settings_tap(st, cb, data):
     elif data == "st_mo":
         e["mo"] = not e.get("mo")
         say = "🌅 Щоранку о 6:30" if e["mo"] else "🌅 Ранкових не буде"
+    elif data == "st_nq":
+        e["nq"] = not e.get("nq")
+        say = "🌙 З 22:00 до 6:30 не писатиму" if e["nq"] else "🌙 Писатиму й уночі, без звуку"
     elif data == "st_wk":
         e["wk"] = not e.get("wk", False)
         say = "🗓 Підсумок тижня — так" if e["wk"] else "🗓 Підсумку тижня не буде"
@@ -1078,7 +1146,10 @@ def settings_tap(st, cb, data):
         answer_cb(cb, text=say)
     else:
         answer_cb(cb)
-    text, kb = settings_view(e)
+    redraw(chat, mid, *settings_view(e, st, h))
+
+
+def redraw(chat, mid, text, kb):
     try:
         api("editMessageText", chat_id=chat, message_id=mid, text=text, reply_markup=kb)
     except Exception as ex:  # noqa: BLE001
@@ -1087,6 +1158,7 @@ def settings_tap(st, cb, data):
 
 
 def unsubscribe(st, uid):
+    (st.get("nm") or {}).pop(who(uid), None)
     return bool((st.get("sb") or {}).pop(who(uid), None))
 
 
@@ -1098,9 +1170,41 @@ SEND_SLICE = 8        # seconds of sending between two looks at new messages
 OQ_KEEP = 3600        # an unsent message older than this is dropped
 
 
-def mass_send(st, h, c, exp=0, **params):
+def quiet_till(e, now=None):
+    """«🌙 Не писати вночі» (22:00–6:30): when the person may be written to again, or None when it is all right now."""
+    now = now or datetime.datetime.now(KYIV)
+    if not (e or {}).get("nq") or (6, 30) <= (now.hour, now.minute) < (22, 0):
+        return None
+    d = now + datetime.timedelta(days=1) if now.hour >= 22 else now
+    return d.replace(hour=6, minute=30, second=0, microsecond=0)
+
+
+def wake_held(st):
+    """At 6:30 what waited for the morning goes to the common queue."""
+    t, left = time.time(), []
+    for b in st.pop("held", None) or []:
+        if t < b["at"]:
+            left.append(b)
+        elif t < b["x"] * 60:
+            st.setdefault("oq", []).append({"p": b["p"], "x": min(b["x"], int(t + OQ_KEEP) // 60), "to": b["to"]})
+    if left:
+        st["held"] = left
+
+
+def mass_send(st, h, c, exp=0, hold=0, now=None, **params):
     """One of many equal private messages. h — the subscriber's hash ("" — not a subscriber), c — the encrypted chat id,
-    exp — when the message loses its sense («О 18:00 вимкнуть» after 18:00). Equal texts are kept once: bot.json stays small."""
+    exp — when the message loses its sense («О 18:00 вимкнуть» after 18:00). Equal texts are kept once: bot.json stays small.
+    hold — for people with «не писати вночі»: until when the message is still useful; then it comes at 6:30, otherwise it is not sent."""
+    till = quiet_till((st.get("sb") or {}).get(h), now)
+    if till:
+        at, x = int(till.timestamp()), int(hold) // 60
+        if hold > at:
+            b = next((b for b in st.setdefault("held", []) if b["p"] == params and b["at"] == at and b["x"] == x), None)
+            if b:
+                b["to"].append([h, c])
+            else:
+                st["held"].append({"p": params, "at": at, "x": x, "to": [[h, c]]})
+        return None
     if not QUEUE_ON:
         return api("sendMessage", chat_id=_dec(c), **params)
     q = st.setdefault("oq", [])
@@ -1148,23 +1252,28 @@ def notify_subs(st, fresh, now):
     today = now.date()
     sent_n = 0
     for h, e in list(d.items()):
-        lines = []
+        lines, till, hold = [], quiet_till(e, now), 0
         for kind, day, p, _ in fresh:
             if kind != "q":
                 continue
-            word = "сьогодні" if day == today else "завтра"
+            word = "сьогодні" if day == (till.date() if till else today) else "завтра"      # read in the morning: «завтра» is already «сьогодні»
             for it in p.get("items") or []:
                 hit = [x for x in e.get("s", []) if x in (it.get("subs") or []) or x.split(".")[0] in (it.get("subs") or [])]
                 if hit and it.get("from") and it.get("to"):
+                    if till:
+                        end = datetime.datetime.combine(day, datetime.time(), KYIV).timestamp() + _iv(it["from"], it["to"])[1] * 60
+                        if end <= till.timestamp():
+                            continue               # over before 6:30: nothing to tell
+                        hold = max(hold, end)
                     lines.append(("✅ <b>Скасовано</b> відключення " if p.get("cancel") else "🔌 Світла не буде ") +
-                                 f"{word} з {it['from']} до {it['to']} — підчерга <b>{', '.join(hit)}</b>")
+                                 f"{word} з {it['from']} до {it['to']} — підчерга <b>{', '.join(named(st, h, x) for x in hit)}</b>")
         if not lines:
             continue
         uid = _dec(e.get("c", ""))
         if not uid:
             continue
         try:
-            mass_send(st, h, e.get("c", ""), disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
+            mass_send(st, h, e.get("c", ""), hold=hold, now=now, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
                 text="🔔 <b>Оголошення ХМВА для вашої підчерги</b>\n\n" + "\n".join(dict.fromkeys(lines)) +
                      "\n\n<i>Час орієнтовний.</i> Вимкнути сповіщення: /vidpys",
                 reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{e['s'][0]}"}]]})      # no «Підтримати» next to bad news
@@ -3296,7 +3405,8 @@ def handle_private(st, msg):
         mine = [x for x in e.get("s", []) if x in subs()]
         if mine:
             for x in mine[:3]:
-                api("sendMessage", chat_id=chat, text=status_folded(x), reply_markup=status_kb(x))
+                n_ = label(st, who(uid), x)
+                api("sendMessage", chat_id=chat, text=(f"<b>{n_}</b>\n" if n_ else "") + status_folded(x), reply_markup=status_kb(x))
         else:
             api("sendMessage", chat_id=chat, text="📍 <b>Напишіть свою адресу</b> — наприклад «Перекопська 146» — і я покажу вашу підчергу та графік.",
                 reply_markup=MENU)
@@ -3304,7 +3414,7 @@ def handle_private(st, msg):
     if cmd == "nemae":
         e = (st.get("sb") or {}).get(who(uid)) or {}
         mine = [x for x in e.get("s", []) if x in subs()]
-        kb = {"inline_keyboard": [[{"text": f"🔌 Немає світла — {x}", "callback_data": f"off_{x}"}] for x in mine[:3]] +
+        kb = {"inline_keyboard": [[{"text": f"🔌 Немає світла — {named(st, who(uid), x)}", "callback_data": f"off_{x}"}] for x in mine[:3]] +
               [[{"text": "Інша підчерга", "callback_data": "pick"}]]} if mine else sub_keyboard("off")
         api("sendMessage", chat_id=chat, text="🔌 <b>У якій підчерзі немає світла?</b>\nКоли повідомить кілька сусідів, це побачать усі на сайті.", reply_markup=kb)
         return
@@ -3324,7 +3434,7 @@ def handle_private(st, msg):
         if sub:
             mine = subscribe(st, uid, sub)
             api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
-                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nЗмінити чи вимкнути — «⚙️ Налаштування» нижче.", reply_markup=SUB_KB)
+                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nЗмінити чи вимкнути — «⚙️ Налаштування» нижче.", reply_markup={"inline_keyboard": SUB_KB["inline_keyboard"] + name_row(mine)})
         else:
             api("sendMessage", chat_id=chat, text="🔔 <b>Для якої підчерги присилати оголошення?</b>", reply_markup=sub_keyboard("sub"))
         return
@@ -3356,7 +3466,7 @@ def handle_private(st, msg):
         if not e:
             api("sendMessage", chat_id=chat, text="⚙️ Налаштування з’являться, коли ви увімкнете сповіщення. Оберіть свою підчергу:", reply_markup=sub_keyboard("sub"))
         else:
-            t_, kb_ = settings_view(e)
+            t_, kb_ = settings_view(e, st, who(uid))
             api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
         return
     if cmd == "zvuk":
@@ -3467,6 +3577,7 @@ def handle_private(st, msg):
     if text and not text.startswith("/") and uid not in admins():
         if forward_to_admins(msg, st, "передав адміністратору, запропонував вибрати підчергу"):
             bump(st, "unk")
+            note_unknown(st, text)
             api("sendMessage", chat_id=chat, text="✉️ <b>Дякуємо!</b> Передали ваше повідомлення адміністратору сайту — відповідь прийде сюди 🙏\n\n"
                                                   "А поки що я вмію:\n📍 напишіть <b>адресу</b> — скажу підчергу й графік\n"
                                                   "🔌 немає світла — оберіть свою підчергу нижче\n📞 «Телефони» внизу — аварійні служби міста", reply_markup=sub_keyboard("off"))
@@ -3495,7 +3606,7 @@ def handle_callback(st, cb):
         answer_cb(cb)
         e = (st.get("sb") or {}).get(who(cb["from"]["id"]))
         if e:
-            t_, kb_ = settings_view(e)
+            t_, kb_ = settings_view(e, st, who(cb["from"]["id"]))
             api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
         else:
             api("sendMessage", chat_id=chat, text="⚙️ Налаштування з’являться, коли ввімкнете сповіщення.\n\nНапишіть свою адресу (наприклад <b>Перекопська 146</b>) і натисніть «🔔 Сповіщати про відключення».")
@@ -3628,7 +3739,7 @@ def handle_callback(st, cb):
         else:
             mine = subscribe(st, cb["from"]["id"], g.group(2))
             api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
-                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nЗмінити чи вимкнути — «⚙️ Налаштування» нижче.", reply_markup=SUB_KB)
+                                                  "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nЗмінити чи вимкнути — «⚙️ Налаштування» нижче.", reply_markup={"inline_keyboard": SUB_KB["inline_keyboard"] + name_row(mine)})
         return
     m = re.match(r"(off|on)_([\d.]+)$", data)
     if not m or m.group(2) not in subs():
@@ -4376,6 +4487,55 @@ def watch_week(st, c):
     return ("\n\n👀 <b>Спостерігаємо</b>\n" + "\n".join(rows) + tip) if rows else ""
 
 
+UNK_KEEP = 150
+
+
+def note_unknown(st, text):
+    """A message the bot did not understand, for the owner's Sunday list: no name, numbers, links or @; nothing about the war is kept.
+    Waits encrypted in bot.json (PRIVATE) and is erased once sent."""
+    import news
+    if news.DANGER.search(text):
+        return
+    t = re.sub(r"https?://\S+|www\.\S+|\S+@\S+|@\w+", "", text)
+    t = re.sub(r"\+?\d[\d\s()-]{4,}\d", "…", t)
+    t = re.sub(r"\s+", " ", re.sub(r"(?<!\d[.,])\b\d+\s*[а-яіїєґА-ЯІЇЄҐ]?\b(?![.,]\d)", "…", t)).strip()[:140]
+    if len(re.sub(r"\W", "", t)) >= 3:
+        st["unkq"] = (st.get("unkq") or [])[1 - UNK_KEEP:] + [t]
+
+
+def unknown_week(st, now=None):
+    """Sunday from 20:00, to the owner only: what people asked and the bot did not understand, the most frequent first."""
+    now = now or datetime.datetime.now(KYIV)
+    w, q = now.strftime("%G-W%V"), st.get("unkq") or []
+    if now.weekday() != 6 or now.hour < 20 or st.get("uq_w") == w or not admins():
+        return
+    st["uq_w"] = w
+    if not q:
+        return
+    by = {}
+    for t in q:
+        by.setdefault(re.sub(r"\W+", " ", t.lower()).strip(), []).append(t)
+    rows = sorted(by.values(), key=lambda v: -len(v))
+    text = "🤔 <b>Чого бот не зрозумів за тиждень</b>\nБез імен, телефонів і номерів будинків.\n"
+    for n, v in enumerate(rows):
+        line = f"\n• {html.escape(v[0])}" + (f" <b>×{len(v)}</b>" if len(v) > 1 else "")
+        if len(text) + len(line) > 3700:
+            text += f"\n\n…і ще {len(rows) - n}"
+            break
+        text += line
+    sent = False
+    for a in admins():
+        try:
+            api("sendMessage", chat_id=a, text=text, disable_notification=True)
+            sent = True
+        except Exception as e:  # noqa: BLE001
+            print("bot: unknown week failed", e)
+    if sent:
+        st.pop("unkq", None)
+    else:
+        st.pop("uq_w", None)                 # try again in two minutes
+
+
 def weekly_owner(st, now=None):
     """Sunday from 20:00 — to the owner, quietly: the week in numbers (people, answers, not found, «Подякувати», problems)."""
     now = now or datetime.datetime.now(KYIV)
@@ -4474,7 +4634,7 @@ def tell_subs(st, sub, text, joy=False):
                 show = joy and time.time() - e.get("dl", 0) > 7 * 86400
                 try:
                     mass_send(st, h, e.get("c", ""), disable_notification=True,
-                        text=text + ("\n\n💛 Бот допоміг? Можна подякувати, скільки не шкода:" if show else ""),
+                        text=(f"{label(st, h, sub)}\n" if label(st, h, sub) else "") + text + ("\n\n💛 Бот допоміг? Можна подякувати, скільки не шкода:" if show else ""),
                         **({"reply_markup": {"inline_keyboard": [dn_amounts(DN_LIGHT)]}} if show else {}))
                     if show:
                         e["dl"] = int(time.time())
@@ -4530,7 +4690,7 @@ def accidents(st, now=None):
                     if uid:
                         try:
                             mass_send(st, h, e.get("c", ""), disable_notification=True,
-                                text=f"⚠️ <b>У вашій підчерзі {sub} схоже на аварію</b>: {neigh(n)} повідомили, що світла немає не за графіком.\n\n"
+                                text=f"⚠️ <b>У вашій підчерзі {named(st, h, sub)} схоже на аварію</b>: {neigh(n)} повідомили, що світла немає не за графіком.\n\n"
                                      "📞 Аварійна Херсонобленерго: (0552) 48-06-20",
                                 reply_markup={"inline_keyboard": [[{"text": "💡 Світло є", "callback_data": f"on_{sub}"},
                                                                    {"text": "🔌 Теж немає", "callback_data": f"off_{sub}"}]]})
@@ -5705,7 +5865,7 @@ def morning_digest(st, now=None):
             continue
         parts = []
         for sub in mine[:3]:
-            parts.append(f"<b>Підчерга {sub}</b>\n" + "\n".join(day_lines(sub, now)))
+            parts.append(f"<b>Підчерга {named(st, h, sub)}</b>\n" + "\n".join(day_lines(sub, now)))
         hol = {(12, 25): "🎄 <b>З Різдвом Христовим!</b> ", (1, 1): "🎄 <b>З Новим роком!</b> "}.get((now.month, now.day), "")
         text = (f"{hol}🌅 <b>Доброго ранку!</b> Сьогодні, {_day(now.date())}:\n\n" + "\n\n".join(parts) +
                 f"\n\n💡 {tip_of_day(now.date())}\n\n<i>Коли ХМВА оголосить точний час — я напишу.</i>")
@@ -5773,7 +5933,7 @@ def weekly_personal(st, now=None):
         lines = []
         for sub in mine[:3]:
             mins, nd = week_minutes(st, sub, now)
-            row = f"<b>{sub}</b>: "
+            row = f"<b>{named(st, h, sub)}</b>: "
             row += (f"без світла ≈ <b>{round(mins / 60)} год</b> за {nd} {'день' if nd == 1 else 'дні' if 2 <= nd <= 4 else 'днів'} "
                     "(за оголошеннями ХМВА й графіком)") if mins is not None else "даних ще мало"
             fl = fact_line(fct.get(sub))
@@ -7300,8 +7460,9 @@ def remind_soon(st, now=None):
             month_ask(e, now, ask=False)       # counts the help; the request itself comes with the morning message, not with bad news
             ask_t, ask_kb = channel_invite(st, e, uid, now)
             try:
-                mass_send(st, h, e.get("c", ""), now.timestamp() + (_mins(hit[0]) - nm) * 60, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
-                    text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{sub}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n" +
+                exp = now.timestamp() + (_mins(hit[0]) - nm) * 60
+                mass_send(st, h, e.get("c", ""), exp, exp, now, disable_notification=not (e.get("snd") and 7 <= now.hour < 22),
+                    text=(f"⏰ <b>О {hit[0]} вимкнуть світло</b> — підчерга <b>{named(st, h, sub)}</b> (до {hit[1]}, за оголошенням ХМВА).\n\n" +
                           PREP[(now.date().toordinal() * 3 + now.hour) % len(PREP)] + ask_t),
                     reply_markup={"inline_keyboard": [[{"text": "🗓 Мій графік", "callback_data": f"g_{sub}"}]] + ask_kb +
                                                      ([[{"text": "🌅 Надсилати графік щоранку о 6:30", "callback_data": "mo_on"}]]
@@ -7371,7 +7532,7 @@ def remind_back(st, now=None):
                 continue
             try:
                 mass_send(st, h, e.get("c", ""), disable_notification=True,
-                    text=(f"💡 <b>Світло мають повернути о {to}</b> — підчерга <b>{sub}</b> (за оголошенням ХМВА).\n\n"
+                    text=(f"💡 <b>Світло мають повернути о {to}</b> — підчерга <b>{named(st, h, sub)}</b> (за оголошенням ХМВА).\n\n"
                           "Дали? Натисніть — сусіди побачать на сайті, як є насправді."),
                     reply_markup={"inline_keyboard": [[{"text": "💡 Так, світло є", "callback_data": f"on_{sub}"},
                                                        {"text": "🔌 Ні, немає", "callback_data": f"off_{sub}"}]] +
@@ -7726,6 +7887,7 @@ def wait(seconds):
         write_out(st, "")          # the site hides the «повідомити» button while the bot is down
         time.sleep(max(0, end - time.time()))
         return
+    wake_held(st)
     remind_donate(st)
     set_meta(st)
     try:
@@ -7757,7 +7919,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
