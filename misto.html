@@ -11,7 +11,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <script>(function(){try{var g=function(k){return localStorage.getItem(k)||''},t=g('gpv-theme'),n=g('gpv-tnow').split(' ');
 if(t!=='dark'&&t!=='light')t=Date.now()-n[1]<108e5?n[0]:'';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);
-if(g('gpv-big')==='1')document.documentElement.classList.add('big')}catch(e){}})()</script>
+if(g('gpv-big')==='1')document.documentElement.classList.add('big')}catch(e){}
+try{var x=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Kyiv',month:'numeric',day:'numeric'}).format(new Date()).split('/');if(x[0]==12||(x[0]==1&&x[1]<15))document.documentElement.classList.add('xmas')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -52,6 +53,11 @@ article ul:not(.ns){list-style:none;margin:12px 0 0;padding:0;display:grid;grid-
 @media(min-width:620px){.end .btns{grid-template-columns:repeat(3,minmax(0,1fr))}.end .btn:last-child:nth-child(odd){grid-column:auto}}a[href^="tel:"]{white-space:nowrap}.when a{display:inline-block}h1{margin:16px 0 8px}
 html.big body{zoom:1.22}@media(max-width:480px){html.big nav.city a{font-size:15px;padding-inline:2px}}@media(max-width:360px){html.big nav.city a{font-size:12.5px}}
 article>ul+.tl{border-top:0;padding-top:16px}article .big+h3,article .big+p+h3{margin-top:14px}
+/* свята (клас xmas: 1.12–14.01 за Києвом, далі зникає саме): гірлянда і сніг у шапці, як на головній */
+.xmas header,.xmas .xh{position:relative;overflow:hidden;--fl:#ffffffc9}.xmas header{padding-top:34px}.xmas header>div{position:relative;z-index:1}
+.xmas header::before,.xmas .xh::before{content:"";position:absolute;left:0;right:0;top:0;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22104%22 height=%2220%22 viewBox=%220 0 104 20%22%3E%3Cpath d=%22M0 1Q13 13 26 1Q39 13 52 1Q65 13 78 1Q91 13 104 1%22 fill=%22none%22 stroke=%22%237a8291%22 stroke-width=%221.3%22/%3E%3Ccircle cx=%2213%22 cy=%2212.5%22 r=%227%22 fill=%22%234aa8ff%22 opacity=%22.22%22/%3E%3Crect x=%2211.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2213%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%234aa8ff%22/%3E%3Ccircle cx=%2239%22 cy=%2212.5%22 r=%227%22 fill=%22%2335c98a%22 opacity=%22.22%22/%3E%3Crect x=%2237.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2239%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%2335c98a%22/%3E%3Ccircle cx=%2265%22 cy=%2212.5%22 r=%227%22 fill=%22%23ff7ab8%22 opacity=%22.22%22/%3E%3Crect x=%2263.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2265%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%23ff7ab8%22/%3E%3Ccircle cx=%2291%22 cy=%2212.5%22 r=%227%22 fill=%22%23a78bfa%22 opacity=%22.22%22/%3E%3Crect x=%2289.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2291%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%23a78bfa%22/%3E%3C/svg%3E") 50% 0/104px 20px repeat-x}
+.xmas header::after,.xmas .xh::after{content:"";position:absolute;left:0;right:0;bottom:0;top:-270px;pointer-events:none;background-image:radial-gradient(circle at 64px 159px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 188px 206px,var(--fl) 2.8px,#0000 3.6px),radial-gradient(circle at 43px 50px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 9px 209px,var(--fl) 2.4px,#0000 3.2px),radial-gradient(circle at 208px 34px,var(--fl) 2px,#0000 2.8px),radial-gradient(circle at 137px 188px,var(--fl) 2.4px,#0000 3.2px),radial-gradient(circle at 203px 92px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 71px 113px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 216px 137px,var(--fl) 2.4px,#0000 3.2px),radial-gradient(circle at 133px 131px,var(--fl) 2px,#0000 2.8px),radial-gradient(circle at 67px 246px,var(--fl) 2.4px,#0000 3.2px);background-size:240px 270px;animation:xsn 17s linear infinite}
+@keyframes xsn{to{transform:translate3d(0,270px,0)}}@media(prefers-reduced-motion:reduce){.xmas header::after,.xmas .xh::after{display:none}}
 </style>
 </head>
 <body>

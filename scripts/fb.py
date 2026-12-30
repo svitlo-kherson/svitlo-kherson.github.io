@@ -75,8 +75,11 @@ def mirror(st, text, picture=None, opener=None, png=None):
     if r.get("error"):
         e = r["error"]
         print("fb: post refused, code", e.get("code"), e.get("type"))
+        f = st.setdefault("fb", {})
+        f["bad"], f["err"] = f.get("bad", 0) + 1, str(e.get("code"))      # refusals in a row: watchdog.py tells the owner
         return False
     f = st.setdefault("fb", {})
+    f.pop("bad", None), f.pop("err", None)
     f["n"] = f.get("n", 0) + 1
     f["t"] = int(time.time())
     if r.get("post_id") or r.get("id"):
