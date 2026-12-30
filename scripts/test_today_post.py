@@ -74,3 +74,15 @@ bot.daily_board(st, at(8, 32)); assert [m for m, _ in sent[2:]] == ["editMessage
 tp.text = lambda *a: 1 / 0
 assert bot.today_text(at(9), {}) == "СТАРИЙ"
 print("today post: all OK")
+
+# 30.12: «перебої… 17:08» goes away once ХМВА announces outages later and the accident bar is down
+pw = {"kind": "power", "d": "2026-12-30", "at": "17:08", "text": "У громаді спостерігаються перебої з електропостачанням."}
+o = lambda at_, **k: P(["2.1"], "21:00", "00:00", at=at_, posted="30.12", **k)
+has = lambda *posts: "громаді" in " ".join(tp.city({"date": "2026-12-30", "city": [pw], "posts": list(posts)}, at(20, 55, 30)))
+bot.AB_NOW = {}
+assert has() and has(o("14:22")) and has(o("20:48", cancel=True)) and not has(o("14:22"), o("20:48"))
+assert has(dict(o("20:48"), posted="29.12"))
+bot.AB_NOW = {"why": "official"}
+assert has(o("20:48"))
+bot.AB_NOW = {}
+print("ok power over")

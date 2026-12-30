@@ -85,6 +85,15 @@ def safe(text, n=150, power=False):
     return html.escape(news.cut(t, n)) if t else ""
 
 
+def power_over(p, nj, now):
+    """The same rule as pwOver on the site: ХМВА announced outages after this «перебої» post, and there is no accident bar."""
+    import bot
+    today = now.date()
+    t = (p.get("d") or today.isoformat(), p.get("at") or "")
+    return not bot.AB_NOW and any(not o.get("cancel") and o.get("items") and o.get("at") and o.get("posted", f"{today:%d.%m}") == f"{today:%d.%m}"
+                                  and (today.isoformat(), o["at"]) > t for o in nj.get("posts") or [])
+
+
 def city(nj, now):
     """Water always has a line; light, heat and gas only when there is official news of the last day."""
     out = []
@@ -92,6 +101,8 @@ def city(nj, now):
         return out
     for kind, (ic, name) in CITY.items():
         ps = sorted((p for p in nj.get("city") or [] if p.get("kind") == kind), key=lambda p: (p.get("d") or "", p.get("at") or ""))
+        if kind == "power":
+            ps = [p for p in ps if not power_over(p, nj, now)]
         if ps:
             p = ps[-1]
             when = ("учора " if (p.get("d") or "") < now.date().isoformat() else "") + (f"о {p['at']}" if p.get("at") else "")
