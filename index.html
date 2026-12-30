@@ -1723,10 +1723,12 @@ main>*,main .ucol>*,main .usef>*,#volt{min-width:0;max-width:100%}.tips .vz{grid
 .joyb a{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:linear-gradient(180deg,#ffe066,#ffc400);color:#141519;font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 3px 0 #b8861a;white-space:nowrap}
 
 @media(max-width:360px){.joyb a{font-size:15px;min-height:48px}}
-.dnl{margin:12px 16px;padding:12px 14px;border-radius:16px;background:light-dark(#fff6cf,#2e2810);color:var(--ink);text-align:center}
-.dnl p{margin:0 0 10px;font-size:17px;line-height:1.4;text-wrap:balance}
-.dnl-b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.dnl-b a{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;background:#ffd23f;color:#141519;font-weight:800;font-size:18px;text-decoration:none;white-space:nowrap}
+.dnl{margin:12px 16px;padding:16px 14px;border-radius:18px;border:2px solid var(--dl);background:var(--dlb);color:var(--ink);text-align:center}
+.dnl-g{--dl:light-dark(#1c7a45,#3fae70);--dlb:light-dark(#e9f7ee,#12281b);--dla:#1c7a45}.dnl-s{--dl:light-dark(#1f5fbf,#5b95ec);--dlb:light-dark(#eaf2ff,#131f33);--dla:#1f5fbf}
+.dnl p{margin:0 0 12px;font-size:17px;line-height:1.4;text-wrap:balance}.dnl .dnl-h{margin-bottom:6px;font-size:20px;line-height:1.3;font-weight:800}.dnl-s .dnl-h{margin-bottom:12px}
+.dnl .dnl-f{margin:10px 0 0;font-size:15px;color:var(--mute)}.dnl .dnl-o{margin:4px 0 -6px}.dnl-o a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:light-dark(#1f5fbf,#9cc3ff);text-decoration:underline}
+.dnl-b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dnl-b.one{grid-template-columns:1fr}
+.dnl-b a{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:var(--dla);color:#fff;font-weight:800;font-size:19px;text-decoration:none;white-space:nowrap}
 html.noask .dnl,html.noask #thxr{display:none}
 .dnask button{border:0;font:inherit;font-weight:800;font-size:18px;min-height:52px;border-radius:14px;cursor:pointer;background:#ffd23f;color:#141519}
 .dnask .joyb{grid-template-columns:1fr 1fr}.dnask .joyb .no{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
@@ -2629,13 +2631,19 @@ const DNVI=(()=>{const r=store.get('gpv-dnseed');let s=+r;if(r===null||!(s>=0)){
 document.documentElement.dataset.dnv=DNV[DNVI].v;
 /* 29.12: one short line right after «Завтра» instead of the big card far below the answer. Not shown when the light is off,
    during an accident or a site alert (html.noask), or next to the «address saved» card */
-const dnLineT=window.dnLineT=()=>{const n=seenN();return DND()?'💛 <b>Дякуємо за підтримку!</b> Можна ще раз:':n>=3?`💛 Ви перевіряли тут світло вже <b>${n} ${times_(n)}</b>. Підтримати сайт:`:'💛 Сайт безкоштовний і без реклами. Підтримати:'};
-const dnLine=()=>`<div class="dnl"><p>${dnLineT()}</p><div class="dnl-b" role="group" aria-label="Підтримати — оберіть суму">${[20,50,100].map(x=>`<a href="${JAR}?a=${x}" target="_blank" rel="noopener">${x}&nbsp;₴</a>`).join('')}</div></div>`;
+/* 30.12 (chosen by the owner): two blocks, each for its own half of the phones — green «ваш сусід» with three sums, blue with one button.
+   The half does not depend on the text of the big block. Events «Донат v… · рядок зелений / рядок синій», the same for «показано» */
+const DNG=(+store.get('gpv-dnseed')>>3)%2===0,DNRW='рядок '+(DNG?'зелений':'синій');
+const dnLine=window.dnLine=()=>{const l=(x,t)=>`<a href="${JAR}${x?'?a='+x:''}" target="_blank" rel="noopener">${t||x+'&nbsp;₴'}</a>`,
+  sums=`<div class="dnl-b" role="group" aria-label="Підтримати — оберіть суму">${[20,50,100].map(x=>l(x)).join('')}</div>`,any='<p class="dnl-f">Будь-яка картка · без реєстрації</p>';
+  if(DND())return `<div class="dnl ${DNG?'dnl-g':'dnl-s'}"><p class="dnl-h">💛 Дякуємо за підтримку!</p><p>Можна ще раз:</p>${sums}</div>`;
+  return DNG?`<div class="dnl dnl-g"><p class="dnl-h">👋 Цей сайт робить ваш сусід</p><p>Один херсонець, у вільний час, без реклами. Якщо графік допоміг — пригостіть кавою.</p>${sums}${any}</div>`
+   :`<div class="dnl dnl-s"><p class="dnl-h">Сайт допоміг вам сьогодні?</p><div class="dnl-b one">${l(20,'❤️ Подякувати 20&nbsp;₴')}</div><p class="dnl-o">${l(0,'інша сума')}</p></div>`};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="send.monobank.ua/jar"]');if(!a)return;
-  const w=a.closest('.dnl')?'рядок у відповіді':a.closest('.joy')?'після збереження':a.closest('#thxr')?'нагадування':a.closest('.fab')?'кнопка внизу':a.closest('.hchips')?'шапка':a.closest('.thx')?'головний блок':'інше';
+  const w=a.closest('.dnl')?DNRW:a.closest('.joy')?'після збереження':a.closest('#thxr')?'нагадування':a.closest('.fab')?'кнопка внизу':a.closest('.hchips')?'шапка':a.closest('.thx')?'головний блок':'інше';
   try{window.gcEvent&&gcEvent('Донат v'+DNV[DNVI].v+' · '+w)}catch(_){}},true);
 /* 30.12: how many people really saw each block — once a day per phone, a count only; without it taps cannot be judged */
-{const seen={'.thxc .dnC':'головний блок','#ans .dnl':'рядок у відповіді','#thxr':'нагадування'},K='gpv-dnshow',day=new Date().toISOString().slice(0,10);
+{const seen={'.thxc .dnC':'головний блок','#ans .dnl':DNRW,'#thxr':'нагадування'},K='gpv-dnshow',day=new Date().toISOString().slice(0,10);
  let was=(store.get(K)||'').split('|');if(was[0]!==day)was=[day];
  const tm=setInterval(()=>{if(document.hidden||!window.goatcounter||!goatcounter.count)return;
   for(const[q,w]of Object.entries(seen)){if(was.includes(w))continue;const e=document.querySelector(q);if(!e)continue;const r=e.getBoundingClientRect();
@@ -3770,7 +3778,7 @@ function dnAsk(){const t=+store.get('don-ask')||0,ago=Date.now()-t;if(!t||ago<80
  const j=document.getElementById('joyt');if(j)j.remove();document.body.appendChild(d);
  const end=(txt,ev)=>{d.querySelector('.joy').innerHTML=`<p>${txt}</p>`;try{window.gcEvent&&gcEvent(ev)}catch(_){}setTimeout(()=>d.remove(),5000)};
  d.querySelector('.x').onclick=()=>d.remove();
- d.querySelector('.yes').onclick=()=>{const n=Date.now();store.set('don-t',String(n));store.set('gpv-thx-done',String(n+60*864e5));dndMark();const p=document.querySelector('.dnl p');if(p&&window.dnLineT)p.innerHTML=window.dnLineT();end('<b>Щиро дякуємо! 💛</b><br>Завдяки вам сайт працює для всіх.','Донат: вдалося')};
+ d.querySelector('.yes').onclick=()=>{const n=Date.now();store.set('don-t',String(n));store.set('gpv-thx-done',String(n+60*864e5));dndMark();const p=document.querySelector('#ans .dnl');if(p&&window.dnLine)p.outerHTML=window.dnLine();end('<b>Щиро дякуємо! 💛</b><br>Завдяки вам сайт працює для всіх.','Донат: вдалося')};
  d.querySelector('.no').onclick=()=>end('Нічого страшного. Дякуємо, що ви з нами 💛','Донат: ще ні')}
 document.addEventListener('visibilitychange',()=>setTimeout(dnAsk,400));addEventListener('pageshow',()=>setTimeout(dnAsk,1500));
 /* regulars only: from the 5th day of use, one small card a month, with «Не зараз»; newcomers never see it */
