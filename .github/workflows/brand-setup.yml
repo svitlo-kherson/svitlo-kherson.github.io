@@ -3,6 +3,16 @@ name: "🎨 Аватарки Telegram"
 # Запускати вручну. Зберігає старі аватарки каналу, чату й бота (Artifacts цього запуску) і ставить нові з scripts/brand.py.
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "avatars — поставити аватарки; after — прибрати службові рядки й надіслати власнику привітання для перевірки"
+        type: choice
+        options: [after, avatars]
+        default: after
+      channel_lines:
+        description: "Для after: номери службових рядків у каналі через пробіл"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -17,6 +27,8 @@ jobs:
       - name: Аватарки
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          MODE: ${{ inputs.mode }}
+          CHANNEL_LINES: ${{ inputs.channel_lines }}
         run: python3 scripts/brand_setup.py
       - name: Старі аватарки
         if: always()
