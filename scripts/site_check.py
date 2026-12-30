@@ -108,6 +108,15 @@ def check(pw, url, label, **ctx):
         good = must.lower() in t.lower() and (must.startswith("немає") or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
 
+    # «Світло зараз» — a street: six houses, every підчерга named exactly once in the lines under it, a tap opens the queue
+    st = pg.evaluate("""(()=>{const hs=[...document.querySelectorAll('#citynow .nwh')],q=new Set(hs.map(h=>h.dataset.qgo));
+      const ids=[...document.querySelectorAll('#citynow .nwg .nwl b')].flatMap(b=>b.textContent.split(', ')).flatMap(x=>x.includes('.')?[x]:qOfG(+x).subs.map(z=>z.id));
+      const all=[1,2,3,4,5,6].flatMap(n=>qOfG(n).subs.map(z=>z.id)),city=document.documentElement.classList.contains('citydark');
+      return {q:q.size,ok:city||(ids.length===all.length&&all.every(i=>ids.includes(i))),lab:hs.every(h=>/світла немає|світло є|мало повідомлень/.test(h.getAttribute('aria-label')))}})()""")
+    pg.locator("#citynow .nwh").last.click()
+    pg.wait_for_timeout(200)
+    (ok if st["q"] == 6 and st["ok"] and st["lab"] and pg.locator("details.qc.flash").count() == 1 else bad)("вулиця «Світло зараз»: 6 будинків, кожна підчерга названа один раз, натискання відкриває чергу")
+
     if pg.locator("#mistow").is_visible():      # «🏙️ Місто»: six rows, each has a line and opens; the light stays above it (on a computer — to the left)
         rows = pg.locator("#mstr>details")
         lines = [x.strip() for x in pg.locator("#mstr>details>summary small").all_inner_texts()]
