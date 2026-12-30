@@ -45,6 +45,8 @@ WANT = {
     "dostupni": ("доступні ліки", "бесплатные лекарства", "безкоштовний інсулін"),
     "podatky": ("як закрити ФОП", "телефон податкової"), "skarha": ("куда жаловаться на обленерго", "куди поскаржитися", "хочу подать жалобу")}
 for k, ts in WANT.items():
+    if not h.alive(k):              # a payment whose term is over (city_aid.json, «until») goes away by itself
+        continue
     for t in ts:
         if h.find(t) != k:
             bad.append((k, t, h.find(t)))

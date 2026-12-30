@@ -222,9 +222,10 @@ def tell_owner_once(data, text):
     """One message to the owner per file: the check runs every 15 minutes, a broken file must not become 40 messages a day."""
     mark = Path(__file__).resolve().parent.parent / ".pdfcheck"
     sig = hashlib.sha1(data).hexdigest()[:16]
-    if mark.exists() and mark.read_text().strip() == sig:
+    seen = mark.read_text().split() if mark.exists() else []
+    if sig in seen:
         return
-    mark.write_text(sig)
+    mark.write_text("\n".join((seen + [sig])[-20:]))        # several files may be tried in one check
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import watchdog
@@ -234,38 +235,116 @@ def tell_owner_once(data, text):
 
 
 def parse(data: bytes):
-    if data[:4] == b"%PDF":                     # the schedule published as a PDF table
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from gev_parse import parse_pdf
-        try:
-            parsed = parse_pdf(data)
-        except Exception as e0:  # noqa: BLE001      # the PDF drawn differently: read it as a table
-            print("gpv: own PDF reader failed —", e0, "— reading it as a table")
-            try:
-                parsed = parse_any(table_rows(data) or [])
-                check_whole(parsed)
-            except Exception as e:  # noqa: BLE001  # a new file in a new format: the site keeps the old schedule, the owner is told at once
-                e = e0
-                tell_owner_once(data, "⚠️ Херсонобленерго виклало новий файл графіка, але його не вдалося розібрати "
-                                      f"({str(e)[:150]}). Сайт і бот показують попередній графік. Треба виправити scripts/gev_parse.py.")
-                raise ValueError("PDF read incompletely: could not parse the new file — " + str(e)[:80]) from e
-        # read the same PDF a second way (as a table): if house numbers went missing, keep the old schedule and say so
-        try:
-            from verify_pdf import lost
-            bad = lost(data, parsed)
-        except Exception as e:  # noqa: BLE001
-            print("gpv: cross-check skipped", e)
-            bad = None
-        if bad:
-            msg = "; ".join(f"{k}: загублено {a}, зайвих {b}" for k, (a, b) in bad.items())
-            tell_owner_once(data, "⚠️ Новий файл графіка розібрався не повністю — сайт лишив попередній графік. " + msg)
-            raise ValueError("PDF read incompletely: " + msg)
-        return tidy_all(parsed)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    if data[:4] == b"%PDF":                     # the schedule published as a PDF table
+        return parse_pdf(data)
     rows = table_rows(data)
     if not rows:
         raise ValueError("no table found in the file")
-    return parse_any(rows)
+    return sane(parse_any(rows))
+
+
+def parse_pdf(data):
+    """Three readers, from the most exact to the most tolerant: by the order of drawing (gev_parse.parse_pdf), by the places on the
+    page (parse_geo), as a plain table. The result is used only if a second, differently made reading of the same file agrees with it."""
+    import gev_parse
+    parsed, by, errs = None, "", []
+    for name, read in (("own", gev_parse.parse_pdf), ("by places", gev_parse.parse_geo), ("as a table", lambda d: parse_any(table_rows(d) or []))):
+        try:
+            p = sane(read(data))
+            check_whole(p)
+            parsed, by = p, name
+            break
+        except Exception as e:  # noqa: BLE001      # the PDF drawn differently: the next reader
+            print(f"gpv: PDF reader «{name}» failed —", e)
+            errs.append(e)
+    if parsed is None:                          # a new file in a new format: the site keeps the old schedule, the owner is told at once
+        if schedule_like(data):
+            tell_owner_once(data, "⚠️ Херсонобленерго виклало новий файл графіка, але його не вдалося розібрати "
+                                  f"({str(errs[0])[:150]}). Сайт і бот показують попередній графік. Треба виправити scripts/gev_parse.py.")
+        raise ValueError("PDF read incompletely: could not parse the new file — " + str(errs[0])[:80])
+    # read the same PDF a second way (as a table): if house numbers went missing, keep the old schedule and say so
+    try:
+        from verify_pdf import lost
+        bad = lost(data, parsed)
+    except Exception as e:  # noqa: BLE001
+        print("gpv: cross-check skipped", e)
+        bad = None
+    if bad and by == "own" and same_by_places(data, parsed):    # long texts drawn over the neighbouring cells confuse only the plain table
+        print("gpv: the plain table is unclear in", ", ".join(bad), "— the reading by places agrees with ours")
+        bad = None
+    if bad:
+        msg = "; ".join(f"{k}: загублено {a}, зайвих {b}" for k, (a, b) in bad.items())
+        tell_owner_once(data, "⚠️ Новий файл графіка розібрався не повністю — сайт лишив попередній графік. " + msg)
+        raise ValueError("PDF read incompletely: " + msg)
+    return tidy_all(parsed)
+
+
+def schedule_like(data, sure=False):
+    """Is this PDF a schedule at all (a page may also link «графік прийому громадян»)? A scan without any text may be one;
+    sure=True: only a file with the підчерга numbers in it."""
+    try:
+        from pypdf import PdfReader
+        import io
+        t = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(data)).pages)
+    except Exception:  # noqa: BLE001
+        return not sure
+    if len(set(re.findall(r"(?m)^\s*(?:підчерга\s*)?([1-9]\s*[.,]\s*[1-9])\s*\.?\s*$", t, re.I))) >= 4:
+        return True
+    return not sure and (len(t.strip()) < 50 or bool(re.search(r"підчерг|черг\w*\s+графік", t, re.I)))
+
+
+def same_by_places(data, parsed):
+    """The PDF read by the places on the page gives the same hours and the same house numbers in every підчерга, and no digit
+    drawn in the address column is missing from the result."""
+    import collections
+    import io
+    import gev_parse
+    import pdfplumber
+    from verify_pdf import nums, site_cells
+    try:
+        geo = gev_parse.parse_geo(data)
+        if [(q["q"], q["times"]) for q in geo["queues"]] != [(q["q"], q["times"]) for q in parsed["queues"]]:
+            return False
+        a, b = site_cells(geo), site_cells(parsed)
+        if set(a) != set(b) or any(nums(a[k]) != nums(b[k]) for k in a):
+            return False
+        drawn = collections.Counter()
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            for page in pdf.pages:
+                xs = [c for t in page.find_tables() for r in t.rows for c in r.cells if c]
+                if xs:
+                    left = max(xs, key=lambda c: c[2] - c[0])[0]
+                    drawn.update(c["text"] for c in page.chars if c["x0"] >= left and c["text"].isdigit() and 0 <= c["top"] <= page.height)
+        got = collections.Counter(ch for t in b.values() for ch in t if ch.isdigit())
+        return sum((drawn - got).values()) <= 4
+    except Exception as e:  # noqa: BLE001
+        print("gpv: the reading by places did not work", e)
+        return False
+
+
+def sane(parsed):
+    """What must hold in any schedule, however it was read. A підчерга filed under a wrong черга would show people wrong hours — that is
+    worse than an old schedule, so such a result is not used at all."""
+    seen = set()
+    mins = lambda t: int(t[:2]) * 60 + int(t[3:])  # noqa: E731
+    for q in parsed["queues"]:
+        if q["q"] in seen:
+            raise ValueError(f"черга {q['q']} twice")
+        seen.add(q["q"])
+        for s in q["subs"]:
+            if s["id"] in seen or "." in s["id"] and int(s["id"].split(".")[0]) != q["q"]:
+                raise ValueError(f"підчерга {s['id']} is out of place (черга {q['q']})")
+            seen.add(s["id"])
+        busy = set()
+        for a, b in q["times"]:
+            a, b = mins(a), mins(b)
+            b = b if b > a else b + 1440
+            span = {m % 1440 for m in range(a, b, 5)}
+            if a >= 1440 or b - a > 720 or busy & span:
+                raise ValueError(f"impossible hours of черга {q['q']}: {q['times']}")
+            busy |= span
+    return parsed
 
 
 def check_whole(parsed):
@@ -364,13 +443,46 @@ def parse_sheet(sh):
     return tidy_all({"queues": queues, "note": notes})
 
 
-def use_pdf(parsed, out):
-    """Khersonoblenergo also publishes an emergency table as a PDF with other черги/підчерги. Switch to it only when
-    it is clearly in use: the site already runs on it, the owner said so (mode.json), or ХМВА announces підчерги
-    that exist only in that table (e.g. 4.4 or 6.1)."""
-    root = Path(__file__).resolve().parent.parent
+def announced(root):
+    """What ХМВА announced for today and tomorrow (news.json): [(підчерга, from, to)]."""
     try:
-        if json.loads((root / "mode.json").read_text(encoding="utf-8")).get("mode") == "pdf":
+        nj = json.loads((root / "news.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return []
+    return [(s_, it["from"], it["to"]) for p in nj.get("posts", []) + (nj.get("next") or {}).get("posts", []) if not p.get("cancel")
+            for it in p.get("items") or [] for s_ in it.get("subs") or [] if "." in s_]
+
+
+def fits(parsed, said):
+    """How many announced outages lie inside the hours this schedule gives to that підчерга. In 21–30.12.2026 all of them did
+    (except six on one day), and with a schedule out of use only about half: a good judge of which file is in force."""
+    mins = lambda t: int(t[:2]) * 60 + int(t[3:])  # noqa: E731
+    win = {}
+    for q in parsed.get("queues", []):
+        w = []
+        for a, b in q.get("times", []):
+            a, b = mins(a), mins(b)
+            w.append((a, b if b > a else b + 1440))
+        win.update({x["id"]: w for x in q.get("subs", [])})
+    n = 0
+    for s_, a, b in said:
+        a, b = mins(a), mins(b)
+        b = b if b > a else b + 1440
+        n += any(x + d <= a and b <= y + d for x, y in win.get(s_, []) for d in (-1440, 0, 1440))
+    return n
+
+
+def is_pdf(src):
+    return str(src or "").lower().endswith(".pdf")
+
+
+def use_new(parsed, out, pdf, root=None):
+    """Is the file that came the schedule in force? ХМВА's announcements decide: a table they clearly contradict, while the one in use
+    fits them, waits aside (next.json) and is judged again at every check. A file of the other kind (Excel ↔ PDF: Khersonoblenergo has
+    kept two different tables at once) is used only when the announcements speak for it, or the owner said so (mode.json)."""
+    root = root or Path(__file__).resolve().parent.parent
+    try:
+        if pdf and json.loads((root / "mode.json").read_text(encoding="utf-8")).get("mode") == "pdf":
             return True
     except Exception:  # noqa: BLE001
         pass
@@ -378,65 +490,105 @@ def use_pdf(parsed, out):
         cur = json.loads(out.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         return True
-    if str(cur.get("source", "")).lower().endswith(".pdf"):
-        return True
-    have = {x["id"] for q in cur.get("queues", []) for x in q.get("subs", [])}
-    new = {x["id"] for q in parsed["queues"] for x in q["subs"]}
-    try:
-        nj = json.loads((root / "news.json").read_text(encoding="utf-8"))
-        said = {s_ for p in nj.get("posts", []) + (nj.get("next") or {}).get("posts", [])
-                for it in p.get("items") or [] for s_ in it.get("subs") or []}
-    except Exception:  # noqa: BLE001
-        said = set()
-    hint = (said - have) & new
-    if hint:
-        print("gpv: ХМВА announces", sorted(hint), "— switching to the PDF table")
-        try:                                     # the owner hears about it first, in Telegram
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
-            import watchdog
-            watchdog.say("🔄 ХМВА оголосила підчерги " + ", ".join(sorted(hint)) + ", яких немає в старому графіку. "
-                         "Сайт і бот переходять на новий файл Херсонобленерго ("
-                         + str(len(parsed["queues"])) + " черг). Збережені адреси на сайті перерахуються самі, "
-                         "підписникам бот напише тихо.")
-        except Exception as e:  # noqa: BLE001
-            print("gpv: could not tell the owner", e)
-    return bool(hint)
+    ids = lambda d: {x["id"] for q in d.get("queues", []) for x in q.get("subs", [])}  # noqa: E731
+    hours = lambda d: [(q["q"], [list(t) for t in q["times"]]) for q in d.get("queues", [])]  # noqa: E731
+    have, new, said = ids(cur), ids(parsed), announced(root)
+    if have == new and hours(cur) == hours(parsed):
+        return True                              # the same numbers and hours: at most the lists of addresses were corrected
+    n, old_ok, new_ok = len(said), fits(cur, said), fits(parsed, said)
+    print(f"gpv: announcements inside the hours — schedule in use {old_ok}/{n}, the new file {new_ok}/{n}")
+    if is_pdf(cur.get("source")) == pdf:
+        return not (n >= 6 and (old_ok - new_ok) / n > 0.3)
+    hint = ({s_ for s_, _, _ in said} - have) & new
+    if not hint and not (n >= 4 and new_ok >= old_ok and new_ok / n > 0.5):
+        return False
+    print("gpv: ХМВА announces by the other table", sorted(hint), "— switching to it")
+    try:                                         # the owner hears about it first, in Telegram
+        import watchdog
+        watchdog.say("🔄 Оголошення ХМВА йдуть уже за іншим файлом Херсонобленерго" + (" (підчерги " + ", ".join(sorted(hint)) + ")" if hint else "") +
+                     f". Сайт і бот переходять на нього ({len(parsed['queues'])} черг). Збережені адреси на сайті перерахуються самі, "
+                     "підписникам бот напише тихо.")
+    except Exception as e:  # noqa: BLE001
+        print("gpv: could not tell the owner", e)
+    return True
+
+
+TABLE = re.compile(r"\.(?:xlsx?|docx|od[st]|csv)$", re.I)
+# the schedule as a PDF: by its file name (Latin or Ukrainian) or by the words of the link
+NAMED = re.compile(r"grafik|gpv|gev|ekstren|vidkl|cherg|графік|черг|екстрен|відключ|гпв|гев", re.I)
+
+
+def page_links(page, t):
+    """The files of a page that may be the schedule: tables first, then PDFs named like it."""
+    import html as _h
+    tables, pdfs = [], []
+    for href, text in re.findall(r"""<a\b[^>]*?href=["']([^"']+)["'][^>]*>(.*?)</a>""", t, re.S | re.I):
+        u = urllib.parse.urljoin(page, _h.unescape(href).strip())
+        path = urllib.parse.unquote(urllib.parse.urlsplit(u).path)
+        if TABLE.search(path):
+            tables.append(u)
+        elif path.lower().endswith(".pdf") and NAMED.search(path.rsplit("/", 1)[-1] + " " + _h.unescape(re.sub(r"<[^>]+>", " ", text))):
+            pdfs.append(u)
+    return tables + pdfs
 
 
 def candidates():
     """The usual address first; if Khersonoblenergo renamed or moved the file, find it on their pages."""
     yield URL
-    import html as _h
+    seen = {URL}
     for page in ("https://ksoe.com.ua/disconnection/", "https://ksoe.com.ua/disconnection/schedule/"):
         try:
             req = urllib.request.Request(page, headers={"User-Agent": "Mozilla/5.0 (gpv-grafik updater)"})
             t = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "replace")
         except Exception:  # noqa: BLE001
             continue
-        found = [urllib.parse.urljoin(page, _h.unescape(h)) for h in re.findall(r'href="([^"]+\.(?:xlsx?|pdf|docx|od[st]|csv))"', t, re.I)]
-        # a spreadsheet first (also Word, LibreOffice, csv); the schedule as a PDF table («Графік … відключень … енерговузла») if there is none
-        for u in [x for x in found if re.search(r"\.(?:xlsx?|docx|od[st]|csv)$", x, re.I)] + \
-                 [x for x in found if x.lower().endswith(".pdf") and re.search(r"grafik|gpv|ekstren|vidkl", x, re.I)]:
-            if u != URL:
+        for u in page_links(page, t)[:8]:
+            if u not in seen:
+                seen.add(u)
                 yield u
-    yield "https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf"
+    u = "https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf"
+    if u not in seen:
+        yield u
+
+
+def fetch(u):
+    """(the file, Last-Modified) or None when it is not a file with a table."""
+    req = urllib.request.Request(urllib.parse.quote(u, safe=":/?&=%#"), headers={"User-Agent": "Mozilla/5.0 (gpv-grafik updater)"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = resp.read()
+    ok = data[:8].startswith(b"\xd0\xcf\x11\xe0") or data[:2] == b"PK" or data[:4] == b"%PDF" or \
+        u.lower().endswith(".csv") and re.search("черг|підчерг".encode(), data[:20000])
+    return (data, resp.headers.get("Last-Modified")) if ok else None
 
 
 def download():
-    err = None
+    """The files one after another until one of them is read as a schedule: another table on the page (a form, a price list) or a broken
+    file does not stop the search. → (data, Last-Modified, address, parsed, what went wrong with a file that looked like the schedule)."""
+    err = trouble = None
     for u in candidates():
         try:
-            req = urllib.request.Request(urllib.parse.quote(u, safe=":/?&=%#"), headers={"User-Agent": "Mozilla/5.0 (gpv-grafik updater)"})
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = resp.read()
-            if data[:8].startswith(b"\xd0\xcf\x11\xe0") or data[:2] == b"PK" or data[:4] == b"%PDF" or \
-                    u.lower().endswith(".csv") and re.search("черг|підчерг".encode(), data[:20000]):
-                if u != URL:
-                    print("gpv: schedule taken from", u)
-                return data, resp.headers.get("Last-Modified"), u
+            got = fetch(u)
         except Exception as e:  # noqa: BLE001
             err = e
-    raise SystemExit(f"Файл графіка недоступний: {err}")
+            continue
+        if not got:
+            continue
+        try:
+            parsed = parse(got[0])
+        except Exception as e:  # noqa: BLE001
+            print("gpv: not read as a schedule:", u, "—", e)
+            err = e
+            if got[0][:4] != b"%PDF" and re.search(r"gpv|gev|grafik|графік|черг", urllib.parse.unquote(u), re.I):
+                tell_owner_once(got[0], f"⚠️ Херсонобленерго виклало файл графіка, який не вдалося розібрати ({urllib.parse.unquote(u)}: {str(e)[:120]}). "
+                                        "Якщо є інший файл графіка, сайт бере його; якщо ні — показує попередній графік.")
+                trouble = trouble or f"file read incompletely: {str(e)[:120]}"
+            elif got[0][:4] == b"%PDF" and schedule_like(got[0], sure=True):
+                trouble = trouble or str(e)
+            continue
+        if u != URL:
+            print("gpv: schedule taken from", u)
+        return (*got, u, parsed, trouble)
+    raise SystemExit(trouble or f"Файл графіка недоступний: {err}")
 
 
 def spell_check(data, parsed, out):
@@ -476,25 +628,25 @@ def main():
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
 
-    last_mod, src = None, URL
+    last_mod, src, trouble = None, URL, None
     if a.file:
         data = Path(a.file).read_bytes()
         if data[:4] == b"%PDF":
             src = "https://ksoe.com.ua/statics/web/files/grafik_ekstrennih_vidkljuchen.pdf"
+        parsed = parse(data)
     else:
-        data, last_mod, src = download()
+        data, last_mod, src, parsed, trouble = download()
 
-    parsed = parse(data)
     out = Path(a.out)
     try:
         same = json.loads(out.read_text(encoding="utf-8")).get("sha") == hashlib.sha256(
             json.dumps(parsed, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
     except Exception:  # noqa: BLE001
         same = False
-    if not same:
-        spell_check(data, parsed, out)
+    if same and trouble:                         # the schedule in use is still there, but beside it lies a new file nobody could read
+        raise ValueError(trouble)
     nxt = out.parent / "next.json"
-    if data[:4] == b"%PDF" and not a.file and not use_pdf(parsed, out):
+    if not same and not a.file and not use_new(parsed, out, data[:4] == b"%PDF"):
         # keep the new table aside: the page shows «in the new file your підчерга is …» next to the one in use
         core_n = hashlib.sha256(json.dumps(parsed, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
         try:
@@ -506,9 +658,13 @@ def main():
             nxt.write_text(json.dumps(dict(parsed, sha=core_n, source=src, updated=old_n.get("updated") if old_n.get("sha") == core_n else
                                            datetime.datetime.now(kyiv).strftime("%d.%m.%Y %H:%M")), ensure_ascii=False), encoding="utf-8")
             print("next.json: the new table saved aside")
-        print("no change: the PDF table is not used yet (ХМВА still announces by the current numbers)")
+            tell_owner_once(data, "ℹ️ Херсонобленерго виклало новий файл графіка, але оголошення ХМВА поки йдуть за попереднім. Сайт і бот "
+                                  "лишають чинний графік, а новий показують поруч. Щойно оголошення підуть за новим, сайт перейде на нього сам.")
+        print("no change: the new table is not used yet (ХМВА still announces by the current numbers)")
         return
-    if data[:4] == b"%PDF" and nxt.exists():
+    if not same:
+        spell_check(data, parsed, out)
+    if nxt.exists():
         nxt.write_text('{"none":true}\n', encoding="utf-8")  # keep HTTP 200 so the site gets no 404
     core = json.dumps(parsed, ensure_ascii=False, sort_keys=True)
     sha = hashlib.sha256(core.encode()).hexdigest()[:16]

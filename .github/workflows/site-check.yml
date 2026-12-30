@@ -28,7 +28,7 @@ jobs:
     # Кожен крок має свій ліміт, а разом вони менші за ліміт усього запуску. Це важливо: крок, що не вклався у час, — це «failure»,
     # і повідомлення надсилається; а коли обривається весь запуск, GitHub вважає його «cancelled» і «Повідомити про проблему» пропускає.
     # Додаєте крок чи збільшуєте ліміт — збільшіть і цей. Звичайний запуск — близько 10 хв.
-    timeout-minutes: 35
+    timeout-minutes: 37
     env:
       GH_TOKEN: ${{ github.token }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -72,7 +72,7 @@ jobs:
       - name: Чи все оновлюється само (графік, новини, бот)
         id: fresh
         if: ${{ !cancelled() }}
-        timeout-minutes: 2
+        timeout-minutes: 4
         run: |
           rc=0; python scripts/watchdog.py check || rc=$?
           touch fresh.done; exit $rc

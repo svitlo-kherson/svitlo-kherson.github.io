@@ -138,6 +138,8 @@ if pdf.exists():
     try:
         alt = gpv_update.parse(raw)
         flat = lambda p: sorted((s["id"], b["d"], it) for q in p["queues"] for s in q["subs"] for b in s["blocks"] for it in b["items"])  # noqa: E731
+        if [(q["q"], q["times"]) for q in alt["queues"]] != [(q["q"], q["times"]) for q in own["queues"]]:
+            bad.append("PDF без власного розбору: години або черги не ті")
         if flat(alt) != flat(own):
             bad.append(f"PDF як таблиця: {len(set(flat(own)) ^ set(flat(alt)))} розбіжностей")
     except Exception as e:  # noqa: BLE001

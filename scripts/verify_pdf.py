@@ -36,11 +36,11 @@ def table_cells(raw):
             for row in table:
                 nrows += 1
                 row = [c or "" for c in row]
-                lab = next((c.strip() for c in row if re.fullmatch(r"\s*\d\.\d\s*", c or "")), None)
+                lab = next((re.sub(r"\s*[.,]\s*", ".", c.strip()) for c in row if re.fullmatch(r"\s*\d\s*[.,]\s*\d\s*", c or "")), None)
                 if lab:
                     cur = lab
                 text = max(row, key=len)
-                if cur and not re.fullmatch(r"\s*\d\.\d\s*", text):
+                if cur and not re.fullmatch(r"\s*\d\s*[.,]\s*\d\s*", text):
                     cells[cur] += "\n" + text
     return cells, nrows
 

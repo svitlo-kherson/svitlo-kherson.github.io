@@ -1,4 +1,5 @@
 """Regression test: the bot learns spellings from people and fixes typos of existing streets by itself.  Run:  python scripts/test_learn.py"""
+import datetime
 import pathlib
 import sys
 import tempfile
@@ -8,6 +9,7 @@ import addr  # noqa: E402
 import bot  # noqa: E402
 
 bad = []
+DAY = (datetime.datetime.now(bot.KYIV).date() - datetime.timedelta(days=2)).isoformat()      # misses are kept for 14 days: a fixed date would fail later
 
 
 def check(name, cond):
@@ -44,8 +46,8 @@ def main():
         say(right, uid)
     check("unrelated streets are not learned", "дубова" not in addr.learned())
     # 3) the 3-hourly triage: a typo of a street that exists (two people) is fixed by itself, a street that does not exist is left for the owner
-    st["missn"] = {"перекопьскка": {"u": ["a", "b"], "d": "2026-12-20", "nk": "перекопскка"},
-                   "абракадабрська": {"u": ["a", "b"], "d": "2026-12-20", "nk": "абракадабрска"}}
+    st["missn"] = {"перекопьскка": {"u": ["a", "b"], "d": DAY, "nk": "перекопскка"},
+                   "абракадабрська": {"u": ["a", "b"], "d": DAY, "nk": "абракадабрска"}}
     bot.triage_misses(st)
     check("the typo is learned", addr.learned().get("перекопскка") == "Перекопська")
     check("the unknown street is not learned", "абракадабрска" not in addr.learned())
@@ -89,8 +91,8 @@ def main():
     # 6) the owner's buttons under the 3-hourly note: «this is street X»
     sent.clear()
     st["tri_s"] = ""
-    st["missn"]["шмуцбергська"] = {"u": ["a", "b"], "d": "2026-12-20", "nk": "шмуцбергска"}
-    st.setdefault("ren", {})["шмуцбергска"] = {"Перекопська": ["x"], "_d": "2026-12-20"}
+    st["missn"]["шмуцбергська"] = {"u": ["a", "b"], "d": DAY, "nk": "шмуцбергска"}
+    st.setdefault("ren", {})["шмуцбергска"] = {"Перекопська": ["x"], "_d": DAY}
     bot.triage_misses(st)
     la = [b["callback_data"] for m, p in sent if m == "sendMessage" and p.get("chat_id") == owner
           for row in (p.get("reply_markup") or {}).get("inline_keyboard", []) for b in row if b.get("callback_data", "").startswith("la:")
