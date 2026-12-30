@@ -670,7 +670,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .sug[hidden]{display:none}
 .sug button{width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 12px;min-height:50px;font-size:19px;font-weight:700;cursor:pointer;line-height:1.25}
 .sug button .old{font-weight:400;font-size:16px;color:var(--mute)}.sug li+li{border-top:1px solid var(--line)}
-.sug button small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-top:1px}
+.sug button small{display:block;text-align:left!important;font-size:14px;font-weight:400;color:var(--mute);margin-top:1px}
 .sug button:hover,.sug button.act{background:var(--on);color:#141519}
 .sug button:hover small,.sug button.act small,.sug button:hover .old,.sug button.act .old{color:#141519}
 .go{border:2px solid light-dark(#141519,#f6f4ec);border-radius:14px;background:var(--on);color:#141519;font-size:24px;font-weight:700;min-height:64px;cursor:pointer;box-shadow:0 3px 0 #141519}
@@ -2270,6 +2270,7 @@ function nearestName(raw){const w=nmTk(raw),k=w.join(' ');if(!w.length||k.length
   /* two letters off in one short word is sure only when just vowels differ («покришиво») or one letter and the ending («шокуненко») */
   const V=/[аеиоуюя]/g,Z=/[аеиоуюя]+$/,near2=t=>w[0].replace(V,'')===t.replace(V,'')||lev(w[0].replace(Z,''),t.replace(Z,''))<=1;
   const r=best<99?{d:best,names:out,unsure:best>=2&&w.length===1&&w[0].length<=9&&!out.every(n=>nmTk(n).some(near2))}:null;NMC.set(k,r);return r}
+let ABS=null;const absent=()=>ABS||(ABS=names().filter(N=>!ALL.some(x=>N.t.every(a=>x.tk.includes(a)))&&!aliasFor(N.n).some(a=>strictHits(a,1).some(x=>!x.d||CITYD.test(x.d)))));   /* real names with no row in the file under either name */
 const plainRow=x=>!/\//.test(x.street);
 function matchStreet0(raw,loose){GONE='';UNSURE=false;const h=matchStreet1(raw,loose);if(loose||!h.length&&GONE)return h;
   /* the whole name typed: «Новий 45» is only the lane Новий, never «Новицького», whose name begins the same way */
@@ -2320,8 +2321,12 @@ function showSug(){if(queueOf(st.value)){hideSug();return}const pr=parse(),raw=p
   const nq=norm(raw),m=new Map();APPROX=false;let base=core(raw);if(!base.length)base=matchStreet(raw);const byName=new Map(),has=new Set();for(const x of base){const k=byName.get(disp(x.street,x.d))||x.street;byName.set(disp(x.street,x.d),k);if(!m.has(k))m.set(k,new Set());m.get(k).add(x.d);if(hn&&x.houses&&hasHouse(x.houses,hn))has.add(k)}
   const sl=k=>/\//.test(k)?1:0;   /* a corner «Шевченка/Ладичука» after the street itself */
   sugList=[...m.entries()].sort((a,b)=>(has.has(b[0])-has.has(a[0]))||(sl(a[0])-sl(b[0]))||(norm(disp(b[0])).startsWith(nq)-norm(disp(a[0])).startsWith(nq))||a[0].localeCompare(b[0],'uk')).slice(0,6);act=-1;
+  /* real streets that the file does not have («Привокзальна»): offered too, marked «немає у файлі» — and then no look-alikes instead of them */
+  {const w=nmTk(raw),ab=w.length&&nq.length>=3?absent().filter(N=>w.every(a=>N.t.some(t=>t.startsWith(a)))):[],near=!ab.length&&nq.length>=5&&!strictHits(nsOf(raw),1).length?nearestName(raw):null;
+    const L=ab.length?ab.map(N=>N.n):near&&near.names.length===1&&absent().some(N=>N.n===near.names[0])?near.names:[];
+    if(L.length){if(!strictHits(nsOf(raw),1).length)sugList=[];const k=L.slice(0,sugList.length?2:4);sugList=[...sugList.slice(0,6-k.length),...k.map(n=>[mainOf(n),null])]}}
   if(!sugList.length){hideSug();return}
-  sug.innerHTML=sugList.map(([s,ds],i)=>{const nm=disp(s),mm=nm.match(/^(.*?)\s*(\([^()]*\))$/);return `<li><button type="button" role="option" data-i="${i}" tabindex="-1">${mm?`${esc(mm[1])} <span class="old">${esc(mm[2])}</span>`:esc(nm)}<small>${esc([...new Set([...ds].flatMap(x=>String(x||'').split(/\s*,\s*/)).map(x=>x.trim()).filter(Boolean))].slice(0,4).join(', '))}</small></button></li>`}).join('');
+  sug.innerHTML=sugList.map(([s,ds],i)=>{if(!ds)return `<li><button type="button" role="option" data-i="${i}" tabindex="-1">${esc(s)}<small>немає у файлі Херсонобленерго</small></button></li>`;const nm=disp(s),mm=nm.match(/^(.*?)\s*(\([^()]*\))$/);return `<li><button type="button" role="option" data-i="${i}" tabindex="-1">${mm?`${esc(mm[1])} <span class="old">${esc(mm[2])}</span>`:esc(nm)}<small>${esc([...new Set([...ds].flatMap(x=>String(x||'').split(/\s*,\s*/)).map(x=>x.trim()).filter(Boolean))].slice(0,4).join(', '))}</small></button></li>`}).join('');
   sug.hidden=false;st.setAttribute('aria-expanded','true');
   sug.querySelectorAll('button').forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(+b.dataset.i)})}
 /* phone: when typing, lift the field to the very top of the screen so the suggestions fit above the keyboard */

@@ -2953,6 +2953,24 @@ def gone_village_say(chat, name, report=False):
         **({"reply_markup": sub_keyboard(report)} if report else {}))
 
 
+def similar_answer(chat, text, site_q):
+    """The street is not certain: buttons with the look-alike streets of the file. A tap is the same as typing that address («as:»)."""
+    try:
+        import addr
+        street, num = addr.parse(text)
+        names = [n for n in addr.similar(street, num) if len(f"as:{n} {num}".encode()) <= 64]      # Telegram's limit for a button
+    except Exception as e:  # noqa: BLE001
+        print("bot: similar streets failed", e)
+        return False
+    if not names:
+        return False
+    rows = [[{"text": f"📍 {n} {num}".strip(), "callback_data": f"as:{n} {num}".strip()}] for n in names]
+    rows.append([{"text": "🔎 Немає моєї — шукати на сайті", "web_app": {"url": site_q}}])
+    api("sendMessage", chat_id=chat, text=f"📍 Вулиці «<b>{html_escape(street.strip()[:50])}</b>» точно не знайшов. <b>Можливо, це одна з цих?</b> Натисніть свою.\n\n"
+                                          "Немає вашої — підчергу скаже Херсонобленерго: <b>(0552) 48-06-20</b>.", reply_markup={"inline_keyboard": rows})
+    return True
+
+
 def street_answer(chat, text):
     """Only a street, no house number («Вишнева»): say where it is in the file (which houses — which підчерга) and ask for the number."""
     try:
@@ -2966,8 +2984,12 @@ def street_answer(chat, text):
     except Exception as e:  # noqa: BLE001
         print("bot: street lookup failed", e)
         return False
-    if not hits:
-        return False
+    if not hits:                          # «Винева»: two streets equally near — ask which one
+        try:
+            return addr.real_name(addr.parse(text)[0]) == ("", False) and similar_answer(chat, text, SITE + "?q=" + urllib.parse.quote(text.strip()))
+        except Exception as e:  # noqa: BLE001
+            print("bot: similar streets failed", e)
+            return False
     nm = name or text.strip()
     head = (f"📍 <b>{html_escape(nm)}</b> — напишіть ще <b>номер будинку</b>, наприклад «{html_escape(nm)} 5», і я скажу вашу підчергу точно.")
     body = "\n\nЗа файлом Херсонобленерго:\n" + "\n".join(lines)
@@ -3214,6 +3236,8 @@ def addr_answer(chat, text, st=None):
                                                   "(ні під новою, ні під старою назвою), тому підчергу для неї не скажу.\n\n"
                                                   "Дізнатися підчергу: Херсонобленерго <b>(0552) 48-06-20</b>. Знаєте її — напишіть, наприклад, «2.3».")
             return "nf"
+        if similar_answer(chat, text, site_q):
+            return "nf"
         api("sendMessage", chat_id=chat, text="📍 Не знайшов цю адресу точно. Перевірте назву вулиці (можна стару назву) і номер будинку — "
                                               "або відкрийте сайт: там пошук підкаже схожі вулиці.\n\n"
                                               "Підчергу також скаже Херсонобленерго: <b>(0552) 48-06-20</b>.",
@@ -3242,6 +3266,12 @@ def handle_private(st, msg):
         return
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
+    if re.search(r"[A-Za-z]{4}", text) and not text.startswith("/"):
+        try:                                       # «Perekopska 146», «Gthtrjgcmrf 146» — the same as «Перекопська 146»
+            import addr
+            text = addr.from_keys(text)
+        except Exception as e:  # noqa: BLE001
+            print("bot: latin address failed", e)
     h0 = who((msg.get("from") or {}).get("id"))
     if (st.get("pend") or {}).get(h0) and text and (text.startswith("/") and not text.startswith("/nemae")
                                                    or re.search(r"\?|світло\s+(?:є|дали|вже)|дякую|завтра|графік", text, re.I)):
@@ -3587,6 +3617,11 @@ def handle_callback(st, cb):
     if re.fullmatch(r"cmd_(zaraz|zavtra|ranok|telefony)", data):     # a help button = the command itself
         answer_cb(cb)
         handle_private(st, {"chat": cb["message"]["chat"], "from": cb["from"], "text": "/" + data[4:], "message_id": cb["message"].get("message_id", 0)})
+        return
+    if data.startswith("as:"):                 # «Можливо, це одна з цих?»: the chosen street, as if it was typed
+        answer_cb(cb)
+        bump(st, "sim")
+        handle_private(st, {"chat": cb["message"]["chat"], "from": cb["from"], "text": data[3:], "message_id": cb["message"].get("message_id", 0)})
         return
     answer_cb(cb)
     dm = re.match(r"don(?::(help|addr|week))?$", data)     # «don» alone — buttons under messages sent before 30.12.2026
