@@ -57,7 +57,7 @@ def _news_row(p):
 def home(st, h):
     import bot
     return ("🏙️ <b>Місто</b>\n\nЩо вас цікавить? Натисніть 👇",
-            {"inline_keyboard": [[B("🙋 Куди звернутися?", "hp_home")], [B("💧 Вода, тепло, газ", "ci_ut"), B("🚌 Транспорт", "ci_tr")],
+            {"inline_keyboard": [[B("🙋 Куди звернутися?", "hp_home"), B("🔧 Майстри", "ms:home")], [B("💧 Вода, тепло, газ", "ci_ut"), B("🚌 Транспорт", "ci_tr")],
                                  [B("💼 Робота", "ci_jobs"), B("📞 Телефони", "ci_tel")],
                                  [{"text": "📌 Оголошення сусідів", "url": bot.SITE + "oholoshennia.html"}],
                                  [B("🔔 Писати мені про місто", "ci_top")],

@@ -25,6 +25,7 @@ import admin_cmds  # noqa: E402
 import city_week  # noqa: E402
 import citymenu  # noqa: E402
 import helpme  # noqa: E402
+import masters  # noqa: E402
 import growth  # noqa: E402
 import lively  # noqa: E402
 import notices  # noqa: E402
@@ -165,7 +166,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "ct", "adv", "cs", "csw", "col")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "ct", "adv", "cs", "csw", "col", "ms")
 
 
 def _prv_stream(raw, nonce):
@@ -797,7 +798,7 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 10
+META_V = 11
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: напише, коли ХМВА оголосить відключення, і нагадає за 30 хв.\n"
@@ -809,7 +810,7 @@ DESCRIPTION = ("💡 Світло Херсон — графік відключе
 SHORT_DESCRIPTION = "Графік відключень світла в Херсоні за адресою. Неофіційний бот, за даними Херсонобленерго та ХМВА."
 COMMANDS = [("mij", "🗓 Мій графік"), ("kartynka", "🖼 Картинка графіка для Viber"), ("pidpys", "🔔 Сповіщення про відключення"),
             ("nalashtuvannia", "⚙️ Налаштування сповіщень"), ("nemae", "🔌 Немає світла — повідомити"),
-            ("zaraz", "⚡ Хто зараз без світла"), ("misto", "🏙️ Місто: вода, транспорт, робота"), ("kudy", "🙋 Куди звернутися: що сталося?"), ("telefony", "📞 Телефони служб"), ("oholoshennia", "📌 Подати безплатне оголошення"), ("donate", "❤️ Підтримати сайт")]
+            ("zaraz", "⚡ Хто зараз без світла"), ("misto", "🏙️ Місто: вода, транспорт, робота"), ("kudy", "🙋 Куди звернутися: що сталося?"), ("maistry", "🔧 Майстри з відгуками"), ("telefony", "📞 Телефони служб"), ("oholoshennia", "📌 Подати безплатне оголошення"), ("donate", "❤️ Підтримати сайт")]
 
 
 def set_meta(st):
@@ -3379,7 +3380,7 @@ def handle_private(st, msg):
     chat = msg["chat"]["id"]
     if msg.get("reply_to_message") and (msg.get("from") or {}).get("id") in admins() and owner_reply(st, msg):
         return
-    if notices.private(st, msg) or columns.private(st, msg):      # «Оголошення», «Людина міста»
+    if notices.private(st, msg) or columns.private(st, msg) or masters.private(st, msg):      # «Оголошення», «Людина міста», «Майстри»
         return
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
@@ -3621,6 +3622,10 @@ def handle_private(st, msg):
     if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat)\b", text):
         run_admin(st, chat, text, photo)
         return
+    mk = None if photo or helpme.hot(text) else masters.find(text)      # «потрібен сантехнік»
+    if mk is not None and masters.ON:
+        masters.show(st, chat, mk)
+        return
     if not photo and helpme.private(st, msg, chat, text):     # «нема води», «загубила паспорт», «нужна субсидия»
         return
     if text and not text.startswith("/") and uid not in admins() and (village_answer(st, msg, chat, text) or noaddr_answer(st, msg, chat, text)):
@@ -3748,6 +3753,9 @@ def handle_callback(st, cb):
         return
     if data.startswith("hp_"):
         helpme.tap(st, cb)                      # «Куди звернутися?»
+        return
+    if data.startswith("ms:"):
+        masters.tap(st, cb)                     # «Майстри»
         return
     if data.startswith("og:"):
         notices.tap(st, cb)                     # «Оголошення»
@@ -5596,7 +5604,8 @@ def master_tip(st, msg, tp):
     g["mt"] = int(time.time())
     api("sendMessage", chat_id=msg["chat"]["id"], **thr_kw(msg.get("message_thread_id")), disable_notification=True,
         text=MASTER_TIP + ("\n\n✋ У повідомленні є номер — його можна прибрати: натисніть на повідомлення → «Редагувати»." if HAS_PHONE.search(text) else ""),
-        reply_markup={"inline_keyboard": [[{"text": "📌 Оголошення без номера — через бота", "url": "https://t.me/svitlokherson_bot?start=ogo"}]]},
+        reply_markup={"inline_keyboard": [[{"text": "📌 Оголошення без номера — через бота", "url": "https://t.me/svitlokherson_bot?start=ogo"}]] +
+                      ([[{"text": "🔧 Майстри з відгуками", "url": "https://t.me/svitlokherson_bot?start=maister"}]] if masters.live(st) else [])},
         reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
     return True
 
@@ -8354,7 +8363,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, columns.run, notices.tidy, admin_cmds.chat_reopen)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, columns.run, notices.tidy, masters.tidy, admin_cmds.chat_reopen)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
