@@ -118,4 +118,9 @@ blocked.add(7); st["ms"]["m"][i]["at"] = int(day(-1).timestamp()); m.tidy(st, da
 blocked.clear()
 st["ms"]["m"]["5000"] = {"k": "sant", "n": "О", "t": "Крани", "p": PH, "a": bot.who(7), "c": "", "s": "on", "at": int(time.time())}
 press(8, "ms:del:5000"); assert m.live(st); press(7, "ms:del:5000"); assert not m.live(st)
+# the invitation: once, in the masters' topic, by day
+bot._chat, bot.topics, bot.AB_NOW = (lambda: -100), (lambda: {"masters": 20}), {}
+d = datetime.datetime(2026, 12, 30, 16, 40, tzinfo=bot.KYIV)
+sent.clear(); m.invite(st, d.replace(hour=22)); m.invite(st, d.replace(year=2027, month=2, day=3)); assert not sent
+m.invite(st, d); m.invite(st, d); assert len(sent) == 1 and sent[0][1]["message_thread_id"] == 20 and "maister_new" in sent[0][1]["text"]
 print("masters: all OK")
