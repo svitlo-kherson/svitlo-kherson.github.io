@@ -58,6 +58,7 @@ def home(st, h):
     return ("🏙️ <b>Місто</b>\n\nЩо вас цікавить? Натисніть 👇",
             {"inline_keyboard": [[B("💧 Вода, тепло, газ", "ci_ut"), B("🚌 Транспорт", "ci_tr")],
                                  [B("💼 Робота", "ci_jobs"), B("📞 Телефони", "ci_tel")],
+                                 [{"text": "📌 Оголошення сусідів", "url": bot.SITE + "oholoshennia.html"}],
                                  [B("🔔 Писати мені про місто", "ci_top")],
                                  [{"text": "🏛 Історії, загадки, поради", "url": bot.SITE + "misto.html"}]]})
 
