@@ -35,7 +35,7 @@ now = json.loads(cs.TOPICS.read_text()); assert not now.get("gone") and not now[
 fail.clear(); calls.clear(); cs.main()
 assert sorted(deleted()) == sorted(BASE[k] for k in ("help", "pets", "rent", "ride", "auto", "docs", "ideas", "school", "meet", "talk"))
 assert not {BASE[k] for k in ("light", "market", "news", "masters", "jobs", "util", "warm")} & set(deleted()) and not any(m == "createForumTopic" for m, _ in calls)
-new = json.loads(cs.TOPICS.read_text()); assert new["v8"] and new["v9"] and new["v10"] and "talk" in new["gone"] and new["channel_v1"] and "talk" in new["closed"] and "pets" not in new["closed"], new
+new = json.loads(cs.TOPICS.read_text()); assert new["v8"] and new["v9"] and new["v10"] and new["v11"] and "talk" in new["gone"] and new["channel_v1"] and "talk" in new["closed"] and "pets" not in new["closed"], new
 calls.clear(); cs.main(); assert not deleted() and not any(m in ("closeForumTopic", "setChatTitle", "createForumTopic") for m, _ in calls)      # once
 assert len(cs.CHANNEL_ABOUT) <= 255 and all(len(r) < 4000 for *_, r in cs.PLAN)
 
