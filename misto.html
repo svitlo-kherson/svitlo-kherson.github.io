@@ -9,9 +9,12 @@
 <meta property="og:title" content="Херсон: історії міста, загадки й поради"><meta property="og:description" content="Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами.">
 <meta property="og:url" content="https://svitlo-kherson.github.io/misto.html"><meta property="og:image" content="https://svitlo-kherson.github.io/og.png"><meta property="og:locale" content="uk_UA">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<script>(function(){try{var g=function(k){return localStorage.getItem(k)||''},t=g('gpv-theme'),n=g('gpv-tnow').split(' ');
+if(t!=='dark'&&t!=='light')t=Date.now()-n[1]<108e5?n[0]:'';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
 <style>
 :root{color-scheme:light dark;--bg:#fff;--ink:#141519;--mute:#4f535b;--line:#d9d8d2;--card:#f5f4ef;--link:#0b57a4}
-@media (prefers-color-scheme:dark){:root{--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
 header{background:#141519;color:#f6f4ec;padding:20px 16px 26px}header>div,main{max-width:860px;margin:0 auto}
@@ -21,6 +24,8 @@ main{padding:8px 16px 48px}
 nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}
 nav a,.btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 18px;border-radius:14px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 nav a{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+main{max-width:892px}nav.city{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}nav.city a{justify-content:center;padding:8px 6px;white-space:nowrap}
+@media(max-width:360px){nav.city a{font-size:16px;padding-inline:4px}}@media(min-width:620px){nav.city{grid-template-columns:repeat(3,minmax(0,1fr))}}nav:not(.city){margin-bottom:18px}
 .btn{border:0;background:#ffd21f;color:#141519}
 h2{font-size:28px;line-height:1.2;margin:40px 0 4px;scroll-margin-top:12px}h2+p{margin:0 0 14px;color:var(--mute)}
 article{background:var(--card);border-radius:18px;padding:16px 18px;margin:12px 0;scroll-margin-top:12px}
@@ -37,7 +42,7 @@ a{color:var(--link)}:focus-visible{outline:3px solid #ffd21f;outline-offset:3px}
 <header><div><a class="back" href="./">← Графік світла за адресою</a>
 <h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div></header>
 <main>
-<nav aria-label="Місто"><a href="voda.html">💧 Вода</a><a href="transport.html">🚌 Транспорт</a><a href="robota.html">💼 Робота</a><a href="vyplaty.html">📄 Виплати</a><a href="telefony.html">📞 Телефони</a><a href="oholoshennia.html">📌 Оголошення</a></nav>
+<nav class="city" aria-label="Місто"><a href="voda.html">💧 Вода</a><a href="transport.html">🚌 Транспорт</a><a href="robota.html">💼 Робота</a><a href="vyplaty.html">📄 Виплати</a><a href="telefony.html">📞 Телефони</a><a href="oholoshennia.html">📌 Оголошення</a></nav>
 <nav aria-label="Розділи"><a href="#istorii">Історії</a><a href="#dim">Дім</a><a href="#zagadky">Загадки</a><a href="#razom">Ігри</a></nav>
 <h2 id="istorii">🏛 Херсон, який ми любимо</h2><p>Короткі історії про місто й край.</p>
 <article id="city-1"><h3>Найвищий маяк України — на Херсонщині</h3><p>Аджигольський маяк стоїть у Дніпровському лимані біля Рибальчого. Його збудували 1911 року за проєктом Володимира Шухова: легка металева сітка замість товстих стін.</p><div class="row"><button type="button" data-sh="city-1" hidden>Переслати</button><a href="https://uk.wikipedia.org/wiki/%D0%90%D0%B4%D0%B6%D0%B8%D0%B3%D0%BE%D0%BB%D1%8C%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BC%D0%B0%D1%8F%D0%BA" target="_blank" rel="noopener">Джерело</a></div></article>

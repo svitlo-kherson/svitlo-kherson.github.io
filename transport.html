@@ -9,9 +9,12 @@
 <meta property="og:title" content="Транспорт Херсона сьогодні: маршрути автобусів і тролейбусів"><meta property="og:description" content="Які автобуси й тролейбуси курсують у Херсоні сьогодні, номери маршрутів, зміни в русі, соціальне таксі. За повідомленнями ХМВА.">
 <meta property="og:url" content="https://svitlo-kherson.github.io/transport.html"><meta property="og:image" content="https://svitlo-kherson.github.io/og.png"><meta property="og:locale" content="uk_UA">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<script>(function(){try{var g=function(k){return localStorage.getItem(k)||''},t=g('gpv-theme'),n=g('gpv-tnow').split(' ');
+if(t!=='dark'&&t!=='light')t=Date.now()-n[1]<108e5?n[0]:'';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
 <style>
 :root{color-scheme:light dark;--bg:#fff;--ink:#141519;--mute:#4f535b;--line:#d9d8d2;--card:#f5f4ef;--link:#0b57a4}
-@media (prefers-color-scheme:dark){:root{--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
 header{background:#141519;color:#f6f4ec;padding:20px 16px 26px}header>div,main{max-width:860px;margin:0 auto}
@@ -21,6 +24,8 @@ main{padding:8px 16px 48px}
 nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}
 nav a,.btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 18px;border-radius:14px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 nav a{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+main{max-width:892px}nav.city{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}nav.city a{justify-content:center;padding:8px 6px;white-space:nowrap}
+@media(max-width:360px){nav.city a{font-size:16px;padding-inline:4px}}@media(min-width:620px){nav.city{grid-template-columns:repeat(3,minmax(0,1fr))}}nav:not(.city){margin-bottom:18px}
 .btn{border:0;background:#ffd21f;color:#141519}
 h2{font-size:28px;line-height:1.2;margin:40px 0 4px;scroll-margin-top:12px}h2+p{margin:0 0 14px;color:var(--mute)}
 article{background:var(--card);border-radius:18px;padding:16px 18px;margin:12px 0;scroll-margin-top:12px}
@@ -48,7 +53,7 @@ article .ns+h3{margin-top:14px}article ul{margin:8px 0 0;padding-left:22px}artic
 <header><div><a class="back" href="./">← Чи є світло за вашою адресою</a>
 <h1>Транспорт Херсона</h1><p>Які маршрути працюють і що змінилося.</p></div></header>
 <main>
-<nav aria-label="Місто"><a href="voda.html">💧 Вода</a><a href="transport.html" aria-current="page">🚌 Транспорт</a><a href="robota.html">💼 Робота</a><a href="vyplaty.html">📄 Виплати</a><a href="telefony.html">📞 Телефони</a><a href="oholoshennia.html">📌 Оголошення</a></nav>
+<nav class="city" aria-label="Місто"><a href="voda.html">💧 Вода</a><a href="transport.html" aria-current="page">🚌 Транспорт</a><a href="robota.html">💼 Робота</a><a href="vyplaty.html">📄 Виплати</a><a href="telefony.html">📞 Телефони</a><a href="oholoshennia.html">📌 Оголошення</a></nav>
 <p class="old" id="old" hidden>Це дані за 30 грудня. <a href="transport.html" style="color:inherit">Оновити</a></p>
 <article class="lead bad"><b class="big">Остання зміна в русі</b><p>Відновлено рух тролейбусів на маршрутах N9 і N12. В роботі - чотири одиниці електротранспорту.</p><p class="when">ХМВА, 30 грудня о 09:37 · <a href="https://t.me/kherson_miskrada/86914" target="_blank" rel="noopener">у Telegram</a></p></article><article class="lead"><b class="big">Маршрути на 30 грудня</b><h3>Автобуси · 35 на лінії</h3><ul class="ns"><li>3</li><li>4</li><li>5</li><li>6</li><li>10</li><li>14</li><li>17</li><li>20</li><li>33</li><li>47</li><li>48</li></ul><h3>Тролейбуси · 7 на лінії</h3><ul class="ns"><li>9</li><li>11</li><li>12</li></ul><p class="when">ХМВА, 30 грудня о 08:30 · <a href="https://t.me/kherson_miskrada/86907" target="_blank" rel="noopener">у Telegram</a></p></article>
 <h2>Соціальне таксі</h2><p>Безплатно для літніх і маломобільних людей.</p>
