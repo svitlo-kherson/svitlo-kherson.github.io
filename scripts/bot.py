@@ -3554,7 +3554,7 @@ def handle_private(st, msg):
         citymenu.show(st, uid, chat, cp.group(1) or "home")
         return
     hm = re.match(r"/(?:start\s+help(?:_([\w-]{2,20}))?|kudy)\s*$", text)
-    if hm or re.fullmatch(r"\W*(?:куди|куда)\s+(?:звернутися|звертатися|звернутись|звертатись|обратиться|обращаться|дзвонити|звонить)\W*", text, re.I):
+    if hm or re.fullmatch(r"\W*(?:(?:куди|куда|кому)\s+(?:звернутися|звертатися|звернутись|звертатись|обратиться|обращаться|дзвонити|звонить|подзвонити|позвонить)|гаряча\s+лінія|горячая\s+линия)\W*", text, re.I):
         helpme.show(st, chat, hm and hm.group(1))
         return
     if re.match(r"/start\s+likar$", text):
@@ -3679,6 +3679,8 @@ def handle_private(st, msg):
         masters.show(st, chat, mk)
         return
     if not photo and helpme.private(st, msg, chat, text):     # «нема води», «загубила паспорт», «нужна субсидия»
+        return
+    if not photo and uid not in admins() and plain_answer(st, msg, chat, uid, text):
         return
     if text and not text.startswith("/") and uid not in admins() and (village_answer(st, msg, chat, text) or noaddr_answer(st, msg, chat, text)):
         return
@@ -4276,7 +4278,7 @@ def handle_group(msg, st=None):
             except Exception as e:  # noqa: BLE001
                 print("bot: ideas topic", e)
         try:
-            if not (move_ad(st, msg, tp) or market_check(st, msg, tp) or ut_reply(st, msg, tp) or master_tip(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
+            if not (move_ad(st, msg, tp) or market_check(st, msg, tp) or ut_reply(st, msg, tp) or master_tip(st, msg, tp) or busy_line(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
                     or (msg.get("message_thread_id") == tp.get("light") and not subs_in(msg.get("text") or "") and acc_faq(st, msg, tp))):
                 light_reply(st, msg, tp)
             accidents(st)
@@ -4468,14 +4470,14 @@ HEARSAY = re.compile(r"(?<!\w)(?:пиш[уе]\w*|каж[уе]\w*|сказал\w*
 BUT_US = re.compile(r"(?<!\w)(?:крім|окрім|кроме)\s+(?:нас|мене|меня)(?!\w)", re.I)
 NOT_LIGHT = re.compile(r"(?<!\w)(?:вод[аиуіы]|газ\w*|тепл[оа]|опаленн\w*|отоплен\w*|батаре\w*|[іи]нтернет\w*|зв.яз\w*|связ\w*)(?!\w)", re.I)
 IS_LIGHT = re.compile(r"світл|свет|електр|струм", re.I)
-EV_OFF = re.compile(r"(?<!\w)(?:немає|нема|нету|нет|не\s*ма[єе]|відсутн\w*|пропал\w*|зникл\w*|вимкнул\w*|відключил\w*|отключил\w*|выключил\w*|погас\w*|згасл\w*|без\s+(?:світл|свет)\w*|"
+EV_OFF = re.compile(r"(?<!\w)(?:немає|нема|нету|нет|не\s*ма[єе]|відсутн\w*|пропа(?:л\w*|в)|зник(?:л\w*)?|вимкнул\w*|відключил\w*|отключил\w*|выключил\w*|погас\w*|згасл\w*|без\s+(?:світл|свет)\w*|"
                     r"не\s*(?:вв?микал|включал)\w*|(?:і|и|й|так|ще|ещё|еще)\s+не\s*(?:було|было))(?!\w)", re.I)
 EV_ON = re.compile(r"(?<!\w)(?:дали|дал[иа]|з.яви[лв]\w*|появил\w*|увімкнул\w*|ввімкнул\w*|включил\w*|повернул\w*|пришл[аои]|прийшл[оа]|"
                    r"(?:є|есть)(?=\W*$|\s*[!🥳🎉👍]|\s+(?:світл|свет|з\s|с\s|вже|уже|а\s|але\s|но\s))|(?<=світло )є|(?<=свет )есть)(?!\w)", re.I)
 # «на 4 минуты дали», «дали на 2 години»: it was given and is gone again
 A_WHILE = re.compile(r"(?<!\w)на\s*(?:\d+|дв[іае]|пару|кілька|полтора|пів)\s*(?:хв|мин|год|час)\w*|"
                      r"(?<!\w)дали\s+(?:всего\s+|тільки\s+|лише\s+|только\s+)?\d+\s*(?:хв|мин|год|час)\w*(?!\w|\s*(?:назад|тому))", re.I)
-MINUS = re.compile(r"^\W*(?:(?:під)?черга\s*)?[1-6]\s*[.,_:]\s*[1-3]\s*[-–—]+\W*$", re.I)      # «6.1-», «4.2 -»
+MINUS = re.compile(r"^\W*(?:(?:під)?черга\s*)?[1-6]\s*[.,_:]\s*[1-3]\s*(?:(?:світл|свет)\w*\s*)?[-–—]+\W*$", re.I)      # «6.1-», «4.2 -», «4.3 Света -»
 
 
 def light_state(text, in_light):
@@ -4512,6 +4514,13 @@ WHERE_Q = re.compile(r"\?|(?<!\w)(?:де|где|коли|когда|чому|п�
 # the chat asks about the whole city: «Так в місті світло дали чи ні?», «есть где-то свет или нет?», «у каких очередей сейчас нет света»
 CITY_CHAT = re.compile(r"(?=.*(?:світл|свет))(?=.*(?:\?|напиш|дай\s+стат|не\s+могу\s+понять|не\s+зрозум)).*(?<!\w)(?:в\s+місті|у\s+місті|в\s+городе|(?:где|де|хоч|у\s+кого|в\s+кого)[\s-]*(?:то|небудь|нибудь|сь)?|(?:в|у)\s+(?:каких|яких|других|інших))(?!\w)", re.I | re.S)
 
+# 30.12, 17:00, the whole region went dark: «Хоть где есть свет», «Где свет есть» in the general talk got no answer
+ANYWHERE = re.compile(r"^\W*(?=.*(?<!\w)(?:є|есть)(?!\w))(?:(?:а|ну|хоть|хоч|люди|сусіди|соседи|скажіть|скажите)\W+)*(?:где|де)\W+(?:(?:сейчас|зараз|то|небудь|нибудь|хоть|хоч|є|есть)\W+)*"
+                      r"(?:свет|світло)(?:\W+(?:є|есть|зараз|сейчас))*\W*$", re.I)
+# news about other places («Миколаївщина, Херсонщина… без світла», «Днепр, часть без света») is not somebody's own report
+ELSEWHERE = re.compile(r"(?<!\w)(?:[а-яіїєґ]+щин[аиіоу]\w*|област\w*|дн[іе]про?[іе]?|днепр[еа]?|миколаїв|миколаєв[іа]|николаев[еа]?|одес[аіеу]|ки[їе]в[іеа]?|харк[іо]в[іеа]?|"
+                       r"по\s+(?:всій\s+)?(?:україні|країні)|по\s+(?:всей\s+)?(?:украине|стране)|(?:пол|пів)[\s-]*(?:стран|країн|украин|україн)\w*)(?!\w)", re.I)
+
 
 def city_chat_text(st, now=None):
     """One short answer about every підчерга: what is off now by the schedule / ХМВА and what the neighbours wrote in the last hour."""
@@ -4528,7 +4537,9 @@ def city_chat_text(st, now=None):
         if k[0] in ("ann", "sched"):
             planned.append(f"{sb} до {k[2]}")
     return ("💡 <b>Світло по місту зараз</b>\n"
-            + (f"🔌 Вимкнено за графіком чи оголошенням: {', '.join(planned)}\n" if planned else "🔌 За графіком і оголошеннями зараз відключень немає.\n")
+            + ("⚡ Оголошено аварійні відключення: графік зараз може не діяти.\n" if AB_NOW.get("why") == "official" else "")
+            + (f"🔌 Вимкнено за графіком чи оголошенням: {', '.join(planned)}\n" if planned else
+               "" if AB_NOW.get("why") == "official" else "🔌 За графіком і оголошеннями зараз відключень немає.\n")
             + (f"😔 Сусіди пишуть, що немає: {', '.join(off)}\n" if off else "")
             + (f"💡 Сусіди пишуть, що є: {', '.join(on)}\n" if on else "")
             + (f"⚠️ Не в усіх будинках однаково: {', '.join(part)}\n" if part else "")
@@ -4614,7 +4625,8 @@ def light_reply(st, msg, tp):
                 pending_used = True
         else:
             (st.get("gpend") or {}).pop(pending_key, None)
-    if not in_light and not off and not (near and (on or WHERE_Q.search(text))):      # «4.2 де світло?» in the general talk — answered too
+    anywhere = not named and (in_light or thread in (None, tp.get("general"), tp.get("talk"))) and bool(ANYWHERE.search(text))
+    if not in_light and not off and not anywhere and not (near and (on or WHERE_Q.search(text))):      # «4.2 де світло?» in the general talk — answered too
         return False
     g = st.setdefault("grp", {}).setdefault(who(uid), {})
     rt = msg.get("reply_to_message") or {}      # an answer to a neighbour's words (a reply to the topic's first message is not one)
@@ -4633,16 +4645,16 @@ def light_reply(st, msg, tp):
         use = [mem]
         st["csw"] = {k: v for k, v in (st.get("csw") or {}).items() if time.time() - v[2] < 15 * 60}
         st["csw"][who(uid)] = [mem, bool(off), int(time.time())]
-    if not use and in_light and not to_neighbour and not (off and not re.search(r"\?|дай\s+стат", text)) and CITY_CHAT.search(text):
+    if not use and not to_neighbour and (anywhere or in_light and not (off and not re.search(r"\?|дай\s+стат", text)) and CITY_CHAT.search(text)):
         if time.time() - st.get("cq_t", 0) < 1800:           # one such answer in half an hour: the pinned board says the same
             return False
         st["cq_t"] = g["lr"] = int(time.time())
-        api("sendMessage", chat_id=msg["chat"]["id"], text=city_chat_text(st), disable_notification=True, message_thread_id=thread,
+        api("sendMessage", chat_id=msg["chat"]["id"], text=city_chat_text(st), disable_notification=True, **thr_kw(thread),
             reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
         bump(st, "grp")
         return True
     if not use:
-        if not (off or on) or not in_light:
+        if not (off or on) or not in_light or ELSEWHERE.search(text):
             return False
         try:
             import addr
@@ -5118,12 +5130,27 @@ def accidents(st, now=None):
             a.update(t=int(t), n=n, at=f"{now:%H:%M}")
             bump(st, "acc")
             st.setdefault("fx", {}).setdefault("acc", []).append([now.date().isoformat(), sub])
-            if tp.get("light") and chat and not st.get("auto_off"):
+            one = st.get("accm") or {}
+            if one.get("mid") and k[0] == "on" and t - one["t"] < 1800 and sub not in one["s"]:
+                # 30.12: ten posts in three minutes when the whole city went dark — one post now, with every підчерга in it
+                one["s"], one["t"] = sorted(one["s"] + [sub]), int(t)
+                try:
+                    api("editMessageText", chat_id=chat, message_id=one["mid"],
+                        text=f"⚠️ <b>Схоже на аварію одразу в кількох підчергах: {', '.join(one['s'])}</b>\nСусіди повідомили, що світла немає, "
+                             "хоча ХМВА відключення не оголошувала.\n\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
+                    a["mid"] = one["mid"]
+                    (st.get("lrm") or {}).pop(str(one["mid"]), None)          # a reply to it is about no single підчерга
+                except Exception as e:  # noqa: BLE001
+                    print("bot: accident post edit failed", str(e)[:80])      # deleted by hand: a new one
+                    st.pop("accm")
+            if tp.get("light") and chat and not st.get("auto_off") and not a.get("mid"):
                 try:
                     a["mid"] = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, disable_notification=True)["message_id"]
                     auto_mark(st, "acc", a["mid"])
                     bump(st, "ap_acc")
                     st.setdefault("lrm", {})[str(a["mid"])] = sub
+                    if k[0] == "on":
+                        st["accm"] = {"mid": a["mid"], "t": int(t), "s": [sub]}
                 except Exception as e:  # noqa: BLE001
                     print("bot: accident post failed", e)
             for h, e in list((st.get("sb") or {}).items()):
@@ -5204,6 +5231,68 @@ def early_back(st, now=None):
         st["lb_dirty"] = 1
     for k_ in list(seen)[:-80]:
         seen.pop(k_, None)
+
+
+MARKET_URL = "https://t.me/svitlo_kherson_chat/10"
+BUSY_LINE = re.compile(r"(?=.*(?:аварійн|аварийн|обленерго|облэнерго|1549|48-?06|диспетчер)).*(?:не\s+(?:берут|беруть|отвеча|відповіда|набира|связи|зв.язк|можу\s+(?:до|на)|могу\s+(?:до|на))|"
+                       r"(?:до|на)(?:дзвон|звон)\w*\s+(?:неможлив|невозможн|не\s)|не\s+(?:до|на)(?:дзв|зв)|зайнят|занят[оа]|(?:нет|немає|нема)\s+(?:связи|зв.язк))", re.I | re.S)
+BUSY_TXT = ("📞 <b>Не додзвонитися?</b> Коли аварія велика, лінії перевантажені. Спробуйте ще раз за кілька хвилин або інший номер:\n"
+            "• <b>1549</b> — лінія «Струм», цілодобово\n• <b>(0552) 48-06-20</b> і <b>(0552) 48-06-06</b> — Херсонобленерго")
+
+
+def busy_line(st, msg, tp):
+    """30.12, a big accident: «На аварійне не связи, даже не набирается» — the other numbers, once in 3 hours for the chat."""
+    text = (msg.get("text") or "").strip()
+    if msg.get("message_thread_id") not in (None, tp.get("light"), tp.get("general"), tp.get("talk")) or not text or len(text) > 300 or not BUSY_LINE.search(text):
+        return False
+    if time.time() - st.get("busy_t", 0) < 3 * 3600:
+        return False
+    st["busy_t"] = int(time.time())
+    api("sendMessage", chat_id=msg["chat"]["id"], **thr_kw(msg.get("message_thread_id")), text=BUSY_TXT, disable_notification=True,
+        reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
+    return True
+
+
+# 30.12, about 150 ordinary questions were typed to the bot: these went to the owner although the bot has the answer
+PLAIN = (
+    ("ogo", re.compile(r"^\W*(?:хочу\s+|як\s+|как\s+|можна\s+|можно\s+)?(?:(?:дати|подати|додати|дать|подать|добавить|розмістити|разместить)\s+)?(?:оголошенн\w*|объявлени\w*)\W*$|"
+                       r"^\W*(?:продам|продаю|віддам|отдам)\s+[^\W\d]", re.I)),
+    ("market", re.compile(r"^\W*(?:куплю|обміняю|обменяю|здам|сдам|сдаю|здаю|зніму|сниму|оренда|аренда)(?!\w)", re.I)),
+    ("jobs", re.compile(r"^\W*(?:вакансі[їія]|вакансии|вакансия|пошук\s+роботи|поиск\s+работы|(?:шукаю|ищу|потрібна|нужна)\s+(?:роботу|работу|робота|работа))(?!\w)", re.I)),
+    ("tr", re.compile(r"(?<!\w)(?:маршрутк\w*|тролейбус\w*|троллейбус\w*)(?!\w)", re.I)),
+    ("wx", re.compile(r"^\W*(?:яка\s+|какая\s+)?(?:сьогодні\s+|сегодня\s+)?погода(?:\s+(?:сьогодні|сегодня|зараз|сейчас|(?:у|в)\s+херсон[іе]))*\W*$", re.I)),
+    ("rate", re.compile(r"^\W*(?:(?:який|какой|сьогодні|сегодня)\s+)*курс(?:\s+(?:долар|доллар|[єе]вро|валют|нбу)\w*)*\W*$", re.I)),
+)
+
+
+def plain_answer(st, msg, chat, uid, text):
+    """A question whose answer the bot already has in another place: open that place. True — answered."""
+    if not text or len(text) > 200 or text.startswith("/"):
+        return False
+    kind = next((k for k, rx in PLAIN if rx.search(text)), None)
+    if kind == "ogo" and notices.ON:
+        notices.private(st, dict(msg, text="/start ogo"))
+    elif kind == "market":
+        api("sendMessage", chat_id=chat, text="🛒 <b>Оренда, «куплю», обмін, попутки</b>\n\nНапишіть про це в чаті сусідів, у темі «Оголошення»: що потрібно, район, ціна. "
+            "Без адреси й телефону: домовляйтеся в особистих. Не платіть наперед.", reply_markup={"inline_keyboard": [[{"text": "🛒 Тема «Оголошення»", "url": MARKET_URL}]]})
+    elif kind in ("jobs", "tr"):
+        citymenu.show(st, uid, chat, kind)
+    elif kind == "wx" and (st.get("wx") or {}).get("d") == datetime.datetime.now(KYIV).date().isoformat():
+        api("sendMessage", chat_id=chat, text=st["wx"]["line"], reply_markup=MENU)
+    elif kind == "rate":
+        try:
+            r = json.loads((ROOT / "rates.json").read_text(encoding="utf-8"))
+            n = lambda v: f"{v:.2f}".replace(".", ",")  # noqa: E731
+            api("sendMessage", chat_id=chat, text=f"💵 <b>Курс НБУ на {r['date']}</b>\nДолар: {n(r['usd'])} ₴\nЄвро: {n(r['eur'])} ₴", reply_markup=MENU)
+        except Exception as e:  # noqa: BLE001
+            print("bot: rates answer", type(e).__name__)
+            return False
+    elif BUSY_LINE.search(text) and not NOLIGHT.search(text):
+        api("sendMessage", chat_id=chat, text=BUSY_TXT, reply_markup=MENU)
+    else:
+        return False
+    bump(st, "ans")
+    return True
 
 
 def light_info(st, msg, tp):
@@ -5644,7 +5733,7 @@ def meet_hello(st, now=None):
         print("bot: meet hello failed", e)
 
 WANT_MASTER = re.compile(r"(?=.*(?<!\w)(?:майст(?:е?р)\w*|мастер\w*|електрик(?!и\b|у\b)\w*|электрик\w*|сантехн[іи]\w*|зварюв\w*|сварщик\w*))"
-                         r".*(?:\?|(?<!\w)(?:шука\w*|ищу|ищем|потріб\w*|треба|нужен|нужн\w*|надо|порад\w*|посовет\w*|порекоменд\w*|підкаж\w*|подскаж\w*|поділ\w*|подел\w*|хто\s+зна\w*|кто\s+зна\w*|чи\s+є|есть\s+ли)(?!\w))", re.I | re.S)
+                         r".*(?:\?|(?<!\w)(?:шука\w*|ищу|ищем|потріб\w*|треба|нужен|нужн\w*|надо|порад\w*|посовет\w*|порекоменд\w*|підкаж\w*|подскаж\w*|поділ\w*|подел\w*|хто\s+зна\w*|кто\s+зна\w*|чи\s+є|есть\s+ли|викликати|вызвать)(?!\w))", re.I | re.S)
 OFFER = re.compile(r"(?<!\w)(?:пропону\w*|предлага\w*|надаю|послуги|услуги|викону\w*|выполня\w*|ремонтую|ремонтирую|звертайтес\w*|обращайтес\w*|досвід|опыт)(?!\w)|^\W*(?:я\s+)?(?:електрик|электрик|сантехнік|сантехник|майстер|мастер)\W*(?:\d|$|,)", re.I)
 MASTER_TIP = ("🔧 <b>Майстри, відгукніться!</b> Напишіть автору в особисті: натисніть на його ім’я → «Повідомлення».\n\n"
               "🔒 Телефон краще не лишати в чаті, його бачать усі, зокрема й шахраї. Обмінюйтеся номерами в особистих. "
