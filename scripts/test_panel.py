@@ -143,6 +143,7 @@ st = bot.CUR_ST = {"reports": [], "sb": {}, "grp": {}, "msi": "x"}
 plan = {(d, j) for i in range(0, 12, 6) for d, h, j, w in ap.week(st, start + datetime.timedelta(days=i), 6)}
 CHECK = {"weekly_extra": bot.weekly_extra, "city_rubric": bot.city_rubric, "lively.weekly_talk": lively.weekly_talk, "newyear_post": bot.newyear_post, "holiday_post": bot.holiday_post}
 bot.month_text = lambda *a: "місяць"
+bot.send_photo = lambda chat, png, caption="", **k: bot.api("sendMessage", chat_id=chat, text=caption)   # the New Year post goes under a picture
 came = set()
 for i in range(12 * 24):
     now = start + datetime.timedelta(hours=i)

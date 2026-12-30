@@ -6378,8 +6378,9 @@ def xmas_post(st, now=None, send=None):
 NY_ON = True                               # the owner approved NY_TEXT on 24.12.2026
 
 
-def newyear_post(st, now=None, send=None):
-    """31 December, 11:00–13:00: one quiet New Year post in the channel, Viber and once in the neighbours' chat, with the jar (NY_ON: approved by the owner)."""
+def newyear_post(st, now=None, send=None, photo=None):
+    """31 December, 11:00–13:00: one quiet New Year post in the channel, Viber and once in the neighbours' chat, with the jar (NY_ON: approved by the owner).
+    In Telegram it goes under the picture brand.newyear; if the picture did not go — the text alone."""
     now = now or datetime.datetime.now(KYIV)
     name = channel_name()
     key = f"ny{now.year}"
@@ -6387,13 +6388,34 @@ def newyear_post(st, now=None, send=None):
         return
     st[key] = 1
     kb = {"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]}
-    r = (send or api)("sendMessage", chat_id="@" + name, text=NY_TEXT, disable_notification=True, reply_markup=kb)
+    photo, png = photo or (None if send else send_photo), None
+    if photo:
+        try:
+            import io
+
+            import brand
+            b = io.BytesIO()
+            brand.newyear(now.year + 1).save(b, "PNG")
+            png = b.getvalue()
+        except Exception as e:  # noqa: BLE001
+            print("bot: new year picture failed", str(e)[:80])
+
+    def put(chat, text):
+        if png:
+            try:
+                return photo(chat, png, caption=text, reply_markup=kb, name="novyi-rik.png")
+            except Exception as e:  # noqa: BLE001
+                print("bot: new year picture was not sent", str(e)[:80])
+                if not isinstance(e, RuntimeError):            # no clear refusal: it may be posted already — never twice
+                    return None
+        return (send or api)("sendMessage", chat_id=chat, text=text, disable_notification=True, reply_markup=kb)
+    r = put("@" + name, NY_TEXT)
     vb(NY_TEXT + f"\n\n💛 Підтримати: {JAR}", st)
     if isinstance(r, dict) and r.get("message_id"):
         POSTS.append(r["message_id"])
     if _chat():                                # most neighbours are in the chat, not in the channel (the owner agreed 29.12.2026)
         try:
-            (send or api)("sendMessage", chat_id=_chat(), text=NY_TEXT.replace("цей канал", "цей чат"), disable_notification=True, reply_markup=kb)
+            put(_chat(), NY_TEXT.replace("цей канал", "цей чат"))
         except Exception as e:  # noqa: BLE001
             print("bot: new year post in the chat failed", e)
 

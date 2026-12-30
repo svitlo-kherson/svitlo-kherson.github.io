@@ -60,6 +60,25 @@ def jpg(kind):
     return b.getvalue()
 
 
+def lines(chat, back=40):
+    """The numbers of the latest lines that Telegram wrote by itself («photo updated»). A person's message is never among them (chat_setup.service)."""
+    import time
+
+    import chat_setup
+    r = call("sendMessage", chat_id=chat, text="·", disable_notification="true")
+    last = (r.get("result") or {}).get("message_id", 0)
+    if last:
+        call("deleteMessage", chat_id=chat, message_id=last)
+    time.sleep(3)
+    return [i for i in range(last - 1, max(0, last - back), -1) if chat_setup.service(chat.lstrip("@"), i)]
+
+
+def tidy(chat, back=6):
+    for i in lines(chat, back):
+        print(chat, "службовий рядок", i)
+        call("deleteMessage", chat_id=chat, message_id=i)
+
+
 def main():
     links = json.loads((Path(__file__).resolve().parent / "links.json").read_text(encoding="utf-8"))
     at = {k: "@" + links[k].rstrip("/").split("/")[-1] for k in ("channel", "chat")}
@@ -86,27 +105,24 @@ def main():
             r = call("setChatPhoto", {"photo": jpg(kind)}, chat_id=chat)
         good.append(bool(r.get("ok")))
         print(kind, "— нова аватарка" if good[-1] else "— НЕ поставлено")
+        if good[-1] and kind != "bot":
+            try:
+                tidy(chat)
+            except Exception as e:  # noqa: BLE001
+                print(kind, "— службовий рядок лишився:", type(e).__name__)
     return all(good)
 
 
 def after():
     """Take away the lines «photo updated» that Telegram wrote by itself, and send the greeting to the owner: do the colours arrive?"""
-    import time
-
     import bot
-    import chat_setup
     links = json.loads((Path(__file__).resolve().parent / "links.json").read_text(encoding="utf-8"))
     for k in ("chat", "channel"):
         name = links[k].rstrip("/").split("/")[-1]
         if k == "channel":
             ids = [int(x) for x in os.environ.get("CHANNEL_LINES", "").split() if x.isdigit()]
         else:
-            r = call("sendMessage", chat_id="@" + name, text="·", disable_notification="true")
-            last = (r.get("result") or {}).get("message_id", 0)
-            if last:
-                call("deleteMessage", chat_id="@" + name, message_id=last)
-            time.sleep(3)
-            ids = [i for i in range(last - 1, max(0, last - 40), -1) if chat_setup.service(name, i)]
+            ids = lines("@" + name)
         for i in ids:
             print(k, "службовий рядок", i)
             call("deleteMessage", chat_id="@" + name, message_id=i)
