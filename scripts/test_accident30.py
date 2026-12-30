@@ -43,6 +43,21 @@ def chat(text, thread=8, st=None):
 # news about other places is not a report: no «Прикро, допишіть підчергу»
 for t in ("💡 Миколаївщина, Херсонщина та частково Дніпропетровщина залишились без світла", "Ник.сосед,Днепр,,херс,часть без света"):
     check("elsewhere", chat(t) == "", t, sent)
+for t in ("Начебто все місто без світла", "Мегаполисы  могут быть без света, а Херсон давно превратился в село", "Так написали ж , що світла немає в місті, аварія"):
+    check("the whole city", chat(t) == "", t, sent)
+# a village in one підчерга needs no house number; a street in the city still does
+st = {"reports": [], "grp": {}}
+check("village", "2.3" in chat("Чорнобаївка дали світло", 8, st) and [(x["s"], x["off"]) for x in st["reports"]] == [("2.3", False)], sent)
+for t in ("На острове нет света", "Таврический нет света", "Центр немає світла"):
+    check("a district", "допишіть" in chat(t), t, sent)
+check("a street", "номер будинку" in chat("Кулика світла немає"), sent)
+# the greeting promises an answer to a bare підчерга or address in the general talk
+for t, sb in (("5.3", "5.3"), ("Черга 3.2", "3.2"), ("Перекопська 146", "Перекопська")):
+    for th in (None, 6):
+        check("bare", sb in chat(t, th), t, th, sent)
+for t in ("5.3 грн", "до 5.3", "дякую", "Ушакова"):
+    check("not bare", chat(t, None) == "", t, sent)
+check("not in the ads", chat("5.3", 10) == "")
 check("a district is not another city", "допишіть" in chat("На Дніпровському нема світла"))
 check("with a підчерга it is a report", "1.1" in chat("1.1 немає світла, і Миколаїв без світла"))
 # «where is there light» is answered in the general talk too, once in half an hour
