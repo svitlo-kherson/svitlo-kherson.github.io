@@ -4,7 +4,7 @@
   watchdog.py check        exit 1 and add lines to site_check_problems.txt if data went stale
   watchdog.py say TEXT     send TEXT to the owner(s) listed in scripts/admins.txt (needs TELEGRAM_TOKEN)
 """
-import datetime, json, os, sys, urllib.error, urllib.parse, urllib.request
+import datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -13,7 +13,75 @@ KYIV = ZoneInfo("Europe/Kyiv")
 
 
 def problems(now):
-    return data_problems(now) + site_searches(now)
+    return data_problems(now) + channel_problems(now) + site_searches(now)
+
+
+def channel_problems(now, fetch=None):
+    """The announcements come from ХМВА's public channel. If the channel moves, or Telegram's page or the wording changes, news.json goes on
+    being «fresh» with nothing in it — and people see «no announcements». So the page itself is looked at here."""
+    try:
+        import news
+    except Exception as e:  # noqa: BLE001
+        return [f"Не запускається scripts/news.py ({type(e).__name__})"]
+    page, err = None, ""
+    for i in range(3):
+        try:
+            page = (fetch or news.fetch)(news.URL)
+            break
+        except Exception as e:  # noqa: BLE001
+            err = str(e)[:80]
+            if not fetch:
+                time.sleep(5 * (i + 1))
+    if page is None:
+        return [f"Не відкривається канал ХМВА {news.URL} ({err}) — нові оголошення про відключення не надходять"]
+    ps = news.posts(page)
+    if not ps:
+        return [f"На сторінці каналу ХМВА {news.URL} не знайдено жодного допису — канал переїхав або сторінка Telegram змінилася (scripts/news.py, posts)"]
+    out = []
+    last = max(w for _, w, _ in ps)
+    if now - last > datetime.timedelta(hours=36):
+        out.append(f"Канал ХМВА мовчить з {last:%d.%m %H:%M} — можливо, вони перейшли на інший канал ({news.URL})")
+    # an announcement in new words: підчерги and hours are there, but the reader took nothing out of it
+    odd = [f"{news.URL.replace('/s/', '/')}/{i}" for i, w, t in ps if now - w < datetime.timedelta(hours=24) and unread(news, t)]
+    if odd:
+        out.append("Допис ХМВА схожий на оголошення про відключення, але бот його не розібрав: " + ", ".join(odd[:3]) + " (scripts/news.py)")
+    print(f"канал ХМВА: останній допис {last:%d.%m %H:%M}, дописів на сторінці {len(ps)}")
+    return out
+
+
+def unread(news, text):
+    """Two signs of an announcement (підчерга numbers after «підчерг…», hours), and nothing read from it."""
+    if re.search(r"скасован|не відбудет|не буде відключ|не планує", text, re.I) or not re.search(r"підчерг\w*[^\n]{0,40}?[1-6]\s*[.,]\s*[1-9]", text, re.I):
+        return False
+    if len(re.findall(r"(?<!\d)\d{1,2}[:.]\d{2}(?!\d|\.\d)", text)) < 2:
+        return False
+    return not (news.OUTAGE.search(text) and news.QUEUE.search(text) and news.parse(text))
+
+
+def schedule_problems():
+    """Do ХМВА's announcements lie inside the hours of the table the site shows? If most do not, the table is no longer in force."""
+    try:
+        import gpv_update
+        d = json.loads((ROOT / "data.json").read_text())
+        said = gpv_update.announced(ROOT)
+        ok = gpv_update.fits(d, said)
+    except Exception as e:  # noqa: BLE001
+        print("watchdog: schedule against the announcements skipped", type(e).__name__)
+        return []
+    if len(said) < 6 or ok / len(said) >= 0.5:
+        return []
+    return [f"Оголошення ХМВА не збігаються з годинами графіка на сайті (збіглося {ok} з {len(said)}). Схоже, діє вже інша таблиця, "
+            "а нового файлу на ksoe.com.ua немає або він не прочитався. Години з оголошень люди бачать правильно"]
+
+
+def network_problems():
+    """Facebook and Viber refuse posts silently when a key stops working: three refusals in a row are told."""
+    try:
+        b = json.loads((ROOT / "bot.json").read_text())
+    except Exception:  # noqa: BLE001
+        return []
+    return [f"{name} не приймає дописи: {b[k]['bad']} поспіль (код {b[k].get('err')}). Найімовірніше, перестав діяти ключ ({key})"
+            for k, name, key in (("fb", "Facebook", "FB_PAGE_TOKEN"), ("vb", "Viber", "VIBER_TOKEN")) if (b.get(k) or {}).get("bad", 0) >= 3]
 
 
 def data_problems(now):
@@ -23,7 +91,7 @@ def data_problems(now):
         cj = json.loads((ROOT / "checked.json").read_text())
         chk = datetime.datetime.strptime(cj["checked"], "%Y-%m-%d %H:%M").replace(tzinfo=KYIV)
         if now - chk > datetime.timedelta(minutes=100):
-            if cj.get("fail") and "PDF" in (cj.get("err") or ""):
+            if cj.get("fail") and re.search("PDF|incompletely", cj.get("err") or ""):
                 out.append(f"Новий файл графіка Херсонобленерго не вдалося розібрати (останній вдалий графік — {chk:%d.%m %H:%M}; {cj.get('err')}). "
                            "Сайт показує попередній графік — треба виправити scripts/gev_parse.py")
             elif cj.get("fail"):
@@ -44,7 +112,7 @@ def data_problems(now):
             out.append("Бот у Telegram не відповідає — можливо, токен змінився (секрет TELEGRAM_TOKEN)")
     except Exception:  # noqa: BLE001
         pass
-    return out
+    return out + schedule_problems() + network_problems()
 
 
 def site_searches(now):

@@ -83,17 +83,20 @@ def post(st, html_text, foot=True, opener=None, force=False, fb_png=None, mirror
         r = call("post", {"from": sender(st, tok, opener), "type": "text", "text": text}, tok, opener)
     except Exception as e:  # noqa: BLE001
         print("viber: post failed", type(e).__name__, str(getattr(e, "code", "")))
+        _bad(st, getattr(e, "code", "") or type(e).__name__)
         if mirror_fb:
             _fb(st, text, png=fb_png)
         return False
     if r.get("status") != 0:
         print("viber: post refused, status", r.get("status"))
+        _bad(st, r.get("status"))
         if r.get("status") in (2, 3, 7):          # bad token / not a super admin / no such id: forget the cached sender
             _FROM.pop(tok, None)
         if mirror_fb:
             _fb(st, text, png=fb_png)
         return False
     v = st.setdefault("vb", {})
+    v.pop("bad", None), v.pop("err", None)
     v["n"] = v.get("n", 0) + 1
     v["t"] = int(time.time())
     if mirror_fb:
@@ -109,6 +112,12 @@ def _fb(st, text, picture=None, png=None):
     except Exception as e:  # noqa: BLE001
         print("fb: failed", type(e).__name__)
         return False
+
+
+def _bad(st, why):
+    """One more post in a row that Viber did not take: watchdog.py tells the owner (a key can stop working without a word)."""
+    v = st.setdefault("vb", {})
+    v["bad"], v["err"] = v.get("bad", 0) + 1, str(why)[:40]
 
 
 def subscribers(opener=None):
@@ -148,6 +157,7 @@ def post_picture(st, url, html_text, opener=None, thumb=None, fb_url=None):
         _fb(st, text, fb_url or url)
         return False
     v = st.setdefault("vb", {})
+    v.pop("bad", None), v.pop("err", None)
     v["n"] = v.get("n", 0) + 1
     v["t"] = int(time.time())
     _fb(st, text, fb_url or url)                    # Facebook: its own (wide) picture when there is one
