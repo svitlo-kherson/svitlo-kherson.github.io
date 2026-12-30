@@ -1846,7 +1846,6 @@ html body .citynow .cnh{padding:0 12px}
 .citynow .nwg{display:block;margin:0 14px;border-radius:16px;padding:10px 14px 8px;background:light-dark(#fff8e4,#212a39)}.citynow .nwg.off{background:light-dark(#fbebe7,#2a1a20)}.citynow .nwg.un{background:light-dark(#eef1f5,#212a39)}
 .citynow .nwt{display:block;font-size:19px;font-weight:800;line-height:1.3;padding-bottom:4px;color:light-dark(#6b4700,#ffd54a);text-wrap:balance}.citynow .off .nwt{color:light-dark(#a82f18,#ff9d86)}.citynow .un .nwt{color:inherit}
 .citynow .nwl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;font-size:21px;line-height:1.3;padding:4px 2px;text-align:left}.citynow .nwl b{font-weight:900}.citynow .nwl span{white-space:nowrap;font-weight:600;margin-left:auto}.citynow .nwl i{flex:1;min-width:8px;border-bottom:2px dotted light-dark(#0000003a,#ffffff45);transform:translateY(-4px)}.citynow .nwl.s>span{font-size:17px}.citynow .nwk{display:block;font-size:17px;font-weight:700;color:light-dark(#4e4b44,#c9d1dd);padding-top:4px}.citynow .nwl.c{justify-content:center;text-align:center}
-.citynow .nwn{display:block;margin:0 14px;border-radius:14px;padding:10px 12px;font-size:16px;font-weight:700;line-height:1.35;background:light-dark(#fff1d6,#3a2410);color:light-dark(#8a2c00,#ffb27a)}
 html body .citynow .cr.nb{margin:0 14px;gap:4px;padding:10px 14px!important}.citynow .cr.nb .nwl{align-self:stretch}
 @media(max-width:360px){.citynow .nwl{gap:0 8px;font-size:19px}.citynow .nwg{margin:0 10px;padding-inline:10px}body[style*='1.22'] .citynow .nwl{font-size:17px}}
 html body .citynow .cnf{font-size:15px;line-height:1.4;padding:0 12px}
@@ -3129,8 +3128,6 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     /* «ваша»: the підчерга found or saved on this phone, else its черга */
     const myS=[window.MYSUB,mine[0]&&mine[0].sub,savedQ].map(x=>String(x||'')).find(x=>x.includes('.'))||'',isMe=(n,subs)=>myS?subs.includes(myS):myQ!=null&&String(n)===String(myQ);
     const subsOf=n=>((D.queues.find(x=>String(x.q)===String(n))||{}).subs||[]).map(x=>x.id);
-    /* something is saved on this phone → «ваша» goes first in its group; nothing saved → the usual order */
-    const meFirst=(a,f)=>savedQ||mine.length?[...a.filter(f),...a.filter(x=>!f(x))]:a;
     /* light gone NOT by the schedule: many neighbours of a підчерга told the bot «немає світла» in the last hour, or the city
        posted about an accident — the schedule alone must not say «світло є в усіх чергах» then */
     const NBMIN=5,R=(window.REP&&window.REP.subs)||{},offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
@@ -3142,15 +3139,13 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const pn=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='power'&&(p.d||kyivDay())===kyivDay()&&!window.pwOver(p)).map(p=>{const m=String(p.at||'').match(/(\d{1,2}):(\d{2})/);return {p,t:m?+m[1]*60+ +m[2]:-1}})
       .filter(x=>x.t>=0&&now%1440>=x.t&&now%1440<x.t+300).sort((a,b)=>b.t-a.t)[0];
     const pnT=pn?safePower(String(pn.p.text).split(/(?<=[.!?])\s/)[0],140).t:'';
-    /* two different things: light not given back after an announced outage («після 18:00», reports.json subs.after) and an accident */
-    const ppl=n=>`${n} ${n%10===1&&n%100!==11?'сусід':n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?'сусіди':'сусідів'}`;
-    const nbRow=([sb,x])=>`<span class="nwl s"><b>${esc(sb)}</b><i></i><span>${ppl(x.off)}${x.last?' о '+esc(x.last):''}</span></span>`;
-    const NBS='<span class="nbs">так пишуть сусіди в боті й на сайті за останню годину</span>';
-    const late={};nbs.filter(([,x])=>x.after).forEach(e=>(late[e[1].after]=late[e[1].after]||[]).push(e));const acc=nbs.filter(([,x])=>!x.after);
-    const nbH=Object.entries(late).map(([af,l])=>`<span class="cr nb" data-nb="late"><span class="crt">⚠️ Світло не повернули після ${esc(af)}</span>${meFirst(l,x=>x[0]===myS).map(nbRow).join('')}${NBS}</span>`).join('')+
-     (acc.length||pn?`<span class="cr nb" data-nb="acc"><span class="crt">⚠️ Світла немає не за графіком</span>`+
-      (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+
-      (acc.length?meFirst(acc,x=>x[0]===myS).map(nbRow).join('')+NBS:'')+`</span>`:'');
+    /* everything that is NOT by the schedule — one box, one wording, once: the city's post (if any), then all the підчерги the neighbours
+       write about (2+ reports, nbHot, or 5+, nbs). «!» on the house says where to look */
+    const wIds=[...new Set([...nbs.map(([x])=>x),...hot])].sort((x,y)=>x.localeCompare(y)),late=nbs.filter(([,x])=>x.after);
+    const nbH=wIds.length||pn?`<span class="cr nb" data-nb="warn"><span class="crt">⚠️ ${pn?'Світла немає не за графіком':'Сусіди пишуть: немає світла'}</span>`+
+      (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+(pn&&wIds.length?'<span class="nwk">Сусіди пишуть: немає світла</span>':'')+
+      (wIds.length?`<span class="nwl c"><b>${wIds.map(esc).join(', ')}</b></span>`:'')+
+      late.map(([x,v])=>`<span class="nbs">${esc(x)} — не повернули після ${esc(v.after)}</span>`).join('')+`</span>`:'';
     /* the whole city is dark by accident: the schedule is not in force, so the houses show the neighbours' words of the last hour */
     const city=document.documentElement.classList.contains('citydark');
     /* every підчерга by itself: st = off | on | un; tx = the phrase, g = its group of lines under the street */
@@ -3165,7 +3160,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
         const w=Number.isFinite(o.m)?o.m-(o.to?.5:0):-1,l=G[o.g]=G[o.g]||{};((l[w]=l[w]||new Map()).get(q)||l[w].set(q,[]).get(q)).push(id)});
       return Object.entries(by).sort((a,b)=>a[1][0][0].localeCompare(b[1][0][0])).map(([st,l])=>{const ids=l.map(x=>x[0]),L=lab(q,ids),o=l[0][1];
         return{k:st,l:L,me:isMe(q.q,ids),hot:!city&&ids.some(i=>hot.includes(i)),a:`${L.includes('.')?'Підчерга':'Черга'} ${L}: ${st==='off'?'світла немає':st==='on'?'світло є':'мало повідомлень'}${o.tx&&l.every(x=>x[1].m===o.m&&x[1].g===o.g)?', '+o.tx+(o.to?wto(o.m):when(o.m)):''}`}})});
-    const allOn=!city&&!G.off&&!nbs.length&&!pn&&Object.keys(G).length===1,by=nbH&&!city?'За графіком світло\u00a0є':allOn?'Світло є в усіх чергах':'Світло\u00a0є';
+    const allOn=!city&&!G.off&&!nbH&&Object.keys(G).length===1,by=nbH&&!city?'За графіком світло\u00a0є':allOn?'Світло є в усіх чергах':'Світло\u00a0є';
     const HD={off:city?'Світла немає':'Світла немає, увімкнуть:',sure:'вимкнуть:',may:'можуть вимкнути:'};
     const any=G.off||G.on||G.mix,rows=k=>Object.entries(G[k]).sort((a,b)=>a[0]-b[0]).map(([m,l])=>{
       const n=`<b>${[...l].map(([q,ids])=>lab(q,ids)).join(', ')}</b>`;return k==='mix'||k==='few'?`<span class="nwl s">${n}<i></i><span>${k==='mix'?'пишуть по-різному':'мало повідомлень'}</span></span>`:+m<0?`<span class="nwl c">${n}</span>`:`<span class="nwl">${n}<i></i><span>${m%1?'до '+wto(+m+.5):when(+m)}</span></span>`}).join('');
@@ -3174,12 +3169,10 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const lines=(G.off?box('off',HD.off,rows('off')):'')+
       (onK.length?box('on',two||!HD[onK[0]]?by:`${by},${allOn||by.length>12?'<br>':' '}${HD[onK[0]]}`,onK.map(k=>(two&&HD[k]?`<span class="nwk">${HD[k]}</span>`:'')+rows(k)).join('')):'')+
       (any&&(G.mix||G.few)?box('un','Точно невідомо',['mix','few'].filter(k=>G[k]).map(rows).join('')):'');
-    const hot1=city?[]:hot.filter(i=>!nbs.some(([x])=>x===i)).sort();
     const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);   /* snow on the roofs: December–February */
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
       (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз не діє.${any?' Ось що пишуть сусіди:':' Світла може не бути в жодній черзі.'}</span>`:'')+
-      nwStreet(houses)+(city?'':nbH)+lines+
-      (hot1.length?`<span class="nwn">⚠️ ${hot1.map(esc).join(', ')}: сусіди пишуть, що світла немає</span>`:'')+
+      nwStreet(houses)+lines+(city?'':nbH)+
       `<span class="cnf">Кожен будинок — це черга.<br>Натисніть на нього — побачите ${city?'вулиці':'години'}</span>`;
     cn.querySelectorAll('.nwh').forEach(b=>b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}});
     cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=qcard(b.dataset.qgo);if(!el)return;
@@ -3513,7 +3506,7 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
    rows.push(ch?{i:'🚌',c:ok?'':'warn',h:`Транспорт: <b>${ok?'✅':'⚠️'} ${esc(cht||T(ch).replace(/:$/,''))}</b>`,to:'trnw'}:{i:'🚌',h:`Транспорт: <b>${esc(cnt.replace(' і ',' · '))}</b>`,to:'trnw'})}
   /* city news: water, heat, gas… */
   const cl=[...document.querySelectorAll('#cityd .cityc > ul > li:not(.ann)')];
-  const hasOut=[...document.querySelectorAll('#citynow .cr.nb .crt')].some(e=>/не за графіком/.test(e.textContent));   /* already said in «Світло зараз» */
+  const hasOut=[...document.querySelectorAll('#citynow .cr.nb .crt')].some(e=>/не за графіком|Сусіди пишуть/.test(e.textContent));   /* already said in «Світло зараз» */
   if(cl.length){const kinds=[...new Set(cl.map(li=>T(li.querySelector('b')).replace(/^[^\p{L}]+/u,'').split(/\s+\d/)[0]).filter(Boolean))].filter(k=>!(hasOut&&/не за графіком/i.test(k))).slice(0,3);
    if(kinds.length)rows.push({i:'🏙',c:'warn',h:`У місті: <b>${esc(kinds.join(', ').toLowerCase()||cl.length+' новини')}</b>`,to:'cityd'})}
   /* money */
