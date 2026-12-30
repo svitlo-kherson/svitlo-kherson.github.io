@@ -2983,7 +2983,7 @@ function find0(){ans.querySelectorAll('.fixn').forEach(x=>x.remove());
   (where||big).insertAdjacentHTML('afterend',html)}catch(e){}}}
 /* підчерги where neighbours now write «немає світла» although by the schedule / ХМВА the light should be on (most reports first):
    one rule for the chat card («Пишуть, що немає світла не за графіком») and the ⚠️ note on the «Світло зараз» tiles */
-window.nbHot=()=>{const AO=window.ANN_OFF||{q:new Set(),s:new Set()};return Object.entries((window.REP&&window.REP.subs)||{}).filter(([k,v])=>v.off>=2&&v.off>v.on&&!AO.q.has(k.split('.')[0])&&!AO.s.has(k)).sort((a,b)=>b[1].off-a[1].off).map(([k])=>k)};
+window.nbHot=()=>{const AO=window.ANN_OFF||{q:new Set(),s:new Set()};return Object.entries(repSubs()).filter(([k,v])=>v.off>=2&&v.off>v.on&&!AO.q.has(k.split('.')[0])&&!AO.s.has(k)).sort((a,b)=>b[1].off-a[1].off).map(([k])=>k)};
 /* 👥 what neighbours of this підчерга told the bot during the last hour (reports.json: counts only, no personal data) */
 function nbStrong(sub,offNow){const x=repOf(sub);return !offNow&&!!x&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)}
 function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)return'';
@@ -3133,7 +3133,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const subsOf=n=>((D.queues.find(x=>String(x.q)===String(n))||{}).subs||[]).map(x=>x.id);
     /* light gone NOT by the schedule: many neighbours of a підчерга told the bot «немає світла» in the last hour, or the city
        posted about an accident — the schedule alone must not say «світло є в усіх чергах» then */
-    const NBMIN=5,R=(window.REP&&window.REP.subs)||{},offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
+    const NBMIN=5,R=repSubs(),offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
     const offSubs=new Set(S.filter(([,t])=>t.off&&t.part).flatMap(([,t])=>String(t.w||'').match(/\d+\.\d+/g)||[]));
     window.ANN_OFF={q:offQ,s:offSubs};
     /* the neighbours' word, not a fact: the house keeps its schedule state, only «!» on its number and one line under the times */
@@ -3216,7 +3216,7 @@ function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs')
  w.querySelector('.qph').innerHTML=hid.length<cards.length?'👇 Інші черги — натисніть номер':'👇 Натисніть номер своєї черги';
  w.querySelector('.qpg').innerHTML=hid.map(c=>{const n=c.dataset.q,off=c.classList.contains('off');
   /* the schedule is not the whole truth: if ≥5 neighbours of a subqueue told the bot «немає світла» this hour, say so (same rule as «Світла немає не за графіком») */
-  const R=(window.REP&&window.REP.subs)||{},nb=off?[]:Object.entries(R).filter(([sb,x])=>sb.split('.')[0]===String(n)&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)).map(([sb])=>sb).sort();
+  const R=repSubs(),nb=off?[]:Object.entries(R).filter(([sb,x])=>sb.split('.')[0]===String(n)&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)).map(([sb])=>sb).sort();
   const A=window.ANN_OFF,part=off&&A&&!A.q.has(String(n))?[...A.s].filter(x=>x.split('.')[0]===String(n)).sort():[];   /* ХМВА switched off only some підчерги: say which */
   const offi=!off&&document.documentElement.classList.contains('citydark'),ac=offi||!off&&!nb.length&&!!(window.accOff&&window.accOff(n));   /* 27.12: the red bar is up — not «є світло»; the whole city — every черга */
   const cls=off?'off':nb.length||ac?'nb':'on',txt=off?(part.length?`🔌 немає в ${part.join(', ')}`:'🔌 немає світла'):ac?'⚡ аварійні<br><small>відключення</small>':nb.length?`⚠️ немає в ${nb.join(', ')}`:'💡 є світло<br><small>за графіком</small>';
@@ -3753,7 +3753,12 @@ function showAcc(a){const el=document.getElementById('accb');if(!el)return;const
  if(was&&window.gcEvent)try{gcEvent('Аварійна смуга: показана')}catch(e){}}
 /* reports from people via the Telegram bot (reports.json: counts per підчерга for the last 30 minutes, no personal data) */
 var REPMIN=10;
-function repOf(sub){const r=window.REP;return r&&r.subs&&sub?r.subs[sub]:null}
+/* what neighbours wrote during an outage that is over says nothing about now: until the bot writes new counts (2–3 minutes),
+   a підчерга whose last message is older than the end of its outage is left out (30.12 21:02, 31.12 00:14) */
+function repSubs(){const R=(window.REP&&window.REP.subs)||{},now=kyivMin(),ago=m=>((now-m)%1440+1440)%1440;
+ return Object.fromEntries(Object.entries(R).filter(([sb,x])=>{try{if(!x.last)return true;const q=window.qOfG(+sb.split('.')[0]),iv=[...annIv([sb],sb.split('.')[0]),...((q&&q.times)||[]).map(([a,b])=>[hm(a),hm(b)])];
+  return !iv.some(([,b])=>ago(b)<70&&ago(hm(x.last))>ago(b))}catch(e){return true}}))}
+function repOf(sub){return sub?repSubs()[sub]||null:null}
 /* 27.12: an official «light gone» post can speak of shelling — never shown as it is (no posts about strikes); others are cut at a word */
 const WARRX=/обстріл|обстрел|удар|атак|влуч|попадан|дрон|шахед|бпла|ракет|вибух|взрыв|окупант|ворог/i;
 /* 30.12: «без світла» — only in news about light; water, heat, gas and transport say what is left of their own text */

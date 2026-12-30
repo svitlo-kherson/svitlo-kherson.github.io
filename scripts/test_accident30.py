@@ -85,7 +85,8 @@ for t in ("5.2 нет света", "Ага аварійне рівно о 17.00"
     check("not busy", not bot.BUSY_LINE.search(t), t)
 
 # the accident posts: one message, edited
-now = datetime.datetime.now(bot.KYIV).replace(hour=17, minute=2)
+now = datetime.datetime(2026, 12, 30, 17, 2, tzinfo=bot.KYIV)
+time.time = lambda: now.timestamp()      # one clock for the bot and the reports: with the real one this failed from midnight till 16:02
 st = {"reports": [{"u": f"{s}{i}", "s": s, "off": True, "t": int(time.time())} for s in ("4.3", "2.1", "5.1") for i in range(4)], "sb": {}}
 sent.clear()
 bot.accidents(st, now)

@@ -14,6 +14,7 @@ bot.api = lambda m, **k: (sent.append((m, k)), {"message_id": 100 + len(sent)})[
 bot.forward_to_admins = lambda *a, **k: True
 bot.AB_NOW = {}
 bot._news = lambda: {}
+bot.windows_over = lambda *a, **k: []      # the real schedule must not drop the reports of this test
 bot.sched_now = lambda sub, now=None: ("on", "18:00", "sched")
 bot.ended_recently = lambda sub, now=None, mins=40: ""
 bot.topics = lambda: TP

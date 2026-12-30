@@ -3,6 +3,7 @@ import datetime, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import bot
 K = bot.KYIV
+bot._queues = lambda: []                       # only the announcements here; the schedule: test_pastend.py
 day = datetime.datetime(2026, 12, 25, tzinfo=K)
 bot._news = lambda: {"date": "2026-12-25", "posts": [{"items": [{"subs": ["3.1", "3.2", "3.3", "6.1", "6.2", "6.3"], "from": "15:00", "to": "18:00"}]}]}
 ts = lambda h, m: (day + datetime.timedelta(hours=h, minutes=m)).timestamp()
