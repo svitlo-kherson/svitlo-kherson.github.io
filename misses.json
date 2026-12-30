@@ -10,7 +10,7 @@
   {
    "q": "ушакова",
    "users": 6,
-   "last": "2026-12-30",
+   "last": "2026-12-31",
    "status": "learned",
    "fixed_as": "Ушакова"
   },
@@ -60,15 +60,9 @@
   {
    "q": "националнои гварди украини",
    "users": 3,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "learned",
    "fixed_as": "Національної Гвардії України"
-  },
-  {
-   "q": "бородина",
-   "users": 3,
-   "last": "2026-12-30",
-   "status": "needs a look: Сорокіна / Городній"
   },
   {
    "q": "миколаивске км",
@@ -77,9 +71,21 @@
    "status": "no close street in the file (a renamed street? not in the file?)"
   },
   {
-   "q": "дорофева",
+   "q": "тарле",
    "users": 3,
    "last": "2026-12-30",
+   "status": "not checked yet"
+  },
+  {
+   "q": "бородина",
+   "users": 3,
+   "last": "2026-12-31",
+   "status": "needs a look: Сорокіна / Городній"
+  },
+  {
+   "q": "дорофева",
+   "users": 3,
+   "last": "2026-12-31",
    "status": "not checked yet"
   },
   {
@@ -110,12 +116,6 @@
    "fixed_as": "Солдатський"
   },
   {
-   "q": "тарле",
-   "users": 2,
-   "last": "2026-12-27",
-   "status": "not checked yet"
-  },
-  {
    "q": "олешківська",
    "users": 2,
    "last": "2026-12-28",
@@ -143,20 +143,8 @@
   {
    "q": "сенявина",
    "users": 2,
-   "last": "2026-12-29",
+   "last": "2026-12-30",
    "status": "in the file: Кольцова/Сенявіна / Національної Гвардії України (Сенявіна) / Національної Гвардії України(Сенявіна Адмірала)"
-  },
-  {
-   "q": "вищнева",
-   "users": 2,
-   "last": "2026-12-30",
-   "status": "needs a look: Вишнева / Вишневий"
-  },
-  {
-   "q": "береславске",
-   "users": 2,
-   "last": "2026-12-30",
-   "status": "needs a look: Бериславське / Бериславський"
   },
   {
    "q": "рокив херсону",
@@ -165,39 +153,76 @@
    "status": "no close street in the file (a renamed street? not in the file?)"
   },
   {
-   "q": "шпака",
+   "q": "садова",
    "users": 2,
    "last": "2026-12-30",
+   "status": "not checked yet"
+  },
+  {
+   "q": "вищнева",
+   "users": 2,
+   "last": "2026-12-31",
+   "status": "needs a look: Вишнева / Вишневий"
+  },
+  {
+   "q": "комкова",
+   "users": 2,
+   "last": "2026-12-31",
+   "status": "learned",
+   "fixed_as": "Комкова"
+  },
+  {
+   "q": "береславске",
+   "users": 2,
+   "last": "2026-12-31",
+   "status": "needs a look: Бериславське / Бериславський"
+  },
+  {
+   "q": "лавренева",
+   "users": 2,
+   "last": "2026-12-31",
+   "status": "not checked yet"
+  },
+  {
+   "q": "шпака",
+   "users": 2,
+   "last": "2026-12-31",
    "status": "not checked yet"
   },
   {
    "q": "молочна балка",
    "users": 2,
-   "last": "2026-12-30",
+   "last": "2026-12-31",
    "status": "not checked yet"
   },
   {
    "q": "гетмански",
    "users": 2,
-   "last": "2026-12-30",
+   "last": "2026-12-31",
    "status": "not checked yet"
   },
   {
    "q": "рхерсону",
    "users": 2,
-   "last": "2026-12-30",
+   "last": "2026-12-31",
    "status": "not checked yet"
   },
   {
    "q": "нефтяников",
    "users": 2,
-   "last": "2026-12-30",
+   "last": "2026-12-31",
+   "status": "not checked yet"
+  },
+  {
+   "q": "стари укрндиз",
+   "users": 2,
+   "last": "2026-12-31",
    "status": "not checked yet"
   },
   {
    "q": "сонячне пионерска",
    "users": 2,
-   "last": "2026-12-30",
+   "last": "2026-12-31",
    "status": "not checked yet"
   }
  ]
