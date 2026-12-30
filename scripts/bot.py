@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import admin_cmds  # noqa: E402
 import city_week  # noqa: E402
 import citymenu  # noqa: E402
+import feedback  # noqa: E402
 import helpme  # noqa: E402
 import masters  # noqa: E402
 import growth  # noqa: E402
@@ -2776,7 +2777,7 @@ def city_answer(st, chat):
         print("bot: city answer failed", e)
         return False
     txt = re.sub(r"\n📍 <b>Напишіть тут свою адресу</b>.*?(?=\n)", "\n📍 Напишіть свою адресу, наприклад «Перекопська 146» — скажу саме про ваш будинок.", txt, flags=re.S)
-    api("sendMessage", chat_id=chat, text=txt, disable_web_page_preview=True)
+    api("sendMessage", chat_id=chat, text=txt, disable_web_page_preview=True, reply_markup=feedback.add("city"))
     return True
 
 
@@ -2816,7 +2817,7 @@ def impatient_answer(st, chat, uid, text, city=False):
     parts += [x for x in (split_line(st, sb) for sb in mine[:2]) if x]
     api("sendMessage", chat_id=chat, text="🙏 Я тут! " + "\n".join(parts) +
         "\n\nПричину й точний час знає лише Херсонобленерго: <b>1549</b> або <b>(0552) 48-06-20</b>. "
-        "Я бот і бачу графік та повідомлення сусідів — щойно вони напишуть, що світло дали, табло в чаті й сайт це покажуть.", reply_markup=MENU)
+        "Я бот і бачу графік та повідомлення сусідів — щойно вони напишуть, що світло дали, табло в чаті й сайт це покажуть.", reply_markup=feedback.add("imp"))
     bump(st, "imp")
     return True
 
@@ -2865,11 +2866,11 @@ def auto_reply(st, msg, chat, uid, text):
                     "за графіком зараз <b>має бути світло</b>. Якщо його немає — це, мабуть, аварія: "
                     "Херсонобленерго (0552) 48-06-20. Натисніть «🔌 Немає світла» — сусіди побачать."))
             parts.append(status_text(sb))
-        api("sendMessage", chat_id=chat, text="\n\n".join(parts), reply_markup=status_kb(mine[0]))
+        api("sendMessage", chat_id=chat, text="\n\n".join(parts), reply_markup=feedback.add(kind, status_kb(mine[0])))
         return True, None
     if kind == "transport":
         api("sendMessage", chat_id=chat, text=transport_text(),
-            reply_markup={"inline_keyboard": [[{"text": "🔔 Писати мені про транспорт", "callback_data": "ci_n_top"}], [{"text": "🏙️ Місто", "callback_data": "ci_n_home"}]]})
+            reply_markup=feedback.add(kind, {"inline_keyboard": [[{"text": "🔔 Писати мені про транспорт", "callback_data": "ci_n_top"}], [{"text": "🏙️ Місто", "callback_data": "ci_n_home"}]]}))
         return True, None
     if kind in ("water", "heat", "gas", "transport"):
         news = city_today(kind)
@@ -2879,7 +2880,7 @@ def auto_reply(st, msg, chat, uid, text):
         title = {"water": "Вода", "heat": "Опалення", "gas": "Газ", "transport": "Транспорт"}[kind]
         body = (f"📢 <b>{title} — сьогодні в новинах міста:</b>\n" + "\n".join(news)) if news else \
                f"📢 <b>{title}:</b> сьогодні офіційних повідомлень про перебої немає."
-        api("sendMessage", chat_id=chat, text=body + "\n\n" + phone, reply_markup=MENU)
+        api("sendMessage", chat_id=chat, text=body + "\n\n" + phone, reply_markup=feedback.add(kind))
         return True, None
     if kind == "wrong":
         extra = ""
@@ -3310,7 +3311,7 @@ def addr_answer(chat, text, st=None):
         if ab_line() and not head.startswith("⚡"):
             note = ab_line() + "\n\n" + note
         api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{shown}</b> — підчерга <b>{sub}</b>\n\n" + note +
-            f"<blockquote expandable>{details}</blockquote>", reply_markup=kb)
+            f"<blockquote expandable>{details}</blockquote>", reply_markup=feedback.add("addr", kb))
     else:
         try:
             opts = addr.options(text)
@@ -3324,7 +3325,7 @@ def addr_answer(chat, text, st=None):
             kb["inline_keyboard"][-1] = [{"text": "🗓 Відкрити на сайті", "web_app": {"url": site_q}}]
             api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{html_escape(r['street'] + ' ' + r['num'])}</b> — підчерга <b>{r['sub']}</b>\n\n"
                                                   f"ℹ️ Читаю «{html_escape(r['fuzzy'])}» як «{html_escape(r['street'])}». Якщо це не ваша вулиця — напишіть її ще раз.\n\n"
-                                                  f"<blockquote expandable>{details}</blockquote>", reply_markup=kb)
+                                                  f"<blockquote expandable>{details}</blockquote>", reply_markup=feedback.add("addr", kb))
             return r
         if opts:                              # the file writes this house in several підчерги: show them, the person picks by the hours
             rows_ = "\n".join(f"• {html_escape(addr.pretty(st_))}{(' · ' + html_escape(d)) if d else ''} — підчерга <b>{sb}</b>" for st_, d, sb in opts)
@@ -3801,6 +3802,9 @@ def handle_callback(st, cb):
             e_["bkn"] = 0
     if data.startswith("ad:"):
         admin_cmds.tap(st, cb)                  # the owner's buttons
+        return
+    if data.startswith("fb_"):
+        feedback.tap(st, cb)                    # «Допомогло / Не те»
         return
     if data.startswith("ci_"):
         citymenu.tap(st, cb)                    # «🏙️ Місто»
@@ -5028,7 +5032,7 @@ def weekly_owner(st, now=None):
             (f"\n\n🏠 Будинків, яких немає у файлі, але сусіди підказали підчергу: <b>{houses}</b>" if houses else "") +
             (f"\n\n🔍 Адрес не знайшов: <b>{c['nf']}</b> — вони в цьому чаті з міткою #адреса_не_визначена." if c.get("nf") else "") +
             (f"\n🤔 Не зрозумів: <b>{c['unk']}</b> — мітка #незрозуміло." if c.get("unk") else "") +
-            auto_week(c) + watch_week(st, c) +
+            feedback.week(c) + auto_week(c) + watch_week(st, c) +
             ("\n\n⚙️ <b>Збої:</b> " + "; ".join(probs) if probs else "\n\n⚙️ Збоїв не було — сайт і бот працюють самі."))
     for a in admins():
         try:
@@ -5274,21 +5278,21 @@ def plain_answer(st, msg, chat, uid, text):
         notices.private(st, dict(msg, text="/start ogo"))
     elif kind == "market":
         api("sendMessage", chat_id=chat, text="🛒 <b>Оренда, «куплю», обмін, попутки</b>\n\nНапишіть про це в чаті сусідів, у темі «Оголошення»: що потрібно, район, ціна. "
-            "Без адреси й телефону: домовляйтеся в особистих. Не платіть наперед.", reply_markup={"inline_keyboard": [[{"text": "🛒 Тема «Оголошення»", "url": MARKET_URL}]]})
+            "Без адреси й телефону: домовляйтеся в особистих. Не платіть наперед.", reply_markup=feedback.add("market", {"inline_keyboard": [[{"text": "🛒 Тема «Оголошення»", "url": MARKET_URL}]]}))
     elif kind in ("jobs", "tr"):
         citymenu.show(st, uid, chat, kind)
     elif kind == "wx" and (st.get("wx") or {}).get("d") == datetime.datetime.now(KYIV).date().isoformat():
-        api("sendMessage", chat_id=chat, text=st["wx"]["line"], reply_markup=MENU)
+        api("sendMessage", chat_id=chat, text=st["wx"]["line"], reply_markup=feedback.add("wx"))
     elif kind == "rate":
         try:
             r = json.loads((ROOT / "rates.json").read_text(encoding="utf-8"))
             n = lambda v: f"{v:.2f}".replace(".", ",")  # noqa: E731
-            api("sendMessage", chat_id=chat, text=f"💵 <b>Курс НБУ на {r['date']}</b>\nДолар: {n(r['usd'])} ₴\nЄвро: {n(r['eur'])} ₴", reply_markup=MENU)
+            api("sendMessage", chat_id=chat, text=f"💵 <b>Курс НБУ на {r['date']}</b>\nДолар: {n(r['usd'])} ₴\nЄвро: {n(r['eur'])} ₴", reply_markup=feedback.add("rate"))
         except Exception as e:  # noqa: BLE001
             print("bot: rates answer", type(e).__name__)
             return False
     elif BUSY_LINE.search(text) and not NOLIGHT.search(text):
-        api("sendMessage", chat_id=chat, text=BUSY_TXT, reply_markup=MENU)
+        api("sendMessage", chat_id=chat, text=BUSY_TXT, reply_markup=feedback.add("busy"))
     else:
         return False
     bump(st, "ans")
