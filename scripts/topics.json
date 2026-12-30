@@ -50,5 +50,6 @@
  ],
  "v8": true,
  "channel_v1": true,
- "v9": true
+ "v9": true,
+ "v10": true
 }
