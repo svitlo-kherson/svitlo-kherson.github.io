@@ -1808,6 +1808,7 @@ html.misto :is(#sumw,#trnw,#mgrid,.cityl){display:none!important}
 .mst .mb .tl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:56px;padding:6px 0;border-top:1px solid var(--line);text-decoration:none;box-sizing:border-box}
 .mst .tl i{flex:none;width:30px;text-align:center;font-style:normal;font-size:24px}.mst .tl span{flex:1 1 110px;min-width:0}.mst .tl b{display:block;font-size:17px;line-height:1.25}.mst .tl small{display:block;font-size:14px;line-height:1.3;color:var(--mute)}
 .mst .tl strong{margin-left:auto;font-size:17px;white-space:nowrap;color:light-dark(#0b57a4,#8ec5ff)}
+.mst .mb .pgl{margin:0;border-top:1px solid var(--line)}.mst .mb .pgl a{display:flex;align-items:center;min-height:52px;font-weight:700;color:light-dark(#0b57a4,#8ec5ff)}
 .mst details.ml>summary{display:flex;align-items:center;min-height:48px;cursor:pointer;list-style:none;border-top:1px solid var(--line);font-weight:700}.mst details.ml[open]>summary{display:none}
 .mstt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .mstt>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:72px;margin:0;padding:8px 2px;border-radius:14px;border:2px solid #f0c419;background:#fff8d6;color:#1b1b1f;font:inherit;font-size:14px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
@@ -3412,12 +3413,13 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
  const go=id=>{const el=document.getElementById(id);if(!el)return;if(!el.offsetParent){const b=document.getElementById('moreb');if(b&&!document.documentElement.classList.contains('more'))b.click()}
   const d=el.querySelector('details');if(d&&id==='tips')d.open=true;setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),60)};
  const tel=(ic,n,d,t,v)=>`<a class="tl" href="tel:${t}"><i aria-hidden="true">${ic}</i><span><b>${n}</b><small>${d}</small></span><strong>${v}</strong></a>`;
+ const pg=(u,t)=>`<p class="pgl"><a href="${u}.html">${t} ›</a></p>`;
  const all=(t,h)=>`<details class="ml"><summary>${t} ▾</summary>${h}</details>`;
  const VODA=tel('💧','Водоканал','аварія, немає води','+380660400132','066 040 01 32');
  const PH=tel('⚡','Світло','аварійна','+380552480620','(0552) 48-06-20')+tel('🚑','Швидка','екстрена','103','103')+VODA+tel('♨️','Тепло','немає опалення','+380671748842','067 174 88 42')+
   all('Усі служби',tel('🆘','Єдиний номер','якщо не знаєте, куди дзвонити','112','112')+tel('🚒','Пожежна','екстрена','101','101')+tel('🚓','Поліція','екстрена','102','102')+tel('👃','Запах газу','екстрена','104','104')+
    tel('⚡','Світло','аварійна, другий номер','+380552480606','(0552) 48-06-06')+tel('🔥','Херсонгаз','аварія, цілодобово','+380503967510','050 396 75 10')+tel('🛗','Херсонліфт','застрягли в ліфті','+380552414977','(0552) 41-49-77')+tel('🔌','Лінія «Струм»','питання про світло','1549','1549')+tel('🏛️','Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102'))+
-  '<p class="src"><a href="#phh">Лікарні, пенсія, пошта, банки — внизу сторінки</a></p>';
+  ''+pg('telefony','Лікарні, пенсія, пошта, банки');
  const clean=t=>String(t||'').replace(/#[\p{L}\d_]+/gu,' ').replace(/\s+/g,' ').replace(/^[^\p{L}\d«"(]+/u,'').replace(/^UPD\s*:\s*/i,'').replace(/^[^\p{L}\d«"(]+/u,'').trim();
  const cut=(t,n)=>t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t;
  const calmT=t=>warFree(t,'water');
@@ -3433,18 +3435,20 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
   const nums=(h,a)=>(a||[]).length?`<h3>${h}</h3><p class="ns">${a.map(x=>`<span>${esc(x)}</span>`).join('')}</p>`:'';
   return{w:ch&&!ok,s:ch?esc(cut(ct,64)):cnt||'Маршрути на сьогодні',b:(ch?`<p>${ch.innerHTML}</p>${cnt?`<p>Зранку курсували: ${cnt}.</p>`:''}`:'')+nums(ch?'Автобуси зранку':'Автобуси',t.bus)+nums(ch?'Тролейбуси зранку':'Тролейбуси',t.trol)+
    (t.note?`<p>❗ ${esc(t.note)}</p>`:'')+`<p class="src">ХМВА, сьогодні о ${esc(t.at)} · <a href="${esc(t.url)}" target="_blank" rel="noopener">у Telegram</a></p>`}};
- const work=()=>{const j=((window.NEWS||{}).jobs)||[],ch='<p class="src">Натисніть на вакансію — відкриється опис і як подати резюме. Усі: <a href="https://t.me/robotaKS" target="_blank" rel="noopener">канал громади</a></p>';
+ const work=()=>{const j=((window.NEWS||{}).jobs)||[],ch='<p class="src">Натисніть на вакансію — відкриється опис і як подати резюме.</p>'+pg('robota','Усі вакансії Херсона');
   if(!j.length)return{s:'Вакансії громади — у Telegram',b:ch};
   const nw=j.filter(x=>x.d===kyivDay()).length,up=x=>x?x[0].toUpperCase()+x.slice(1):'';
   const one=x=>`<a class="jb" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(up(clean(x.title)))}</b><small>${[x.pay,String(x.org||'').replace(/^МКП «Виробниче управління водопровідно.*$/,'Херсонський водоканал')].filter(Boolean).map(esc).join(' · ')}</small></a>`;
-  return{s:`${j.length} ${pl(j.length,'вакансія','вакансії','вакансій')}${nw?`, нових сьогодні: ${nw}`:''}`,b:j.slice(0,3).map(one).join('')+(j.length>3?all(`Ще ${j.length-3}`,j.slice(3).map(one).join('')):'')+ch}};
- const ROWS=[['💧','Вода',water],['🚌','Транспорт',bus],['💼','Робота',work],['📞','Телефони',()=>({s:'аварія, швидка, вода, газ, лікарні',b:PH})]];
+  return{s:`${j.length} ${pl(j.length,'вакансія','вакансії','вакансій')}${nw?`, нових сьогодні: ${nw}`:''}`,b:j.slice(0,3).map(one).join('')+(j.length>3?all(`Ще ${Math.min(j.length,8)-3}`,j.slice(3,8).map(one).join('')):'')+ch}};
+ const pay=()=>({s:'субсидія, пенсія, житло, ВПО, паспорт',b:'<p>Хто має право, куди подати заяву, куди дзвонити. Лише з офіційних джерел.</p>'+[['hroshi','💰','Виплати й субсидія'],['viina','🏚️','Постраждали через війну'],['dokumenty','🪪','Паспорт і пенсія']].map(([h,i,t])=>`<p class="pgl"><a href="vyplaty.html#${h}">${i} ${t} ›</a></p>`).join('')});
+ const wp=(f,u,t)=>()=>{const v=f();v.b+=pg(u,t);return v};
+ const ROWS=[['💧','Вода',wp(water,'voda','Показники лічильника, поради')],['🚌','Транспорт',wp(bus,'transport','Соціальне таксі, поїзди, виїзд')],['💼','Робота',work],['📄','Виплати й документи',pay],['📞','Телефони',()=>({s:'аварія, швидка, вода, газ, лікарні',b:PH})]];
  box.innerHTML=ROWS.map(([i,n])=>`<details class="mr"><summary><i aria-hidden="true">${i}</i><span><b>${n}</b><small></small></span></summary><div class="mb"></div></details>`).join('');
  const el=[...box.children],was=[];
  /* computer: the first block of the right column, with the phones open (data-auto: it was not the person who opened them) */
  const sec=document.getElementById('mistow'),R=document.querySelector('.colR'),home=[sec.parentNode,sec.nextSibling],mq=matchMedia('(min-width:1000px)');
  const place=()=>{if(mq.matches&&R){if(R.firstElementChild!==sec)R.prepend(sec)}else if(sec.parentNode!==home[0])home[0].insertBefore(sec,home[1]&&home[1].parentNode===home[0]?home[1]:null)};
- place();mq.addEventListener?mq.addEventListener('change',place):mq.addListener(place);if(mq.matches){el[3].dataset.auto=1;el[3].open=true}
+ place();mq.addEventListener?mq.addEventListener('change',place):mq.addListener(place);if(mq.matches){const ph=el[el.length-1];ph.dataset.auto=1;ph.open=true}
  function draw(){ROWS.forEach((r,k)=>{let v;try{v=r[2]()}catch(e){v={s:'',b:''}}const key=v.s+'|'+v.b+(v.w||'');if(was[k]===key)return;was[k]=key;
    const o=!!el[k].querySelector('.ml[open]');el[k].classList.toggle('mw',!!v.w);el[k].querySelector('summary small').innerHTML=v.s;el[k].querySelector('.mb').innerHTML=v.b;if(o){const m=el[k].querySelector('.ml');if(m)m.open=true}});
   const tp=T(document.querySelector('#wx .tp')),w=document.getElementById('mstw');if(w&&tp&&w.textContent!==tp)w.textContent=tp}

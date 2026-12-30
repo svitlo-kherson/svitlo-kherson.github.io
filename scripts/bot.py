@@ -7792,11 +7792,12 @@ def jobs_digest(st, now=None):
             (f' · <a href="{html.escape(j["url"])}">деталі</a>' if j.get("url") else "") for j in new[:6]]
     try:
         api("sendMessage", chat_id=chat, message_thread_id=tp["jobs"], disable_notification=True,
-            text="💼 <b>Нові вакансії в Херсоні</b> (міський центр зайнятості)\n\n" + "\n".join(rows) +
+            text="💼 <b>Нові вакансії в Херсоні</b>\n\n" + "\n".join(rows) +
                  "\n\nШукаєте працівника чи роботу самі? Пишіть тут: що за робота · район · оплата · контакт.")
     except Exception as e:  # noqa: BLE001
         print("bot: jobs digest failed", e)
-    st["jobs_seen"] = sorted(seen | {j.get("id") for j in jobs if j.get("id")})[-200:]
+    ids = [j["id"] for j in jobs if j.get("id")]             # two channels with different numbering: what is on the list now is kept last
+    st["jobs_seen"] = [i for i in st["jobs_seen"] if i not in ids][-200:] + ids
 
 
 

@@ -1,0 +1,80 @@
+"""City pages (voda, transport, robota, vyplaty, telefony) and the vacancies of the recruiters' channel. Run: python scripts/test_city_pages.py"""
+import datetime
+import json
+import pathlib
+import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import city_pages as c  # noqa: E402
+import news  # noqa: E402
+import seo_day  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+T, Y = "2026-12-30", "2026-12-29"
+TR = {"bus": ["3", "4"], "trol": ["9"], "nb": 35, "nt": 7, "url": "https://t.me/x/1", "at": "08:30", "d": T}
+JOB = {"org": "КП «Парки»", "title": "водій <b>", "pay": "20 000 грн", "id": 1, "url": "https://t.me/robotaKS/1", "d": T}
+NJ = {"date": T, "city": [], "transport": TR, "jobs": [JOB, dict(JOB, id=2, src="rk", title="швачка")]}
+P = c.build(NJ, T)
+assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony"}
+sm, sw, save = seo_day.sitemap(datetime.date(2026, 12, 30)), (ROOT / "sw.js").read_text(encoding="utf-8"), (ROOT / "scripts/save.sh").read_text(encoding="utf-8")
+for k, t in P.items():
+    assert f"/{k}.html</loc>" in sm and k in re.search(r"\(privacy\|[^)]*\)", sw)[0] and f"{k}.html" in save and (ROOT / f"{k}.html").exists(), k
+    ids = re.findall(r' id="([^"]+)"', t)
+    assert len(ids) == len(set(ids)) and all(h in ids for h in re.findall(r'href="#([^"]+)"', t)), k
+    assert t.count("<h1>") == 1 and 'href="./"' in t and len(re.search(r'name="description" content="([^"]+)"', t)[1]) <= 170, k
+    assert not re.search(r"(?:вул|просп)\. |укритт|пункт\w* незламності", re.sub(r"<style>.*?</style>", "", t, flags=re.S), re.I), k      # no addresses, no gathering places
+
+# water: «немає» only when the news of today is there; no strikes; an old day is named
+assert "Повідомлень про перебої немає" in P["voda"] and "Повідомлень про перебої немає" not in c.build(dict(NJ, date=Y), T)["voda"]
+w = {"id": 5, "url": "https://t.me/x/5", "at": "10:05", "d": T, "kind": "water", "text": "Внаслідок обстрілу пошкоджено насосну. Без води Таврійський мікрорайон."}
+t = c.build(dict(NJ, city=[w]), T)["voda"]
+assert "Без води Таврійський" in t and "обстріл" not in t and "https://t.me/x/5" not in t and "без світла" not in t, t
+# transport: yesterday's routes never pass for today's; the newest change is on top
+assert "Маршрути на 30 грудня" in P["transport"]
+t = c.build(dict(NJ, transport=dict(TR, d=Y)), T)["transport"]
+assert "Маршрути за 29 грудня" in t and "Маршрути на" not in t
+u = [{"id": i, "url": "https://t.me/x/7", "at": at, "d": T, "kind": "transport", "text": tx} for i, at, tx in ((7, "09:09", "Рух призупинено."), (8, "09:37", "UPD: 🚎Відновлено рух №9."))]
+t = c.build(dict(NJ, city=u), T)["transport"]; assert "<p>Відновлено рух №9.</p>" in t and "призупинено" not in t
+assert "з’являться зранку" in c.build(dict(NJ, transport=None), T)["transport"]
+assert "водій <b>" not in P["robota"] and "Швачка" in P["robota"] and "Рекрутинг" in P["robota"] and "Вакансії в Telegram" in c.build(dict(NJ, jobs=[]), T)["robota"]
+# phones come from index.html
+ph = c.phones(); assert [len(ph[f"pg{i}"]) for i in range(1, 7)] == [9, 11, 3, 6, 3, 7] and len(ph["city"]) == 6, {k: len(v) for k, v in ph.items()}
+assert all(re.sub(r"\D", "", v)[-6:] == re.sub(r"\D", "", n)[-6:] for k in ph for _, _, n, v in ph[k])
+idx = (ROOT / "index.html").read_text(encoding="utf-8"); assert all(x[2] in idx for k in ("sos", "power") for x in ph[k])
+for k in ("voda", "transport", "robota", "vyplaty", "telefony"):
+    assert f"'{k}" in idx or f'"{k}.html' in idx or f"{k}.html#" in idx, k
+# payments: official sources only, a date of the check, old terms disappear
+aid = json.loads((ROOT / "scripts/city_aid.json").read_text(encoding="utf-8"))
+OFF = re.compile(r"https://(?:[\w-]+\.)*(?:gov\.ua)/")
+for s in aid["sections"]:
+    for x in s["items"]:
+        assert x["src"] and all(OFF.match(u) for _, u in x["src"]) and datetime.date.fromisoformat(x["checked"]), x["id"]
+        assert x["t"] not in ("",) and (x["t"].replace("’", "’") in P["vyplaty"]), x["id"]
+assert "Зимова доплата" not in c.build(NJ, "2027-03-05")["vyplaty"]
+
+# the recruiters' channel: only Kherson itself, no villages, no Odesa, no defence work, no names of private people
+V = "📍 Локація: {}\n\n🏢 У {} потрібен:\n\n🗄 Посада/ професія: {}\n\n💳 З/ пл {}\n\n📋 Вимоги: досвід."
+j = lambda loc="Херсон", org='КОМУНАЛЬНЕ ПІДПРИЄМСТВО "ПАРКИ ХЕРСОНА"', t="швачка.", pay="21000.00 грн": news.rk_job(V.format(loc, org, t, pay))  # noqa: E731
+assert j() == {"org": "КП «Парки Херсона»", "title": "швачка", "pay": "21 000 грн"}, j()
+assert j("Херсон, Таврійський мкр.") and j("м. Херсон") and not any(j(x) for x in ("Одеса", "Чорнобаївка", "Херсонська область", "Білозерка", "Миколаїв, Херсон"))
+assert j(org="ВІЙСЬКОВУ ЧАСТИНУ 2161") is None and j(t="інспектор прикордонної служби") is None and j(t="головний спеціаліст відділу оборонної та мобілізаційної роботи") is None
+assert j(org='ХЕРСОНСЬКУ МІСЬКУ ВІЙСЬКОВУ АДМІНІСТРАЦІЮ')["org"] == "Херсонська міська військова адміністрація"
+assert news.rk_org('🏢 ФІЗИЧНІЙ ОСОБІ - ПІДПРИЄМЦЮ ШЕВЧЕНКО ОЛЕНА ІВАНІВНА (швейний цех) потрібен:') == "ФОП, швейний цех"
+assert j(pay="32000 - 28000 грн")["pay"] == "28 000 – 32 000 грн" and j(pay="за домовленістю")["pay"] == ""
+VK = "МКП «Виробниче управління водопровідно-каналізаційного господарства міста Херсона»"
+assert news.same_job({"org": "Херсонський водоканал", "title": "електрогазозварник"}, {"org": VK, "title": "електрогазозварник міських очисних споруд"})
+assert not news.same_job({"org": "Херсонський водоканал", "title": "інженер-енергетик"}, {"org": VK, "title": "електрогазозварник"})
+assert not news.same_job({"org": "ТОВ «Юніон»", "title": "швачка"}, {"org": VK, "title": "швачка"})
+# found earlier stay when the channel does not answer; older than two weeks go
+now = datetime.datetime(2026, 12, 30, 12, tzinfo=news.KYIV)
+
+
+def boom(url):
+    raise OSError("no net")
+
+
+news.fetch = boom
+o = [dict(JOB, id=9, src="rk", title="швачка"), dict(JOB, id=8, src="rk", title="пекар", d="2026-12-01"), JOB]
+assert [x["id"] for x in news.rk_jobs(now, [JOB], o)] == [9]
+print("city pages: all OK")

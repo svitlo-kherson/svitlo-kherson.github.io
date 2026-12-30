@@ -108,7 +108,7 @@ def check(pw, url, label, **ctx):
         good = must.lower() in t.lower() and (must.startswith("немає") or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
 
-    if pg.locator("#mistow").is_visible():      # «🏙️ Місто»: four rows, each has a line and opens; the light stays above it (on a computer — to the left)
+    if pg.locator("#mistow").is_visible():      # «🏙️ Місто»: five rows, each has a line and opens; the light stays above it (on a computer — to the left)
         rows = pg.locator("#mstr>details")
         lines = [x.strip() for x in pg.locator("#mstr>details>summary small").all_inner_texts()]
         for i in range(rows.count()):
@@ -117,7 +117,7 @@ def check(pw, url, label, **ctx):
         pg.wait_for_timeout(150)
         full = all(len(x) > 10 for x in pg.locator("#mstr>details>.mb").all_inner_texts())
         below = pg.evaluate("(()=>{const m=document.getElementById('mistow').getBoundingClientRect(),f=document.getElementById('fw').getBoundingClientRect();return innerWidth<1000?m.top>f.bottom-1:m.left>f.right-1})()")
-        (ok if rows.count() == 4 and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
+        (ok if rows.count() == 5 and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
 
     if pg.locator("#moreb").is_visible():       # the short phone view: «🧰 Ще корисне ▾» opens the tools first
         pg.click("#moreb")
