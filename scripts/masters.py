@@ -270,15 +270,26 @@ def _review(st, h, chat, w, text):
     x, e = str(a["n"]), a["m"][w["i"]]
     rs[x] = {"m": w["i"], "a": h, "v": v, "t": text, "s": "owner", "at": int(time.time())}
     _say(chat, "💛 Дякуємо! Відгук з’явиться після перевірки, без вашого імені.")
-    _owners(f"💬 <b>Відгук про майстра</b> {html.escape(e['n'])}, {KINDS[e['k']][1].lower()}\n\n{'👍' if v > 0 else '👎'} «{html.escape(text)}»",
-            [B("✅ Показати", f"ms:ry:{x}"), B("✖ Не треба", f"ms:rn:{x}")])
+    _owners(*review_card(x, rs[x], e))
+
+
+def review_card(x, r, e):
+    return (f"💬 <b>Відгук про майстра</b> {html.escape(e['n'])}, {KINDS[e['k']][1].lower()}\n\n{'👍' if r['v'] > 0 else '👎'} «{html.escape(r['t'])}»",
+            KB([B("✅ Показати", f"ms:ry:{x}"), B("✖ Не треба", f"ms:rn:{x}")]))
+
+
+def owner_card(i, e):
+    return (f"🔧 <b>Новий майстер</b>\n\n{KINDS[e['k']][0]} <b>{html.escape(e['n'])}</b>, {KINDS[e['k']][1].lower()}\n{html.escape(e['t'])}\n📞 {e['p']} " +
+            ("(номер підтверджено Telegram)" if e.get("own") else "(номер написано вручну: краще подзвонити й перевірити)") + "\n\nБез вашого «Додати» його ніхто не побачить.",
+            KB([B("✅ Додати", f"ms:y:{i}"), B("✖ Не треба", f"ms:n:{i}")], [B("🚫 Не приймати від цієї людини", f"ms:ban:{i}")]))
 
 
 def _owners(text, *rows):
+    """rows — lists of buttons, or one ready keyboard."""
     import bot
     for o in bot.admins():
         try:
-            _say(o, text, *rows)
+            bot.api("sendMessage", chat_id=o, text=text, reply_markup=rows[0] if isinstance(rows[0], dict) else KB(*rows))
         except Exception as ex:  # noqa: BLE001
             print("bot: masters, to the owner failed", str(ex)[:80])
 
@@ -327,9 +338,7 @@ def tap(st, cb):
     elif act == "send" and e and e["a"] == h and e["s"] == "draft":
         e["s"] = "owner"
         _say(chat, "📨 Надіслали на перевірку. Напишемо вам, щойно картка з’явиться у списку.")
-        _owners(f"🔧 <b>Новий майстер</b>\n\n{KINDS[e['k']][0]} <b>{html.escape(e['n'])}</b>, {KINDS[e['k']][1].lower()}\n{html.escape(e['t'])}\n📞 {e['p']} " +
-                ("(номер підтверджено Telegram)" if e.get("own") else "(номер написано вручну: краще подзвонити й перевірити)") + "\n\nБез вашого «Додати» його ніхто не побачить.",
-                [B("✅ Додати", f"ms:y:{i}"), B("✖ Не треба", f"ms:n:{i}")], [B("🚫 Не приймати від цієї людини", f"ms:ban:{i}")])
+        _owners(*owner_card(i, e))
     elif act == "del" and e and e["a"] == h:
         _drop(a, i)
         _say(chat, "🗑 Прибрали вас зі списку разом із відгуками. Повернутися можна будь-коли: /maistry")

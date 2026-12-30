@@ -196,8 +196,8 @@ def tap(st, cb):
         _say(chat, "📨 Надіслали на перевірку. Напишемо вам, щойно оголошення з’явиться на сайті.")
         for o in bot.admins():
             try:
-                _say(o, f"📌 <b>Нове оголошення</b>\n\n{KINDS[e['k']][0]} <b>{KINDS[e['k']][1]}.</b> {html.escape(e['t'])}\n\nБез вашого «Опублікувати» на сайт не потрапить.",
-                     [B("✅ Опублікувати", f"og:y:{i}"), B("✖ Не треба", f"og:n:{i}")], [B("🚫 Не приймати від цієї людини", f"og:ban:{i}")])
+                t, kb = owner_card(i, e)
+                bot.api("sendMessage", chat_id=o, text=t, reply_markup=kb)
             except Exception as ex:  # noqa: BLE001
                 print("bot: notice to the owner failed", str(ex)[:80])
     elif act == "del" and e and e["a"] == h:
@@ -212,6 +212,11 @@ def tap(st, cb):
         _say(chat, "Дякуємо, перевіримо.")
     elif uid in bot.admins() and act in ("y", "n", "off", "ban"):
         _owner(st, chat, act, i, e)
+
+
+def owner_card(i, e):
+    return (f"📌 <b>Нове оголошення</b>\n\n{KINDS[e['k']][0]} <b>{KINDS[e['k']][1]}.</b> {html.escape(e['t'])}\n\nБез вашого «Опублікувати» на сайт не потрапить.",
+            KB([B("✅ Опублікувати", f"og:y:{i}"), B("✖ Не треба", f"og:n:{i}")], [B("🚫 Не приймати від цієї людини", f"og:ban:{i}")]))
 
 
 def _owner(st, chat, act, i, e):
