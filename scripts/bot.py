@@ -1549,7 +1549,11 @@ def off_since(st, sub, now):
     nm = now.hour * 60 + now.minute
     q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
     ago = [(nm - _iv(a, b)[1]) % 1440 for a, b in list(announced(sub)) + [tuple(w) for w in (q or {}).get("times") or []]]
-    last = min(ago, default=1440)
+    ago.append(nm)                            # midnight: the announcements of yesterday evening are no longer known, so its end counts too
+    for p in _news().get("posts") or []:      # a cancelled outage: «немає» written while it still stood is not an accident
+        if p.get("cancel") and p.get("at") and any({sub, sub.split(".")[0]} & set(it.get("subs") or []) for it in p.get("items") or []):
+            ago.append((nm - _mins(p["at"])) % 1440)
+    last = min(ago)
     if last < GRACE:
         return set()
     if last > WINDOW // 60:
@@ -5202,7 +5206,7 @@ def accidents(st, now=None):
         # within the schedule window ХМВА may announce late: wait until it has run for half an hour
         early_maybe = k[0] == "maybe" and (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440 < 30
         quiet = AB_NOW.get("why") == "official" or not 7 <= now.hour < 22   # 27.12: the city is dark anyway / night — no «схоже на аварію»
-        if not quiet and not (a and a.get("mid")) and n >= ACC_MIN and k[0] in ("on", "maybe") and not late and not early_maybe and not near_off(k, now):
+        if not quiet and not (a and a.get("mid")) and n >= ACC_MIN and len(off_since(st, sub, now)) >= ACC_MIN and k[0] in ("on", "maybe") and not late and not early_maybe and not near_off(k, now):
             if k[0] == "maybe":
                 text = (f"⚠️ <b>{sub}: світла немає</b> — {neigh(n)} повідомили. За графіком відключення можливе до {k[2]}, "
                         "але ХМВА його не оголошувала. Можливо, оголосять пізніше або це аварія.\n\n")
@@ -7327,6 +7331,7 @@ def _times(n):
 AB_ON = True
 AB_SUBS = 2            # підчерги with BIG_MIN+ neighbours without light
 AB_QUEUES = 2          # …and they are of this many different черги: 4.2 and 4.3 alone are not «аварія в Херсоні»
+AB_WAIT = 10 * 60      # neighbours only: the signal must hold this long first — ХМВА may announce the outage a few minutes after it began
 AB_QUIET = 10 * 60     # no signal for this long → the bar goes (reports already count for an hour, so ~an hour after the last «немає»)
 AB_MAX = 4 * 3600      # never longer than this in one go (a stuck signal); then 30 minutes without it
 AB_OFFICIAL = 3 * 3600 # an official post about an accident counts this long (unless a later post says light is back)
@@ -7440,9 +7445,10 @@ def acc_bar(st, now=None, nj=None):
         nb = []
     if len({s_.split(".")[0] for s_, _ in nb}) < AB_QUEUES:
         nb = []
-    if b.get("since") == 1798657201 and not off:
-        b.clear()                             # 30.12, 21:00: the false bar goes at once, not after AB_QUIET
-        b["cool"] = t
+    if off or len(nb) < AB_SUBS:
+        b.pop("wait", None)
+    elif not b.get("since") and t - b.setdefault("wait", t) < AB_WAIT:
+        nb = []
     if AB_LONG[0] > t:
         b["hold"], b["hold_at"] = max(b.get("hold", 0), int(AB_LONG[0])), off[0] if off else b.get("hold_at")
         b["hold_date"] = off[2] if off else b.get("hold_date")
@@ -7470,6 +7476,9 @@ def acc_bar(st, now=None, nj=None):
     if b.get("since") and AB_BACK[0] >= b["since"] - 600:
         sig = False                       # ХМВА: «світло відновлено» — the bar goes now, whatever the old reports say
         b["seen"] = 0
+    if b.get("since") and not sig and AB_NOW.get("why") == "neighbours" and AB_NOW.get("subs") \
+            and all(sched_now(x, now)[0] in ("ann", "sched") for x in AB_NOW["subs"]):
+        b["seen"] = 0                     # ХМВА announced it after all: a planned outage, the bar goes at once
     if b.get("since") and ((t - b["since"] > AB_MAX and not off) or (not sig and t - b.get("seen", 0) > AB_QUIET)):   # AB_MAX: only a neighbours-only bar
         b.clear()
         b["cool"] = t                     # it ended: a new bar only on a signal that is still there after the cool-down
