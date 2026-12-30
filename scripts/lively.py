@@ -85,6 +85,11 @@ def porada(st, msg):
     return True
 
 
+def owner_card(k, e):
+    return ("Автор погодився. Так вийде в каналі:\n\n" + HEAD + html.escape(e["t"]),
+            {"inline_keyboard": [[{"text": "📣 Опублікувати", "callback_data": f"pr_p:{k}"}, {"text": "✖ Не треба", "callback_data": f"pr_x:{k}"}]]})
+
+
 def tap(st, cb):
     """The author's «Так / Ні» in the chat and the owner's «Опублікувати / Ні» in private."""
     import bot
@@ -102,8 +107,8 @@ def tap(st, cb):
                 st["tip"].pop(k)
                 return
             e["s"] = "owner"
-            tell_owner("Автор погодився. Так вийде в каналі:\n\n" + HEAD + html.escape(e["t"]),
-                       reply_markup={"inline_keyboard": [[{"text": "📣 Опублікувати", "callback_data": f"pr_p:{k}"}, {"text": "✖ Не треба", "callback_data": f"pr_x:{k}"}]]})
+            t, kb = owner_card(k, e)
+            tell_owner(t, reply_markup=kb)
         return
     if uid not in bot.admins() or not e or e["s"] != "owner":
         bot.answer_cb(cb, text="Уже вирішено.")

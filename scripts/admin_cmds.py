@@ -11,11 +11,15 @@ import json
 import re
 import time
 
+import admin_panel
+
 NAME = "svitlokherson_bot"
-RIGHT = {"del": "can_delete_messages", "mute": "can_restrict_members", "unmute": "can_restrict_members", "ban": "can_restrict_members"}
-CHAT_MENU = [("del", "🗑 Прибрати повідомлення (у відповідь на нього)"), ("mute", "🔇 Лише читання: /mute, /mute 3, /mute 7d"),
+RIGHT = {"del": "can_delete_messages", "mute": "can_restrict_members", "unmute": "can_restrict_members", "warn": "can_restrict_members", "ban": "can_restrict_members"}
+CHAT_MENU = [("del", "🗑 Прибрати повідомлення (у відповідь на нього)"), ("warn", "⚠️ Попередження: після третього доба мовчання"), ("mute", "🔇 Лише читання: /mute, /mute 3, /mute 7d"),
              ("unmute", "🔊 Знову дозволити писати"), ("ban", "⛔ Заблокувати в чаті"), ("porada", "💡 Порада тижня: спитати автора")]
-OWNER_MENU = [("news", "📢 Новина на сайт і в канал"), ("alert", "🔴 Термінове: смуга на сайті + канал"), ("post", "✍️ Пост тільки в канал"),
+OWNER_MENU = [("admin", "🛠 Панель з кнопками"), ("cherga", "📥 Що чекає на ваше рішення"), ("plan", "🗓 Пости на тиждень"),
+              ("stop", "⏸ Зупинити всі пости, крім світла"), ("start_all", "▶️ Увімкнути все"), ("bans", "⛔ Заблоковані й ті, хто мовчить"),
+              ("news", "📢 Новина на сайт і в канал"), ("alert", "🔴 Термінове: смуга на сайті + канал"), ("post", "✍️ Пост тільки в канал (можна /post 18:00 …)"),
               ("edit", "✏️ Виправити свій останній пост"), ("undo", "🗑 Видалити останній пост"), ("poll", "📊 Опитування в каналі"),
               ("stan", "🩺 Чи все працює"), ("stats", "📈 Підписники і цифри тижня"), ("chat", "🔒 Закрити чат на час (off / on)"),
               ("miss", "🤔 Що бот не зрозумів"), ("auto", "🤖 Автопости (on/off)"), ("links", "🔗 Усі посилання"), ("help", "🛠 Усі команди")]
@@ -69,7 +73,7 @@ def group(st, msg):
     """→ True when it was an admin's command (the message with it is removed). From anybody else it is an ordinary message."""
     import bot
     import lively
-    m = re.match(r"/(del|mute|unmute|ban)(?:@(\w+))?(?:\s+(.*))?$", (msg.get("text") or "").strip(), re.I | re.S)
+    m = re.match(r"/(del|mute|unmute|ban|warn)(?:@(\w+))?(?:\s+(.*))?$", (msg.get("text") or "").strip(), re.I | re.S)
     if not m or m[2] and m[2].lower() != NAME:
         return False
     cmd, chat = m[1].lower(), msg["chat"]["id"]
@@ -97,17 +101,22 @@ def group(st, msg):
         lively.tell_owner(f"/{cmd}: це адмін, бот або канал — не чіпаю.", disable_notification=True)
         return True
     try:
-        if cmd == "unmute":
+        if cmd == "warn":
+            admin_panel.warn(st, chat, msg, src, name, m[3] or "")
+        elif cmd == "unmute":
             unmute(chat, uid)
+            admin_panel.forgive(st, uid)
             lively.tell_owner(f"🔊 {name} знову може писати в чаті.", disable_notification=True)
         elif cmd == "mute":
             h = _hours(m[3] or "")
             if not bot.mute(chat, uid, h * 3600):
                 raise RuntimeError("Telegram не дозволив")
+            admin_panel.note(st, uid, "mute", time.time() + h * 3600, u.get("first_name"), "/mute")
             lively.tell_owner(f"🔇 {name}: лише читання, {_span(h)}.{quote}", disable_notification=True, reply_markup=_btn(("🔊 Дозволити писати", f"ad:um:{uid}")))
         else:
             bot.api("banChatMember", chat_id=chat, user_id=uid)
             bot.try_delete(chat, src["message_id"])
+            admin_panel.note(st, uid, "ban", 0, u.get("first_name"), "/ban")
             lively.tell_owner(f"⛔ {name} — заблоковано в чаті.{quote}", disable_notification=True, reply_markup=_btn(("↩️ Розблокувати", f"ad:ub:{uid}")))
     except Exception as e:  # noqa: BLE001
         lively.tell_owner(f"⚠️ /{cmd} не вдалося: {_err(e)}")
@@ -135,11 +144,19 @@ def hold(st, chat, text, photo):
     n = str(max([int(k) for k in q] + [int(time.time())]) + 1)
     q[n] = {"t": text, "p": photo, "at": int(time.time())}
     st["apend"] = q
-    why = [f"⚠️ У тексті є те, чого ми не публікуємо: {WHY.get(kind, 'небезпечне')}."] if kind else []
-    why += ["📷 Перевірте, що на фото не видно вулиць, будинків, пошкоджень, військових чи техніки."] if photo else []
-    bot.api("sendMessage", chat_id=chat, text="✋ <b>Ще не опубліковано.</b>\n\n" + "\n".join(why) + (f"\n\n«{html.escape(text[:700])}»" if m[2].strip() else ""),
-            reply_markup=_btn(("📣 Опублікувати", f"ad:go:{n}"), ("✖ Не треба", f"ad:no:{n}")))
+    t, kb = held_card(n, q[n])
+    bot.api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
     return True
+
+
+def held_card(n, e):
+    import bot
+    body = re.sub(r"^/\w+(?:@\w+)?\s*", "", e["t"], flags=re.S).strip()
+    kind = bot.war_kind({"text": body}, bot.topics())
+    why = [f"⚠️ У тексті є те, чого ми не публікуємо: {WHY.get(kind, 'небезпечне')}."] if kind else []
+    why += ["📷 Перевірте, що на фото не видно вулиць, будинків, пошкоджень, військових чи техніки."] if e["p"] else []
+    return ("✋ <b>Ще не опубліковано.</b>\n\n" + "\n".join(why) + (f"\n\n«{html.escape(e['t'][:700])}»" if body else ""),
+            _btn(("📣 Опублікувати", f"ad:go:{n}"), ("✖ Не треба", f"ad:no:{n}")))
 
 
 def remember(st, cmd, mids, photo, fb0=None):
@@ -164,7 +181,7 @@ def _drop_copies(st, mid):
     return bool(got)
 
 
-def undo(st, chat, mid=None):
+def undo(st, chat, mid=None, ask=False):
     """/undo: the last post of the bot in the channel with its copy in the chat (and on Facebook, for the owner's posts).
     The owner's own post goes at once; an automatic one is shown first."""
     import bot
@@ -176,8 +193,8 @@ def undo(st, chat, mid=None):
     own = {e["m"]: e for e in st.get("own") or []}
     if not mid:
         mid = ids[-1]
-        if mid not in own:
-            bot.api("sendMessage", chat_id=chat, text=f"Останній пост у каналі — автоматичний: https://t.me/{name}/{mid}\nВидалити його?",
+        if mid not in own or ask:
+            bot.api("sendMessage", chat_id=chat, text=f"Останній пост у каналі — {'ваш' if mid in own else 'автоматичний'}: https://t.me/{name}/{mid}\nВидалити його?",
                     reply_markup=_btn(("🗑 Видалити", f"ad:un:{mid}"), ("✖ Лишити", "ad:no:0")))
             return
     try:
@@ -281,7 +298,7 @@ def stan(st, now=None):
         bad.append("Пошук у чатах через @бота: " + str(st["inl_err"])[:80])
     if st.get("oq"):
         rows.append(f"📨 У черзі на надсилання: {len(st['oq'])}")
-    rows.append("🤖 Автопости: " + ("⏸ вимкнені (/auto on)" if st.get("auto_off") else "увімкнені"))
+    rows.append("🤖 Автопости: " + ("⏸ вимкнені (/auto on)" if st.get("auto_off") else "⏸ зупинені, крім світла (/start_all)" if st.get("stop") else "увімкнені"))
     try:
         a = json.loads(bot.ALERT.read_text(encoding="utf-8"))
         if a.get("text") and datetime.datetime.fromisoformat(a["until"]) > now:
@@ -300,7 +317,8 @@ def chat_switch(st, chat, arg):
     m = re.fullmatch(r"(?:off|стоп|закрити)(?:\s+(\d{1,2}))?", arg)
     if not cid or not m and arg not in ("on", "відкрити"):
         bot.api("sendMessage", chat_id=chat, text=("🔒 Чат зараз закрито. Відкрити: /chat on" if off else "🔓 Чат відкритий.") +
-                "\n\n/chat off — писати зможуть лише адміни, 2 години\n/chat off 8 — на 8 годин (до 12), потім відкриється сам\n/chat on — відкрити зараз")
+                "\n\n/chat off — писати зможуть лише адміни, 2 години\n/chat off 8 — на 8 годин (до 12), потім відкриється сам\n/chat on — відкрити зараз",
+                reply_markup=_btn(("🔓 Відкрити", "ad:m:chat_on") if off else ("🔒 Закрити на 2 години", "ad:m:chat_off")))
         return
     try:
         if not m:
@@ -349,7 +367,7 @@ def private(st, chat, cmd, text):
     elif cmd == "chat":
         chat_switch(st, chat, re.sub(r"^/chat(?:@\w+)?\s*", "", text).strip().lower())
     else:
-        return False
+        return admin_panel.private(st, chat, cmd)
     return True
 
 
@@ -376,10 +394,14 @@ def tap(st, cb):
             undo(st, chat, int(k))
         elif act == "um":
             unmute(bot._chat(), int(k))
+            admin_panel.forgive(st, k)
             say("🔊 Знову може писати.")
         elif act == "ub":
             bot.api("unbanChatMember", chat_id=bot._chat(), user_id=int(k), only_if_banned=True)
+            admin_panel.forgive(st, k)
             say("↩️ Розблоковано: людина може знову зайти в чат.")
+        else:
+            admin_panel.tap(st, cb, act, k)
     except Exception as e:  # noqa: BLE001
         say(f"⚠️ Не вдалося: {_err(e)}")
 

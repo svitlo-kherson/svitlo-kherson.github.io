@@ -205,6 +205,9 @@ def _rows(i, e):
     return ([top] if top else []) + [[B("📣 Опублікувати", f"cl:y:{i}"), B("✖ Не треба", f"cl:n:{i}")]]
 
 
+OFFER = "👀 <b>Перевірте й натисніть «Опублікувати».</b> Без вас не вийде.\n\n"
+
+
 def _show(chat, i, e, head=""):
     """The post exactly as it will be, with the owner's buttons."""
     import bot
@@ -218,7 +221,7 @@ def offer(st, i):
     e, ok = st["col"]["it"][i], False
     for o in bot.admins():
         try:
-            _show(o, i, e, "👀 <b>Перевірте й натисніть «Опублікувати».</b> Без вас не вийде.\n\n")
+            _show(o, i, e, OFFER)
             ok = True
         except Exception as ex:  # noqa: BLE001
             print("bot: column to the owner failed", str(ex)[:80])

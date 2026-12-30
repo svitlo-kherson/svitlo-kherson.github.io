@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import admin_cmds  # noqa: E402
+import admin_panel  # noqa: E402
 import city_week  # noqa: E402
 import citymenu  # noqa: E402
 import feedback  # noqa: E402
@@ -168,7 +169,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "ct", "adv", "cs", "csw", "col", "ms", "rk")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk")
 
 
 def _prv_stream(raw, nonce):
@@ -800,7 +801,7 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 11
+META_V = 12
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: напише, коли ХМВА оголосить відключення, і нагадає за 30 хв.\n"
@@ -1962,6 +1963,10 @@ def admins():
 
 
 ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
+              "/admin — панель з кнопками\n"
+              "/cherga — усе, що чекає на ваше рішення\n"
+              "/plan — пости на тиждень, кожен можна пропустити\n"
+              "/stop — зупинити всі пости й розсилки, крім світла · /start_all — увімкнути\n\n"
               "<b>На сайт і в канал</b>\n"
               "/alert ТЕКСТ — 🔴 червона смуга на сайті (3 год) + «ТЕРМІНОВО» в каналі\n"
               "/alert 12 ТЕКСТ — те саме на 12 год (можна від 1 до 48: 6, 12, 24…)\n"
@@ -1971,6 +1976,7 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/news ТЕКСТ — 📢 новина на сайті (12 год) + у каналі · /news off — прибрати з сайту\n\n"
               "<b>Тільки в канал</b>\n"
               "/post ТЕКСТ — звичайний пост\n"
+              "/post 18:00 ТЕКСТ — вийде о 18:00 (ще: завтра 9:00, 5.01 12:00)\n"
               "/poll Питання? | Варіант 1 | Варіант 2 — опитування\n"
               "📷 Фото з підписом «/post текст» або «/news текст» — пост з фото\n"
               "/edit НОВИЙ ТЕКСТ — виправити свій останній /post або /news\n"
@@ -1982,6 +1988,8 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/mute — лише читання на 24 год (/mute 3 — години, /mute 7d — дні)\n"
               "/unmute — знову дозволити писати\n"
               "/ban — заблокувати\n"
+              "/warn — попередження (/warn причина), після третього за 30 днів доба лише читання\n"
+              "/bans — тут, у боті: хто заблокований або мовчить\n"
               "/porada — спитати автора, чи можна показати пораду в каналі\n"
               "/chat off — закрити чат на 2 години (пишуть лише адміни), /chat on — відкрити. Це пишіть тут, у боті\n\n"
               "<b>Інше</b>\n"
@@ -2321,6 +2329,8 @@ def handle_admin(chat, text, st=None, photo=None):
         if not body and not photo:
             api("sendMessage", chat_id=chat, text="Напишіть так: /post ТЕКСТ (або фото з підписом /post ТЕКСТ)")
             return
+        if admin_panel.timed(st if st is not None else {}, chat, body, photo):       # «/post 18:00 ТЕКСТ»
+            return
         api("sendMessage", chat_id=chat, text="✅ Опубліковано." + to_channel(html.escape(body), photo=photo))
         return
     if cmd0 == "poll":
@@ -2337,9 +2347,9 @@ def handle_admin(chat, text, st=None, photo=None):
         elif arg in ("on", "вкл", "увімк", "1"):
             st.pop("auto_off", None)
         on = not (st or {}).get("auto_off")
-        api("sendMessage", chat_id=chat, text=("✅ Автопости <b>увімкнені</b>: щодня після 7:00 — один тихий пост «Світло сьогодні», "
+        api("sendMessage", chat_id=chat, text=(("✅ Автопости <b>увімкнені</b>: щодня після 7:00 — один тихий пост «Світло сьогодні», "
                                                "який сам оновлюється з кожним оголошенням ХМВА; окремі тихі пости — лише про аварії води, газу, тепла, транспорту.\nВимкнути: /auto off") if on else
-            "⏸ Автопости <b>вимкнені</b>. Увімкнути: /auto on")
+            "⏸ Автопости <b>вимкнені</b> разом із нагадуваннями про світло. Увімкнути: /auto on") + ("\n\n⏸ Діє /stop: виходять лише пости про світло. Увімкнути все: /start_all" if on and (st or {}).get("stop") else ""))
         return
     if cmd0 == "rezhym":
         arg = re.sub(r"^/rezhym(?:@\w+)?\s*", "", text).strip().lower()
@@ -3681,7 +3691,7 @@ def handle_private(st, msg):
     if uid in admins() and msg.get("photo"):
         photo = msg["photo"][-1]["file_id"]
         text = (msg.get("caption") or "").strip() or "/post"
-    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat)\b", text):
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat|cherga|plan|stop|start_all|bans|warn)\b", text):
         run_admin(st, chat, text, photo)
         return
     mk = None if photo or helpme.hot(text) else masters.find(text)      # «потрібен сантехнік»
@@ -3878,12 +3888,15 @@ def handle_callback(st, cb):
             if mz.group(1) == "ban":
                 try:
                     api("banChatMember", chat_id=_chat(), user_id=uid_)
+                    admin_panel.note(st, uid_, "ban")
                     api("sendMessage", chat_id=chat, text="⛔ Заблоковано назавжди.",
                         reply_markup={"inline_keyboard": [[{"text": "↩️ Розблокувати", "callback_data": f"ad:ub:{uid_}"}]]})
                 except Exception as e:  # noqa: BLE001
                     api("sendMessage", chat_id=chat, text=f"Не вдалося заблокувати: {html.escape(str(e)[:120])}")
             else:
                 ok_ = mute(_chat(), uid_, WEEK)
+                if ok_:
+                    admin_panel.note(st, uid_, "mute", time.time() + WEEK)
                 api("sendMessage", chat_id=chat, text="🔇 7 днів лише читання." if ok_ else "Не вдалося обмежити — перевірте, чи бот адмін чату.")
         return
     rm = re.match(r"ra:(\d+)$", data)
@@ -4157,7 +4170,8 @@ def bad_words(st, msg, chat, uid, thread, text):
     if insult:
         u["bi"] = [x for x in u.get("bi", []) if now - x < WEEK] + [now]
         secs = WEEK if len(u["bi"]) >= 2 else DAY
-        mute(chat, uid, secs)
+        if mute(chat, uid, secs):
+            admin_panel.note(st, uid, "mute", now + secs, name, "образи")
         bump(st, "insult")
         txt = f"🔇 {name}: образи в чаті — {'7 днів' if secs == WEEK else '24 години'} лише читання."
         for a in admins():
@@ -4172,7 +4186,8 @@ def bad_words(st, msg, chat, uid, thread, text):
         u["bm"] = [x for x in u.get("bm", []) if now - x < WEEK] + [now]
         bump(st, "mat")
         if len(u["bm"]) >= 3:
-            mute(chat, uid, WEEK)
+            if mute(chat, uid, WEEK):
+                admin_panel.note(st, uid, "mute", now + WEEK, name, "мати")
             txt = f"🔇 {name}: втретє за тиждень з матами — 7 днів лише читання."
         else:
             txt = MAT_NOTE.format(name=name)
@@ -4309,6 +4324,7 @@ def handle_group(msg, st=None):
                              "can_send_photos": False, "can_send_videos": False, "can_send_video_notes": False,
                              "can_send_voice_notes": False, "can_send_polls": False, "can_send_other_messages": False,
                              "can_add_web_page_previews": False})
+            admin_panel.note(st, uid, "mute", until, (msg.get("from") or {}).get("first_name"), "спам")
         except Exception:  # noqa: BLE001
             pass
 
@@ -7815,7 +7831,7 @@ def autopost(st, now=None):
         return
     # outage announcements go to the one daily board post (edited quietly) and privately to subscribers;
     # only real city news (no water, gas, heat, a transport change) gets its own post — silently
-    city = [x for x in fresh if x[0] != "q"]
+    city = [] if st.get("stop") else [x for x in fresh if x[0] != "q"]      # /stop: the light only
     if city and channel_name():
         parts, src = [], []
         for kind, _, p, _ in city:
@@ -8530,7 +8546,7 @@ def run_jobs(st, jobs):
     for f in jobs:
         t = time.time()
         try:
-            f(st)
+            admin_panel.run(st, f)               # /stop and «Пропустити» of /plan
         except Exception as e:  # noqa: BLE001
             print("bot:", f.__name__, "failed", e)
         if time.time() - t > 5:
@@ -8566,7 +8582,7 @@ def wait(seconds):
         time.sleep(max(0, end - time.time()))
         return
     wake_held(st)
-    remind_donate(st)
+    admin_panel.run(st, remind_donate)
     set_meta(st)
     try:
         members(st)
@@ -8596,7 +8612,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, columns.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, columns.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
