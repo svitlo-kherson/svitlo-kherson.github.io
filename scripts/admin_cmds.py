@@ -183,6 +183,9 @@ def undo(st, chat, mid=None):
     try:
         bot.api("deleteMessage", chat_id="@" + name, message_id=mid)
     except Exception as e:  # noqa: BLE001
+        if "can't be deleted" in str(e).lower():     # Telegram lets a bot delete only messages of the last 48 hours
+            bot.api("sendMessage", chat_id=chat, text=f"⚠️ Посту понад 48 годин — Telegram не дає боту його видалити. Видаліть самі: https://t.me/{name}/{mid} → утримуйте пост → «Видалити».")
+            return
         if not bot.gone_msg(e):                      # a network failure: the post stays in the list, /undo works again
             bot.api("sendMessage", chat_id=chat, text=f"⚠️ Не вдалося видалити, спробуйте ще раз: {_err(e)}")
             return
