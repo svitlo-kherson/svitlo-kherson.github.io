@@ -2,7 +2,7 @@
 """One-off: delete channel post(s) and their copies in the chat «Новини» topic.
 
   POSTS="12 14" python3 scripts/tg_delete_post.py
-The chat copy is found by forwarding recent chat messages silently to the owner and reading where they came from
+The chat copies the bot remembers (bot.json → cfw) are deleted by their numbers. A copy it does not remember is found by forwarding recent chat messages silently to the owner and reading where they came from
 (each such copy is removed right away)."""
 import json, os, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
@@ -33,6 +33,16 @@ def main():
     for m in sorted(want):
         r = call("deleteMessage", chat_id="@" + ch, message_id=m)
         print(f"канал #{m}:", "видалено" if r.get("ok") else r.get("description"))
+    try:
+        known = [x for x in json.loads((ROOT / "bot.json").read_text(encoding="utf-8")).get("cfw", []) if x[0] in want and x[2]]
+    except Exception:  # noqa: BLE001
+        known = []
+    for m, c, mid in known:
+        r = call("deleteMessage", chat_id=c, message_id=mid)
+        print(f"чат #{mid} (копія поста #{m}):", "видалено" if r.get("ok") else r.get("description"))
+        want.discard(m)
+    if not want:
+        return
     top = call("sendMessage", chat_id=chat, text="·", disable_notification=True)
     last = top.get("result", {}).get("message_id", 0)
     if last:
