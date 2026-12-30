@@ -3508,6 +3508,9 @@ def handle_private(st, msg):
     if hm or re.fullmatch(r"\W*(?:куди|куда)\s+(?:звернутися|звертатися|звернутись|звертатись|обратиться|обращаться|дзвонити|звонить)\W*", text, re.I):
         helpme.show(st, chat, hm and hm.group(1))
         return
+    if re.match(r"/start\s+likar$", text):
+        helpme.show(st, chat, "health")
+        return
     if re.match(r"/start\s+pidpys$", text):
         text = "/pidpys"
     bl = re.match(r"/start\s+bk_(\d)_(\d)$", text)     # the site: «💡 Написати мені, коли дадуть світло»
