@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import admin_cmds  # noqa: E402
 import city_week  # noqa: E402
 import citymenu  # noqa: E402
+import helpme  # noqa: E402
 import growth  # noqa: E402
 import lively  # noqa: E402
 import notices  # noqa: E402
@@ -795,7 +796,7 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 9
+META_V = 10
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: напише, коли ХМВА оголосить відключення, і нагадає за 30 хв.\n"
@@ -807,7 +808,7 @@ DESCRIPTION = ("💡 Світло Херсон — графік відключе
 SHORT_DESCRIPTION = "Графік відключень світла в Херсоні за адресою. Неофіційний бот, за даними Херсонобленерго та ХМВА."
 COMMANDS = [("mij", "🗓 Мій графік"), ("kartynka", "🖼 Картинка графіка для Viber"), ("pidpys", "🔔 Сповіщення про відключення"),
             ("nalashtuvannia", "⚙️ Налаштування сповіщень"), ("nemae", "🔌 Немає світла — повідомити"),
-            ("zaraz", "⚡ Хто зараз без світла"), ("misto", "🏙️ Місто: вода, транспорт, робота"), ("telefony", "📞 Телефони служб"), ("oholoshennia", "📌 Подати безплатне оголошення"), ("donate", "❤️ Підтримати сайт")]
+            ("zaraz", "⚡ Хто зараз без світла"), ("misto", "🏙️ Місто: вода, транспорт, робота"), ("kudy", "🙋 Куди звернутися: що сталося?"), ("telefony", "📞 Телефони служб"), ("oholoshennia", "📌 Подати безплатне оголошення"), ("donate", "❤️ Підтримати сайт")]
 
 
 def set_meta(st):
@@ -1851,7 +1852,8 @@ WELCOME = ("👋 <b>Вітаю! Я бот «Світло Херсон»</b> 💡
            "✍️ Напишіть свою адресу, наприклад: <b>Перекопська 146</b>\n\n"
            "🔌 Світла немає не за графіком? Натисніть «Немає світла» — сусіди побачать.\n"
            "🔔 «Сповіщення» — напишу, коли оголосять відключення.\n"
-           "🏙️ «Місто» — вода, транспорт, робота й телефони.\n\n"
+           "🏙️ «Місто» — вода, транспорт, робота й телефони.\n"
+           "🙋 Щось сталося? Напишіть просто: «немає води», «загубила паспорт» — підкажу, куди звернутися.\n\n"
            "Кнопки — внизу ⬇️\n"
            "💬 Чат сусідів: t.me/svitlo_kherson_chat · 📣 Канал: t.me/svitlokherson\n\n"
            "<i>ℹ️ Неофіційний бот — за даними Херсонобленерго та ХМВА.</i>")
@@ -3500,6 +3502,10 @@ def handle_private(st, msg):
     if cp:
         citymenu.show(st, uid, chat, cp.group(1) or "home")
         return
+    hm = re.match(r"/(?:start\s+help(?:_([\w-]{2,20}))?|kudy)\s*$", text)
+    if hm or re.fullmatch(r"\W*(?:куди|куда)\s+(?:звернутися|звертатися|звернутись|звертатись|обратиться|обращаться|дзвонити|звонить)\W*", text, re.I):
+        helpme.show(st, chat, hm and hm.group(1))
+        return
     if re.match(r"/start\s+pidpys$", text):
         text = "/pidpys"
     bl = re.match(r"/start\s+bk_(\d)_(\d)$", text)     # the site: «💡 Написати мені, коли дадуть світло»
@@ -3614,6 +3620,8 @@ def handle_private(st, msg):
     if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat)\b", text):
         run_admin(st, chat, text, photo)
         return
+    if not photo and helpme.private(st, msg, chat, text):     # «нема води», «загубила паспорт», «нужна субсидия»
+        return
     if text and not text.startswith("/") and uid not in admins() and (village_answer(st, msg, chat, text) or noaddr_answer(st, msg, chat, text)):
         return
     pend = (st.get("pend") or {}).get(who(uid), 0)
@@ -3713,7 +3721,7 @@ def handle_private(st, msg):
             note_unknown(st, text)
             api("sendMessage", chat_id=chat, text="✉️ <b>Дякуємо!</b> Передали ваше повідомлення адміністратору сайту — відповідь прийде сюди 🙏\n\n"
                                                   "А поки що я вмію:\n📍 напишіть <b>адресу</b> — скажу підчергу й графік\n"
-                                                  "🔌 немає світла — оберіть свою підчергу нижче\n📞 «Телефони» внизу — аварійні служби міста", reply_markup=sub_keyboard("off"))
+                                                  "🔌 немає світла — оберіть свою підчергу нижче\n🙋 інша біда — /kudy, підкажу, куди звернутися\n📞 «Телефони» внизу — аварійні служби міста", reply_markup=sub_keyboard("off"))
             return
     if text.startswith("/invite"):
         api("sendMessage", chat_id=chat, text=INVITE, reply_markup=INVITE_KB)
@@ -3736,6 +3744,9 @@ def handle_callback(st, cb):
         return
     if data.startswith("ci_"):
         citymenu.tap(st, cb)                    # «🏙️ Місто»
+        return
+    if data.startswith("hp_"):
+        helpme.tap(st, cb)                      # «Куди звернутися?»
         return
     if data.startswith("og:"):
         notices.tap(st, cb)                     # «Оголошення»
