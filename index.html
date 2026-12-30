@@ -2623,7 +2623,7 @@ const DNV=[
  {v:2,ic:'🤝',h:'Херсонці тримають цей сайт разом',l:'Він живе лише на підтримці тих, кому допомагає: без реклами й без платних функцій. Долучайтеся — навіть 20 ₴ мають значення.'},
  {v:5,dev:1,ic:'🔧',h:'Допоможіть сайту ставати кращим',l:'Сайт і бот робить херсонець у вільний час. Нещодавно пошук навчився краще розуміти назви вулиць і сіл, а години без світла тепер видно одразу. Далі — ще точніший пошук і зручніший бот. Підтримайте, скільки не шкода.'},
  {v:4,ic:'🧣',h:'Тепла вам цієї зими',l:'Ми стежимо за світлом за вас, щоб ви могли бути з рідними. Якщо сайт допоміг — підтримайте його, щоб він працював і далі.'}];
-const DNVI=(()=>{let s=+store.get('gpv-dnseed');if(!(s>=0)){s=Math.floor(Math.random()*1000);store.set('gpv-dnseed',String(s))}
+const DNVI=(()=>{const r=store.get('gpv-dnseed');let s=+r;if(r===null||!(s>=0)){s=Math.floor(Math.random()*1000);store.set('gpv-dnseed',String(s))}
   const w=Math.floor((Date.now()/864e5+3)/7);if(s%2)return DNV.findIndex(x=>x.dev);
   const o=DNV.map((x,i)=>i).filter(i=>!DNV[i].dev);return o[((s>>1)+w)%o.length]})();
 document.documentElement.dataset.dnv=DNV[DNVI].v;
@@ -2634,6 +2634,14 @@ const dnLine=()=>`<div class="dnl"><p>${dnLineT()}</p><div class="dnl-b" role="g
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="send.monobank.ua/jar"]');if(!a)return;
   const w=a.closest('.dnl')?'рядок у відповіді':a.closest('.joy')?'після збереження':a.closest('#thxr')?'нагадування':a.closest('.fab')?'кнопка внизу':a.closest('.hchips')?'шапка':a.closest('.thx')?'головний блок':'інше';
   try{window.gcEvent&&gcEvent('Донат v'+DNV[DNVI].v+' · '+w)}catch(_){}},true);
+/* 30.12: how many people really saw each block — once a day per phone, a count only; without it taps cannot be judged */
+{const seen={'.thxc .dnC':'головний блок','#ans .dnl':'рядок у відповіді','#thxr':'нагадування'},K='gpv-dnshow',day=new Date().toISOString().slice(0,10);
+ let was=(store.get(K)||'').split('|');if(was[0]!==day)was=[day];
+ const tm=setInterval(()=>{if(document.hidden||!window.goatcounter||!goatcounter.count)return;
+  for(const[q,w]of Object.entries(seen)){if(was.includes(w))continue;const e=document.querySelector(q);if(!e)continue;const r=e.getBoundingClientRect();
+   if(!r.height||r.top+r.height/2<0||r.top+r.height/2>innerHeight)continue;
+   was.push(w);store.set(K,was.join('|'));try{window.gcEvent&&gcEvent('Донат показано v'+DNV[DNVI].v+' · '+w)}catch(_){}}
+  if(was.length>3)clearInterval(tm)},1500)}
 function bigAnswer(h){try{if(h&&h.sub){window.ACCSUB=h.sub;setTimeout(()=>{try{showAcc(window.REP&&window.REP.acc)}catch(e){}},0)}}catch(e){}
   /* 28.12: the whole city is dark by an official post — the card's headline must not be «Зараз світло є · Вимкнуть о 18:00» */
   setTimeout(()=>{try{const nw=document.querySelector('#ans .big .now.on');if(!nw||!document.documentElement.classList.contains('citydark'))return;
@@ -3427,7 +3435,7 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
 (function(){if(!location.hostname.endsWith('github.io'))return;
  addEventListener('load',()=>setTimeout(()=>{const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter='https://svitlo-kherson.goatcounter.com/count';document.body.appendChild(sc)},800));
  const EV=[['#thxr a','Підтримали з нагадування'],['#thxr .later','Баночка: «Не зараз»'],['#gps','Знайти мою адресу (GPS)'],['.shr .sv','Поділились у Viber'],['.shr .sw','Поділились у WhatsApp'],['.shr .st','Поділились у Telegram'],['.shr [data-copy]','Скопіювали посилання'],
-  ['#add,#addq','Запам’ятали адресу'],['.abot','Нагадування в боті з відповіді'],['.achat','Чат сусідів з відповіді'],['.achan:not(.abot)','Канал з відповіді'],['.thxc a,.thx1 a','Подякувати'],['#pwr>details>summary','Відкрили калькулятор'],['.up2','Нагору з підвалу']];
+  ['#add,#addq','Запам’ятали адресу'],['.abot','Нагадування в боті з відповіді'],['.achat','Чат сусідів з відповіді'],['.achan:not(.abot)','Канал з відповіді'],['.thxc a[href*="send.monobank"],.thx1 a[href*="send.monobank"]','Подякувати'],['#pwr>details>summary','Відкрили калькулятор'],['.up2','Нагору з підвалу']];
  document.addEventListener('click',e=>{const gc=window.goatcounter;if(!gc||!gc.count)return;for(const[sel,title]of EV){if(e.target.closest(sel)){
   try{gc.count({path:'click-'+title.toLowerCase().replace(/[^a-zа-яіїєґ0-9]+/gi,'-').replace(/^-|-$/g,''),title,event:true})}catch(_){}break}}},true);
 })();

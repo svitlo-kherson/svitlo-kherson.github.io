@@ -17,7 +17,7 @@ PEOPLE = [("channel", "📣 Канал"), ("chat", "💬 Чат сусідів")
 # site events that tell nothing about what people want (the page's own work, failures, closed hints) or hold what a person typed
 NOISE = re.compile(r"^(?:miss|fix|rep|q)/|стерли|close|аварійна-смуга|не-зараз|точність|нагору|не-вдалося|не-дозволили|вибрати-зі-списку|"
                    r"не-знайшли|запам-ятали|карта-поруч|лише-вулиця|показали-qr|для-під-їзду|розкладку")
-NAMES = [(r"пошук-знайшли-адресу|пошук-черга|пошук-місто", "🔎 знайшли свій графік"), (r"gps", "📍 шукали за GPS"), (r"подякувати|донат|donate|підтримали", "❤️ підтримка"),
+NAMES = [(r"пошук-знайшли-адресу|пошук-черга|пошук-місто", "🔎 знайшли свій графік"), (r"gps", "📍 шукали за GPS"), (r"донат-v", "❤️ підтримка"),
          (r"fab-chat|чат-сусідів", "💬 відкрили чат"), (r"поділи", "📤 поділилися"), (r"калькулятор", "🧮 калькулятор"), (r"viber", "📳 Viber-канал"),
          (r"fb-", "📘 Facebook"), (r"посилка", "📦 посилка"), (r"бот", "🤖 перейшли в бот")]
 REFS = [(r"google", "Google"), (r"telegram|exteragram|ayugram|nicegram|nagram", "Telegram"), (r"facebook", "Facebook"), (r"instagram", "Instagram"),
