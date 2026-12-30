@@ -6233,6 +6233,22 @@ def send_photo(chat, png, caption="", reply_markup=None, name="svitlo.png"):
     return res["result"]
 
 
+def edit_photo(chat, mid, png, caption=""):
+    """Put a picture into a message that is already posted (a text one too: editMessageMedia adds media to it). Nobody is notified."""
+    import uuid
+    b = uuid.uuid4().hex
+    media = {"type": "photo", "media": "attach://pic", "caption": tel_fix(caption), "parse_mode": "HTML"}
+    parts = [f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+             for k, v in (("chat_id", chat), ("message_id", mid), ("media", json.dumps(media, ensure_ascii=False)))]
+    parts.append(f'--{b}\r\nContent-Disposition: form-data; name="pic"; filename="svitlo.png"\r\nContent-Type: image/png\r\n\r\n'.encode()
+                 + png + f"\r\n--{b}--\r\n".encode())
+    res = _tg_open(urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/editMessageMedia", data=b"".join(parts),
+                                          headers={"Content-Type": f"multipart/form-data; boundary={b}"}))
+    if not res.get("ok"):
+        raise RuntimeError(res)
+    return res["result"]
+
+
 def send_card(chat, sub, address=""):
     try:
         import card
@@ -7361,10 +7377,10 @@ def ab_close_reply(st, now=None, send=None):
             print("bot: acc bar close reply failed", str(e)[:80])
 
 
-def ab_channel(st, now=None, send=None, photo=None):
+def ab_channel(st, now=None, send=None, photo=None, repaint=None):
     """Keep the channel/Viber copy of the bar in step with AB_NOW (called every ~2 minutes)."""
     now = now or datetime.datetime.now(KYIV)
-    photo = photo or (None if send else send_photo)
+    photo, repaint = photo or (None if send else send_photo), repaint or (None if send else edit_photo)
     send = send or api
     ab_close_reply(st, now, send)
     p = st.setdefault("abp", {})
@@ -7387,7 +7403,7 @@ def ab_channel(st, now=None, send=None, photo=None):
                 vb(ab_end_text(p), st)
             else:
                 p["vb_end"] = f"{now:%H:%M}"      # ended at night: «✅» goes to Viber/Facebook at 7:00, not never
-        for k in ("mid", "since", "vb", "txt", "pic"):
+        for k in ("mid", "since", "vb", "txt", "pic", "tries"):
             p.pop(k, None)
     if p.get("vb_end") and 7 <= now.hour < 22:
         if not up:
@@ -7397,6 +7413,17 @@ def ab_channel(st, now=None, send=None, photo=None):
         return
     txt = ab_post_text(AB_NOW)
     if p.get("mid"):
+        if RED_ON and repaint and not p.get("pic") and p.get("tries", 0) < 2:   # posted as text (before 30.12 17:25, or the picture failed): paint it red
+            p["tries"] = p.get("tries", 0) + 1
+            try:
+                import card
+                h, m = map(int, p["since"].split(":"))
+                t0 = now.replace(hour=h, minute=m)
+                repaint("@" + name, p["mid"], card.render_alarm("city", t0 if t0 <= now else t0 - datetime.timedelta(days=1)), caption=txt)
+                p.update(pic=True, txt=txt)
+                print("bot: the accident post is a red picture now")
+            except Exception as e:  # noqa: BLE001
+                print("bot: red repaint failed", str(e)[:80])
         if txt != p.get("txt"):                 # the reason changed (neighbours → ХМВА): a quiet edit
             try:
                 red_edit(send, name, p["mid"], txt, p.get("pic"))
