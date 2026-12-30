@@ -5320,8 +5320,13 @@ def early_back(st, now=None):
         k = sched_now(sub, now)
         if k[0] not in ("ann", "sched"):
             continue
-        off, on = live_users(st, sub)
-        if len(on) < 2 or len(on) <= len(off):
+        off, _ = live_users(st, sub, now.timestamp())
+        # 30.12, 21:00: 11 «є» written before 21:00 became «відключення закінчилось раніше» the minute it began. Only «є» written 15+ minutes
+        # after the start counts, and nothing is said in the first half an hour: light is often switched off a little late
+        ran = (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440
+        t0 = now.replace(second=0, microsecond=0).timestamp() - ran * 60
+        on = {x["u"] for x in recent_rows(st, sub, now.timestamp()) if not x["off"] and x["t"] >= t0 + 15 * 60}
+        if ran < 30 or len(on) < 2 or len(on) <= len(off - on):
             continue
         key = f"{sub}|{k[1]}|{now.date().isoformat()}"
         if key in seen:
