@@ -115,7 +115,7 @@ GENERAL = ("👋 <b>Вітаємо в чаті сусідів «Світло Х�
 
 
 # 27.12: people write in General — it becomes «Загальне», five quiet topics are closed (history stays, the bot posts their things in General)
-GENERAL_NAME = "💬 Загальне: світло, питання, балачки"
+GENERAL_NAME = "💬 Загальне: питання, балачки"       # 30.12, the owner's choice: the light has its own topic
 CLOSE_V3 = ["talk", "meet", "school", "docs", "auto"]
 # 30.12: 18 topics → 8. The owner chose to delete the nine where people wrote 0–2 messages in 16 days; «Балачки» is only closed, its history stays
 GONE_V8 = ["help", "pets", "rent", "ride", "auto", "docs", "ideas", "school", "meet"]
@@ -310,6 +310,14 @@ def main():
             done["gone"] = done.get("gone", []) + ["talk"]
             done["v9"] = True
             save()
+    if done.get("v9") and not done.get("v10"):
+        # 30.12, 21:37: the owner chose to part the topics — General without «світло» in its name, «Новини» read-only again (it was found open)
+        ok = lambda r: r.get("ok") or "not modified" in str(r.get("description")).lower() or "NOT_MODIFIED" in str(r.get("description"))  # noqa: E731
+        a = ok(call("editGeneralForumTopic", chat_id=chat, name=GENERAL_NAME))
+        b = ok(call("closeForumTopic", chat_id=chat, message_thread_id=done["news"]))
+        print("v10: назва", bool(a), "новини закрито", bool(b))
+        done["v10"] = bool(a and b)
+        save()
     if not done.get("channel_v1"):
         ch = "@" + links["channel"].rstrip("/").split("/")[-1]
         same = lambda r: r.get("ok") or "not modified" in str(r.get("description")).lower()  # noqa: E731

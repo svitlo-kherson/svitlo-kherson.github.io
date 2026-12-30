@@ -63,6 +63,46 @@ bot.handle_group({"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 999
 if any(m == "deleteMessage" for m, k in sent):
     bad.append("the owner may still send a voice message")
 
+# 30.12, evening: ordinary words that used to be deleted as ads, and ads that must still go
+def chat(text, thread=None, **k):
+    sent.clear()
+    m = {"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 43, "first_name": "N"}, "message_id": 13, "date": 0, "text": text, **k}
+    if thread:
+        m.update(message_thread_id=thread, is_topic_message=True)
+    st["grp"] = {}
+    bot.handle_group(m, st)
+    return any(x == "deleteMessage" for x, _ in sent)
+
+
+tp = bot.topics()
+url = lambda t, u: {"text": t, "entities": [{"type": "url", "offset": len(t[:t.index(u)].encode("utf-16-le")) // 2, "length": len(u)}]}  # noqa: E731
+men = lambda t, u: {"text": t, "entities": [{"type": "mention", "offset": len(t[:t.index(u)].encode("utf-16-le")) // 2, "length": len(u)}]}  # noqa: E731
+for t in ("Нарешті свет заработал", "Ура, интернет заработал!", "Когда заработает котельная?", "заработная плата задерживается", "Чи є доставка води по місту?", "виставка в музеї коли?",
+          "звернувся в директора школи", "скрипт на сайті не працює", "слотів у цнап немає", "Ставки по кредиту зросли", "НЕМАЄ СВІТЛА НА ШУМЕНСЬКОМУ З САМОГО РАНКУ"):
+    if chat(t):
+        bad.append(f"ordinary words removed: {t}")
+for t, th in (("Потрібен водій. Заробітна плата 20000, Шуменський", "jobs"), ("Продам павербанк 800 грн, пишите в личку", "market"), ("Продам холодильник, доставка по місту", "market")):
+    if chat(t, tp[th]):
+        bad.append(f"an ad by our own rules removed: {t}")
+if chat("Пиши в личку, підкажу", reply_to_message={"message_id": 1, "from": {"id": 8}}):
+    bad.append("an answer to a neighbour «пиши в личку» stays")
+for k in (men("💡 Напишіть боту @svitlokherson_bot, він підкаже", "@svitlokherson_bot"), url("💡 Графік є на svitlo-kherson.github.io", "svitlo-kherson.github.io")):
+    if chat(**k):
+        bad.append(f"our own link removed: {k['text']}")
+for k in (url("svitlo-kherson.github.io і ще https://x.ru/a", "https://x.ru/a"), men("Пишіть @reklama_tut", "@reklama_tut")):
+    if not chat(**k):
+        bad.append(f"a foreign link next to ours must go: {k['text']}")
+for t in ("Легкий заробіток, пишіть", "Заработок от 5000 в день", "Можно заработать дома", "Купи крипту зараз", "Криптовалюта дохід", "Ставки на спорт", "Казино бонус", "сайт знайомств",
+          "Нужны люди, пишите в личку", "інвестиції, дохід 20%", "купити закладки", "КУПУЙТЕ ВСІ НАШІ ТОВАРИ НАЙДЕШЕВШЕ В МІСТІ"):
+    if not chat(t):
+        bad.append(f"an ad left: {t}")
+st["grp"] = {}
+for i in range(3):          # the same report again during an accident is not spam
+    sent.clear()
+    bot.handle_group({"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 44}, "message_id": 20 + i, "date": 0, "text": "5.2 досі немає світла"}, st)
+    if any(x == "deleteMessage" for x, _ in sent):
+        bad.append("a repeated report about the light stays")
+
 src = (Path(__file__).resolve().parent / "chat_setup.py").read_text(encoding="utf-8")
 for p in ("can_send_audios", "can_send_voice_notes", "can_send_video_notes", "can_send_videos", "can_send_documents"):
     if f'"{p}": False' not in src:
