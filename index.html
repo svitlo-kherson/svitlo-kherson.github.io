@@ -862,7 +862,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .vbody{padding:0 16px 14px}
 .vscale{display:flex;height:26px;border-radius:9px;overflow:hidden;margin-top:6px}
 .vscale i{display:flex;align-items:center;justify-content:center;height:100%;font-style:normal;font-size:14px;font-weight:700;color:#fff;letter-spacing:.02em;white-space:nowrap;overflow:hidden}
-.vscale .g{background:#23824a}.vscale .y{background:#e8b400;color:#141519}.vscale .r{background:#c43a26}
+@media(max-width:480px){.vscale i{font-size:12px;letter-spacing:0}}.vscale .g{background:#23824a}.vscale .y{background:#e8b400;color:#141519}.vscale .r{background:#c43a26}
 .vtk{position:relative;height:20px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .vtk span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}.vtk span:first-child{transform:none}.vtk span:last-child{transform:none}
 @media(max-width:360px){.vtk span:nth-child(4){display:none}}
@@ -2767,7 +2767,9 @@ function altQuery(v){const out=[];if(/[a-z]/i.test(v)){out.push(fromLayout(v),fr
 const ASKW=/(?<![\p{L}])(?:яка|який|яке|які|какая|какой|какие|підкажіть|подскажите|скажіть|скажите|будь[\s-]+ласка|пожалуйста|(?:у|в)\s+(?:мене|меня|нас)|моя|мій|наша|наш|номер|група|групп?а|групу|черга|черги|чергу|очередь|очереди|підчерга|підчерги|підчергу|подочередь|по\s+адресу|за\s+адресою|адреса|адрес)(?![\p{L}])|\?+/giu;
 function askStrip(v){let t=v.replace(ASKW,' ').trim().replace(/^(?:у|в|на|по|для)(?![\p{L}])\s*/iu,'').replace(/\s+(?:у|в|на|по|для)$/iu,'');return t.replace(/\s+/g,' ').replace(/^[\s,.\-—:]+|[\s,.\-—:]+$/g,'')}
 function find(){{const v=st.value,t=/[а-яіїєґ]/i.test(v)&&v.search(ASKW)>=0?askStrip(v):v.trim();if(t!==v.trim()&&!queueOf(v)&&(queueOf(t)||/\d/.test(t)&&/\p{L}{3,}/u.test(t)))st.value=t}
-  {const v=st.value,g=v.replace(/(\p{L}{3,})(\d+)(?=[\s,.]|$)/gu,'$1 $2');if(g!==v)st.value=g}   /* «армії20» — a number glued to the street */tryAlt();const typed0=parse(),raw0=st.value;find0();genderNote(typed0,raw0);try{const t=ans.textContent||'';const k=ans.querySelector('.big')?(last&&last.isQ?'Пошук: черга':'Пошук: знайшли адресу')
+  {const v=st.value,g=v.replace(/(\p{L}{3,})(\d+)(?=[\s,.]|$)/gu,'$1 $2');if(g!==v)st.value=g}   /* «армії20» — a number glued to the street */tryAlt();const typed0=parse(),raw0=st.value;find0();genderNote(typed0,raw0);
+  if(!ans.querySelector('.big')){last=null;const m=(mine[0]&&mine[0].sub)||savedQ||'';if((window.MYSUB||'')!==m){window.MYSUB=m;try{drawNews();drawAll()}catch(e){}}}   /* no single answer: «ваша» must not stay on the house of the previous search */
+  try{const t=ans.textContent||'';const k=ans.querySelector('.big')?(last&&last.isQ?'Пошук: черга':'Пошук: знайшли адресу')
   :ans.querySelector('.msg.nf')?'Пошук: не знайшли вулицю':/не знайшли/i.test(t)?'Пошук: не знайшли будинок':t.trim()?'Пошук: треба вибрати зі списку':'';if(k&&window.gcEvent)window.gcEvent(k)}catch(e){}}
 /* «Сонячна 5» when the file has only «Сонячний» (a lane): another street — the answer says so. One adjective typed, the same word with another ending found */
 function genderNote(p,raw){if(!ans.querySelector('.big')||ans.querySelector('.fixn')||!last||last.isQ||!last.street||/(?:пров|перев|тупик|проїзд|проезд|узвіз|узвоз|спуск|просп|бульв)/i.test(raw))return;
@@ -3174,7 +3176,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       (any&&(G.mix||G.few)?box('un','Точно невідомо',['mix','few'].filter(k=>G[k]).map(rows).join('')):'');
     const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);   /* snow on the roofs: December–February */
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
-      (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз не діє.${any?' Ось що пишуть сусіди:':' Світла може не бути в жодній черзі.'}</span>`:'')+
+      (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз не діє.${any?(Object.keys(R).length?' Ось що пишуть сусіди:':' Без світла за оголошенням ХМВА:'):' Світла може не бути в жодній черзі.'}</span>`:'')+
       nwStreet(houses)+lines+(city?'':nbH)+
       `<span class="cnf">Кожен будинок — це черга.<br>Натисніть на нього — побачите ${city?'вулиці':'години'}</span>`;
     cn.querySelectorAll('.nwh').forEach(b=>b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}});
@@ -3678,7 +3680,7 @@ if(mine.length===1){bigAnswer(mine[0]);const fw=document.getElementById('fw');fw
 /* a list of streets drawn before the news came: draw it again so «зараз» follows the announcements */
 window.addEventListener('news',()=>{try{if(!last&&ans.querySelector('.opts')&&st.value.trim()){const y=scrollY;find0();scrollTo(0,y)}}catch(e){}});
 (function(){try{const u=new URL(location.href);const v=(u.searchParams.get('q')||'').trim().slice(0,80);if(!v)return;u.searchParams.delete('q');history.replaceState(null,'',u.pathname+u.search+u.hash);st.value=v;find();if(ans.innerHTML)setTimeout(()=>ans.scrollIntoView({block:'start'}),250);try{window.gcEvent&&gcEvent('Відкрили посилання ?q')}catch(e){}}catch(e){}})();
-setInterval(()=>{drawAll();drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last);window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';if(!document.getElementById('newsd').contains(document.activeElement))drawNews()},30000);
+setInterval(()=>{newsDay();drawAll();drawMine();if(last&&!ans.contains(document.activeElement))bigAnswer(last);window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';if(!document.getElementById('newsd').contains(document.activeElement))drawNews()},30000);
 addEventListener('news',()=>{window.MYSUB=(last&&last.sub)||(mine[0]&&mine[0].sub)||savedQ||'';drawNews();drawMine();try{const qs=document.getElementById('qs');if(qs&&!qs.contains(document.activeElement)&&!qs.querySelector('details[open]'))drawAll()}catch(e){}if(last&&!ans.contains(document.activeElement))bigAnswer(last)});
 }
 
@@ -3716,8 +3718,12 @@ load();setInterval(load,15*60*1000);
 }
 start(EMB);
 /* freshness: when the schedule was last checked; pick up a new schedule while the page stays open */
+let NRAW=null,NDAY='';   /* the page stays open past midnight: yesterday's announcements must not become «today's» */
+function newsDay(){try{const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());if(NRAW&&NDAY&&d!==NDAY)applyNews(NRAW)}catch(e){}}
+addEventListener('visibilitychange',()=>{if(!document.hidden)newsDay()});
 function applyNews(n){try{
   let today='';try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){}
+  NRAW=n;NDAY=today;
   const nx=n&&n.next&&Array.isArray(n.next.posts)?n.next:null;
   if(n&&n.date===today){window.NEWS=n;window.NEXT=nx&&nx.date>today&&nx.posts.length?nx:null}
   else if(nx&&nx.date===today){window.NEWS={...n,date:today,posts:nx.posts,city:(n.city||[]).map(p=>p.d?p:{...p,d:n.date})};window.NEXT=null}  /* after midnight, before the bot's next check */
