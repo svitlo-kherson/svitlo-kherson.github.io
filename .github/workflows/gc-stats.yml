@@ -15,4 +15,4 @@ jobs:
       - name: Статистика
         env:
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
-        run: python3 scripts/gc_stats.py
+        run: python3 scripts/gc_stats.py && python3 scripts/growth.py
