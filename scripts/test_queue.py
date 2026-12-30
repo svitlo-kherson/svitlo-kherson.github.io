@@ -88,7 +88,7 @@ for f in ("remind_donate", "set_meta", "members", "acc_bar", "autopost", "daily_
     fn.__name__ = f
     setattr(bot, f, fn)
 
-bot.city_week.run = bot.lively.weekly_talk = bot.lively.invite = lambda *a, **k: None      # they look at the real clock and send their own messages (test_lively.py)
+bot.city_week.run = bot.lively.weekly_talk = bot.lively.invite = bot.citymenu.hello = lambda *a, **k: None      # they look at the real clock and send their own messages (test_lively.py)
 bot.wait(120)
 if clock.now - start > 135:
     bad.append(("the cycle must not run much over its 120 s", clock.now - start))

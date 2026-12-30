@@ -151,6 +151,25 @@ ok("«не писати про це»", not st.get("ct") and [m for m, _ in sent
 citymenu.switch(st, UID, "jobs", True)
 ok("the choice is encrypted in bot.json", "ct" not in bot.seal(st) and bot.unseal(bot.seal(st))["ct"] == st["ct"])
 
+# one time, 4 January: subscribers hear about «Місто»
+import tempfile  # noqa: E402
+bot.STATE = Path(tempfile.mkdtemp()) / "bot.json"
+hs = {"reports": []}
+for u in (21, 22, 23):
+    bot.subscribe(hs, u, bot.subs()[0])
+citymenu.switch(hs, 23, "ut", True)
+jan = lambda d, h: datetime.datetime(2027, 1, d, h, 5, tzinfo=bot.KYIV)  # noqa: E731
+sent.clear()
+for d, h in ((3, 13), (4, 11), (4, 17), (5, 13)):
+    citymenu.hello(hs, jan(d, h))
+bot.AB_NOW["why"] = "neigh"
+citymenu.hello(hs, jan(4, 13))
+bot.AB_NOW.clear()
+ok("only on 4 January in the day, not in an accident", not sent)
+citymenu.hello(hs, jan(4, 13))
+citymenu.hello(bot.unseal(json.loads(bot.STATE.read_text(encoding="utf-8"))), jan(4, 14))
+ok("once each, silent, not to those who chose topics", sorted(k["chat_id"] for _, k in sent) == [21, 22] and all(k["disable_notification"] for _, k in sent) and hs["chc"]["sent"] == 2)
+
 # «Як ми ростемо»
 sun = datetime.datetime(2027, 1, 3, 20, 10, tzinfo=bot.KYIV)
 post = lambda i, d, v, t: f'<div class="tgme_widget_message_wrap"><div data-post="chan/{i}"><div class="tgme_widget_message_text js" dir="auto">{t}</div><span class="tgme_widget_message_views">{v}</span><time datetime="{d}T10:00:00+00:00"></time>'  # noqa: E731
