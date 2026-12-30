@@ -21,6 +21,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import admin_cmds  # noqa: E402
 import lively  # noqa: E402
 import safety  # noqa: E402
 
@@ -158,7 +159,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend")
 
 
 def _prv_stream(raw, nonce):
@@ -790,7 +791,7 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 6
+META_V = 7
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: напише, коли ХМВА оголосить відключення, і нагадає за 30 хв.\n"
@@ -814,6 +815,7 @@ def set_meta(st):
         api("setMyShortDescription", short_description=SHORT_DESCRIPTION)
         api("setMyCommands", commands=[{"command": c, "description": d} for c, d in COMMANDS])
         api("setChatMenuButton", menu_button={"type": "commands"})
+        admin_cmds.menus()
         st["meta_v"] = META_V
     except Exception as e:  # noqa: BLE001
         print("bot: meta failed", e)
@@ -1858,13 +1860,22 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/post ТЕКСТ — звичайний пост\n"
               "/poll Питання? | Варіант 1 | Варіант 2 — опитування\n"
               "📷 Фото з підписом «/post текст» або «/news текст» — пост з фото\n"
-              "/undo — видалити останній пост бота в каналі\n"
+              "/edit НОВИЙ ТЕКСТ — виправити свій останній /post або /news\n"
+              "/undo — видалити останній пост бота (канал, чат, Facebook)\n"
               "/rezhym — який графік бере сайт (Excel / новий PDF)\n"
               "/auto — щоденний пост «Світло сьогодні» (оновлюється сам), новини міста, питання дня в чаті (/auto off — вимкнути)\n\n"
+              "<b>У чаті сусідів</b> — у відповідь на повідомлення людини\n"
+              "/del — прибрати його\n"
+              "/mute — лише читання на 24 год (/mute 3 — години, /mute 7d — дні)\n"
+              "/unmute — знову дозволити писати\n"
+              "/ban — заблокувати\n"
+              "/porada — спитати автора, чи можна показати пораду в каналі\n"
+              "/chat off — закрити чат на 2 години (пишуть лише адміни), /chat on — відкрити. Це пишіть тут, у боті\n\n"
               "<b>Інше</b>\n"
-              "/stats — підписники, учасники чату, сповіщення, «немає світла»\n"
+              "/stan — чи все працює\n"
+              "/stats — підписники, учасники чату, цифри тижня\n"
               "/links — усі посилання\n\n"
-              "Повідомлення людей бот пересилає вам сюди.")
+              "Повідомлення людей бот пересилає вам сюди. Фото й тексти про небезпечне бот перед публікацією перепитає.")
 
 
 def links_text():
@@ -2039,16 +2050,20 @@ CHAT_FW = []
 FOUND = {}        # this run's found addresses: typed text → street (only the street words go to queries.json, see spell.py)      # [channel message id, chat, its copy in the chat «Новини» topic] — to remove both together
 
 
+def channel_kb(ask=True):
+    row = [{"text": "🏠 Мій графік", "url": SITE}]
+    if links()["chat"]:
+        row.append({"text": "💬 Чат сусідів", "url": links()["chat"]})
+    return {"inline_keyboard": [row] + ([[{"text": "❤️ Підтримати", "url": JAR}]] if ask else [])}
+
+
 def to_channel(html_text, photo=None, poll=None, silent=False, ask=True):
     """Post to the public channel (the bot must be its admin). Returns a line for the owner with the post link.
     ask=False — urgent news: no «Підтримати» under it."""
     name = channel_name()
     if not name:
         return ""
-    row = [{"text": "🏠 Мій графік", "url": SITE}]
-    if links()["chat"]:
-        row.append({"text": "💬 Чат сусідів", "url": links()["chat"]})
-    kb = {"inline_keyboard": [row] + ([[{"text": "❤️ Підтримати", "url": JAR}]] if ask else [])}
+    kb = channel_kb(ask)
     try:
         if poll:
             r = api("sendPoll", chat_id="@" + name, question=poll[0][:300], options=[{"text": o[:100]} for o in poll[1][:10]], is_anonymous=True)
@@ -2148,9 +2163,33 @@ def prune_chat_copies(st, name, mids):
             left.discard(fo.get("message_id"))
 
 
+def run_admin(st, chat, text, photo=None, ok=False):
+    """An owner's command; ok — the owner has confirmed a post that hold() stopped."""
+    if not ok and admin_cmds.hold(st, chat, text, photo):
+        return
+    st.setdefault("posts", [])
+    before, fb0 = len(POSTS), (st.get("fb") or {}).get("last")
+    try:
+        handle_admin(chat, text, st, photo)
+    finally:
+        cmd = (re.match(r"/(\w+)", text) or [None, ""])[1].lower()
+        admin_cmds.remember(st, cmd, POSTS[before:], photo, fb0)
+        st["posts"] = (st["posts"] + POSTS)[-20:]
+        POSTS.clear()
+        keep_copies(st)
+
+
+def keep_copies(st):
+    """The copies in the chat «Новини» topic: written down at once, a run of the bot lives only two minutes (before 30.12 they were lost)."""
+    st["cfw"] = ((st.get("cfw") or []) + CHAT_FW)[-100:]
+    CHAT_FW.clear()
+
+
 def handle_admin(chat, text, st=None, photo=None):
     now = datetime.datetime.now(KYIV)
     cmd0 = (re.match(r"/(\w+)", text) or [None, ""])[1].lower()
+    if admin_cmds.private(st if st is not None else {}, chat, cmd0, text):
+        return
     if cmd0 == "links":
         api("sendMessage", chat_id=chat, text=links_text())
         return
@@ -2172,19 +2211,6 @@ def handle_admin(chat, text, st=None, photo=None):
             api("sendMessage", chat_id=chat, text="Напишіть так:\n/poll Чи є у вас світло? | Так | Ні | Частково")
             return
         api("sendMessage", chat_id=chat, text="✅ Опитування опубліковано." + to_channel("", poll=(parts[0], parts[1:])))
-        return
-    if cmd0 == "undo":
-        name = channel_name()
-        ids = (st or {}).get("posts") or []
-        if not name or not ids:
-            api("sendMessage", chat_id=chat, text="Немає що видаляти: бот ще нічого не публікував у канал.")
-            return
-        mid = ids.pop()
-        try:
-            api("deleteMessage", chat_id="@" + name, message_id=mid)
-            api("sendMessage", chat_id=chat, text=f"🗑 Видалено пост https://t.me/{name}/{mid}")
-        except Exception as e:  # noqa: BLE001
-            api("sendMessage", chat_id=chat, text=f"⚠️ Не вдалося видалити: {html.escape(str(e))[:200]}")
         return
     if cmd0 == "auto":
         arg = re.sub(r"^/auto(?:@\w+)?\s*", "", text).strip().lower()
@@ -2228,6 +2254,13 @@ def handle_admin(chat, text, st=None, photo=None):
             by.setdefault(r["s"], set()).add(r["u"])
         lines.append(f"🔔 Підписані на сповіщення: <b>{len((st or {}).get('sb') or {})}</b>")
         lines.append("🔌 «Немає світла» за годину: " + (", ".join(f"{k} — {len(v)}" for k, v in sorted(by.items())) or "немає"))
+        c = week_counters(st or {}, now, False)
+        wku = (st or {}).get("wku") or {}
+        rows = [("👥 Людей писали боту", len(wku.get("h", [])) if wku.get("w") == now.strftime("%G-W%V") else 0), ("🔎 Відповідей за адресою", c.get("ans", 0)),
+                ("💬 Відповідей у чаті", c.get("grp", 0)), ("🔍 Адрес не знайшов", c.get("nf", 0)), ("🤔 Не зрозумів", c.get("unk", 0)),
+                ("🛡 Прибрано небезпечного в чаті", c.get("safe", 0)), ("❤️ Натиснули «Підтримати»", c.get("don", 0))]
+        if any(n for _, n in rows):
+            lines.append("\n🗓 <b>Цей тиждень</b>\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n))
         lines.append(f"\n🌐 {SITE}")
         api("sendMessage", chat_id=chat, text="\n".join(lines))
         return
@@ -2420,13 +2453,21 @@ def owner_reply(st, msg):
     rt = msg.get("reply_to_message") or {}
     key = f"{msg['chat']['id']}:{rt.get('message_id')}"
     enc = (st.get("fw") or {}).get(key)
-    if not enc:
-        return False
-    to = _dec(enc)
     body = (msg.get("text") or msg.get("caption") or "").strip()
-    if not to or not body:
-        return False
+    if (msg.get("text") or "").startswith("/"):
+        return False                          # «/stats» written as an answer is a command, not a letter to the person
+    to = _dec(enc) if enc else None
+    if not to:
+        if not re.match(r"✉️|🔎 На сайті не знайшло", rt.get("text") or ""):
+            return False
+        api("sendMessage", chat_id=msg["chat"]["id"], text="⚠️ Не надіслано: це повідомлення задавнє, бот уже не пам’ятає, від кого воно.", reply_to_message_id=msg["message_id"])
+        return True
     try:
+        if not msg.get("text"):               # a photo, a voice message: goes to the person too (before 30.12 a photo went to the channel)
+            api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>")
+            api("copyMessage", chat_id=to, from_chat_id=msg["chat"]["id"], message_id=msg["message_id"])
+            api("sendMessage", chat_id=msg["chat"]["id"], text="✅ Надіслано людині.", reply_to_message_id=msg["message_id"])
+            return True
         api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>\n\n" + html.escape(body[:3500]) +
             "\n\n<i>Можна відповісти просто тут, у боті.</i>", reply_markup=MENU)
         api("sendMessage", chat_id=msg["chat"]["id"], text="✅ Надіслано людині.", reply_to_message_id=msg["message_id"])
@@ -3491,11 +3532,8 @@ def handle_private(st, msg):
     if uid in admins() and msg.get("photo"):
         photo = msg["photo"][-1]["file_id"]
         text = (msg.get("caption") or "").strip() or "/post"
-    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss)\b", text):
-        st.setdefault("posts", [])
-        handle_admin(chat, text, st, photo)
-        st["posts"] = (st["posts"] + POSTS)[-20:]
-        POSTS.clear()
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat)\b", text):
+        run_admin(st, chat, text, photo)
         return
     if text and not text.startswith("/") and uid not in admins() and (village_answer(st, msg, chat, text) or noaddr_answer(st, msg, chat, text)):
         return
@@ -3602,6 +3640,9 @@ def handle_callback(st, cb):
         e_ = (st.get("sb") or {}).get(who(cb["from"]["id"]))
         if e_ and e_.get("bkn"):
             e_["bkn"] = 0
+    if data.startswith("ad:"):
+        admin_cmds.tap(st, cb)                  # the owner's buttons
+        return
     if data.startswith("pr_"):
         lively.tap(st, cb)                      # «Порада тижня»
         return
@@ -3647,7 +3688,8 @@ def handle_callback(st, cb):
             if mz.group(1) == "ban":
                 try:
                     api("banChatMember", chat_id=_chat(), user_id=uid_)
-                    api("sendMessage", chat_id=chat, text="⛔ Заблоковано назавжди. Розблокувати: чат → Учасники → «Видалені користувачі».")
+                    api("sendMessage", chat_id=chat, text="⛔ Заблоковано назавжди.",
+                        reply_markup={"inline_keyboard": [[{"text": "↩️ Розблокувати", "callback_data": f"ad:ub:{uid_}"}]]})
                 except Exception as e:  # noqa: BLE001
                     api("sendMessage", chat_id=chat, text=f"Не вдалося заблокувати: {html.escape(str(e)[:120])}")
             else:
@@ -3766,8 +3808,10 @@ def is_admin(chat, uid):
     if not got or time.time() - got[0] > 600:
         try:
             got = (time.time(), {a["user"]["id"] for a in api("getChatAdministrators", chat_id=chat)})
-        except Exception:  # noqa: BLE001
-            got = (time.time(), set())
+        except Exception as e:  # noqa: BLE001
+            # Telegram did not answer: the list we had (else the owner alone), and ask again in a minute — not «nobody is an admin»
+            print("bot: chat admins not read", str(e)[:80])
+            got = (time.time() - 540, got[1] if got else admins())
         _admins[chat] = got
     return uid in got[1]
 
@@ -3990,7 +4034,7 @@ def handle_group(msg, st=None):
                     st["greet"] = (st["greet"] + [nm])[-10:]
         try_delete(chat, msg["message_id"])
         return
-    if lively.porada(st, msg):
+    if lively.porada(st, msg) or admin_cmds.group(st, msg):
         return
     uid = (msg.get("from") or {}).get("id")
     if not uid or is_admin(chat, uid) or (msg.get("sender_chat") or {}).get("id") == chat:
@@ -7958,8 +8002,7 @@ def wait(seconds):
     run_jobs(st, (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, meet_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, morning_digest, hist_record, weekly_personal, monthly_thanks, weekly_quiz, jobs_digest, greet_new, prune_city))
     st["posts"] = (st.get("posts", []) + POSTS)[-20:]
     POSTS.clear()
-    st["cfw"] = (st.get("cfw", []) + CHAT_FW)[-100:]
-    CHAT_FW.clear()
+    keep_copies(st)
     write_out(st, me)
     while True:
         left = int(end - time.time())
@@ -7976,7 +8019,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, admin_cmds.chat_reopen)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
@@ -8014,6 +8057,7 @@ def wait(seconds):
             print("bot: back notify failed", e)
         if ups:
             write_out(st, me)
+    keep_copies(st)
     write_out(st, me)
 
 

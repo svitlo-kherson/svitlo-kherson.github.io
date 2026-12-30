@@ -79,7 +79,23 @@ def mirror(st, text, picture=None, opener=None, png=None):
     f = st.setdefault("fb", {})
     f["n"] = f.get("n", 0) + 1
     f["t"] = int(time.time())
+    if r.get("post_id") or r.get("id"):
+        f["last"] = [str(r.get("post_id") or r["id"]), f["t"]]        # the owner's /undo removes this copy too
     return True
+
+
+def delete(post_id, opener=None):
+    """Remove one post of the Page. True when Facebook confirmed it."""
+    pid, tok = creds()
+    if not (pid and tok and post_id):
+        return False
+    req = urllib.request.Request(API + str(post_id) + "?" + urllib.parse.urlencode({"access_token": tok}), method="DELETE")
+    try:
+        with (opener or urllib.request.urlopen)(req, timeout=40) as r:
+            return bool(json.loads(r.read().decode() or "{}").get("success"))
+    except Exception as e:  # noqa: BLE001
+        print("fb: delete failed", type(e).__name__, getattr(e, "code", ""))
+        return False
 
 
 if __name__ == "__main__":          # Actions → «Facebook: перевірка» — checks the token without posting
