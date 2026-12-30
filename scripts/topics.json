@@ -45,8 +45,10 @@
   "docs",
   "ideas",
   "school",
-  "meet"
+  "meet",
+  "talk"
  ],
  "v8": true,
- "channel_v1": true
+ "channel_v1": true,
+ "v9": true
 }
