@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bot  # noqa: E402
+bot.TRUTH = False   # the rules before 30.12.2026, 21:49 (the switch stays); the new ones: test_truth.py
 
 bad, sent = [], []
 bot.api = lambda m, **k: (sent.append((m, k)), {"message_id": 100 + len(sent)})[1]

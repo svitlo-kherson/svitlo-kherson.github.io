@@ -2,6 +2,7 @@
 import datetime, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import bot
+bot.TRUTH = False   # the rules before 30.12.2026, 21:49 (the switch stays); the new ones: test_truth.py
 K = bot.KYIV
 day = datetime.datetime(2026, 12, 27, tzinfo=K)
 at = lambda h, m: day + datetime.timedelta(hours=h, minutes=m)

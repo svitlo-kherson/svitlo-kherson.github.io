@@ -1571,6 +1571,47 @@ def off_since(st, sub, now):
     return {x["u"] for x in recent_rows(st, sub, t) if x["off"] and x["t"] >= end} & off
 
 
+# «Only what we know» (30.12.2026, the owner: «чтобы небыло неправдивых и неверных информирований»). Checked on the real days
+# 26–30.12. The owner said yes to the rules and the texts on 30.12.2026, 21:49. False → as before.
+#  · «Аварійні відключення в Херсоні» (red bar, red post, pin, Viber, Facebook) — by an official post only;
+#  · neighbours' words are called neighbours' words, stay on the site and in Telegram (can be edited and deleted), never go to Viber/Facebook;
+#  · one more proof each: «немає» must be fresh, «світло дали» must be confirmed (back_sure)
+TRUTH = True
+
+
+def last_words(st, sub, t0, t, web=True):
+    """({who: when} «немає», the same for «є») — what each person said last about the підчерга between t0 and t."""
+    last = {}
+    for x in recent_rows(st, sub, t, web):
+        if t0 <= x["t"] <= t and x["t"] >= last.get(x["u"], (0, 0))[0]:
+            last[x["u"]] = (x["t"], x["off"])
+    return {u: v[0] for u, v in last.items() if v[1]}, {u: v[0] for u, v in last.items() if not v[1]}
+
+
+def back_sure(st, sub, now, since=0):
+    """«Світло дали» can be said aloud: BACK_MIN+ people of the bot (site taps have no names) wrote «є», and no fewer than a quarter of
+    those who wrote «немає» in the hour; BACK_HOLD passed since the first «є», and almost nobody wrote «немає» after it.
+    30.12, 18:52: two «є» in 4.3 — «світло дали», and 26 more people wrote «немає» within the hour."""
+    t = now.timestamp()
+    offs, ons = last_words(st, sub, max(since, t - WINDOW), t, web=False)
+    if len(ons) < max(BACK_MIN, (len(offs) + len(ons)) * BACK_PART):
+        return False
+    first = min(ons.values())
+    after = sum(1 for x in offs.values() if x > first)
+    return t - first >= BACK_HOLD and after * BACK_RATIO <= len(ons)
+
+
+BACK_PART, BACK_RATIO = 0.25, 4
+BACK_MIN, BACK_HOLD = 3, 10 * 60       # 20 or 30 minutes and more people make it later, not more right (checked)
+
+
+def off_fresh(st, sub, now):
+    """«Немає» is still being written: 2+ people in the last 20 minutes and nobody said «є» after them."""
+    t = now.timestamp()
+    offs, ons = last_words(st, sub, t - 20 * 60, t)
+    return len(offs) >= 2 and not (ons and max(ons.values()) > max(offs.values()))
+
+
 def near_off(k, now, mins=35):
     """sched_now said «on», but the next outage (schedule or announcement) starts within `mins` minutes: light switched off a little
     early is not an accident — and ХМВА often announces it a few minutes after it began (26.12: 09:00 outage, post at 09:06)."""
@@ -1615,19 +1656,26 @@ def big_fix_text(items, now, since=None):
 BIG_FIX_ON = True    # the owner saw the text and approved it on 26.12.2026
 
 
-def big_text(items, closed=""):
+def big_text(items, closed="", sure=True):
     """items: [(sub, people, after)] → the channel post. after = «18:00» when light was not given back after an announced outage."""
     late, acc = {}, []
     for sub, n, af in items:
         (late.setdefault(af, []) if af else acc).append((sub, n))
     head = [f"⚠️ <b>Світло не повернули після {af}: {', '.join(s_ for s_, _ in l)}</b>" for af, l in late.items()]
-    if acc:
+    if TRUTH:
+        head = [f"👥 <b>Сусіди пишуть: світло не повернули після {af} — {', '.join(s_ for s_, _ in l)}</b>" for af, l in late.items()]
+        if acc:
+            head.append(f"👥 <b>Сусіди пишуть, що немає світла: {', '.join(s_ for s_, _ in acc)}</b>")
+        head.append("Офіційного повідомлення про аварію поки немає.")
+    elif acc:
         head.append(f"⚠️ <b>Світла немає не за графіком: {', '.join(s_ for s_, _ in acc)}</b>")
     who_ = ", ".join(f"{s_} — {n}" for s_, n, _ in items)
     text = ("\n".join(head) + f"\n\nЗа останню годину так написали сусіди: {who_}.\n"
             "📞 Аварійна Херсонобленерго: (0552) 48-06-20\n\n"
             "У вас так само або вже дали? Натисніть у боті «Немає світла» чи на сайті (після пошуку адреси) «Як у вас зараз?» — так усі бачать, де насправді немає світла.")
-    if closed:
+    if closed and not sure:
+        text += f"\n\nℹ️ <b>{closed} — нових повідомлень «немає світла» майже немає.</b>"      # it went quiet: not the same as «світло є»
+    elif closed:
         text += f"\n\n✅ <b>{closed} — сусіди пишуть, що світло повернули.</b>"
     return text
 
@@ -1721,7 +1769,7 @@ def big_acc_channel(st, now=None, send=None, photo=None):
             bump(st, "ap_bigfix")
             try:
                 red_edit(send, name, cur["mid"], big_text(cur["items"]) + "\n\n" + fx, cur.get("pic"))
-                if not vb_red_drop(st, "subs"):
+                if not TRUTH and not vb_red_drop(st, "subs"):
                     vb(fx, st)
             except Exception as e:  # noqa: BLE001
                 print("bot: big accident correction failed", str(e)[:80])
@@ -1747,8 +1795,8 @@ def big_acc_channel(st, now=None, send=None, photo=None):
             for x in cur["items"]:
                 lc[x[0]] = int(t)
             try:
-                red_edit(send, name, cur["mid"], big_text(cur["items"], cur["closed"]), cur.get("pic"))
-                if not vb_red_drop(st, "subs"):
+                red_edit(send, name, cur["mid"], big_text(cur["items"], cur["closed"], not TRUTH or all(back_sure(st, x[0], now, cur["t"]) for x in cur["items"])), cur.get("pic"))
+                if not TRUTH and not vb_red_drop(st, "subs"):
                     vb(f"✅ {cur['closed']} — сусіди пишуть, що світло повернули: {', '.join(x[0] for x in cur['items'])}.", st)
             except Exception as e:  # noqa: BLE001
                 print("bot: big accident close failed", str(e)[:80])
@@ -1765,7 +1813,8 @@ def big_acc_channel(st, now=None, send=None, photo=None):
                             kb={"inline_keyboard": [[{"text": "📍 Мій графік", "url": "https://svitlo-kherson.github.io/"},
                                                      {"text": "🔌 Повідомити", "url": "https://t.me/svitlokherson_bot?start=nl_"}]]})
         b["cur"] = {"mid": mid, "t": int(t), "items": live, "pic": pic}
-        vb_red(st, "subs", big_text(live), now, [x[0] for x in live])
+        if not TRUTH:
+            vb_red(st, "subs", big_text(live), now, [x[0] for x in live])
         b["n"] = b.get("n", 0) + 1
         bump(st, "ap_big")
     except Exception as e:  # noqa: BLE001
@@ -5229,7 +5278,7 @@ def accidents(st, now=None):
         # within the schedule window ХМВА may announce late: wait until it has run for half an hour
         early_maybe = k[0] == "maybe" and (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440 < 30
         quiet = AB_NOW.get("why") == "official" or not 7 <= now.hour < 22   # 27.12: the city is dark anyway / night — no «схоже на аварію»
-        if not quiet and not (a and a.get("mid")) and n >= ACC_MIN and len(off_since(st, sub, now)) >= ACC_MIN and k[0] in ("on", "maybe") and not late and not early_maybe and not near_off(k, now):
+        if not quiet and not (a and a.get("mid")) and n >= ACC_MIN and len(off_since(st, sub, now)) >= ACC_MIN and (not TRUTH or off_fresh(st, sub, now)) and k[0] in ("on", "maybe") and not late and not early_maybe and not near_off(k, now):
             if k[0] == "maybe":
                 text = (f"⚠️ <b>{sub}: світла немає</b> — {neigh(n)} повідомили. За графіком відключення можливе до {k[2]}, "
                         "але ХМВА його не оголошувала. Можливо, оголосять пізніше або це аварія.\n\n")
@@ -5293,8 +5342,9 @@ def accidents(st, now=None):
             st["lb_dirty"] = 1
         elif a and a.get("mid") and not a.get("end"):
             ons = {r["u"] for r in st["reports"] if r["s"] == sub and not r["off"] and r["t"] >= a["t"]}
-            if (len(ons) >= 2 and n <= 1) or (n == 0 and t - a["t"] > 3 * 3600):
+            if (k[0] == "on" and back_sure(st, sub, now, a["t"]) if TRUTH else len(ons) >= 2 and n <= 1) or (n == 0 and t - a["t"] > 3 * 3600):
                 a["end"] = f"{now:%H:%M}"
+                ons = ons if not TRUTH or k[0] == "on" and back_sure(st, sub, now, a["t"]) else ()      # it just went quiet: nobody confirmed the light
                 if ons and tp.get("light") and chat:
                     try:
                         api("sendMessage", chat_id=chat, message_thread_id=tp["light"], disable_notification=True,
@@ -7500,6 +7550,10 @@ def acc_bar(st, now=None, nj=None):
                 except (TypeError, ValueError, OSError):
                     hold_date = now.date().isoformat()
             off = (b["hold_at"], "", hold_date)    # the long official post scrolled out of news.json — it still holds
+    if TRUTH:
+        nb = []                               # neighbours alone: never «аварійні відключення в Херсоні»
+        if not off and b.get("since"):
+            b["seen"] = 0                     # the official post is over: the bar goes at once, not ten minutes as «за повідомленнями сусідів»
     sig = bool(off) or len(nb) >= AB_SUBS
     if b.get("since") and AB_BACK[0] >= b["since"] - 600:
         sig = False                       # ХМВА: «світло відновлено» — the bar goes now, whatever the old reports say
@@ -7569,6 +7623,9 @@ def ab_post_text(a):
 
 
 def ab_end_text(b):
+    if TRUTH and not AB_BACK[0]:
+        return (f"ℹ️ {datetime.datetime.now(KYIV):%H:%M} — нових офіційних повідомлень про аварію вже 3 години немає. "
+                f"Чи є світло у вашій підчерзі і що пишуть сусіди: {SITE}")
     return f"✅ {datetime.datetime.now(KYIV):%H:%M} — аварійні відключення, схоже, закінчилися: світло дають за графіком. Свій графік: {SITE}"
 
 
@@ -7617,12 +7674,14 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
             if 7 <= now.hour < 22:
                 vb(ab_end_text(p), st)
             else:
+                p["vb_back"] = bool(AB_BACK[0])
                 p["vb_end"] = f"{now:%H:%M}"      # ended at night: «✅» goes to Viber/Facebook at 7:00, not never
         for k in ("mid", "since", "vb", "txt", "pic", "tries"):
             p.pop(k, None)
     if p.get("vb_end") and 7 <= now.hour < 22:
         if not up:
-            vb(f"✅ Аварійні відключення закінчилися вночі (о {p['vb_end']}): світло дають за графіком. Свій графік: {SITE}", st)
+            vb(f"ℹ️ Нових офіційних повідомлень про аварію немає з ночі. Чи є світло у вашій підчерзі: {SITE}"
+               if TRUTH and not p.get("vb_back") else f"✅ Аварійні відключення закінчилися вночі (о {p['vb_end']}): світло дають за графіком. Свій графік: {SITE}", st)
         p.pop("vb_end", None)
     if not up or not name:
         return
@@ -7665,7 +7724,7 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar pin failed", str(e)[:80])
     big = (st.get("big") or {}).get("cur") or {}
-    if not (big and now.timestamp() - big.get("t", 0) < 3600):       # the big-accident post went to Viber within the hour
+    if TRUTH or not (big and now.timestamp() - big.get("t", 0) < 3600):       # the big-accident post went to Viber within the hour
         p["vb"] = bool(vb_red(st, "city", ab_post_text(AB_NOW).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", ""), now))
 
 
