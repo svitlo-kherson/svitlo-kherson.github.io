@@ -13,12 +13,12 @@ D = datetime.datetime(2027, 1, 16, 18, 5, tzinfo=bot.KYIV)                      
 st = {"wk": {"w": D.strftime("%G-W%V"), "ads": 24, "petn": 2, "msg": 503}}
 for i in range(12):
     d = D - datetime.timedelta(days=11 - i)
-    cw.collect(st, d, {"transport": {"d": d.date().isoformat(), "bus": ["3", "14"] + (["48"] if i == 11 else []), "trol": ["9"]}, "jobs": [{"id": 300 + i, "d": d.date().isoformat()}]})
-assert len(st["cw"]["rt"]) == 7 and len(st["cw"]["jobs"]) == 7
+    cw.collect(st, d, {"transport": {"d": d.date().isoformat(), "bus": ["3", "14"] + (["48"] if i == 11 else []), "trol": ["9"]}, "jobs": [{"id": 300 + i, "d": d.date().isoformat()}] + ([{"id": 311, "src": "rk", "d": d.date().isoformat()}] if i == 11 else [])})
+assert len(st["cw"]["rt"]) == 7 and len(st["cw"]["jobs"]) == 8
 fc = lambda: {"time": [(D.date() + datetime.timedelta(days=i)).isoformat() for i in range(8)], "temperature_2m_min": [-2.4] * 8, "temperature_2m_max": [5.6] * 8,  # noqa: E731
               "precipitation_probability_max": [0, 0, 0, 0, 80, 0, 0, 0], "weather_code": [61] * 8}
 t = cw.text(st, D, fc)
-for want in ("автобуси №3, №14 і тролейбуси №9.", "<b>7</b> нових вакансій", "<b>24</b> оголошення", "від −2° до +6°, дощ у середу", "22 січня — День Соборності", "<b>503</b> повідомлення", "загубилися"):
+for want in ("автобуси №3, №14 і тролейбуси №9.", "<b>8</b> нових вакансій у Херсоні: https://svitlo-kherson.github.io/robota.html", "<b>24</b> оголошення", "від −2° до +6°, дощ у середу", "22 січня — День Соборності", "<b>503</b> повідомлення", "загубилися"):
     assert want in t, (want, t)
 assert "№48" not in t and not bot.war_kind({"text": t}, {}), t
 assert "503" not in cw.text(dict(st, cw=dict(st["cw"], since=D.date().isoformat())), D, fc)       # counted for a part of the week: not told
