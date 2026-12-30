@@ -64,7 +64,6 @@ h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0;font-weight:700}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:4px solid var(--now);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
 /* computer: two columns — address and schedule on the left, weather, city and tips on the right */
 .cols,.colL,.colR{display:contents}
 .usef,.ucol{display:contents}
@@ -72,7 +71,6 @@ button,input{font:inherit;color:inherit}
  .ucol{display:flex;flex-direction:column;gap:12px;min-width:0}.ucol>.wrap{max-width:none;padding-inline:0;margin:0;width:100%}.usef summary{min-height:60px;box-sizing:border-box}}
 @media(min-width:1000px){.cols #jobsw,.cols #tips,.cols #volt,.cols #pwr{padding-top:12px}.cols #jobsw summary,.cols .tips>summary{min-height:60px;box-sizing:border-box}.usef:not(:has(section)){display:none}}
 @media(min-width:1200px){.usef{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:0 36px}}
-
 main{display:flex;flex-direction:column}
 .colL>.wrap,.colR>.wrap{width:100%}
 html:not(.cmp) #morew,html:not(.cmp) #qall{display:none!important}
@@ -127,7 +125,6 @@ body{zoom:var(--uz,1)}
 @media(min-width:1280px){body{zoom:calc(1.1*var(--uz,1))}}
 @media(min-width:1480px){body{zoom:calc(1.2*var(--uz,1))}}
 @media(min-width:1800px){body{zoom:calc(1.32*var(--uz,1))}}
-
 .pwb{padding:0 16px 14px;display:grid;gap:10px}
 .pwh,.pwn{margin:0;font-size:16px;line-height:1.45;color:var(--mute)}.pwh b{color:var(--ink)}
 .pwl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px}
@@ -138,7 +135,6 @@ body{zoom:var(--uz,1)}
 .pr>span:not(.w){overflow-wrap:break-word}
 @container (max-width:300px){.vtk span{font-size:12.5px}.vtk span:nth-child(4){display:none}}@container (max-width:220px){.vtk span:nth-child(6){display:none}}
 @container (max-width:280px){.pr{grid-template-columns:26px minmax(0,1fr)}.pr input{grid-row:span 2}.pr .w{grid-column:2;text-align:left}}
-
 .pr .w{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .pr:has(input:checked){box-shadow:inset 0 0 0 2px #23824a;background:light-dark(#eef8f1,#14281b)}
 .pr.hv .w{color:light-dark(#b3261e,#ff8a7a)}
@@ -147,24 +143,19 @@ body{zoom:var(--uz,1)}
 .pwt2 .tot{font-size:22px;font-weight:700}.pwt2 .tot b{color:var(--on)}
 .pwt2 .clr{justify-self:start;margin-top:4px;background:transparent;color:#f6f4ec;border:1px solid #f6f4ec88;border-radius:10px;padding:6px 12px;font:inherit;font-size:15px;cursor:pointer;min-height:40px}
 .pwt2 .wr{color:#ffb4a8}
-
 .top .snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .top>.wrap,.top>.sky{position:relative;z-index:1}
-
 .ret #ans{order:2}.ret #fw{order:3}
 .ret #fw .step small,.ret #fw .gps{display:none}
 .ret #fw .form{padding-block:14px}
 .newsc .al{font-weight:400;font-size:.85em;color:var(--mute)}
-
 @media(max-width:700px){.step:has(#st:not(:placeholder-shown))>small{display:none}}
-
 .foot details.more{margin:12px auto 0;max-width:560px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
 .foot details.more>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 14px;font-weight:700;font-size:17px;cursor:pointer}
 .foot details.more>summary::-webkit-details-marker{display:none}
 .foot details.more>summary .cv{transition:transform .2s}.foot details.more[open]>summary .cv{transform:rotate(180deg)}
 .foot details.more>.svc{padding:0 8px 8px}
 @media(min-width:1000px){.fz>details.more{grid-column:1/-1;width:100%;max-width:none}.fz>details.more>.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:6px}}
-
 #thxr{order:3}.ret #thxr{order:2}
 .thxr{margin:12px 0 4px;border-radius:16px;padding:14px 16px;background:light-dark(#fff6cf,#2e2810);box-shadow:inset 0 0 0 2px var(--on);display:grid;gap:12px}
 .dgoal{margin:10px auto 2px;max-width:420px;width:100%;text-align:left}
@@ -176,10 +167,8 @@ body{zoom:var(--uz,1)}
 .thxr-b a,.thxr-b button{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;text-decoration:none}
 .thxr-b a{background:#141519;color:#f6f4ec}
 .thxr-b button{background:transparent;border:2px solid var(--ink);color:var(--ink)}
-
 #ans .warn a.call,#ans .warn a.call span{background:var(--bg);color:var(--ink)}#ans .warn a.call{border:2px solid var(--ink);box-shadow:none}
 #ans .warn a.call svg{color:light-dark(#1d7044,#6fd99c)}
-
 /* colours: emergency numbers and services are easy to tell apart */
 .sos a.e0{grid-column:1/-1;flex-direction:row;gap:12px;min-height:56px!important;padding:8px 14px;text-align:left;box-shadow:inset 0 0 0 2.5px #6a1b9a;background:light-dark(#f5ecfa,#2a1736)}.sos a.e0 b{color:light-dark(#5a1585,#e2b3ff);font-size:30px!important}.sos a.e0 b{flex:none}.sos a.e0 span{font-weight:600;min-width:0}
 .pwn.rep{background:light-dark(#ffe9d6,#3a240f)!important;box-shadow:inset 4px 0 0 #e65100}
@@ -287,7 +276,6 @@ body.has-fab .foot{padding-bottom:90px}
 .fz .fc,.fz details.more{container-type:inline-size}
 .svc b,.svc small{overflow-wrap:break-word}
 @container (max-width:19.5em){.svc a{grid-template-columns:auto minmax(0,1fr)!important;padding-block:8px}.svc a .ic{grid-row:span 2}.svc a .nm{grid-column:2;font-size:18px}.sos{grid-template-columns:1fr 1fr!important}.sos a{min-height:52px}}
-
 .c-water{--c:#1e88e5}.c-gas{--c:#0277bd}.c-gas .ic svg{display:block}.c-heat{--c:#e65100}.c-gov{--c:#3949ab}.c-pens{--c:#8e24aa}.c-tax{--c:#2e7d32}.c-doc{--c:#00897b}.c-job{--c:#6d4c41}.c-post{--c:#f9a825}.c-np{--c:#d32f2f}.c-bank{--c:#2e7d32}.c-law{--c:#5e35b1}
 .c-psy{--c:#00838f}.c-lift{--c:#6d4c41}.c-lift .ic svg{display:block}
 .phones{margin:22px 0 0;text-align:left;font-size:17px}.phones>h3{font-size:22px;text-align:center;margin:0}.phs{margin:4px 0 10px;text-align:center;font-size:16px;color:var(--mute)}
@@ -319,16 +307,11 @@ body.has-fab .foot{padding-bottom:90px}
 @container (max-width:19.5em){.pmb{grid-template-columns:1fr!important}}@container (max-width:18.45em){.bks .nm svg{display:none}.bks .nm{font-size:17px!important}.bks a{column-gap:10px!important;padding-inline:10px!important}.bks .bki{width:36px;height:36px;font-size:17px}.bks a{grid-template-columns:auto minmax(0,1fr)!important;grid-template-areas:"ic nm" "ic num" "ic sm"!important;text-align:left!important;justify-items:start!important}}
 .post-m{margin:18px 8px 4px;font-size:17px;line-height:1.5;text-align:center}.pmh{margin:0 0 8px;font-weight:700}.pmb{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:0 auto}.post-m a{display:flex;justify-content:center;align-items:center;gap:6px;min-height:52px;margin:0;white-space:nowrap;padding:6px 16px;border:2px solid var(--ink);border-radius:12px;font-weight:700;color:inherit;text-decoration:none;background:var(--bg)}.post-m small{display:block;margin-top:6px;font-size:15px;color:var(--mute)}
 @media(max-width:420px){.svc a{gap:2px 8px;padding-left:8px}}@media(max-width:350px){.svc a .ic{display:none}.svc a{grid-template-columns:minmax(0,1fr) auto!important}}
-
 .top .wrap{position:relative}
 .fsz{position:absolute;top:0;right:max(0px,calc(4vw - 8px));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 10px;border-radius:999px;border:2px solid #f6f4ec99;background:#ffffff14;color:#f6f4ec;font:inherit;font-weight:700;font-size:17px;line-height:1.1;cursor:pointer;z-index:2}
 .fsz svg{flex:none;color:var(--on)}.fsz[data-on="1"]{background:var(--on);color:#141519;border-color:var(--on)}.fsz[data-on="1"] svg{color:#141519}
 @media(max-width:1140px){.fsz{position:static;margin:0 0 4px auto;display:flex;width:fit-content}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-
-
-
 .wxm{margin-top:10px;border-radius:12px;background:#ffffff0f}
 .wxm>summary,.fxd>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;cursor:pointer;font-weight:700}
 .wxm>summary{padding:6px 12px;font-size:17px;color:#f6f4ec}
@@ -336,12 +319,9 @@ body.has-fab .foot{padding-bottom:90px}
 .wxm[open]>summary .cv,.fxd[open]>summary .cv{transform:rotate(180deg)}
 .wxm>.chips,.wxm>.strip,.wxm>.src{margin-left:10px;margin-right:10px}.wxm>.src{display:block;padding-bottom:10px}
 .fxd>summary h2{margin:0}
-
 .sb-k{margin-top:10px}
 .sb .btn.pri{margin-top:10px}
-
 /* gentle donations */
-
 .ndg{position:relative;border-radius:18px;padding:14px 44px 14px 16px;background:light-dark(#fff7d6,#2b2614);border:1.5px solid #f2c94c;margin-top:10px}
 .ndg p{margin:0 0 10px;font-size:16px;line-height:1.4}
 .ndg .dnq{margin:0 0 6px}
@@ -379,7 +359,6 @@ body.has-fab .foot{padding-bottom:90px}
  #poster .pf{font-size:11pt;margin-top:8mm;text-align:center}
  @page{size:A4;margin:8mm}
 }
-
 /* автомати */
 .tips .brk ul,.tips .brk ol{font-size:16px}
 .tips .brk li{display:list-item}.tips .brk li span{width:auto;flex:initial;font-size:inherit}
@@ -403,8 +382,6 @@ body.has-fab .foot{padding-bottom:90px}
 .bwarn{background:light-dark(#fdecea,#3a1d1d);border-radius:12px;padding:10px 12px}
 .bfit{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bfit b{padding:2px 8px;border-radius:8px;font-size:14px}
 .bfit .ok{background:#e3f4e5;color:#1b5e20}.bfit .mid{background:#fff3cd;color:#7a5200}.bfit .no{background:#fde2e1;color:#a11d1d}
-
-
 /* підтримати і розкажіть сусідам */
 .tfx{list-style:none;padding:0;margin:4px 0 14px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .tfx li{font-size:14px;line-height:1.2;padding:6px 10px;border-radius:999px;background:#ffffffb3;color:#141519;font-weight:600}
@@ -421,7 +398,6 @@ body.has-fab .foot{padding-bottom:90px}
 .shr a svg{flex:none}
 .thx-sh .shx span{white-space:nowrap}@media(max-width:340px){.thx-sh .shr,.thx-sh .shx{grid-template-columns:1fr}}@media(max-width:440px){body[style*='1.22'] .thx-sh .shr,body[style*='1.22'] .thx-sh .shx{grid-template-columns:1fr}}.thx-sh>small{display:block;line-height:1.45;margin:4px auto 12px;max-width:380px}
 @media(max-width:430px){.thx-sh .shx .sh2,.thx-sh .shx .qrb{font-size:16.5px!important;gap:6px;padding:0 6px!important}.thx-sh .shx svg{width:20px;height:20px}}
-
 /* розкривні блоки: однакові, зрозуміло що натискати */
 #jobsw .jobs,#tips .tips,#volt .tips,#pwr .tips{width:100%!important;max-width:none!important;margin-inline:0!important;box-sizing:border-box}
 #jobsw,#tips,#volt,#pwr{display:block}
@@ -442,7 +418,6 @@ html.dnd .tdn .tda,.tdn .tdb{display:none}html.dnd .tdn .tdb{display:inline}
 .phj a{justify-content:space-between!important;min-height:52px!important;border-radius:14px!important;font-size:16px!important;padding:6px 12px!important;white-space:normal!important;box-shadow:inset 0 0 0 2px var(--ink)!important}
 .phj a::after{content:'▾';font-size:15px;margin-left:6px;flex:none}
 .phj a[aria-expanded=true]::after{content:'▴'}
-
 /* «Розкажіть сусідам»: one big button per row, a clear label, a hint */
 .thx-sh .shr,.thx-sh .shx{grid-template-columns:1fr!important}
 .thx-sh .shr a,.thx-sh .shx>*{justify-content:flex-start!important;text-align:left;padding:8px 16px!important;gap:12px!important}
@@ -451,7 +426,6 @@ html.dnd .tdn .tda,.tdn .tdb{display:none}html.dnd .tdn .tdb{display:inline}
 .thx-sh .shl b{font-size:18px}.thx-sh .shl small{font-size:14px;font-weight:600;opacity:.75}
 .thx-sh .shcp{display:none}html.nosh .thx-sh .shcp{display:block}html.nosh .thx-sh .shon2{display:none}
 .thx-sh svg{width:24px!important;height:24px!important}
-
 /* канал і чат: живі картки з ясною дією */
 .tgk2{display:grid;gap:12px;margin-top:14px;width:min(100%,460px);margin-inline:auto;text-align:left}
 .tgk{display:flex!important;flex-direction:column;gap:10px;padding:16px!important;border-radius:20px;text-decoration:none!important;background:light-dark(#fff,#1c222c)!important;color:var(--ink)!important;
@@ -475,16 +449,13 @@ html.dnd .tdn .tda,.tdn .tdb{display:none}html.dnd .tdn .tdb{display:inline}
 @keyframes tgdot{50%{opacity:.35;transform:scale(.8)}}
 .hchips a.hc1{animation:tgpulse 2.2s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.tgk-chat .tgk-b,.hchips a.hc1,.tgk-live i{animation:none}}
-
 .tgk-b span{white-space:nowrap}
 .phj a{white-space:nowrap!important;gap:6px}
 @media(max-width:440px){body[style*='1.22'] .phj a{font-size:14.5px!important;padding:6px 9px!important}body[style*='1.22'] .tgk-b{font-size:17px}body[style*='1.22'] .tgk-h b{font-size:18px!important}}
 @media(max-width:380px){body[style*='1.22'] .phj a{font-size:13.5px!important;padding:6px 7px!important;gap:4px}.phj a::after{margin-left:3px}}
-
 /* only possible by the schedule (ХМВА did not announce): striped orange */
 .dbar .bar i.pos,.qc .mb i.pos{background:repeating-linear-gradient(135deg,#f5a623 0 5px,#f8c46f 5px 10px)!important;opacity:.75}
 .dbar .lgd .p::before{background:repeating-linear-gradient(135deg,#f5a623 0 4px,#f8c46f 4px 8px)}
-
 /* emergency phones moved up, right before the weather: a card, one column everywhere */
 #sosw{order:5;padding-top:12px}
 #sosw .foot{background:var(--card);border:0;border-radius:18px;box-shadow:inset 0 0 0 2px var(--line);padding:16px;font-size:17px}
@@ -495,7 +466,6 @@ body.has-fab #sosw .foot{padding-bottom:16px}
 #sosw .calls{grid-template-columns:1fr!important}
 #sosw .sos a.e0{grid-column:1/-1}
 #sosw .fz>.fc:nth-child(3)>.svc{grid-auto-rows:auto}
-
 /* neighbours chatting from the windows of the skyline */
 .skyb{position:absolute;bottom:36%;max-width:min(44%,240px);background:#fffdf3;color:#1a1f27;font-size:14px;font-weight:650;line-height:1.25;padding:6px 10px;border-radius:12px;box-shadow:0 3px 12px rgba(0,0,0,.35);pointer-events:none;z-index:2;opacity:0;transform:translateY(6px) scale(.92);transition:opacity .35s,transform .35s;overflow-wrap:anywhere}
 .skyb.in{opacity:1;transform:none}
@@ -503,7 +473,6 @@ body.has-fab #sosw .foot{padding-bottom:16px}
 .skyb.r::after{left:auto;right:var(--tx,18px)}
 .skyb.dk{background:#ffe9a8}.skyb.dk::after{border-top-color:#ffe9a8}
 @media(prefers-reduced-motion:reduce){.skyb{transition:opacity .2s;transform:none}}
-
 /* footer: even spacing — same air above and below, phones grid centred, 3 columns on a computer */
 footer.foot{padding-block:clamp(24px,4vw,36px)}
 body.has-fab footer.foot{padding-bottom:calc(clamp(24px,4vw,36px) + 72px)}
@@ -516,14 +485,12 @@ body.has-fab footer.foot{padding-bottom:calc(clamp(24px,4vw,36px) + 72px)}
 @media(min-width:760px){.phj{grid-template-columns:repeat(3,1fr)!important;max-width:720px!important}
  .phones .pg.open{grid-column:1/-1;width:100%;max-width:980px;justify-self:center;margin-inline:auto}
  .phones .pg.open:not(.pgw)>.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:8px;grid-auto-rows:1fr}}
-
 /* one even step between the blocks of the page (phone and computer); empty blocks take no space */
 main .wrap:is(#mine,#nudge,#fw,#ans,#sumw,#newsw,#cityd,#day,#sosw,#wxw,#trnw,#fxw,#trk,#jobsw,#tips,#volt,#pwr){padding-top:16px!important;padding-bottom:0!important}
 #chgn>.chgn:first-child{margin-top:0}
 @media(min-width:1000px){.cols>.colR{padding-top:0!important}}
 main .wrap:is(#newsw,#cityd,#sosw,#wxw,#trnw,#fxw,#trk,#jobsw,#tips,#volt,#pwr,#day)>:first-child:not([hidden]){margin-top:0!important}
 main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:empty))){display:none!important}
-
 /* queue cards on a day of ХМВА announcements: a legend under the bar, and the hours are labelled «possible» */
 .qc .qlg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;line-height:1.3;margin-top:6px}
 .qc .qlg span::before{content:"";display:inline-block;width:16px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
@@ -531,7 +498,6 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .qc .qlg .d::before{background:#111}.qc.off .qlg .d::before{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
 .qc .qlg .p::before{background:repeating-linear-gradient(135deg,#f5a623 0 4px,#f8c46f 4px 8px)}
 .qc:not([open]) .hr2.adh .hr{display:block!important;flex-basis:100%;font-size:15px!important;margin:2px 0 2px!important;opacity:.9}
-
 /* computer: «support» and «tell neighbours» side by side, top-aligned; the two Telegram cards in one row under them */
 @media(min-width:1000px){
  .thxc{align-items:start!important}
@@ -554,7 +520,6 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .thx-sh .hlp-s{display:none}.thx-sh.shon .hlp-s{display:block}
 .thx-sh{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:stretch}.thx-sh>*{grid-column:1/-1}.thx-sh>.sh2,.thx-sh>.qrb{grid-column:auto;width:auto!important;min-height:52px}
 .chgn{position:relative;padding-right:44px!important}.chgn .chx{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;cursor:pointer}
-
 /* cozy touches: status icon, countdown, subqueue buttons, merged street lists, winter garland */
 .qc .st .sti{font-style:normal;margin-right:6px;font-size:.95em}
 .qc .st .cnt{display:inline-block;margin-top:4px;padding:1px 9px;border-radius:999px;font-size:15px;font-weight:600;background:#14151914}
@@ -578,12 +543,10 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .garland i:nth-child(4n+1){--c:#ffd23f}.garland i:nth-child(4n+2){--c:#ff8a3d}.garland i:nth-child(4n+3){--c:#ff6b8b}.garland i:nth-child(4n){--c:#6fd39a}
 @keyframes glow{0%,100%{opacity:1}50%{opacity:.4;box-shadow:0 0 3px 0 transparent}}
 @media (prefers-reduced-motion:reduce){.garland i::after{animation:none}}
-
 .fct{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#f1f4ff;color:#141519;font-size:16px;line-height:1.4}
 .fct small{display:block;margin-top:3px;font-size:13px;opacity:.7}
 .qc .fct{margin:6px 0 8px;font-size:15px}
 :root[data-theme=dark] .fct{background:#1e2333;color:#eef1fb}
-
 .tl2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 16px 10px}
 .tl2 .hb{background:var(--card,#fff);color:inherit;border:2px solid #d9d4c2;text-align:left;justify-content:flex-start;padding:8px 12px;gap:10px}
 .tl2 .hb>span:first-child{font-size:26px}.tl2 .hb small{display:block;font-size:14px;font-weight:500;opacity:.75;margin-top:2px}
@@ -592,7 +555,6 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .calp[hidden]{display:none}.calp p{margin:0 0 10px}.calb{display:grid;gap:8px;margin-bottom:8px}.calb .btn{justify-content:center;text-align:center;text-decoration:none}
 .tl2 .hb[aria-expanded="true"]{background:#fff8d6;color:#141519;border-color:#e0b400}.calp small{display:block;font-size:14px;opacity:.8}
 :root[data-theme=dark] .tl2 .hb{border-color:#4a4b52}:root[data-theme=dark] .calp{background:#2a2614;color:#f6f0d6}
-
 /* variant «спокійний і великий»: a clear question, «зараз у місті», past hours */
 .askq{margin:0 0 6px;font-size:clamp(24px,6.6vw,30px);line-height:1.15;font-weight:800;letter-spacing:-.01em}
 .citynow{margin:2px 0 12px;padding:12px 14px;border-radius:14px;background:var(--card);border:2px solid light-dark(#e0dccd,#3a3b42);font-size:18px;line-height:1.4}
@@ -809,7 +771,6 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .foot .call{width:100%;min-height:48px;font-size:inherit;padding:4px 8px;gap:6px;border-radius:12px}.foot .call small{font-size:.8em;font-weight:600;opacity:.85}
 .foot .call svg{width:20px;height:20px}
 .foot .calls a.call,.foot .calls a.call span{background:var(--on);color:#141519}.foot .calls a.call{border:2px solid #141519;box-shadow:0 3px 0 #141519}.foot .calls a.call small{opacity:.8}
-
 .call{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px 20px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:22px;font-weight:700;text-decoration:none;white-space:nowrap;width:min(100%,320px)}
 .call:active{transform:translateY(1px)}
 .foot a.call,.warn a.call,a.call{color:var(--bg)}
@@ -842,14 +803,12 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .shw>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;font-size:18px;font-weight:700;box-shadow:inset 0 0 0 2px var(--line);background:var(--card)}
 .shw>summary::-webkit-details-marker{display:none}
 .shw[open]>summary{margin-bottom:8px}
-
 .shc{border-radius:16px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
 .shc h2{font-size:20px;margin:0 0 4px}.shc p{margin:0 0 10px;font-size:17px;color:var(--mute)}
 .dbar{margin:14px 16px 0}
 .dbar .dbt{margin:0 0 26px;font-size:18px}
 .dbar .bar{position:relative;height:30px;border-radius:10px;background:var(--on);overflow:visible;box-shadow:inset 0 0 0 1px #0002}
 .dbar .bar i{position:absolute;top:0;bottom:0;background:var(--off)}
-
 .dbar .nw{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--now);border-radius:2px}
 .dbar .nw span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:14px;font-weight:700;color:light-dark(#b3261e,#ff8a7a);white-space:nowrap}
 .dbar .tks{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
@@ -1032,7 +991,6 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .qc .hr2 .hr{display:block;flex-basis:100%;margin:0!important;font-size:16px!important;opacity:.9}.qc .hr2 .pls{margin:0!important;gap:5px!important}
 .qc .pl{font-size:17px!important;padding:2px 8px!important}
 .qc .mo2{margin-top:10px!important;padding-top:8px!important;font-size:16px!important}.qc .mo2 i{width:36px!important;height:36px!important}
-
 .qc .ds2>summary,.nr .ds2>summary{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:0}
 .qc .ds2>summary>span,.nr .ds2>summary>span{grid-column:1;overflow-wrap:break-word;min-width:0}
 .qc .ds2>summary>small,.nr .ds2>summary>small{grid-column:1;grid-row:2;white-space:normal}
@@ -1078,7 +1036,6 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .thx-sh .hb.sh2{width:min(100%,420px);min-height:56px;background:#fff8d6;color:#141519;border-color:#141519}.thx-sh .hb.sh2[aria-expanded=true]{background:#141519;color:#fff}
 .thx-sh .hlp-s{width:min(100%,420px)}
 .thx1{container-type:inline-size}@container (max-width:290px){.hlp-b{grid-template-columns:1fr}}
-
 .thx1 a.hb{display:inline-flex;gap:8px;align-items:center;min-height:48px;padding:6px 16px;border-radius:12px;background:var(--on);color:#141519;font-weight:700;font-size:18px;text-decoration:none}
 .thx1 a.hb svg{color:#d7361f}
 /* donate has its own colour (rose) so it never blends into the yellow site; a slow ring and a beating heart draw the eye.
@@ -1145,7 +1102,6 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .totop.show{opacity:.92;transform:none;pointer-events:auto}.totop.show:hover,.totop.show:focus-visible{opacity:1}.totop.show.away{opacity:0;transform:translateY(20px);pointer-events:none}
 .totop svg{width:26px;height:26px;margin-bottom:1px}
 @media(max-width:420px){.totop{width:52px;height:52px;font-size:0;right:10px;bottom:max(12px,env(safe-area-inset-bottom));box-shadow:0 2px 8px #0005,0 0 0 2px #141519}.totop svg{width:24px;height:24px;margin:0}}
-
 /* ===== design «А · спокійний і великий» (21.12): light compact header, the saved address as a big dark card, a clear search card ===== */
 .top{background:light-dark(#fbf8ef,#16171b);color:var(--ink);padding:14px 0 6px;border-bottom:2px solid light-dark(#efe9d6,#26282e)}
 .top .snow{display:none}
@@ -1167,7 +1123,6 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .go{background:#141519;color:#fff;border-color:#141519;box-shadow:0 3px 0 #000}
 :root[data-theme=dark] .go{background:var(--on);color:#141519;border-color:var(--on);box-shadow:0 3px 0 #8a6d00}
 .askq{font-size:clamp(26px,7vw,32px)}
-
 /* ===== centering (21.12, after a phone screenshot) ===== */
 .top .wrap{text-align:center}
 .top h1 .home{justify-content:center}
@@ -1188,7 +1143,6 @@ section.wrap h2{text-align:center}
 .eve{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:light-dark(#eef1ff,#20243a);color:var(--ink);font-size:18px;line-height:1.4;border:2px solid light-dark(#c9d0f5,#353b60)}
 .eve small{display:block;margin-top:4px;font-size:15px;color:var(--mute)}
 .tfh{margin:10px 0 2px;font-weight:800}
-
 /* ===== preview 21.12 #2: everything stays in view; each part says what it is for ===== */
 .sign{display:flex;align-items:center;gap:12px;margin:6px 0 12px;padding:12px 14px;border-radius:16px;background:#141519;color:#fff;text-align:left}
 .sign .si{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--on);font-size:26px}#day .sign .si{background:#141519;box-shadow:inset 0 0 0 2px #ffd23f}/* the yellow ⚡ on a dark tile: on yellow it disappeared */
@@ -1220,10 +1174,8 @@ section.wrap h2{text-align:center}
 .dnam.dark a.pop{background:#ffd23f;color:#141519;box-shadow:none}
 .dnf{margin:0;font-size:15px;opacity:.75}
 .dnthx{margin:2px 0 0;font-size:16px;color:#ffd23f;font-weight:700}
-
 .thxc .thx-a .dnA{display:grid!important;gap:12px!important;padding:22px 18px 20px!important;border-radius:22px!important;justify-items:center!important;box-sizing:border-box}
 .thxc .thx-a .dnA>*{margin-top:0;margin-bottom:0}
-
 /* ===== streets of a черга (21.12): each підчерга its own card, districts as big rows, streets as a clean list ===== */
 .qb{padding:12px!important;background:light-dark(#f6f4ec,#17181c)!important;border-radius:16px!important}
 .qb .qbi{display:flex;gap:10px;align-items:flex-start;margin:2px 2px 12px!important;font-size:17px;line-height:1.4}
@@ -1255,7 +1207,6 @@ section.wrap h2{text-align:center}
 @media(min-width:1000px){.thxc .thx-sh{align-self:center!important}
  .shqr{display:flex;align-items:center;gap:14px;margin-top:6px;padding:12px 14px;border-radius:16px;background:#fff;color:#141519;text-align:left}
  .shqr{width:min(100%,460px);box-sizing:border-box;justify-self:center;margin-inline:auto}.shqr svg,.shqr .qrimg{width:120px!important;height:120px!important;flex:none}.shqr p{margin:0;font-size:16px;line-height:1.4}}
-
 /* ===== «Корисне» tiles (21.12): lower, bigger titles, even gaps — one calm list ===== */
 .jobs>summary,#tips .tips>summary,#volt .tips>summary,#pwr .tips>summary,#trnw .tips>summary,#trk .tips>summary{min-height:76px!important;padding:12px 14px!important}
 .jobs>summary b,.jobs>summary span,.tips>summary>span{font-size:18px!important;line-height:1.25}
@@ -1264,10 +1215,8 @@ section.wrap h2{text-align:center}
 main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 #fxw .fx,#trk .fx{padding:16px!important}
 .qb .qbi>span:first-child{margin-right:2px}
-
 .dnq a small.dcap{display:block;font-size:12.5px;font-weight:600;opacity:.85;line-height:1.1;margin-top:1px;white-space:normal;text-align:center}
 @media(min-width:1000px){.thx-sh .shqr{width:min(100%,420px)!important;margin:6px auto 0!important;border-radius:16px;box-shadow:inset 0 0 0 2px #141519}}
-
 /* ===== header: the Dnipro at dusk (21.12) — a warm sky over the city, the river with lights on the water, a watermelon moon ===== */
 .top{background:linear-gradient(180deg,light-dark(#fbf8ef,#14172a) 0%,light-dark(#fbf3e2,#1a1f3a) 55%,light-dark(#ffe2b8,#2a2550) 88%,light-dark(#ffd09a,#3a2c55) 100%)!important;overflow:hidden}
 .top>.wrap,.top .sky{position:relative;z-index:2}
@@ -1285,7 +1234,6 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 @keyframes river{from{background-position:0 0}to{background-position:97px 0}}
 @media (prefers-reduced-motion:reduce){.top .melon,.river i{animation:none}}
 .top{border-bottom:0!important;padding-bottom:0!important}
-
 /* the embankment: port cranes, lamps and a railing along the Dnipro, a river tram, reeds of the плавні, gulls */
 .top .gulls{position:absolute;z-index:1;left:clamp(14px,8vw,140px);top:clamp(46px,7vw,40px);width:clamp(48px,6vw,80px);color:light-dark(#5b6472,#c9d1dc);opacity:.7;animation:gulls 9s ease-in-out infinite}
 @keyframes gulls{0%,100%{transform:translate(0,0)}50%{transform:translate(8px,-4px)}}
@@ -1297,7 +1245,6 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .river .reeds{position:absolute;bottom:0;height:120%;width:auto;z-index:3}
 .river .rl{left:-6px}.river .rr{right:-6px;transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){.top .gulls,.river .boat{animation:none}.river .boat{left:30%}}
-
 .river{height:clamp(22px,2.6vw,30px)!important;overflow:visible!important}
 .lamps{height:22px!important;margin-top:-22px!important;background-size:60px 22px!important}
 .river .boat{height:88%!important;top:3px!important}
@@ -1310,7 +1257,6 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 .river .reeds g:first-child{stroke:#4f7a3f}
 .top .cranes{width:clamp(96px,10vw,150px)!important}
 .top .cranes g{stroke:#4a5366}
-
 .dnmk{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:-2px 0 0;line-height:1}
 .dnmk span{display:inline-block;filter:drop-shadow(0 6px 10px #0006);animation:dnbob 3.6s ease-in-out infinite}
 .dnmk .t1{font-size:38px;animation-delay:.4s}.dnmk .t2{font-size:66px}.dnmk .t3{font-size:38px;animation-delay:.9s}
@@ -1318,17 +1264,14 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 @media (prefers-reduced-motion:reduce){.dnmk span{animation:none}}
 .dnam a small{white-space:normal}.dnam a{min-width:0}.dnam a b{white-space:nowrap}@media(max-width:380px){.dnam a b{font-size:17px!important}.dnam a small{font-size:12px!important}}@media(max-width:340px){.dnam a{padding:8px 2px}.dnam a b{font-size:15px!important}.dnam a small{font-size:11px!important}}
 @media(max-width:360px){.dnam a small{font-size:11.5px}.dnam a b{font-size:18px}}
-
 /* the chat bubbles over the city must stay on top of the cranes and lamps, and readable */
 .top .cranes{z-index:1!important}
 .skyb{z-index:6!important;box-shadow:0 3px 14px rgba(0,0,0,.4)!important;border:1.5px solid #00000014}
-
 /* phones: the «Відкрити ▾» pill is a small round ▾ — the title gets the room (big font especially) */
 @media(max-width:480px){
  .jobs>summary::after,#tips .tips>summary::after,#volt .tips>summary::after,#pwr .tips>summary::after{content:'▾'!important;width:40px!important;height:40px!important;padding:0!important;display:grid!important;place-items:center;border-radius:50%!important;font-size:18px!important}
  .jobs[open]>summary::after,#tips .tips[open]>summary::after,#volt .tips[open]>summary::after,#pwr .tips[open]>summary::after{content:'▴'!important}}
 .dnq a small.dcap{overflow-wrap:anywhere}
-
 /* Kherson flag on the embankment */
 .top .kflag{position:absolute;z-index:3;left:clamp(96px,11vw,170px);bottom:clamp(30px,3.6vw,40px);width:clamp(20px,2.2vw,30px);height:auto}
 .top .kflag .kfw{transform-origin:7px 16px;animation:kflag 3.4s ease-in-out infinite}
@@ -1432,12 +1375,6 @@ html body .tgk-h{justify-content:center}html body .tgk-h>span:last-child{text-al
 html body .tgk-live{justify-content:center;text-align:center;line-height:1.35}html body .tgk-live i{align-self:center}
 html body #nowc>.citynow{max-width:none;margin-left:0;margin-right:0}
 html body .citynow .nbs,html body .citynow .cnf{font-size:15px;color:light-dark(#4e4b44,#c4c1b8)}
-html body .citynow .qt small{font-size:15px;opacity:1}
-html body .citynow .qt.nb{min-width:92px;padding:8px 10px}html body .citynow .qt.nb small:last-child{line-height:1.25}
-html body .citynow .qt.nb small:first-child{color:light-dark(#3a3a3a,#d9d6cc)}html body .citynow .qt.off small:first-child{color:#e2dfd6}html body .citynow .qt.on small{color:#4a3d10!important;opacity:1}
-html body .citynow .qt.nb small:last-child{font-size:15px}
-html body .citynow .qt.on small.mb,html body .citynow .qt.on small.an{display:block;font-size:15px;line-height:1.2;margin-top:3px;color:#4a3d10!important}html body .citynow .qt.on small.an{font-weight:800;color:#7a1d00!important}
-html body .citynow .qt.me{position:relative;box-shadow:0 0 0 3px #22c55e,0 4px 12px rgba(0,0,0,.25)}html body .citynow .qt.me::after{content:'ваша';position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#22c55e;color:#06250f;font:800 14px/1 system-ui,sans-serif;padding:3px 8px;border-radius:8px;white-space:nowrap}html body .citynow .qt.on.me,html body .citynow .qt.off.me,html body .citynow .qt.nb.me{box-shadow:0 0 0 3px #22c55e!important}
 .tgk-new{font-style:normal;font-size:12px;font-weight:800;vertical-align:middle;padding:2px 7px;border-radius:999px;background:#ffd23f;color:#141519;margin-left:4px}
 #fw .gpsalt{order:3}.gpsalt{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#fff8d6;border:2px solid #f0c419;color:#1b1b1f;text-align:center}
 .gpsalt b{display:block;margin-bottom:6px;font-size:16px}.gpsalt button{display:block;width:100%;margin:6px 0;min-height:46px;border-radius:12px;border:2px solid #1b1b1f;background:#fff;color:#1b1b1f;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
@@ -1478,15 +1415,10 @@ html.more #mgrid{display:none}
 html body .citynow .cr.nb{display:flex!important;flex-direction:column;align-items:center;gap:8px;padding:12px 10px 12px!important;border-radius:16px!important;background:light-dark(#fff1d6,#3a2410)!important;box-shadow:inset 0 0 0 2px #ff8a3d!important}
 html body .citynow .cr.nb .crt{color:light-dark(#9a3b12,#ffb27a)}html body .citynow .nbn{font-size:16px;line-height:1.4;text-align:center}
 html body .citynow .nbs{font-size:14px;color:var(--mute)}
-html body .citynow .qt.nb{background:light-dark(#fff,#1a1b20);color:inherit;box-shadow:inset 0 0 0 2px #ff8a3d;min-width:86px}
-html body .citynow .qt.nb b{font-size:24px}html body .citynow .qt.nb small:last-child{color:light-dark(#9a3b12,#ffb27a);font-weight:700}
 html body .citynow .cr.off{background:repeating-linear-gradient(135deg,#0d0e11 0 12px,#14151a 12px 24px)!important;box-shadow:inset 0 0 0 2px #ff6b4a66!important;padding:12px 10px 14px!important}
 html body .citynow .cr.off .crt{color:#ffb199}
-html body .citynow .qt.off{background:#1a1b20!important;box-shadow:inset 0 0 0 2px #ff6b4a,0 0 14px #ff6b4a33!important;min-width:96px}
-html body .citynow .qt.off b{color:#fff!important;font-size:32px}
-html body .citynow .qt.off small:not(:first-child){color:#ffd23f;font-weight:800;font-size:15px;opacity:1}
 html body .citynow .cr.on{background:radial-gradient(120% 90% at 50% 0%,light-dark(#fff6c8,#4a3f12),light-dark(#ffefa3,#2e2810))!important;padding:12px 10px 14px!important}
-html body .citynow .qt.on{box-shadow:0 3px 0 #c9a21f,0 0 16px #ffd23f55!important}html body .trd{margin:4px 0 6px;text-align:center}html body .trd>summary{display:inline-block;cursor:pointer;font-weight:700;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);list-style:none}html body .trd>summary::-webkit-details-marker{display:none}html body .trd[open]>summary{margin-bottom:8px}html body .nbr{margin:12px 14px 0;padding:10px 12px;border-radius:12px;background:light-dark(#eef3fb,#1f2a3a);text-align:center;font-size:1rem;line-height:1.45}html body .nbr.warn{background:light-dark(#fff1d6,#3a2f12)}html body .nbr small{opacity:.75}html body .rep3 small a{color:inherit;text-decoration:underline}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
+html body .trd{margin:4px 0 6px;text-align:center}html body .trd>summary{display:inline-block;cursor:pointer;font-weight:700;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);list-style:none}html body .trd>summary::-webkit-details-marker{display:none}html body .trd[open]>summary{margin-bottom:8px}html body .nbr{margin:12px 14px 0;padding:10px 12px;border-radius:12px;background:light-dark(#eef3fb,#1f2a3a);text-align:center;font-size:1rem;line-height:1.45}html body .nbr.warn{background:light-dark(#fff1d6,#3a2f12)}html body .nbr small{opacity:.75}html body .rep3 small a{color:inherit;text-decoration:underline}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
 html body .hvote{margin:14px auto 4px;padding:12px;border-radius:14px;background:light-dark(#fff8dc,#22252c);text-align:center;max-width:560px}html body .hvote p{margin:0 0 10px;font-size:16px}
 html body .hvote a.hvb{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 16px;border-radius:14px;font-weight:800;font-size:17px;text-decoration:none;background:#ffd23f;color:#1c1e24}
 /* the bottom bar slides away while one reads down the page */
@@ -1519,22 +1451,7 @@ html body .citynow .cr{display:flex!important;flex-direction:column;align-items:
 html body .citynow .crt{font-size:19px;font-weight:800}
 /* tiles: two in a row (four = 2×2), an odd last one takes the whole row; .c3 (3, 5, 6… tiles) — three in a row where they fit */
 html body .citynow{container-type:inline-size}
-html body .citynow .cq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px;width:100%;max-width:440px}
-html body .citynow .cq>.qt:last-child:nth-child(odd){grid-column:1/-1}
-html body .citynow .cq.c1{max-width:220px}
-@container (min-width:310px){html body .citynow .cq.c3{grid-template-columns:repeat(6,minmax(0,1fr))}html body .citynow .cq.c3>.qt,html body .citynow .cq.c3>.qt:last-child:nth-child(3n){grid-column:span 2}
- html body .citynow .cq.c3>.qt:last-child:nth-child(3n+1){grid-column:1/-1}html body .citynow .cq.c3>.qt:last-child:nth-child(3n+2),html body .citynow .cq.c3>.qt:nth-last-child(2):nth-child(3n+1){grid-column:span 3}}
-html body .citynow .cq .qt{min-width:0!important;padding:8px 4px}
-html body .citynow .cq .qt.me{padding-top:15px}html body .citynow .cq .qt.me::after{top:-11px}
-html body .citynow .qt small.lf{font-weight:700;margin-top:3px;line-height:1.2}html body .citynow .qt.off small.lf{color:#f6f4ec}
-html body .citynow .qt .hn{display:block;margin-top:6px;padding:5px 6px;border-radius:10px;background:#fff1e6;color:#8a2c00;font-size:15px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-html body .citynow .qt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:84px;min-height:64px;padding:6px 12px;border-radius:14px;border:0;font:inherit;cursor:pointer;line-height:1.15}
-html body .citynow .qt small{font-size:14px;font-weight:600;opacity:.85}html body .citynow .qt b{font-size:28px;font-weight:900}
-html body .citynow .qt.off{background:#0d0e11;color:#f6f4ec;box-shadow:inset 0 0 0 2px #3a3b42}html body .citynow .qt.off b{color:#ffd23f}
-html body .citynow .qt.on{background:#ffd23f;color:#1c1e24;min-width:64px}html body .citynow .qt.on b{font-size:24px}
-html body .citynow .qt:active{transform:scale(.96)}html body .citynow .qt:focus-visible{outline:3px solid #1e6fff;outline-offset:2px}
 html body .citynow .cnf{font-size:14px;color:var(--mute)}
-html body .citynow .qt b.pt{font-size:20px}
 html body .citynow .cr.nx{font-size:17px}
 html body details.qc.flash{animation:qflash 1.4s ease}@keyframes qflash{0%,60%{box-shadow:0 0 0 5px #ffd23f}100%{box-shadow:none}}
 html body .citynow .cr{display:block;padding:6px 12px;border-radius:12px;line-height:1.35}
@@ -1600,7 +1517,6 @@ html body .top .thm:focus-visible,html body .top .fsz:focus-visible{outline:3px 
 html body .top .fsz .fl{white-space:nowrap}
 @media(max-width:430px){html body[style*='1.22'] .top .melon{display:none!important}}
 @media(max-width:380px){html body[style*='1.22'] .top .fsz{font-size:14px;padding:2px 10px 2px 6px;gap:5px}html body[style*='1.22'] .top .fsz svg{width:24px}html body[style*='1.22'] .top .hbt{gap:6px}}
-
 #fw{scroll-margin-top:10px}
 /* «Де ваш будинок?» choice cards: calm, a «підчерга 4.1» pill, small time chips, and one clear button instead of a dashed line + «Це моя ›» */
 html body .opts{display:grid;gap:12px}
@@ -1722,7 +1638,6 @@ main>*,main .ucol>*,main .usef>*,#volt{min-width:0;max-width:100%}.tips .vz{grid
 .joy p{margin:0 0 10px;font-size:17px;line-height:1.4;color:var(--ink)}
 .joyb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .joyb a{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:linear-gradient(180deg,#ffe066,#ffc400);color:#141519;font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 3px 0 #b8861a;white-space:nowrap}
-
 @media(max-width:360px){.joyb a{font-size:15px;min-height:48px}}
 .dnl{margin:12px 16px;padding:16px 14px;border-radius:18px;border:2px solid var(--dl);background:var(--dlb);color:var(--ink);text-align:center}
 .dnl-g{--dl:light-dark(#1c7a45,#3fae70);--dlb:light-dark(#e9f7ee,#12281b);--dla:#1c7a45}.dnl-s{--dl:light-dark(#1f5fbf,#5b95ec);--dlb:light-dark(#eaf2ff,#131f33);--dla:#1f5fbf}
@@ -1771,8 +1686,8 @@ html body .hchips .hc3w{display:none}
 #ans .big>.hrs>.warn{margin-bottom:16px}
 #ans .big>.hrs~*{order:5}
 /* 3. плитки черг — один раз: коли є «Світло зараз», другого набору внизу немає */
-html.cmp body:has(#citynow:not([hidden]) .qt) #qpick :is(.qph,.qpg,.qpn){display:none}
-html.cmp body:has(#citynow:not([hidden]) .qt) #qpick{padding:0;border:0;background:none}
+html.cmp body:has(#citynow:not([hidden]) .nws) #qpick :is(.qph,.qpg,.qpn){display:none}
+html.cmp body:has(#citynow:not([hidden]) .nws) #qpick{padding:0;border:0;background:none}
 /* 4. низ сторінки: спокійне тло, «поділитися» в один ряд, канали — короткими рядками */
 main>.thx .thxc{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 main>.thx .thx-sh{border-top-color:var(--line)}
@@ -1845,12 +1760,8 @@ html.wait.cmp main :is(#mistow,#day,#morew,.thx){visibility:hidden}
 @media(max-width:340px){body[style*='1.22'] #shr-site-slot #shr-site.shr{grid-template-columns:1fr!important}
  body[style*='1.22'] #shr-site-slot #shr-site.shr a{flex-direction:row;min-height:54px!important}body[style*='1.22'] #shr-site-slot #shr-site.shr a span{font-size:17px}
  body[style*='1.22'] .mst .mr>summary{gap:8px;padding-inline:8px}body[style*='1.22'] .mst .mr>summary i{width:28px;font-size:24px}body[style*='1.22'] .mst .mr>summary b{font-size:18px}body[style*='1.22'] .mst .jb b{font-size:15px}
- body[style*='1.22'] .citynow .qt small.lf{font-size:12.5px!important}
  body[style*='1.22'] .fend .up2{font-size:16px!important;padding-inline:14px!important}}
 /* 30.12: «Світло зараз» — остання плитка такої ж ширини, як інші, і по центру */
-html body .citynow .cq:not(.c1)>.qt:last-child:nth-child(odd){justify-self:center;width:calc(50% - 4px)}
-@container (min-width:310px){html body .citynow .cq.c3>.qt.qt:last-child{justify-self:stretch;width:auto}html body .citynow .cq.c3>.qt.qt:last-child:nth-child(3n+1){grid-column:3/span 2}
- html body .citynow .cq.c3>.qt.qt:nth-last-child(2):nth-child(3n+1){grid-column:2/span 2}html body .citynow .cq.c3>.qt.qt:last-child:nth-child(3n+2){grid-column:4/span 2}}
 /* відповідь: номер підчерги — у рядку, не окремо */
 .nbr>b~b,.nbr:not(.warn)>b{display:inline!important}
 html body .citynow .nbs.nbm{display:block;font-size:16px;line-height:1.4;color:inherit}
@@ -1924,19 +1835,21 @@ html body .nr .mo3{justify-content:center;min-height:48px;padding:8px 12px;borde
 :root[data-theme=dark]{--bg:#0c1018;--card:#1a212d;--line:#364154}
 html[data-theme=dark] body{background:#0c1018}
 html body .citynow{background:light-dark(#fff,#151b26)!important;border:0!important;box-shadow:inset 0 0 0 1.5px light-dark(#cfd5de,#364154),0 6px 18px light-dark(#0001,#0000)!important}
-html body .citynow .cr.on{background:light-dark(#f1f4f8,#212a39)!important;box-shadow:none!important}
-html body .citynow .cr.on .crt{color:light-dark(#141519,#ffd54a)}
-html body .citynow .crs{font-size:16px;font-weight:600;color:light-dark(#4e4b44,#c9d1dd);margin-top:-4px}
-html body .citynow .qt.on:not(.me){box-shadow:none!important}
-html body .citynow .cr.off{background:light-dark(#fbe9e5,#2a1a20)!important;box-shadow:none!important}
-html body .citynow .cr.off .crt{color:light-dark(#a32a14,#ffb199)}
-html body .citynow .qt.off:not(.me){background:light-dark(#1a1b20,#0c0e13)!important;box-shadow:inset 0 0 0 2px #e8644c!important}
-html body .citynow .qt.off small:not(:first-child){color:#ff9d86}html body .citynow .qt.off small.lf{color:#f6f4ec}
-html body .citynow .cr.nx{background:light-dark(#eef1f6,#212a39)}
-html body .citynow .cq .qt{justify-content:flex-start;padding:10px 5px 11px;gap:2px}html body .citynow .cq .qt.me{padding-top:16px}
-html body .citynow .cq .qt b.qn,html body .citynow .cq .qt b{font-size:28px;line-height:34px;white-space:nowrap}
-html body .citynow .cq.c3 .qt b.pl{font-size:20px;letter-spacing:-.3px}
-html body .citynow .qt.off small.tm,html body .citynow .qt.on small.mb{font-size:18px;font-weight:800;line-height:1.25;margin:0;white-space:nowrap}
+/* «Світло зараз» — вулиця з шести будинків (30.12, обрав власник) */
+html body .citynow{padding:14px 0!important;gap:12px;overflow:hidden;--n-s1:light-dark(#cfe3f7,#0d1330);--n-s2:light-dark(#e6f0fa,#222a5c);--n-s3:light-dark(#fdf1df,#4b4376);--n-k1:light-dark(#c3d5e8,#1c2450);--n-k2:light-dark(#b1c6dd,#18204a);--n-gr:light-dark(#f3f7fb,#2b3566);--n-gr2:light-dark(#dde6f0,#141a38);--n-sn:light-dark(#fff,#c9d6f5);--n-tr:light-dark(#7f9c98,#16204a);--n-w0:light-dark(#f7efe2,#46538a);--n-w1:light-dark(#e9dcc8,#36427a);--n-r:light-dark(#8a6f66,#252e5e);--n-fr:light-dark(#b98a3a,#5a4a3a);--n-dr:light-dark(#a5714b,#27305f);--n-ow0:light-dark(#8995a8,#202950);--n-ow1:light-dark(#768397,#1a2144);--n-or:light-dark(#5d697c,#141a37);--n-ob:light-dark(#2d3646,#0a0e20);--n-ofr:light-dark(#a3aebf,#2e396b);--n-uw:light-dark(#c5ccd6,#3a4470);--n-ub:light-dark(#e2e7ee,#59648f);--n-go:.46}
+:root[data-theme=light] body .citynow{--n-go:.2}:root[data-theme=light] .citynow .nt{display:none}.citynow.nosnow .snow{display:none}
+html body .citynow .cnh{padding:0 12px}
+.citynow .nws{display:block;width:100%;height:auto}.citynow .nws+.nws{margin-top:-12px}
+.citynow .nwh{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}.citynow .nwh:focus-visible>rect{stroke:#1e6fff;stroke-width:3}
+.citynow .nwme{fill:light-dark(#0f6e33,#5fd38a)}
+.citynow .nwa{display:block;margin:0 0 -12px;padding:10px 14px;background:light-dark(#fff1d6,#3a2410);color:light-dark(#7a2e0a,#ffc79c);font-size:17px;line-height:1.35}
+.citynow .nwg{display:block;margin:0 14px;border-radius:16px;padding:10px 14px 8px;background:light-dark(#fff8e4,#212a39)}.citynow .nwg.off{background:light-dark(#fbebe7,#2a1a20)}.citynow .nwg.un{background:light-dark(#eef1f5,#212a39)}
+.citynow .nwt{display:block;font-size:19px;font-weight:800;line-height:1.3;padding-bottom:4px;color:light-dark(#6b4700,#ffd54a);text-wrap:balance}.citynow .off .nwt{color:light-dark(#a82f18,#ff9d86)}.citynow .un .nwt{color:inherit}
+.citynow .nwl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;font-size:21px;line-height:1.3;padding:4px 2px;text-align:left}.citynow .nwl b{font-weight:900}.citynow .nwl span{white-space:nowrap;font-weight:600;margin-left:auto}.citynow .nwl i{flex:1;min-width:8px;border-bottom:2px dotted light-dark(#0000003a,#ffffff45);transform:translateY(-4px)}.citynow .nwl.s>span{font-size:17px}.citynow .nwk{display:block;font-size:17px;font-weight:700;color:light-dark(#4e4b44,#c9d1dd);padding-top:4px}.citynow .nwl.c{justify-content:center;text-align:center}
+.citynow .nwn{display:block;margin:0 14px;border-radius:14px;padding:10px 12px;font-size:16px;font-weight:700;line-height:1.35;background:light-dark(#fff1d6,#3a2410);color:light-dark(#8a2c00,#ffb27a)}
+html body .citynow .cr.nb{margin:0 14px;gap:4px;padding:10px 14px!important}.citynow .cr.nb .nwl{align-self:stretch}
+@media(max-width:360px){.citynow .nwl{gap:0 8px;font-size:19px}.citynow .nwg{margin:0 10px;padding-inline:10px}body[style*='1.22'] .citynow .nwl{font-size:17px}}
+html body .citynow .cnf{font-size:15px;line-height:1.4;padding:0 12px}
 .wxwarn:not(.lv2):not(.lv3){background:light-dark(#eaf2fd,#1d2a3d);color:light-dark(#17304f,#dbe7f7);box-shadow:inset 0 0 0 1.5px light-dark(#b4cdee,#3c5375)}
 .cityc li.pw{box-shadow:inset 4px 0 0 #5b8fd6}
 :root[data-theme=dark] #fw .form{background:#151b26!important;box-shadow:0 0 0 1.5px #364154!important}
@@ -1946,7 +1859,6 @@ html body .citynow .qt.off small.tm,html body .citynow .qt.on small.mb{font-size
 :root[data-theme=dark] .mst details.mr{background:#212a39}:root[data-theme=dark] .mst details.mr[open]{border-color:#8fb4e8}
 html body .nr.on .l2,html body .nr.on .l2 .tm,html body .nr.on .l2 .stt{color:#ff9d86}
 :root[data-theme=dark] :is(.hb.qrb,.hb:has(.shcp)){background:#232d3d!important;color:#f0eee8!important;border-color:#56657e!important}:root[data-theme=dark] :is(.hb.qrb,.hb:has(.shcp)) :is(b,small,svg){color:inherit!important}
-@media(max-width:340px){html body .citynow .cq .qt b.pl{font-size:20px;letter-spacing:-.3px}}
 </style>
 </head>
 <body>
@@ -2014,7 +1926,7 @@ try{const _d=new Date(),_m=_d.getMonth(),_dd=_d.getDate();if(_m===11||(_m===0&&_
 <section class="wrap" id="ans" aria-live="polite"></section>
 <section class="wrap" id="sumw" hidden><div class="sumc" id="sumc"></div></section>
 <section class="wrap" id="newsw"><div id="chgn"></div><div id="newsd"></div></section>
-<section class="wrap" id="nowc"><p class="citynow" id="citynow" hidden></p><div class="wxwarn" id="wxwarn" role="note" hidden></div></section>
+<section class="wrap" id="nowc"><div class="citynow" id="citynow" hidden></div><div class="wxwarn" id="wxwarn" role="note" hidden></div></section>
 <section class="wrap" id="cityd"></section>
 <section class="wrap" id="mistow" aria-labelledby="mistoh"><div class="mst"><h2 id="mistoh"><span aria-hidden="true">🏙️</span> Місто</h2><p class="msts">Натисніть на рядок — відкриється більше</p><div id="mstr"></div><div class="mstt" id="mstt"></div></div></section>
 </div><div class="colR">
@@ -3173,6 +3085,40 @@ function qState(q,now){const w=status(q,now);if(!annDay())return w;
   if(ns.length){const f=ns[0][1].from,who=ns.filter(([,t])=>t.from===f).map(x=>x[0]);return{off:false,from:f,w:'Зараз світло є',t:`вимкнуть ${when(f)} — ХМВА: ${who.length===ids.length?'уся черга':who.join(', ')}`}}
   if(w.off)return{off:false,maybe:1,until:w.until,w:'Світло, найімовірніше, є',t:`ХМВА не оголошувала · за графіком можливе до ${fmt(w.until%1440).replace(/^00:00$/,'24:00')}`};
   return{off:false,maybe:1,from:w.from,w:'Зараз світло є',t:`можливе відключення ${when(w.from)} — за графіком`}}
+/* ===== «Світло зараз» — вулиця (30.12, обрав власник): six houses = six queues, always in the same order; lit windows = there is light.
+   The picture says WHO has light, the lines under it say WHEN. The houses are invented — no real place of the city. y=0 is the pavement */
+let nwId=0;
+const NWT=[{w:48,h:56,r:34,k:'gable',c:2,f:2,ch:1},{w:58,h:62,r:22,k:'hip',c:3,f:2},{w:44,h:86,r:30,k:'gable',c:2,f:3},{w:54,h:50,r:27,k:'hip',c:3,f:2,ch:1},{w:46,h:80,r:18,k:'mans',c:2,f:3},{w:50,h:62,r:33,k:'gable',c:2,f:2,ch:1}];
+const nwHouse=(t,w,k)=>{const h=t.h,r=t.r,on=k=='on',un=k=='un',o=4;const W0=on?'var(--n-w0)':un?'var(--n-uw)':'var(--n-ow0)',W1=on?'var(--n-w1)':un?'var(--n-uw)':'var(--n-ow1)',R=on?'var(--n-r)':'var(--n-or)';
+ const rp=t.k=='gable'?`M${-o} ${-h+2} L${w/2} ${-h-r} L${w+o} ${-h+2}`:t.k=='hip'?`M${-o} ${-h+2} L${w*.2} ${-h-r} H${w*.8} L${w+o} ${-h+2}`:`M${-o+1} ${-h+2} L4 ${-h-r} H${w-4} L${w+o-1} ${-h+2}`;
+ let s=t.ch?`<rect x="${w*.7}" y="${-h-r+(t.k=='hip'?-9:2)}" width="7" height="${r*.6+6}" fill="${R}"/><rect class="snow" x="${w*.7-1}" y="${-h-r+(t.k=='hip'?-11:0)}" width="9" height="3" rx="1.5" fill="var(--n-sn)"/>`:'';
+ s+=`<rect x="0" y="${-h}" width="${w}" height="${h}" fill="${W0}"/><rect x="${w*.74}" y="${-h}" width="${w*.26}" height="${h}" fill="${W1}"/><path d="${rp}Z" fill="${R}"/><rect x="0" y="${-h+2}" width="${w}" height="3" fill="#000" opacity=".16"/><path class="snow" d="${rp}" fill="none" stroke="var(--n-sn)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" opacity="${on?1:.75}"/>`;
+ const c=w>70?4:t.c,ww=c>2?9.5:11.5,wh=14,gx=(w-c*ww)/(c+1),fy=(h-8)/t.f;let glow='',wn='';
+ const one=(x,y,ww,wh)=>{if(on)glow+=`<circle cx="${x+ww/2}" cy="${y+wh/2}" r="15" fill="url(#nwGl)"/>`;
+  wn+=`<rect x="${x}" y="${y}" width="${ww}" height="${wh}" rx="1.5" fill="${on?'url(#nwLi)':un?'var(--n-ub)':'var(--n-ob)'}" stroke="${on?'var(--n-fr)':'var(--n-ofr)'}" stroke-width="1.2"/><path d="M${x+ww/2} ${y}V${y+wh}M${x} ${y+wh*.4}H${x+ww}" stroke="${on?'var(--n-fr)':'var(--n-ofr)'}" stroke-width=".9"/><rect class="snow" x="${x-1}" y="${y+wh}" width="${ww+2}" height="2" rx="1" fill="var(--n-sn)" opacity="${on?.9:.5}"/>`};
+ for(let f=0;f<t.f;f++)for(let i=0;i<c;i++)one(gx+i*(ww+gx),-h+9+f*fy,ww,wh);
+ if(t.k=='gable'){const y=-h-r*.32;if(on)glow+=`<circle cx="${w/2}" cy="${y}" r="12" fill="url(#nwGl)"/>`;wn+=`<circle cx="${w/2}" cy="${y}" r="4.6" fill="${on?'url(#nwLi)':un?'var(--n-ub)':'var(--n-ob)'}" stroke="${on?'var(--n-fr)':'var(--n-ofr)'}" stroke-width="1.2"/>`}
+ return s+glow+wn};
+const nwPlate=(x,w,g)=>{const l=g.l.split(', '),two=l.length>1,k=g.k,c=k==='on'?['#ffd257','#ffd257','#241b00']:k==='off'?['#12172c','#e8644c','#ffc7ba']:['#dfe5ee','#8f9ab3','#222'];
+ return `<rect x="${x}" y="10" width="${w}" height="34" rx="9" fill="${c[0]}" stroke="${g.me?'#22c55e':c[1]}" stroke-width="${g.me?3.5:2}"/>`+l.map((n,i)=>`<text x="${x+w/2}" y="${two?24+i*14.5:n.length>1?34:36}" font-size="${two?14.5:n.length>1?20:26}" font-weight="900" text-anchor="middle" fill="${c[2]}">${n}</text>`).join('')+
+  (g.me?`<text class="nwme" x="${x+w/2}" y="59" font-size="14.5" font-weight="800" text-anchor="middle">ваша</text>`:'')+(g.hot?`<circle cx="${x+w-3}" cy="10" r="7.5" fill="#ff8a3d" stroke="#fff" stroke-width="1.5"/><text x="${x+w-3}" y="14.5" font-size="12.5" font-weight="900" text-anchor="middle" fill="#2a1200">!</text>`:'')};
+/* hs: [[segments, index 0–5]…]; a segment {l:'2.1, 2.2', k:'off'|'on'|'un', me, hot, a} */
+const nwRow=(hs,low2)=>{const ws=hs.map(([q,i])=>q.length>1?42*q.length:NWT[i].w),sum=ws.reduce((a,b)=>a+b,0),V=Math.max(360,sum+(hs.length-1)*5+12),gap=Math.min(26,(V-12-sum)/(hs.length-1)),low=hs.some(([q])=>q.some(g=>g.me))?66:52;
+ let x=(V-sum-gap*(hs.length-1))/2,H='',G='';
+ hs.forEach(([q,i],j)=>{const w=ws[j],t=NWT[i],n=q.length;
+  q.forEach((g,m)=>{const c='nwC'+(++nwId),k=g.k==='off'?'of':g.k,cut=n>1;
+   if(k==='on')G+=`<ellipse cx="${x+w*(m+.5)/n}" cy="4" rx="${w*(cut?.4:.75)/(cut&&n>2?1.3:1)}" ry="9" fill="url(#nwGl)"/>`;
+   H+=(cut?`<clipPath id="${c}"><rect x="${m?w*m/n:-8}" y="-150" width="${w/n+(m&&m<n-1?0:8)}" height="150"/></clipPath>`:'')+
+    `<g class="nwh" role="button" tabindex="0" data-qgo="${i+1}" aria-label="${esc(g.a)}"><g transform="translate(${x} 0)">${cut?`<g clip-path="url(#${c})">${nwHouse(t,w,k)}</g>`:nwHouse(t,w,k)}</g><rect x="${x+w*m/n-2}" y="${-t.h-20}" width="${w/n+4}" height="${t.h+66}" fill="#000" fill-opacity="0"/>${cut?nwPlate(x+w*m/n+(m?1.5:-.5),w/n-1,g):nwPlate(x+w/2-20.5,41,g)}</g>`});
+  if(n>1)for(let m=1;m<n;m++)H+=`<path d="M${x+w*m/n} -${t.h-3}V0" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>`;
+  x+=w+gap});
+ const sky=`<path d="M0 0V-62H22V-80H46V-58H70V-96H78V-104H92V-96H100V-70H128V-88H150V-112H172V-74H200V-92H226V-66H250V-108H262V-116H274V-108H286V-78H312V-90H338V-60H360V0Z" fill="var(--n-k1)"/><path d="M0 0V-40H34V-54H60V-36H112V-60H140V-44H186V-58H214V-40H242V-62H270V-42H318V-56H344V-38H360V0Z" fill="var(--n-k2)"/>`;
+ const tree=(x,h)=>`<path d="M${x} ${-h}l${h*.2} ${h*.38}h-${h*.08}l${h*.17} ${h*.34}h-${h*.08}l${h*.14} ${h*.28}h-${h*.7}l${h*.14} -${h*.28}h-${h*.08}l${h*.17} -${h*.34}h-${h*.08}z" fill="var(--n-tr)"/>`;
+ const top=low2?132:146,bg=V>360?` transform="scale(${V/360} 1)"`:'';
+ return `<svg class="nws" viewBox="0 ${-top} ${V} ${top+low}" role="group" aria-label="Вулиця: кожен будинок — черга, світяться вікна там, де є світло"><defs><linearGradient id="nwSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--n-s1)"/><stop offset=".62" stop-color="var(--n-s2)"/><stop offset="1" stop-color="var(--n-s3)"/></linearGradient><radialGradient id="nwGl"><stop offset="0" stop-color="#ffc64a" stop-opacity="var(--n-go)"/><stop offset="1" stop-color="#ffb83a" stop-opacity="0"/></radialGradient><linearGradient id="nwLi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ffc03c"/></linearGradient></defs>
+ <g${bg}><rect x="0" y="${-top}" width="360" height="${top+2}" fill="url(#nwSk)"/>${low2?'':`<g class="nt" fill="#fff"><circle cx="24" cy="-128" r="1"/><circle cx="70" cy="-120" r=".8"/><circle cx="118" cy="-134" r="1.1"/><circle cx="196" cy="-126" r=".9"/><circle cx="236" cy="-137" r="1"/><circle cx="300" cy="-131" r=".8"/><circle cx="346" cy="-110" r="1"/><path d="M326 -136a11 11 0 1 0 9 17a9.5 9.5 0 0 1 -9 -17z" fill="#fff3cf"/></g>`}${sky}</g>
+ ${tree(5,46)}${tree(V-4,50)}<g${bg}><rect x="0" y="-1" width="360" height="68" fill="var(--n-gr2)"/><path d="M0 -2Q90 -6 180 -2T360 -2V7H0Z" fill="var(--n-gr)"/></g>${H}<g pointer-events="none">${G}</g></svg>`};
+const nwStreet=a=>{const h=a.map((q,i)=>[q,i]);return h.reduce((x,[q,i])=>x+(q.length>1?42*q.length:NWT[i%6].w)+5,0)>400||h.length>6?nwRow(h.slice(0,3))+nwRow(h.slice(3,6),1):nwRow(h)};
 window.drawAllX=()=>drawAll();   /* for the code in other scopes (reports.json loader): one way to redraw the queues */
 function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=qState(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from,ann:annDay()}};try{window.skyReal&&window.skyReal()}catch(e){}
   const now=kyivNow();
@@ -3180,67 +3126,62 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
   document.getElementById('ddate').textContent=dd?dd.charAt(0).toUpperCase()+dd.slice(1):'';
   const myQ=last?last.q:savedQn();const box=document.getElementById('qs');
   try{const cn=document.getElementById('citynow');if(cn){const S=D.queues.map(q=>[q.q,qState(q,now)]);
-    const off=S.filter(([,t])=>t.off).map(([n,t])=>t.part?(t.w.replace(/^Без світла:\s*/,'')):String(n));
-    const nx=S.filter(([,t])=>!t.off&&!t.maybe&&Number.isFinite(t.from)&&t.from>now).sort((a,b)=>a[1].from-b[1].from);
-    const nf=nx.length?nx[0][1].from:null,nq=nf==null?[]:nx.filter(([,t])=>t.from===nf).map(([n])=>n);
-    const mb=S.filter(([,t])=>t.maybe&&/найімовірніше/.test(t.w||'')).map(([n])=>n);
-    const until=t=>Number.isFinite(t.until)?fmt(t.until%1440).replace(/^00:00$/,'24:00'):'';
-    const onQ=S.filter(([,t])=>!t.off).map(([n])=>n);
     /* «ваша»: the підчерга found or saved on this phone, else its черга */
     const myS=[window.MYSUB,mine[0]&&mine[0].sub,savedQ].map(x=>String(x||'')).find(x=>x.includes('.'))||'',isMe=(n,subs)=>myS?subs.includes(myS):myQ!=null&&String(n)===String(myQ);
     const subsOf=n=>((D.queues.find(x=>String(x.q)===String(n))||{}).subs||[]).map(x=>x.id);
     /* something is saved on this phone → «ваша» goes first in its group; nothing saved → the usual order */
     const meFirst=(a,f)=>savedQ||mine.length?[...a.filter(f),...a.filter(x=>!f(x))]:a;
-    const left=(m,w)=>!document.documentElement.classList.contains('citydark')&&Number.isFinite(m)&&m>now&&m-now<1440?`${w} ${durS(m-now).replace(/ /g,'\u00a0')}`:'';   /* the times are counted past midnight (1440+), so the difference is right at night too; no countdown while the whole city is dark — the schedule is not in force */
-    /* 1–2 tiles in a row, four — 2×2, other counts — up to three in a row on a wide enough screen (tiles with a note need the width) */
-    const cq=(n,h,wide)=>`<span class="cq${n===1?' c1':n===2||n===4||wide?'':' c3'}">${h}</span>`;
-    const offS=S.filter(([,t])=>t.off),offSb=([n,t])=>t.part?(t.w.match(/\d+\.\d+/g)||[]):subsOf(n);
-    const tiles=meFirst(offS,x=>isMe(x[0],offSb(x))).map(([n,t])=>{const p=t.part?esc(t.w.replace(/^Без світла:\s*/,'')):'';const sb=offSb([n,t]);
-      return `<button type="button" class="qt off${isMe(n,sb)?' me':''}" data-qgo="${n}"><small>${t.part?(t.w.includes(',')?'підчерги':'підчерга'):'черга'}</small><b${p?` class="pt${p.includes(',')?' pl':''}"`:''}>${p||n}</b>${until(t)?`<small class="tm">до ${until(t)}</small>`:''}${left(t.until,'ще')?`<small class="lf">${left(t.until,'ще')}</small>`:''}</button>`}).join('');
-    const W=when(nf);
-    const onT=[];S.forEach(([n,t])=>{const all=subsOf(n);
-      if(t.off&&t.part){const o=t.w.match(/\d+\.\d+/g)||[],rest=all.filter(i=>!o.includes(i));if(rest.length){let t2=null;try{t2=statusN(D.queues.find(x=>String(x.q)===String(n)),rest[0],now)}catch(e){}onT.push({n,lab:rest.length>1?'підчерги':'підчерга',b:rest.join(', '),pt:1,subs:rest,t:t2})}}
-      else if(!t.off)onT.push({n,lab:'черга',b:String(n),t,subs:all})});
-    /* under each «світло є»: when it may go off — sure (ХМВА) or only by the schedule */
-    const hint=t=>!t||!Number.isFinite(t.from)||t.from<=now||t.from-now>=1440?'':`<small class="${t.maybe?'mb':'an'}">${t.maybe?'':'вимкнуть '}о\u00a0${fmt(t.from%1440)}</small>${t.from-now<60&&left(t.from,'через')?`<small class="lf">${left(t.from,'через')}</small>`:''}`;   /* 30.12: «можливо» is said once above the tiles (.crs); the countdown shows only in the last hour, when it matters */
     /* light gone NOT by the schedule: many neighbours of a підчерга told the bot «немає світла» in the last hour, or the city
        posted about an accident — the schedule alone must not say «світло є в усіх чергах» then */
     const NBMIN=5,R=(window.REP&&window.REP.subs)||{},offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
     const offSubs=new Set(S.filter(([,t])=>t.off&&t.part).flatMap(([,t])=>String(t.w||'').match(/\d+\.\d+/g)||[]));
     window.ANN_OFF={q:offQ,s:offSubs};
-    /* the neighbours' word, not a fact: the tile keeps its schedule state, the note only says who writes what */
-    const hot=window.nbHot(),hotOf=subs=>subs.filter(x=>hot.includes(x)),hotNote=subs=>{const h=hotOf(subs);return h.length?`<span class="hn">⚠️ ${h.map(esc).join(', ')}: сусіди пишуть, що немає</span>`:''};
+    /* the neighbours' word, not a fact: the house keeps its schedule state, only «!» on its number and one line under the times */
+    const hot=window.nbHot();
     const nbs=Object.entries(R).filter(([sb,x])=>!offQ.has(sb.split('.')[0])&&!offSubs.has(sb)&&(x.off||0)>=NBMIN&&(x.off||0)>2*(x.on||0)).sort((a,b)=>b[1].off-a[1].off).slice(0,18).sort((a,b)=>a[0].localeCompare(b[0]));
     const pn=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='power'&&(p.d||kyivDay())===kyivDay()&&!window.pwOver(p)).map(p=>{const m=String(p.at||'').match(/(\d{1,2}):(\d{2})/);return {p,t:m?+m[1]*60+ +m[2]:-1}})
       .filter(x=>x.t>=0&&now%1440>=x.t&&now%1440<x.t+300).sort((a,b)=>b.t-a.t)[0];
     const pnT=pn?safePower(String(pn.p.text).split(/(?<=[.!?])\s/)[0],140).t:'';
     /* two different things: light not given back after an announced outage («після 18:00», reports.json subs.after) and an accident */
     const ppl=n=>`${n} ${n%10===1&&n%100!==11?'сусід':n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?'сусіди':'сусідів'}`;
-    const nbTile=([sb,x])=>`<button type="button" class="qt nb${sb===myS?' me':''}" data-qgo="${esc(sb.split('.')[0])}"><small>підчерга</small><b>${esc(sb)}</b><small>${ppl(x.off)}${x.last?'<br>о '+esc(x.last):''}</small></button>`;
+    const nbRow=([sb,x])=>`<span class="nwl s"><b>${esc(sb)}</b><i></i><span>${ppl(x.off)}${x.last?' о '+esc(x.last):''}</span></span>`;
     const NBS='<span class="nbs">так пишуть сусіди в боті й на сайті за останню годину</span>';
     const late={};nbs.filter(([,x])=>x.after).forEach(e=>(late[e[1].after]=late[e[1].after]||[]).push(e));const acc=nbs.filter(([,x])=>!x.after);
-    const nbH=Object.entries(late).map(([af,l])=>`<span class="cr nb" data-nb="late"><span class="crt">⚠️ Світло не повернули після ${esc(af)}</span>${cq(l.length,meFirst(l,x=>x[0]===myS).map(nbTile).join(''))}${NBS}</span>`).join('')+
+    const nbH=Object.entries(late).map(([af,l])=>`<span class="cr nb" data-nb="late"><span class="crt">⚠️ Світло не повернули після ${esc(af)}</span>${meFirst(l,x=>x[0]===myS).map(nbRow).join('')}${NBS}</span>`).join('')+
      (acc.length||pn?`<span class="cr nb" data-nb="acc"><span class="crt">⚠️ Світла немає не за графіком</span>`+
       (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+
-      (acc.length?cq(acc.length,meFirst(acc,x=>x[0]===myS).map(nbTile).join(''))+NBS:'')+`</span>`:'');
-    /* the whole city is dark by accident: the schedule is not in force, so one simple picture from the neighbours' words —
-       dark tiles «світла немає», yellow «світло є» (the usual colours), then who writes differently or too little */
+      (acc.length?meFirst(acc,x=>x[0]===myS).map(nbRow).join('')+NBS:'')+`</span>`:'');
+    /* the whole city is dark by accident: the schedule is not in force, so the houses show the neighbours' words of the last hour */
     const city=document.documentElement.classList.contains('citydark');
-    const cityH=()=>{const G={off:[],on:[],mix:[],few:[]};
-      for(const id of D.queues.flatMap(q=>q.subs.map(x=>x.id))){if(offQ.has(id.split('.')[0])||offSubs.has(id))continue;const x=R[id]||{},n=x.off||0,y=x.on||0;
-        G[n>=NBMIN&&n>2*y?'off':y>=NBMIN&&y>2*n?'on':n+y>=NBMIN?'mix':'few'].push([id,n,y])}
-      const T=(k,h)=>G[k].length?`<span class="cr ${k}" data-nb="${k}"><span class="crt">${h}</span>${cq(G[k].length,meFirst(G[k],x=>x[0]===myS).map(([id,n,y])=>`<button type="button" class="qt ${k}${id===myS?' me':''}" data-qgo="${esc(id.split('.')[0])}"><small>підчерга</small><b>${esc(id)}</b><small>${ppl(k==='off'?n:y)}</small></button>`).join(''))}</span>`:'';
-      const any=G.off.length||G.on.length||G.mix.length,ids=k=>G[k].map(x=>x[0]).join(', ');
-      return `<span class="cr nb" data-nb="city"><span class="crt">⚡ Аварія в місті</span><span class="nbn">Графік зараз не діє.${any?' Нижче — що пишуть сусіди за останню годину.':' Світла може не бути в жодній черзі.'}</span></span>`+
-        T('off','🔌 Світла немає')+T('on','💡 Світло є')+
-        (G.mix.length?`<span class="nbs nbm">🔀 <b>${ids('mix')}</b> — по-різному: в одних є, в інших немає</span>`:'')+
-        (any&&G.few.length?`<span class="nbs nbm">❔ <b>${ids('few')}</b> — мало повідомлень</span>`:'')};
+    /* every підчерга by itself: st = off | on | un; tx = the phrase, g = its group of lines under the street */
+    const one=(q,id)=>{if(city){if(annDay()&&(offQ.has(id.split('.')[0])||offSubs.has(id)))return{st:'off',g:'off'};const x=R[id]||{},n=x.off||0,y=x.on||0;
+        return n>=NBMIN&&n>2*y?{st:'off',g:'off'}:y>=NBMIN&&y>2*n?{st:'on',g:'on'}:{st:'un',g:n+y>=NBMIN?'mix':'few'}}
+      const t=statusN(q,id,now);if(t.off)return{st:'off',g:'off',m:t.until,tx:'увімкнуть '};
+      if(t.mUntil)return{st:'on',g:'may',m:t.mUntil,to:1,tx:'можуть вимкнути до '};   /* the schedule's hours run now, but ХМВА announced nothing: it may go off any time until then */
+      return Number.isFinite(t.from)&&t.from>now&&t.from-now<1440?{st:'on',g:t.news||!t.maybe&&annDay()?'sure':'may',m:t.from,tx:t.news?'вимкнуть ':'можуть вимкнути '}:{st:'on',g:'on'}};
+    const wto=m=>m%1440?(m>1440?'завтра до ':'')+fmt(m):'опівночі';
+    const G={},lab=(q,ids)=>ids.length===q.subs.length?String(q.q):ids.join(', ');
+    const houses=D.queues.map(q=>{const by={};q.subs.forEach(({id})=>{const o=one(q,id);(by[o.st]=by[o.st]||[]).push([id,o]);
+        const w=Number.isFinite(o.m)?o.m-(o.to?.5:0):-1,l=G[o.g]=G[o.g]||{};((l[w]=l[w]||new Map()).get(q)||l[w].set(q,[]).get(q)).push(id)});
+      return Object.entries(by).sort((a,b)=>a[1][0][0].localeCompare(b[1][0][0])).map(([st,l])=>{const ids=l.map(x=>x[0]),L=lab(q,ids),o=l[0][1];
+        return{k:st,l:L,me:isMe(q.q,ids),hot:!city&&ids.some(i=>hot.includes(i)),a:`${L.includes('.')?'Підчерга':'Черга'} ${L}: ${st==='off'?'світла немає':st==='on'?'світло є':'мало повідомлень'}${o.tx&&l.every(x=>x[1].m===o.m&&x[1].g===o.g)?', '+o.tx+(o.to?wto(o.m):when(o.m)):''}`}})});
+    const allOn=!city&&!G.off&&!nbs.length&&!pn&&Object.keys(G).length===1,by=nbH&&!city?'За графіком світло\u00a0є':allOn?'Світло є в усіх чергах':'Світло\u00a0є';
+    const HD={off:city?'Світла немає':'Світла немає, увімкнуть:',sure:'вимкнуть:',may:'можуть вимкнути:'};
+    const any=G.off||G.on||G.mix,rows=k=>Object.entries(G[k]).sort((a,b)=>a[0]-b[0]).map(([m,l])=>{
+      const n=`<b>${[...l].map(([q,ids])=>lab(q,ids)).join(', ')}</b>`;return k==='mix'||k==='few'?`<span class="nwl s">${n}<i></i><span>${k==='mix'?'пишуть по-різному':'мало повідомлень'}</span></span>`:+m<0?`<span class="nwl c">${n}</span>`:`<span class="nwl">${n}<i></i><span>${m%1?'до '+wto(+m+.5):when(+m)}</span></span>`}).join('');
+    /* one box for each state; two kinds of «off later» (announced / by the schedule) are two small headings inside it */
+    const onK=['sure','may','on'].filter(k=>G[k]),two=onK.length>1,box=(c,h,b)=>`<span class="nwg ${c}"><span class="nwt">${h}</span>${b}</span>`;
+    const lines=(G.off?box('off',HD.off,rows('off')):'')+
+      (onK.length?box('on',two||!HD[onK[0]]?by:`${by},${allOn||by.length>12?'<br>':' '}${HD[onK[0]]}`,onK.map(k=>(two&&HD[k]?`<span class="nwk">${HD[k]}</span>`:'')+rows(k)).join('')):'')+
+      (any&&(G.mix||G.few)?box('un','Точно невідомо',['mix','few'].filter(k=>G[k]).map(rows).join('')):'');
+    const hot1=city?[]:hot.filter(i=>!nbs.some(([x])=>x===i)).sort();
+    const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);   /* snow on the roofs: December–February */
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
-      (off.length?`<span class="cr off"><span class="crt">🔌 Без світла</span>${cq(off.length,tiles)}</span>`:'')+(city?cityH():nbH)+
-      (city?'':
-      `<span class="cr on"><span class="crt">💡 ${nbH?(off.length?'За графіком світло є':'За графіком світло є в усіх чергах'):off.length?'Світло є':'Світло є в усіх чергах 🙂'}</span>${onT.some(o=>hint(o.t).includes('"mb"'))?'<span class="crs">коли можуть вимкнути:</span>':''}${onT.length?cq(onT.length,meFirst(onT,o=>isMe(o.n,o.subs)).map(o=>`<button type="button" class="qt on${isMe(o.n,o.subs)?' me':''}" data-qgo="${o.n}"><small>${o.lab}</small><b${o.pt?` class="pt${String(o.b).includes(',')?' pl':''}"`:''}>${esc(o.b)}</b>${hint(o.t)}${hotNote(o.subs)}</button>`).join(''),onT.some(o=>hotOf(o.subs).length)):''}</span>`+
-      (nq.length?`<span class="cr nx"><span>⏰ ${W.charAt(0).toUpperCase()+W.slice(1)} вимкнуть ${nq.length>1?'черги':'чергу'} <b>${nq.join(',\u00a0')}</b></span></span>`:''))+
-      (off.length||nbs.length?`<span class="cnf">${city?'Натисніть на номер — побачите вулиці':'Натисніть на чергу — побачите її години'}</span>`:'');
+      (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз не діє.${any?' Ось що пишуть сусіди:':' Світла може не бути в жодній черзі.'}</span>`:'')+
+      nwStreet(houses)+(city?'':nbH)+lines+
+      (hot1.length?`<span class="nwn">⚠️ ${hot1.map(esc).join(', ')}: сусіди пишуть, що світла немає</span>`:'')+
+      `<span class="cnf">Кожен будинок — це черга.<br>Натисніть на нього — побачите ${city?'вулиці':'години'}</span>`;
+    cn.querySelectorAll('.nwh').forEach(b=>b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}});
     cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=qcard(b.dataset.qgo);if(!el)return;
       el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')});
     cn.hidden=false}}catch(e){try{console.error('citynow',e)}catch(_){}}
