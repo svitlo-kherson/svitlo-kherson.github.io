@@ -303,6 +303,13 @@ def main():
             done["closed"] = sorted(set(done.get("closed", [])) | {k for k in gone if k not in ("rent", "ride", "pets")})
             done["v8"] = len(gone) == len(GONE_V8) and "talk" in done["closed"]
         save()
+    if done.get("v8") and not done.get("v9") and done.get("talk"):
+        # 30.12, evening: the owner chose to delete the closed «Балачки» with its messages (Telegram can hide only General)
+        r = call("deleteForumTopic", chat_id=chat, message_thread_id=done["talk"])
+        if r.get("ok") or "TOPIC_ID_INVALID" in str(r.get("description")):
+            done["gone"] = done.get("gone", []) + ["talk"]
+            done["v9"] = True
+            save()
     if not done.get("channel_v1"):
         ch = "@" + links["channel"].rstrip("/").split("/")[-1]
         same = lambda r: r.get("ok") or "not modified" in str(r.get("description")).lower()  # noqa: E731
