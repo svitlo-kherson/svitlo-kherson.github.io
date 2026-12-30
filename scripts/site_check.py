@@ -117,11 +117,13 @@ def check(pw, url, label, **ctx):
         pg.wait_for_timeout(150)
         full = all(len(x) > 10 for x in pg.locator("#mstr>details>.mb").all_inner_texts())
         below = pg.evaluate("(()=>{const m=document.getElementById('mistow').getBoundingClientRect(),f=document.getElementById('fw').getBoundingClientRect();return innerWidth<1000?m.top>f.bottom-1:m.left>f.right-1})()")
-        (ok if rows.count() == 6 and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
+        (ok if rows.count() == (7 if pg.evaluate("innerWidth<1000") else 6) and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
 
-    if pg.locator("#moreb").is_visible():       # the short phone view: «🧰 Ще корисне ▾» opens the tools first
-        pg.click("#moreb")
-        pg.wait_for_timeout(200)
+        if pg.evaluate("innerWidth<1000"):       # phone: the tile opens its block right here, a second tap closes it; no vague «Показати все»
+            pg.click('#mstt [data-to="trk"]')
+            opened = pg.locator("#mstp #trkn").is_visible()
+            pg.click('#mstt [data-to="trk"]')
+            (ok if opened and not pg.locator("#trkn").is_visible() and not pg.locator("#moreb").is_visible() else bad)("плитки «Міста» відкриваються на місці")
     pg.click("#pwr summary")
     pg.locator("#pwl .pr").first.click()
     pg.wait_for_timeout(200)
@@ -240,7 +242,7 @@ def overflow_check(pw, url):
             pg.goto(url, wait_until="load")
             pg.wait_for_timeout(700)
             pg.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
-            pg.evaluate("(()=>{const q=document.getElementById('qall');if(q&&!q.hidden)q.click();const m=document.getElementById('moreb');if(m&&m.offsetParent)m.click()})()")
+            pg.evaluate("(()=>{const q=document.getElementById('qall');if(q&&!q.hidden)q.click();const m=document.getElementById('moreb');if(m&&m.offsetParent)m.click();const a=document.getElementById('msta');if(a)a.open=true})()")
             pg.wait_for_timeout(200)       # the short phone view: all queue cards and «Ще корисне» opened, so every card is measured
             found = pg.evaluate("""[...document.querySelectorAll('.bks a,.qc>summary,.sos a,.nzl,.svc a,.calls a')].filter(a=>{const r=a.getBoundingClientRect();if(!r.width)return false;
               return [...a.querySelectorAll('*')].some(e=>{const q=e.getBoundingClientRect();return q.width&&(q.right>r.right+1||q.left<r.left-1)})}).map(a=>a.textContent.trim().slice(0,24))""")

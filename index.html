@@ -649,7 +649,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .wx .strip i{font-style:normal;font-size:14px;color:#9fd3ff;font-weight:700;display:inline-flex;align-items:center;gap:1px;white-space:nowrap}.wx .strip i.lo{color:#a9a79f;font-weight:500}
 .wx .um,.wx .strip i svg.um{width:12px;height:12px;flex:none;margin:0}.wx .um-l{display:flex;align-items:center;gap:4px}.wx .um-l .um{color:#9fd3ff}
 .wx{container-type:inline-size}
-@container (max-width:310px){.wx .strip{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px}.wx .chips{grid-template-columns:1fr}}
+@container (max-width:310px){.wx .w1{flex-wrap:wrap;justify-content:center;text-align:center}.wx .w1 .mid{flex:0 1 auto}.wx .hl{flex:1 1 100%;text-align:center}.wx .hl b{display:inline;margin:0 6px}.wx .chips span,.wx .src,.wx .um-l{text-align:center;justify-content:center}.wx .tip{text-align:center}.wx .strip{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px}.wx .chips{grid-template-columns:1fr}}
 @media(max-width:360px){.wx .w1{gap:8px}.wx .w1>svg{width:44px;height:44px}.wx .tp{font-size:38px}.wx .ds{font-size:16px;overflow-wrap:anywhere}}
 @media(max-width:360px){.wx .chips .lb{display:none}.wx .chips .sn{grid-column:1/-1}}
 .wx .src{font-size:14px;color:#9c9b94}
@@ -1788,7 +1788,7 @@ main>.thx .tgk2 .tgk:not(.tgk-chat) .tgk-h{flex:1;justify-content:flex-start;tex
 main>.thx .tgk2 .tgk:not(.tgk-chat)::before{display:none}
 main>.thx .tgk2 .tgk:not(.tgk-chat)::after{content:'›';position:static;transform:none;background:none;width:auto;height:auto;font-size:26px;font-weight:700;color:var(--mute)}
 /* 5. розділ «Місто»: вода, транспорт, робота, телефони */
-html.misto :is(#sumw,#trnw,#mgrid,.cityl){display:none!important}
+html.misto :is(#sumw,#trnw,#mgrid,.cityl,#moreb){display:none!important}
 }
 #mistow{order:3;padding-top:16px}html:not(.misto) #mistow{display:none}
 /* computer: the right column beside the search, instead of «Куди дзвонити», «Транспорт сьогодні» and «Вакансії» */
@@ -1888,6 +1888,11 @@ html body :is(.bsteps,#ans .msg ol)>li::before{content:counter(st);display:flex;
 html[data-theme=dark] body :is(.tips>ul>li,.bsteps>li,#ans .msg ol>li){background:#15161a}
 /* картки черг: текст усередині */
 html body .qb :is(.fct,.qbi){text-align:center;text-wrap:balance}html body .qb .qbi{display:block}
+/* «Місто» на телефоні: погода, курс, посилка — під плитками; поради — рядком (замість «Показати все») */
+@media(max-width:999px){html.misto.cmp .mst :is(#wxw,#fxw,#trk,#tips,#volt,#pwr){display:block!important;padding:0!important;margin:0}html.misto.cmp .mst #mstp:not([data-s=wxw])>#wxw,html.misto.cmp .mst #mstp:not([data-s=fxw])>#fxw,html.misto.cmp .mst #mstp:not([data-s=trk])>#trk,html.misto .mst #wxw>.sign{display:none!important}
+ #mstp:not([data-s=""]){margin-top:10px}#mstp :is(.fx,.wx){margin:0}.mst .mbx{display:grid;gap:10px;padding:2px 10px 12px}.mst .mbx .tips{margin:0!important}
+ html body .mst .mbx .tips>summary{grid-template-columns:minmax(0,1fr)!important;justify-items:center;text-align:center!important;gap:4px;min-height:0!important}html body .mst .mbx .tips>summary>span{display:flex;flex-direction:column;align-items:center;text-align:center;text-wrap:balance}html body .mst .mbx .tips>summary .cta{justify-content:center;text-align:center}html body .mst .mbx .tips>summary .cta>span{border-radius:14px}
+ .mstt button[aria-expanded=true]{background:#ffd21f;border-color:#141519}html.misto.cmp #inst:not([hidden]){display:block!important;order:12}html.misto #morew{padding-top:4px}}
 .nw,#ans .dbt b,#ans .msg a[href^="tel:"],html body .cityc .ann p b{white-space:nowrap}
 /* блоки, що видно не завжди: повідомлення сайту, без інтернету, новий графік, оголошення для вашої підчерги, збережена адреса, календар, «поділитися» */
 html body .alertb{flex-direction:column;align-items:center;gap:4px;text-align:center;text-wrap:balance}
@@ -3525,8 +3530,8 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
 (function(){const box=document.getElementById('mstr'),tiles=document.getElementById('mstt');if(!box||!window.MISTO)return;
  const T=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
  const pl=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?b:c;
- const go=id=>{const el=document.getElementById(id);if(!el)return;if(!el.offsetParent){const b=document.getElementById('moreb');if(b&&!document.documentElement.classList.contains('more'))b.click()}
-  const d=el.querySelector('details');if(d&&id==='tips')d.open=true;setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),60)};
+ const go=id=>{const el=document.getElementById(id);if(!el)return;const row=el.closest('#msta');if(row)row.open=true;
+  const d=el.querySelector('details');if(d&&/^(tips|volt|pwr)$/.test(id))d.open=true;setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),60)};
  const tel=(ic,n,d,t,v)=>`<a class="tl" href="tel:${t}"><i aria-hidden="true">${ic}</i><span><b>${n}</b><small>${d}</small></span><strong>${v}</strong></a>`;
  const pg=(u,t)=>`<p class="pgl"><a href="${u}.html">${t} ›</a></p>`;
  const all=(t,h)=>`<details class="ml"><summary>${t} ▾</summary>${h}</details>`;
@@ -3571,10 +3576,19 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
  tiles.innerHTML='<button type="button" data-to="wxw"><i aria-hidden="true">🌤️</i><span id="mstw">Погода</span></button><button type="button" data-to="fxw"><i aria-hidden="true">💵</i>Курс</button><button type="button" data-to="trk"><i aria-hidden="true">📦</i>Посилка</button><a href="misto.html"><i aria-hidden="true">🏛️</i>Історії</a>';
  tiles.querySelectorAll('button').forEach(b=>b.onclick=()=>{const w=document.getElementById('wx');
   if(b.dataset.to==='wxw'&&!(w&&w.childElementCount&&!w.hidden)){const l=document.getElementById('mstw');l.textContent='Немає даних';setTimeout(()=>{if(l.textContent==='Немає даних')l.textContent='Погода'},3000);return}   /* the weather did not load: the tile must not be silent */
+  if(!mq.matches){const same=pan.dataset.s===b.dataset.to;pan.dataset.s=same?'':b.dataset.to;tiles.querySelectorAll('button').forEach(x=>x.setAttribute('aria-expanded',!same&&x===b?'true':'false'));
+   if(!same)setTimeout(()=>pan.scrollIntoView({behavior:'smooth',block:'nearest'}),60);return}
   go(b.dataset.to)});
+ /* phone (30.12, instead of «Показати все»): weather, rates and the parcel open right under their tiles; the tips and calculators — a row of their own.
+    A computer keeps them in the columns: its own scripts above take the blocks back when the screen gets wide */
+ const pan=document.createElement('div');pan.id='mstp';pan.dataset.s='';tiles.after(pan);
+ const adv=document.createElement('details');adv.className='mr';adv.id='msta';adv.innerHTML='<summary><i aria-hidden="true">💡</i><span><b>Поради без світла</b><small>що робити, напруга, чи потягне генератор</small></span></summary><div class="mbx"></div>';
+ const inside=()=>{if(mq.matches){['wxw','fxw','trk'].forEach(i=>{const e=document.getElementById(i);if(e&&pan.contains(e)&&R)R.appendChild(e)});adv.remove();window.colBal&&colBal();return}box.appendChild(adv);const m=adv.querySelector('.mbx');
+  ['tips','volt','pwr'].forEach(i=>{const e=document.getElementById(i);if(e)m.appendChild(e)});['wxw','fxw','trk'].forEach(i=>{const e=document.getElementById(i);if(e)pan.appendChild(e)})};
+ inside();mq.addEventListener?mq.addEventListener('change',inside):mq.addListener(inside);
  draw();setInterval(draw,20000);addEventListener('news',()=>setTimeout(draw,300));
  let q=0;const mo=new MutationObserver(()=>{clearTimeout(q);q=setTimeout(draw,150)});['wx','trn','jobsw'].forEach(id=>{const e=document.getElementById(id);if(e)mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})});
- if(location.hash==='#tips'&&innerWidth<1000)setTimeout(()=>go('tips'),400)})();
+ {const h=location.hash.slice(1);if(/^(tips|volt|pwr)$/.test(h))setTimeout(()=>go(h),400)}})();
 /* «🧰 Ще корисне ▾»: phones of the city services, transport, currency, parcels, tips — one tap away on a phone */
 (function(){const b=document.getElementById('moreb');if(!b)return;
  const set=on=>{document.documentElement.classList.toggle('more',on);b.setAttribute('aria-expanded',on?'true':'false');b.querySelector('b').textContent=on?'Згорнути все\u00a0▴':'Показати все ▾'};
