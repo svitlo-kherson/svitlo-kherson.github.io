@@ -77,9 +77,8 @@ def site_searches(now):
                     if not j12.get("more"):
                         break
                 print("пошуки сайту за добу (відвідувачі):", ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())) or "нічого")
-                if cnt.get("event-пошук-не-знайшли-вулицю", 0) >= 15 and not cnt.get("miss/") and now > datetime.datetime(2026, 12, 25, 12, tzinfo=KYIV):
-                    out.append("Сайт не передає, які вулиці люди не знайшли: за добу «не знайшли вулицю» — "
-                               f"{cnt['event-пошук-не-знайшли-вулицю']}, а позначок для бота — 0 (index.html → LRN.miss)")
+                # 30.12, 23:31: «130 не знайшли, позначок 0» was a false alarm. GoatCounter shows a sample (every number is a multiple of
+                # ten), so rare «miss/…» paths may all fall out of it. Whether the site sends them is checked on the page: site_check.lessons_check
             except Exception as e12:  # noqa: BLE001
                 print("пошуки сайту за 12 год: не прочитано", type(e12).__name__)
             print(f"пошуки сайту: ключ GoatCounter працює; за 14 днів «не знайшли» — {sum(1 for h in ev if h['path'].startswith('miss/'))}, "

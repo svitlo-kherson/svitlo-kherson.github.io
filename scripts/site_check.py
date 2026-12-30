@@ -555,6 +555,25 @@ def tools_check(pw, url):
     b.close()
 
 
+def lessons_check(pw, url):
+    """A street nobody knows → the page tells the bot which one («miss/…»), or the bot cannot learn new spellings.
+    Checked on the page itself: the visitor statistics are sampled and show 0 of these rare marks on an ordinary day (30.12)."""
+    b = pw.chromium.launch()
+    pg = b.new_page()
+    pg.add_init_script("window.SENT=[];window.goatcounter={count:x=>window.SENT.push(String(x.path))}")
+    pg.route("**/gc.zgo.at/**", lambda r: r.abort())
+    pg.goto(url)
+    pg.wait_for_function("window.gcPath && window.LRN")
+    pg.fill("#st", "Абракадабрська 5")
+    pg.press("#st", "Enter")
+    try:
+        pg.wait_for_function("window.SENT.some(x=>x.startsWith('miss/'))", timeout=8000)
+        ok("незнайдена вулиця: сайт передає боту, яку не знайшли")
+    except Exception:  # noqa: BLE001
+        bad("сайт не передає боту, які вулиці люди не знайшли (index.html → LRN.miss)")
+    b.close()
+
+
 def main():
     url = serve()
     news_parse_check()
@@ -573,6 +592,7 @@ def main():
         suggest_check(pw, url)
         typo_check(pw, url)
         tools_check(pw, url)
+        lessons_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("".join(f"- {p}\n" for p in PROBLEMS), encoding="utf-8")
