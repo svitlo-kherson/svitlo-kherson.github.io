@@ -74,11 +74,14 @@ def light(nj, now, all_subs):
     return "\n".join(out + (["📆 <b>На завтра:</b>"] + tm if tm else []))
 
 
-def safe(text, n=150):
+def safe(text, n=150, power=False):
     """The start of an official post without the sentences about strikes; "" when nothing is left."""
     import bot
     import news
     t = " ".join(x.strip() for x in re.split(r"(?<=[.!?…])\s+|\n+", bot._clean(text or "", 2000)) if x.strip() and not news.DANGER.search(x))
+    if power:
+        import safety
+        t = safety.official(t)                  # no damage, no repair terms
     return html.escape(news.cut(t, n)) if t else ""
 
 
@@ -92,7 +95,7 @@ def city(nj, now):
         if ps:
             p = ps[-1]
             when = ("учора " if (p.get("d") or "") < now.date().isoformat() else "") + (f"о {p['at']}" if p.get("at") else "")
-            t = safe(p.get("text"))
+            t = safe(p.get("text"), power=kind == "power")
             out.append(f"{ic} <b>{name}.</b> ХМВА{', ' + when.strip() if when.strip() else ''}: " +
                        (t or f"<a href=\"{html.escape(p.get('url') or '')}\">є повідомлення</a>"))
         elif kind == "water":

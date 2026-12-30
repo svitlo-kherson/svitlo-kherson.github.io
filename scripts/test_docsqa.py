@@ -21,6 +21,10 @@ assert not bot.METER_RX.search("передати показники лічиль
 _m = bot.DOCS_QA[-1][1]
 assert "095 640 09 07" in _m and "@GKH_IN_UA_BOT" in _m and "water.kherson.ua/new_cabinet/" in _m
 _w = bot.war_free("❗️Унаслідок російського обстрілу об’єкта критичної інфраструктури знеструмлено частину міста. Відновлення триватиме до завтра.")
+_c = bot.city_text({"kind": "power", "text": "Унаслідок обстрілу знеструмлено частину міста. Пошкоджено підстанцію. Відновлення триватиме до завтра. Світла немає в Центрі."})
+assert _c == "Частина міста без світла. Світла немає в Центрі.", _c                       # 30.12: no damage, no repair terms
+assert "Відновлено електропостачання о 14:20." in bot.city_text({"kind": "power", "text": "Відновлено електропостачання о 14:20."})
+assert "до 18:00" in bot.city_text({"kind": "water", "text": "Ремонт на мережі, води не буде до 18:00."})     # other services as before
 assert "обстріл" not in _w and "Відновлення триватиме до завтра." in _w
 
 print("\n".join(map(str, bad)) or "docs qa: all OK")

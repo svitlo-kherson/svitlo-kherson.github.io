@@ -2034,7 +2034,7 @@ function cityCard(){const n=window.NEWS;if(!n)return'';const city=Array.isArray(
   const now=kyivMin();const until=p=>{const m=String(p.text).match(/до\s+(\d{1,2})[:.](\d{2})/);const t0=pAt(p);if(m&&t0>=0){const e=+m[1]*60+ +m[2];if(e>t0)return e}return t0+360};
   const lastT=Math.max(-1,...city.filter(p=>p.kind==='transport'&&now<until(p)).map(pAt));   /* transport: only the newest post («призупинено» → «відновили») */
   const trnCard=((window.NEWS||{}).transport||{}).d===kyivDay();   /* the «Транспорт сьогодні» card shows the change itself: not twice */
-  const items=city.filter(p=>now<until(p)&&(p.kind!=='transport'||(!trnCard&&pAt(p)===lastT))).map(p0=>{const wf=warFree(clean(p0.text)),p={...p0,text:wf.t,war:wf.war};   /* 27.12: sentences about shelling are dropped, the rest stays */const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
+  const items=city.filter(p=>now<until(p)&&(p.kind!=='transport'||(!trnCard&&pAt(p)===lastT))).map(p0=>{const wf=(p0.kind==='power'?gridFree:warFree)(clean(p0.text)),p={...p0,text:wf.t,war:wf.war};   /* 27.12: sentences about shelling are dropped, the rest stays */const k=CITYK[p.kind]||['📌','Місто'];const nt=(window.normG||(x=>x.toLowerCase()))(p.text);const me=myst.length&&myst.every(w=>nt.includes(w));const md=!me&&dst.length&&dst.some(w=>nt.includes(w));
     const short=p.text.length>230?p.text.slice(0,200).replace(/\s+\S*$/,'')+'…':p.text;
     return {me:me||md,pw:p.kind==='power',id:p.id,t:pAt(p),html:`<li class="${me||md?'me':''}${p.kind==='power'?' pw':''}"><div><b><span aria-hidden="true">${k[0]}</span> ${k[1]}${me?' <i class="yo">ваша вулиця</i>':md?' <i class="yo">ваш район</i>':''}</b> <small>${pAt(p)<0?'вчора ':''}${esc(p.at)}</small>
       ${p.text.length>230?`<details><summary>${esc(short)} <u>далі</u></summary><p>${esc(p.text)}</p></details>`:`<p>${esc(short)}</p>`}
@@ -3507,7 +3507,14 @@ function repOf(sub){const r=window.REP;return r&&r.subs&&sub?r.subs[sub]:null}
 const WARRX=/обстріл|обстрел|удар|атак|влуч|попадан|дрон|шахед|бпла|ракет|вибух|взрыв|окупант|ворог/i;
 function warFree(t){t=String(t||'');if(!WARRX.test(t))return {t,war:0};const keep=t.split(/(?<=[.!?…])\s+|\n+/).filter(x=>x.trim()&&!WARRX.test(x));
  return {t:'Частина міста без світла.'+(keep.length?' '+keep.join(' '):' Графік зараз може не діяти.'),war:1}}
-function safePower(t,n){const w=warFree(String(t||'').replace(/^[^\p{L}\d]+/u,''));t=w.t;if(t.length<=n)return {t,war:w.war};const c=t.slice(0,n),i=c.lastIndexOf(' ');return {t:(i>n*.6?c.slice(0,i):c).replace(/[\s,;:—-]+$/,'')+'…',war:w.war}}
+/* 30.12: news about light — without what was damaged and when it will be mended (the same rules as scripts/safety.py official()); «світло відновлено» stays */
+const BROKENRX=/пошкодж|зруйн|руйнуван|знищ|влучан|влучил|критичн[^\s]*\s+інфраструктур|енергооб.?єкт|об.?єкт[^\s]*\s+(?:енергетик|інфраструктур)|енергетичн[^\s]*\s+(?:інфраструктур|об.?єкт)|підстанц|електропередач|складн[^\s]*\s+аварі|наслідк/i,
+ REPAIRRX=/ремонт|віднов|усун|ліквід|полагод|лагод|заживл|аварійн[^\s]*\s+(?:робот|бригад)/i,
+ TERMRX=/триватим|трива[єю]|щонайменше|орієнтовн|очіку|планує|планують|прогноз|завтра|до\s+(?:ранку|вечора|кінця|\d)|протягом|упродовж|годин|діб|доб[иу]|тижн|працю|робот|бригад|\d{1,2}[:.]\d{2}/i,
+ DONERX=/(?:відновлено|відновили|повернули|повернуто|заживлено|заживили)(?!\p{L})/iu;
+function gridFree(t){const w=warFree(t),x=w.t.split(/(?<=[.!?…])\s+|\n+/).filter(s=>s.trim()),k=x.filter(s=>!BROKENRX.test(s)&&!(REPAIRRX.test(s)&&TERMRX.test(s)&&!DONERX.test(s)));
+ return k.length===x.length?w:{t:k.join(' ')||'Частина міста без світла. Графік зараз може не діяти.',war:1}}
+function safePower(t,n){const w=gridFree(String(t||'').replace(/^[^\p{L}\d]+/u,''));t=w.t;if(t.length<=n)return {t,war:w.war};const c=t.slice(0,n),i=c.lastIndexOf(' ');return {t:(i>n*.6?c.slice(0,i):c).replace(/[\s,;:—-]+$/,'')+'…',war:w.war}}
 /* the red bar is up and this черга is in it: the card must not say only «світло є» */
 function accLine(sub,offNow){if(offNow||!sub||!window.accOff||!window.accOff(String(sub).split('.')[0]))return'';
  return `<p class="accl">⚡ <b>Зараз аварійні відключення</b> — світла може не бути, навіть коли за графіком воно є. Немає світла? 📞 <a href="tel:1549">1549</a> або <a href="tel:+380552480620">(0552) 48-06-20</a></p>`}
