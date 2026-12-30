@@ -466,3 +466,21 @@ def _soft(a, enc, text, *rows):
     except Exception as ex:  # noqa: BLE001
         print("bot: masters message failed", str(ex)[:80])
         return False
+
+
+# ---------- one time: masters are invited in their topic of the chat (the owner approved the text on 30.12.2026) ----------
+INVITE_TILL = "2027-01-02"
+INVITE = ("🔧 Сантехніки, електрики, майстри з ремонту! У боті відкрився список майстрів із відгуками сусідів. Додати себе безплатно: t.me/svitlokherson_bot?start=maister_new\n"
+          "Ваш телефон у чаті не з’явиться: бот покаже його лише тому, хто шукає майстра.")
+
+
+def invite(st, now=None):
+    """Once, silently, by day. st["msi"] is set before sending: never twice."""
+    import bot
+    now = now or datetime.datetime.now(bot.KYIV)
+    chat, topic = bot._chat(), bot.topics().get("masters")
+    if not ON or st.get("msi") or not chat or not topic or st.get("auto_off") or bot.AB_NOW or now.date().isoformat() > INVITE_TILL or not 9 <= now.hour < 21:
+        return
+    st["msi"] = now.isoformat(timespec="minutes")
+    r = bot.api("sendMessage", chat_id=chat, **bot.thr_kw(topic), text=INVITE, disable_notification=True, link_preview_options={"is_disabled": True})
+    print("bot: masters invited", (r or {}).get("message_id"))
