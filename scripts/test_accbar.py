@@ -231,7 +231,7 @@ _b = bot.board_text(at(7, 1), {})
 assert _b.split("\n")[1].startswith("🔴"), _b[:200]
 bot.AB_NOW = {}
 assert not bot.board_text(at(7, 1), {}).split("\n")[1].startswith("🔴")
-assert all(len(b["text"]) <= 16 for row in bot.board_kb()["inline_keyboard"] for b in row), bot.board_kb()   # buttons fit on a phone
+assert all(len(b["text"]) <= (16 if len(row) > 1 else 32) for row in bot.board_kb()["inline_keyboard"] for b in row), bot.board_kb()   # buttons fit on a phone
 # an official accident: no «4.3: світла немає не за графіком» post in the channel; one made meanwhile is deleted
 _sent = []
 bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
