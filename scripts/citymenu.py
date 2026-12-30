@@ -10,7 +10,7 @@ import re
 
 TOPICS = {"ut": ("💧", "Вода, тепло, газ", "перебої та відновлення"),
           "tr": ("🚌", "Транспорт", "маршрути щоранку і зміни вдень"),
-          "jobs": ("💼", "Робота", "нові вакансії громади, раз на день")}
+          "jobs": ("💼", "Робота", "нові вакансії в Херсоні, раз на день")}
 KINDS = {"water": "ut", "heat": "ut", "gas": "ut", "transport": "tr"}
 SHORT_ORG = re.compile(r"^МКП «Виробниче управління водопровідно.*$")
 B = lambda text, data: {"text": text, "callback_data": data}  # noqa: E731
@@ -90,16 +90,22 @@ def _job(j):
     return "• " + (f'<a href="{url}">{title}</a>' if url else f"<b>{title}</b>") + "\n   " + " · ".join(x for x in (html.escape(j.get("pay", "")), org) if x)
 
 
+def _jobs_text(js):
+    """The newest eight; the rest are on the site's page."""
+    import bot
+    js = sorted(js, key=lambda j: j.get("d", ""), reverse=True)
+    return "\n".join(map(_job, js[:8])) + (f"\n\nПоказав 8 з {len(js)}." if len(js) > 8 else "") + f'\n\nНатисніть на назву — там опис і як подати резюме.\n<a href="{bot.SITE}robota.html">Усі вакансії на сайті</a>'
+
+
 def jobs(st, h):
     import bot
     j = bot._news().get("jobs") or []
-    return _page(st, h, "jobs", "💼 <b>Вакансії громади</b>\n\n" + ("\n".join(map(_job, j[:8])) + "\n\nНатисніть на назву — там опис і як подати резюме." if j else
-                 "Свіжих вакансій зараз немає.") + '\nУсі вакансії: <a href="https://t.me/robotaKS">канал громади</a>')
+    return _page(st, h, "jobs", "💼 <b>Вакансії в Херсоні</b>\n\n" + (_jobs_text(j) if j else "Свіжих вакансій зараз немає."))
 
 
 def phones(st, h):
     import bot
-    return bot.PHONES, {"inline_keyboard": [[{"text": "☎️ Усі телефони на сайті", "url": bot.SITE}], BACK]}
+    return bot.PHONES, {"inline_keyboard": [[{"text": "☎️ Усі телефони на сайті", "url": bot.SITE + "telefony.html"}], BACK]}
 
 
 def topics(st, h):
@@ -186,11 +192,16 @@ def daily(st, now=None):
     if t.get("d") == day and 7 <= now.hour < 11 and cd.get("tr") != day:
         cd["tr"] = day                         # before sending: never twice
         _send(st, "tr", bot.transport_text(now), now)
-    js = [j for j in nj.get("jobs") or [] if j.get("id")]
-    top = max((j["id"] for j in js), default=0)
-    if "jid" not in cd:
-        cd["jid"] = top                        # the first time: only what appears from now on is new
-    new = [j for j in js if j["id"] > cd["jid"]]
+    js, seen = [j for j in nj.get("jobs") or [] if j.get("id")], cd.get("jid")
+    seen = cd["jid"] = seen if isinstance(seen, dict) else {}
+    top = {}                                   # every channel numbers its posts itself: the largest number seen is kept for each
+    for j in js:
+        k = j.get("src") or "ks"
+        top[k] = max(top.get(k, 0), j["id"])
+    for k, n in top.items():
+        seen.setdefault(k, n)                  # a channel met for the first time: only what appears from now on is new
+    new = [j for j in js if j["id"] > seen[j.get("src") or "ks"]]
     if new and 10 <= now.hour < 18 and cd.get("jobs") != day:
-        cd["jobs"], cd["jid"] = day, top
-        _send(st, "jobs", "💼 <b>Нові вакансії громади</b>\n\n" + "\n".join(map(_job, new)), now)
+        cd["jobs"] = day
+        seen.update({k: max(n, seen[k]) for k, n in top.items()})
+        _send(st, "jobs", "💼 <b>Нові вакансії в Херсоні</b>\n\n" + _jobs_text(new), now)
