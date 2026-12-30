@@ -199,6 +199,30 @@ def clock_check(pw, url):
     ok("час доби (північ, ранок, день, ніч): позначка «Графік перевірено» правильна")
 
 
+def midnight_check(pw, url):
+    """The page stays open past midnight: yesterday's announcements must not turn into «today's» while news.json is still old."""
+    b = pw.chromium.launch()
+    c = b.new_context(viewport={"width": 384, "height": 850}, timezone_id="Europe/Kyiv")
+    pg = c.new_page()
+    pg.clock.install(time=datetime.datetime(2026, 12, 11, 23, 58, 30, tzinfo=KYIV))
+    news = {"date": "2026-12-11", "city": [], "info": [], "jobs": [], "next": {"date": "2026-12-12", "posts": []}, "posts": [
+        {"id": 1, "url": "https://t.me/kherson_miskrada/1", "at": "08:42", "posted": "11.12", "text": "черга 1", "cancel": False,
+         "items": [{"subs": ["1.1", "1.2", "1.3"], "from": "09:00", "to": "12:00"}]}]}
+    pg.route("**/news.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(news)))
+    pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1000)
+    pg.clock.run_for(130000)
+    pg.wait_for_timeout(300)
+    t = pg.evaluate("document.getElementById('newsd').innerText")
+    c.close()
+    b.close()
+    if "09:00" in t:
+        bad("після півночі відкрита сторінка показує вчорашнє оголошення як сьогоднішнє")
+    else:
+        ok("після півночі вчорашні оголошення з відкритої сторінки зникають")
+
+
 def sky_check(pw, url):
     """Header picture: houses of 6 черги on any screen; a tap on a house switches its lights and says which черга."""
     b = pw.chromium.launch()
@@ -677,6 +701,7 @@ def main():
         check(pw, url, "телефон", **pw.devices["Pixel 5"])
         check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
         clock_check(pw, url)
+        midnight_check(pw, url)
         sticky_check(pw, url)
         sky_check(pw, url)
         overflow_check(pw, url)
