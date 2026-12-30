@@ -535,9 +535,20 @@ def _in(now_m, a, b):
 
 def _news():
     try:
-        return json.loads((ROOT / "news.json").read_text(encoding="utf-8"))
+        nj = json.loads((ROOT / "news.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         return {}
+    return _of_today(nj, datetime.datetime.now(KYIV).date())
+
+
+def _of_today(nj, today):
+    """news.json written before midnight (the channels did not open since): what was «завтра» is today, and yesterday's hours are nobody's."""
+    if not nj.get("date") or nj["date"] >= today.isoformat():
+        return nj
+    nx = nj.get("next") or {}
+    if nx.get("date") == today.isoformat():
+        return dict(nj, date=today.isoformat(), posts=nx.get("posts") or [], next={})
+    return dict(nj, posts=[], next={})
 
 
 def _queues():
@@ -1620,6 +1631,13 @@ def last_words(st, sub, t0, t, web=True):
         if t0 <= x["t"] <= t and x["t"] >= last.get(x["u"], (0, 0))[0]:
             last[x["u"]] = (x["t"], x["off"])
     return {u: v[0] for u, v in last.items() if v[1]}, {u: v[0] for u, v in last.items() if not v[1]}
+
+
+def back_time(st, sub, now, since=0):
+    """«19:50» — when the third neighbour wrote «є»: the message itself comes at least 10 minutes later (back_sure), its own time would be wrong."""
+    t = now.timestamp()
+    ons = sorted(last_words(st, sub, max(since, t - WINDOW), t, web=False)[1].values())
+    return f"{datetime.datetime.fromtimestamp(ons[min(BACK_MIN, len(ons)) - 1], KYIV):%H:%M}" if ons else f"{now:%H:%M}"
 
 
 def back_sure(st, sub, now, since=0):
@@ -4699,6 +4717,8 @@ def light_norm(text):
     """The same words in one spelling: glued підчерги apart, 💡 = світло, «виключили / вырубили / рубанули / откл» = відключили."""
     t = GLUED_B.sub(" ", GLUED.sub(r"\1 ", text or ""))
     t = re.sub(r"💡+", " світло ", t)
+    t = re.sub(r"^(\W*[1-6]\s*[.,_:]\s*[1-3])\W+(?:[еeэ]|[єе]{2,})(?!\w)(\W*)$", r"\1 є\2", t, flags=re.I)      # 30.12: «2.2 е», «4.3 єєєє»
+    t = re.sub(r"((?<!\w)(?:світло|свет)\s+)далі(\W*)$", r"\1дали\2", t, flags=re.I)                      # «5,2 світло далі...»
     t = re.sub(r"(?<!\w)(?:виключ|вируб|выруб)(?=[иі]л)|(?<!\w)рубан(?=ул)", "відключ", t, flags=re.I)
     t = re.sub(r"відключул", "відключил", t)
     t = re.sub(r"(?<!\w)(?:откл|выкл|викл|відкл)(?!\w)\.?", "відключили", t, flags=re.I)
@@ -5459,15 +5479,17 @@ def accidents(st, now=None):
             if (k[0] == "on" and back_sure(st, sub, now, a["t"]) if TRUTH else len(ons) >= 2 and n <= 1) or (n == 0 and t - a["t"] > 3 * 3600):
                 a["end"] = f"{now:%H:%M}"
                 ons = ons if not TRUTH or k[0] == "on" and back_sure(st, sub, now, a["t"]) else ()      # it just went quiet: nobody confirmed the light
+                if ons and TRUTH:
+                    a["end"] = back_time(st, sub, now, a["t"])
                 if ons and tp.get("light") and chat:
                     try:
                         api("sendMessage", chat_id=chat, message_thread_id=tp["light"], disable_notification=True,
-                            text=f"💡 <b>{sub}</b>: сусіди повідомляють, що світло дали ({now:%H:%M}). Дякуємо всім, хто писав!",
+                            text=f"💡 <b>{sub}</b>: сусіди повідомляють, що світло дали ({a['end']}). Дякуємо всім, хто писав!",
                             reply_parameters={"message_id": a["mid"], "allow_sending_without_reply": True})
                     except Exception as e:  # noqa: BLE001
                         print("bot: accident end failed", e)
                 if ons:
-                    tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали ({now:%H:%M}). Дякуємо всім, хто повідомляв!",
+                    tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали ({a['end']}). Дякуємо всім, хто повідомляв!",
                               joy=True)        # the moment of relief: one tap, the sum is filled in
                 day = st.get("day") or {}
                 if day.get("d") == now.date().isoformat():
@@ -5493,7 +5515,7 @@ def early_back(st, now=None):
         ran = (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440
         t0 = now.replace(second=0, microsecond=0).timestamp() - ran * 60
         on = {x["u"] for x in recent_rows(st, sub, now.timestamp()) if not x["off"] and x["t"] >= t0 + 15 * 60}
-        if ran < 30 or len(on) < 2 or len(on) <= len(off - on):
+        if ran < 30 or len(on) < (BACK_MIN if TRUTH else 2) or len(on) <= len(off - on):
             continue
         key = f"{sub}|{k[1]}|{now.date().isoformat()}"
         if key in seen:
@@ -5615,7 +5637,7 @@ def evening_summary(st, now=None):
             accs.append([sb, a.get("at", ""), "досі", a.get("n", 0)])
     if accs:
         lines.append("⚠️ <b>Аварії за повідомленнями сусідів:</b>")
-        lines += [f"• <b>{sb}</b> — з {f} " + ("і досі" if e == "досі" else f"до {e}") + (f" ({n} сусідів)" if n else "") for sb, f, e, n in accs]
+        lines += [f"• <b>{sb}</b> — з {f} " + ("і досі" if e == "досі" else f"до {e}") + (f" ({neigh(n)})" if n else "") for sb, f, e, n in accs]
     else:
         lines.append("✅ Аварій не за графіком сусіди сьогодні не помічали.")
     nj = _news()
