@@ -4351,6 +4351,11 @@ def addr_in(text, sentence=False):
 NO_STREET = re.compile(r"(?<!\w)(?:[ву]\s+(?:нас|мене|меня|вас|них|людей|всіх|всех)|это|раз|первый|перший|уже|вже)(?!\w)", re.I)
 
 
+# parts of the city that are not one street: «Таврический нет света» was answered with Таврійський lane and its 1.1
+DISTRICT = re.compile(r"^(?:(?:на|у|в|по)\s+)?(?:(?:район\w*|мікрорайон\w*|микрорайон\w*)\s+)?(?:центр[іе]?|остр[оі]в\w*|таврик\w*|тавр[иі](?:йськ|ческ)\w*|шуменськ\w*|шуменск\w*|"
+                      r"житлоселищ\w*|жилпос[её]л\w*|забалк\w*|північн\w*|северн\w*|хбк)(?:\s+(?:район\w*|мікрорайон\w*|микрорайон\w*))?$", re.I)
+
+
 def street_hint(text):
     """A street with no house number in a chat message («Кулика світла немає»): → (text, [підчерги де вона є]) or None."""
     if NO_STREET.search(text):
@@ -4358,6 +4363,8 @@ def street_hint(text):
     try:
         import addr
         part = STATE_WORDS.sub("", " " + text.strip()).strip(" ,.-")
+        if DISTRICT.match(part):
+            return None
         hits = addr.street_only(part)
     except Exception as e:  # noqa: BLE001
         print("bot: street hint failed", e)
@@ -4523,7 +4530,8 @@ ANYWHERE = re.compile(r"^\W*(?=.*(?<!\w)(?:є|есть)(?!\w))(?:(?:а|ну|хо
                       r"(?:свет|світло)(?:\W+(?:є|есть|зараз|сейчас))*\W*$", re.I)
 # news about other places («Миколаївщина, Херсонщина… без світла», «Днепр, часть без света») is not somebody's own report
 ELSEWHERE = re.compile(r"(?<!\w)(?:[а-яіїєґ]+щин[аиіоу]\w*|област\w*|дн[іе]про?[іе]?|днепр[еа]?|миколаїв|миколаєв[іа]|николаев[еа]?|одес[аіеу]|ки[їе]в[іеа]?|харк[іо]в[іеа]?|"
-                       r"по\s+(?:всій\s+)?(?:україні|країні)|по\s+(?:всей\s+)?(?:украине|стране)|(?:пол|пів)[\s-]*(?:стран|країн|украин|україн)\w*)(?!\w)", re.I)
+                       r"по\s+(?:всій\s+)?(?:україні|країні)|по\s+(?:всей\s+)?(?:украине|стране)|(?:пол|пів)[\s-]*(?:стран|країн|украин|україн)\w*|"
+                       r"(?:все|усе|весь)\s+(?:місто|город)|мегапол\w*|(?:в|у|по)\s+(?:всьому\s+|усьому\s+)?місті|(?:в|по)\s+(?:всем\s+)?городе)(?!\w)", re.I)
 
 
 def city_chat_text(st, now=None):
@@ -4594,6 +4602,32 @@ def own_sub(st, h):
     return "" if not v or len(v) > 1 and now - v[1][0] < CS_CLASH else v[0][1]
 
 
+BARE_SUB = re.compile(r"^\W*(?:(?:під)?черга\s*|(?:под)?очередь\s*)?[1-6]\s*[.,]\s*[1-3]\W*$", re.I)
+
+
+def bare_ask(text):
+    """Only a підчерга or only an address: the greeting in the general talk promises an answer to that (30.12: «5.3», «Святих Кирила і Мефодія 23» got none)."""
+    if BARE_SUB.match(text):
+        return True
+    try:
+        import addr
+        return len(text) <= 60 and addr.looks_like_address(text) and bool((addr.find(text) or {}).get("num"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def village_sub(text):
+    """«Чорнобаївка дали світло»: every street of the village is in one підчерга — that підчерга, else «»."""
+    try:
+        import addr
+        v = addr.village(STATE_WORDS.sub("", " " + text.strip()).strip(" ,.-!"))
+        ss = {x["sub"] for x in v[2]} if v and not v[1] else set()
+        return ss.pop() if len(ss) == 1 else ""
+    except Exception as e:  # noqa: BLE001
+        print("bot: village in the chat", type(e).__name__)
+        return ""
+
+
 def light_reply(st, msg, tp):
     """A neighbour wrote about light in the chat: answer under the message — their підчерга, what the schedule says,
     how many neighbours report the same. Light reports count for the site, like the ones sent to the bot."""
@@ -4630,11 +4664,12 @@ def light_reply(st, msg, tp):
         else:
             (st.get("gpend") or {}).pop(pending_key, None)
     anywhere = not named and (in_light or thread in (None, tp.get("general"), tp.get("talk"))) and bool(ANYWHERE.search(text))
-    if not in_light and not off and not anywhere and not (near and (on or WHERE_Q.search(text))):      # «4.2 де світло?» in the general talk — answered too
-        return False
-    g = st.setdefault("grp", {}).setdefault(who(uid), {})
     rt = msg.get("reply_to_message") or {}      # an answer to a neighbour's words (a reply to the topic's first message is not one)
     to_neighbour = bool(rt) and rt.get("message_id") != thread and not (rt.get("from") or {}).get("is_bot")
+    bare = thread in (None, tp.get("general")) and not to_neighbour and bare_ask(text)
+    if not in_light and not off and not anywhere and not bare and not (near and (on or WHERE_Q.search(text))):      # «4.2 де світло?» in the general talk — answered too
+        return False
+    g = st.setdefault("grp", {}).setdefault(who(uid), {})
     mem = own_sub(st, who(uid)) if not named and in_light and not to_neighbour and (off or on) and "?" not in text and OWN_WORDS.match(light_norm(text)) else ""
     # «Где свет 3.1?» — «Его нет» a minute later is news, unless the same was just written down
     fresh = bool(mem) and not any(x["u"] == who(uid) and x["s"] == mem and x["off"] == bool(off) and time.time() - x["t"] < 600 for x in st["reports"])
@@ -4643,6 +4678,8 @@ def light_reply(st, msg, tp):
     sm = named
     r = None if sm else addr_in(text, sentence=True)
     use = list(dict.fromkeys(sm or ([r["sub"]] if r else [])))[:3]
+    if not use and in_light and (off or on) and not to_neighbour:
+        use = [x for x in [village_sub(text)] if x]
     site_q = ""
     ab_lr_flag = False
     if mem and not use:
