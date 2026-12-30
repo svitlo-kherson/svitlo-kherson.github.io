@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import admin_cmds  # noqa: E402
+import city_week  # noqa: E402
 import lively  # noqa: E402
 import safety  # noqa: E402
 
@@ -4081,6 +4082,7 @@ def handle_group(msg, st=None):
         if not too_many_ads:
             u["k"].append(int(now))
     if not (junk or flood or repeat or too_many_ads or ((has_link or spam) and not OK_LINKS.search(text))):
+        bump(st, "msg")                             # what stayed in the chat (city_week.py)
         try:
             auto_answer(st, msg)
         except Exception:  # noqa: BLE001
@@ -5420,6 +5422,7 @@ def market_check(st, msg, tp):
     first = re.sub(r"\s+", " ", text.split("\n")[0])
     first = re.sub(r"@\w+|https?://\S+|\+?\d[\d\s()-]{8,}\d", "", first).strip(" ,.-—:")[:70]
     if len(first) >= 6:
+        bump(st, "ads")
         mk = st.setdefault("mk", [])
         mk.append([msg["message_id"], int(time.time()), first, bool(msg.get("photo"))])
         st["mk"] = [x for x in mk if time.time() - x[1] < 86400][-60:]
@@ -5454,6 +5457,7 @@ def pets_help(st, msg, tp):
     text = msg.get("text") or msg.get("caption") or ""
     if not PET_POST.search(text):
         return False
+    bump(st, "petn")
     miss = []
     if not (msg.get("photo") or msg.get("video") or msg.get("document")):
         miss.append("📷 фото")
@@ -7438,10 +7442,18 @@ def board_text(now, st=None):
     return "\n".join(lines)
 
 
+def share_button():
+    """«Поділитися з сусідом»: Telegram's own window to choose a person, with the channel's link and a line about it."""
+    return {"text": "📤 Поділитися з сусідом", "url": "https://t.me/share/url?" + urllib.parse.urlencode(
+        {"url": f"https://t.me/{channel_name()}" if channel_name() else SITE,
+         "text": "☀️ «Херсон сьогодні»: світло, вода, транспорт і погода щоранку в одному повідомленні"})}
+
+
 def board_kb():
     return {"inline_keyboard": [[{"text": "🏠 Мій графік", "url": SITE},
                                  {"text": "🔔 Мої сповіщення", "url": "https://t.me/svitlokherson_bot?start=pidpys"}],
-                                [{"text": "💬 Чат сусідів", "url": links()["chat"] or SITE}, {"text": "❤️ Підтримати", "url": JAR}]]}
+                                [{"text": "💬 Чат сусідів", "url": links()["chat"] or SITE}, {"text": "❤️ Підтримати", "url": JAR}],
+                                [share_button()]]}
 
 
 def today_text(now, st):
@@ -8019,7 +8031,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, admin_cmds.chat_reopen)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, city_week.run, admin_cmds.chat_reopen)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
