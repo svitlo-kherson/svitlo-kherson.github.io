@@ -2637,14 +2637,15 @@ const dnLine=window.dnLine=()=>{const l=(x,t)=>`<a href="${JAR}${x?'?a='+x:''}" 
    :`<div class="dnl dnl-s"><p class="dnl-h">Сайт допоміг вам сьогодні?</p><div class="dnl-b one">${l(20,'❤️ Подякувати 20&nbsp;₴')}</div><p class="dnl-o">${l(0,'інша сума')}</p></div>`};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="send.monobank.ua/jar"]');if(!a)return;
   const w=a.closest('.dnl')?DNRW:a.closest('.joy')?'після збереження':a.closest('#thxr')?'нагадування':a.closest('.fab')?'кнопка внизу':a.closest('.hchips')?'шапка':a.closest('.thx')?'головний блок':'інше';
-  try{window.gcEvent&&gcEvent('Донат v'+DNV[DNVI].v+' · '+w)}catch(_){}},true);
+  try{window.gcEvent&&gcEvent('Донат v'+dnV(w)+' · '+w)}catch(_){}},true);
+const dnV=w=>/головний|нагадування/.test(w)&&dnNY()?6:DNV[DNVI].v;   /* 6 — the New Year words */
 /* 30.12: how many people really saw each block — once a day per phone, a count only; without it taps cannot be judged */
 {const seen={'.thxc .dnC':'головний блок','#ans .dnl':DNRW,'#thxr':'нагадування'},K='gpv-dnshow',day=new Date().toISOString().slice(0,10);
  let was=(store.get(K)||'').split('|');if(was[0]!==day)was=[day];
  const tm=setInterval(()=>{if(document.hidden||!window.goatcounter||!goatcounter.count)return;
   for(const[q,w]of Object.entries(seen)){if(was.includes(w))continue;const e=document.querySelector(q);if(!e)continue;const r=e.getBoundingClientRect();
    if(!r.height||r.top+r.height/2<0||r.top+r.height/2>innerHeight)continue;
-   was.push(w);store.set(K,was.join('|'));try{window.gcEvent&&gcEvent('Донат показано v'+DNV[DNVI].v+' · '+w)}catch(_){}}
+   was.push(w);store.set(K,was.join('|'));try{window.gcEvent&&gcEvent('Донат показано v'+dnV(w)+' · '+w)}catch(_){}}
   if(was.length>3)clearInterval(tm)},1500)}
 function bigAnswer(h){try{if(h&&h.sub){window.ACCSUB=h.sub;setTimeout(()=>{try{showAcc(window.REP&&window.REP.acc)}catch(e){}},0)}}catch(e){}
   /* 28.12: the whole city is dark by an official post — the card's headline must not be «Зараз світло є · Вимкнуть о 18:00» */
@@ -3621,7 +3622,12 @@ try{dnText()}catch(e){}
 /* how many times this phone looked at its light here (an answer shown; at most once in 30 min) — only for the thank-you texts */
 function seenN(){try{return +localStorage.getItem('gpv-seen')||0}catch(e){return 0}}
 function seenAdd(){try{const t=+localStorage.getItem('gpv-seen-t')||0;if(Date.now()-t<30*60e3)return;localStorage.setItem('gpv-seen-t',Date.now());localStorage.setItem('gpv-seen',seenN()+1);dnText()}catch(e){}}
-function dnText(){const h=document.getElementById('thxh'),l=document.getElementById('thxl');if(!h||!l||(typeof DND==='function'&&DND()))return;const n=seenN(),v=DNV[DNVI];
+/* New Year, 31.12 and 1.01 by Kyiv time only: its own words in the big block and in the reminder (event «Донат v6»); then the usual ones by themselves.
+   The green / blue row under the answer stays as it is: its comparison runs until 7.01 */
+function dnNY(){try{const d=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit'}).format(new Date());
+ return d==='31/12'?{h:'З наступаючим Новим роком!',y:'цього року'}:d==='01/01'?{h:'З Новим роком!',y:'минулого року'}:null}catch(e){return null}}
+function dnText(){const h=document.getElementById('thxh'),l=document.getElementById('thxl');if(!h||!l||(typeof DND==='function'&&DND()))return;const n=seenN(),v=DNV[DNVI],ny=dnNY();
+ if(ny){h.innerHTML=`<span class="dhh" aria-hidden="true">🎄</span>${ny.h}`;l.textContent=`Цей сайт робить один херсонець у вільний час. Якщо сайт допомагав вам ${ny.y}, зробіть йому маленький новорічний подарунок, хоч 20\u00a0₴. Світла й тепла вашому дому!`;return}
  h.innerHTML=`<span class="dhh" aria-hidden="true">${v.ic}</span>${v.h}`;
  l.textContent=(n>=3&&!v.dev?`Ви перевіряли тут світло вже ${n} ${times_(n)}. `:'')+v.l}
 (function(){const K='gpv-days',today=new Date().toISOString().slice(0,10);let d=[];try{d=JSON.parse(store.get(K)||'[]')}catch(e){}
@@ -3630,7 +3636,7 @@ function dnText(){const h=document.getElementById('thxh'),l=document.getElementB
  if(n<3||now<later||now<done)return;
  const days=n%10===1&&n%100!==11?'день':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'дні':'днів';
  const box=document.createElement('section');box.className='wrap';box.id='thxr';
- box.innerHTML=`<div class="thxr"><p><b>${window.XMAS?'🎄 ':'💛 '}Ви з нами вже ${n} ${days}!</b> Сайт безкоштовний і без реклами — працює, поки його підтримують ті, кому він допомагає. Навіть 20&nbsp;₴ — це важливо 💛</p>
+ box.innerHTML=`<div class="thxr"><p>${dnNY()?`<b>🎄 ${dnNY().h}</b> Ви з нами вже ${n} ${days}. Якщо сайт допомагав вам ${dnNY().y}, зробіть йому маленький подарунок, хоч 20&nbsp;₴.`:`<b>${window.XMAS?'🎄 ':'💛 '}Ви з нами вже ${n} ${days}!</b> Сайт безкоштовний і без реклами — працює, поки його підтримують ті, кому він допомагає. Навіть 20&nbsp;₴ — це важливо 💛`}</p>
   <div class="thxr-b"><a href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener">Підтримати</a><button type="button" class="later">Не зараз</button></div></div>`;
  const ans=document.getElementById('ans');
  /* the moment of value: right under the answer, once the person has seen their light — not on an empty page */

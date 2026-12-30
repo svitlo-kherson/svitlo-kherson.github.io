@@ -84,6 +84,11 @@ bot.newyear_post(st, now=datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), send=
 if calls or st:
     bad.append(("NY_ON = False must stop the post", calls))
 bot.NY_ON = True
+real_ab, bot.ab_line = bot.ab_line, lambda *a, **k: "🔴"          # during an accident nobody is asked for money: the post waits for its end
+bot.newyear_post(st, now=datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), send=lambda m, **k: calls.append(k) or {"message_id": 1})
+bot.ab_line = real_ab
+if calls or st:
+    bad.append(("the New Year post must wait for the end of an accident", calls))
 for dt in (datetime.datetime(2026, 12, 30, 11, 30, tzinfo=K), datetime.datetime(2026, 12, 31, 10, 59, tzinfo=K),
            datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), datetime.datetime(2026, 12, 31, 12, 30, tzinfo=K), datetime.datetime(2026, 12, 31, 17, 30, tzinfo=K)):
     bot.newyear_post(st, now=dt, send=lambda m, **k: calls.append(k) or {"message_id": 1})

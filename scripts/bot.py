@@ -6384,10 +6384,10 @@ def newyear_post(st, now=None, send=None, photo=None):
     now = now or datetime.datetime.now(KYIV)
     name = channel_name()
     key = f"ny{now.year}"
-    if not NY_ON or not name or st.get("auto_off") or (now.month, now.day) != (12, 31) or not 11 <= now.hour < 17 or st.get(key):   # 11:00, or later that day if the loop was restarting
+    if not NY_ON or not name or st.get("auto_off") or (now.month, now.day) != (12, 31) or not 11 <= now.hour < 17 or st.get(key) or ab_line():   # 11:00, or later that day: after a restart or when an accident is over
         return
     st[key] = 1
-    kb = {"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]}
+    kb = {"inline_keyboard": [dn_amounts(DN_HOL), [{"text": "💛 Інша сума", "url": JAR}]]}
     photo, png, tall = photo or (None if send else send_photo), None, None
     if photo:
         try:
