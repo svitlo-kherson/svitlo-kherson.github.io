@@ -41,6 +41,7 @@ assert news.grid_hit("Зафіксовано влучання в об’єкт �
 assert not news.grid_hit("Обговорили з партнерами захист критичної інфраструктури громади")
 assert not news.grid_hit("Нагадуємо адреси пунктів незламності")
 
+bot.AB_WAIT = 0                                                     # the wait has its own check below
 # neighbours
 def reps(sub, n, t, off=True):
     return [{"u": f"{sub}-{i}", "s": sub, "off": off, "t": int(t)} for i in range(n)]
@@ -103,8 +104,22 @@ assert bot.acc_bar({"reports": _new, "web": []}, at(21, 45))["subs"] == ["4.3", 
 assert bot.acc_bar({"reports": [x for x in _new if x["s"][0] == "4"], "web": []}, at(21, 45)) is None    # one черга is not the city
 _mid = reps("2.2", 20, at(21, 0).timestamp()) + reps("3.1", 20, at(21, 0).timestamp())
 assert bot.acc_bar({"reports": _mid, "web": []}, at(21, 2))                               # others are counted as before
-_stuck = {"reports": [], "web": [], "ab": {"since": 1798657201, "seen": int(at(21, 2).timestamp())}}
-assert bot.acc_bar(_stuck, at(21, 3)) is None
+# midnight: yesterday's «21:00–00:00» is not in today's news any more
+_nt = reps("2.2", 20, at(23, 50).timestamp()) + reps("3.1", 20, at(23, 50).timestamp())
+for m_ in (5, 45):
+    assert bot.acc_bar({"reports": _nt, "web": []}, at(24, m_)) is None
+# a cancelled outage: what was written before the cancellation does not count
+NJ["posts"] = [{"at": "14:00", "cancel": True, "items": [{"subs": ["2.2", "3.1"], "from": "13:00", "to": "16:00"}]}]
+_cn = reps("2.2", 20, at(13, 50).timestamp()) + reps("3.1", 20, at(13, 50).timestamp())
+assert bot.acc_bar({"reports": _cn, "web": []}, at(14, 5)) is None and bot.acc_bar({"reports": _cn, "web": []}, at(14, 45)) is None
+NJ["posts"] = []
+# ХМВА announces a few minutes after the light went: 10 minutes of waiting, no bar; no announcement → the bar
+bot.AB_WAIT = 600
+_go = {"reports": reps("2.2", 20, at(15, 0).timestamp()) + reps("3.1", 20, at(15, 0).timestamp()), "web": []}
+assert bot.acc_bar(_go, at(15, 1)) is None and bot.acc_bar(_go, at(15, 9)) is None and bot.acc_bar(_go, at(15, 11))
+bot.sched_now = lambda sub, now=None: ("ann", "15:00", "18:00")
+assert bot.acc_bar(_go, at(15, 13)) is None                                              # announced after all: gone at once
+bot.AB_WAIT = 0
 bot._queues, bot.sched_now = _q0, _sn
 # light due by the schedule only: an outage now is not an accident
 bot.sched_now = lambda sub, now=None: ("sched", "18:00", "21:00")
