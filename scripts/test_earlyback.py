@@ -18,6 +18,9 @@ for h, m in ((21, 0), (21, 14), (21, 35), (21, 48)):
     bot.early_back(st, at(h, m))
 assert not sent and not told, sent                       # «є» of 20:50 is about the time before the outage
 st["reports"] += rep(3, 21, 5)
+st2 = {"reports": rep(2, 21, 30), "web": []}
+bot.early_back(st2, at(21, 45))
+assert not sent                                          # two neighbours are not enough (TRUTH)
 bot.early_back(st, at(21, 20)); bot.early_back(st, at(21, 40))
 assert not sent                                          # the light was just switched off late
 st["reports"] += rep(4, 21, 12, off=True) + rep(5, 22, 30)

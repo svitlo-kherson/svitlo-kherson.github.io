@@ -63,6 +63,17 @@ assert not sure(rep("4.3", 2, 18, 40, False, "a"), 19, 0)
 ok = rep("4.3", 7, 18, 40, False, "a")
 assert not sure(ok, 18, 45) and sure(ok, 18, 52)
 assert not sure(ok + rep("4.3", 4, 18, 48, True, "z"), 18, 52)             # others still write «немає»
+# the time in «світло дали» is when neighbours wrote it, not when it was confirmed; the day's summary has the same
+bot.TOKEN = bot.TOKEN or "1:t"
+NJ["city"] = []
+sent.clear()
+back = {"reports": base + ok, "web": [], "acc": {"4.3": {"t": int(at(18, 20).timestamp()), "at": "18:20", "n": 4, "mid": 5}}, "day": {"d": "2026-12-30"}}
+bot.sched_now = lambda sub, now=None: ("on", "23:00", "sched")
+tick(back, 18, 53)
+assert back["acc"]["4.3"]["end"] == "18:40" and any("світло дали (18:40)" in x for x in told), (back["acc"], told)
+sent.clear()
+bot.evening_summary(back, at(21, 5))
+assert "до 18:40 (4 сусіди)" in sent[-1][1], sent[-1]
 # «схоже на аварію»: old «немає» alone are not enough, fresh ones are
 f = lambda rows, h, m: bot.off_fresh({"reports": rows, "web": []}, "4.3", at(h, m))
 assert f(base, 18, 30) and not f(base, 18, 50) and not f(base + rep("4.3", 1, 18, 25, False, "a"), 18, 30)
