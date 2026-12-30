@@ -89,7 +89,38 @@ def main():
     return all(good)
 
 
+def after():
+    """Take away the lines «photo updated» that Telegram wrote by itself, and send the greeting to the owner: do the colours arrive?"""
+    import time
+
+    import bot
+    import chat_setup
+    links = json.loads((Path(__file__).resolve().parent / "links.json").read_text(encoding="utf-8"))
+    for k in ("chat", "channel"):
+        name = links[k].rstrip("/").split("/")[-1]
+        if k == "channel":
+            ids = [int(x) for x in os.environ.get("CHANNEL_LINES", "").split() if x.isdigit()]
+        else:
+            r = call("sendMessage", chat_id="@" + name, text="·", disable_notification="true")
+            last = (r.get("result") or {}).get("message_id", 0)
+            if last:
+                call("deleteMessage", chat_id="@" + name, message_id=last)
+            time.sleep(3)
+            ids = [i for i in range(last - 1, max(0, last - 40), -1) if chat_setup.service(name, i)]
+        for i in ids:
+            print(k, "службовий рядок", i)
+            call("deleteMessage", chat_id="@" + name, message_id=i)
+    bot.TOKEN = TOK
+    owner = next(int(x.split("#")[0]) for x in (Path(__file__).resolve().parent / "admins.txt").read_text().split() if x.split("#")[0].isdigit())
+    bot.greet(owner)
+    m = bot.api("sendMessage", chat_id=owner, text="🎨 Перевірка кольорів кнопок: синя, червона й зелена.", reply_markup={"inline_keyboard": [
+        [{"text": "🗓 Мій графік", "callback_data": "g_1.1"}], [{"text": "❤️ Підтримати", "url": bot.JAR}]]})
+    print("кольори:", bot.PAINT_ON, [b.get("style") for row in (m.get("reply_markup") or {}).get("inline_keyboard", []) for b in row])
+
+
 if __name__ == "__main__":
     if not TOK:
         sys.exit("Немає секрету TELEGRAM_TOKEN")
+    if os.environ.get("MODE") == "after":
+        sys.exit(after())
     sys.exit(0 if main() else 1)
