@@ -108,6 +108,16 @@ def check(pw, url, label, **ctx):
         good = must.lower() in t.lower() and (must.startswith("немає") or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
 
+    if pg.locator("#mistow").is_visible():      # «🏙️ Місто» (phones): four rows, each has a line and opens; the light stays above it
+        rows = pg.locator("#mstr>details")
+        lines = [x.strip() for x in pg.locator("#mstr>details>summary small").all_inner_texts()]
+        for i in range(rows.count()):
+            rows.nth(i).locator("summary").first.click()
+        pg.wait_for_timeout(150)
+        full = all(len(x) > 10 for x in pg.locator("#mstr>details>.mb").all_inner_texts())
+        below = pg.evaluate("document.getElementById('mistow').getBoundingClientRect().top>document.getElementById('fw').getBoundingClientRect().bottom-1")
+        (ok if rows.count() == 4 and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
+
     if pg.locator("#moreb").is_visible():       # the short phone view: «🧰 Ще корисне ▾» opens the tools first
         pg.click("#moreb")
         pg.wait_for_timeout(200)

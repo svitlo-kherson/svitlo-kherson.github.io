@@ -12,6 +12,7 @@ SITE = "https://svitlo-kherson.github.io/"
 PAGE = SITE + "misto.html"
 JAR = "https://send.monobank.ua/jar/57vSCo5spS"
 E = html.escape
+TIPS = '<article><h3>Коли немає світла</h3><p>Вода, павербанк, генератор, пункти незламності: сім коротких порад.</p><div class="row"><a href="./#tips">Відкрити поради</a></div></article>\n'
 
 CSS = """:root{color-scheme:light dark;--bg:#fff;--ink:#141519;--mute:#4f535b;--line:#d9d8d2;--card:#f5f4ef;--link:#0b57a4}
 @media (prefers-color-scheme:dark){:root{--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}}
@@ -57,7 +58,7 @@ def page(d, links):
              ("zagadky", "🧩 Загадки", "Для дітей і дорослих. Спершу подумайте, потім відкрийте відповідь.", "riddle", "Загадки"),
              ("razom", "🎲 Разом, без екранів", "Ігри, для яких не потрібні ні світло, ні інтернет.", "family", "Ігри")]
     nav = "".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, _, n in parts)
-    body = "\n".join(f'<h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + "\n".join(card(f"{k}-{n}", x) for n, x in enumerate(d[k], 1)) for i, h, p, k, _ in parts)
+    body = "\n".join(f'<h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") + "\n".join(card(f"{k}-{n}", x) for n, x in enumerate(d[k], 1)) for i, h, p, k, _ in parts)
     desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
     return f"""<!DOCTYPE html>
 <html lang="uk">
