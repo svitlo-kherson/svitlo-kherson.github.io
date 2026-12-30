@@ -187,6 +187,8 @@ def main():
         m = call("sendMessage", chat_id=chat, message_thread_id=tid, text=rule)
         if m.get("ok"):
             call("pinChatMessage", chat_id=chat, message_id=m["result"]["message_id"], disable_notification=True)
+        if key == "warm":                  # official info only: read-only from the start
+            call("closeForumTopic", chat_id=chat, message_thread_id=tid)
     if not done.get("general"):
         r = call("sendMessage", chat_id=chat, text=GENERAL)
         if r.get("ok"):
