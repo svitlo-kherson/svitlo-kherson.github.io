@@ -28,15 +28,17 @@ PLAN = [
      "🔋 <b>Як зарядитися й зігрітися</b>\n\n📍 Пункти незламності — на офіційній мапі в застосунку <b>Дія</b> (працює й без інтернету).\n"
      "☎️ Гаряча лінія Херсонської ОВА: <b>0 800 101 102</b>.\n\n"
      "🛡 Адрес пунктів незламності, укриттів і місць, де збираються люди, у чаті не пишемо — ворог читає відкриті чати. "
-     "Тому тема лише для читання; питання — у «🤝 Допомога сусідам»."),
-    ("market", "🛒 Продам · Куплю · Обміняю · Віддам", 7322096,
-     "🛒 <b>Продам · Куплю · Обміняю · Віддам</b>\n\nОдне оголошення — одне повідомлення, бажано з фото:\n\n"
-     "<b>Що:</b> павербанк 20 000 мА·год\n<b>Ціна:</b> 800 грн · або <b>обмін:</b> на цукор, крупу, ліки · або <b>віддам</b>\n"
-     "<b>Район:</b> Шуменський\n<b>Контакт:</b> пишіть в особисті\n\n"
-     "🔄 Обмін — це нормально: олію на крупу, дитячі речі на продукти, що завгодно.\n"
-     "✅ Генератори, павербанки, ліхтарі, обігрівачі, речі, продукти, послуги.\n"
+     "Тому тема лише для читання; питання — у «💬 Загальне»."),
+    ("market", "🛒 Оголошення: продам, оренда, попутки, тварини", 7322096,
+     "🛒 <b>Оголошення сусідів</b>\n\nПродам · куплю · обміняю · віддам · оренда · попутки · загубилися чи знайшлися тварини.\n\n"
+     "Одне оголошення — одне повідомлення:\n"
+     "<b>Що:</b> павербанк 20 000 мА·год\n<b>Ціна:</b> 800 грн, обмін або віддам\n<b>Район:</b> Шуменський\n<b>Контакт:</b> пишіть в особисті\n\n"
+     "🏠 Оренда: здам чи шукаю, кімнат, район, ціна.\n"
+     "🚗 Попутка: звідки й куди, коли, скільки місць.\n"
+     "🐾 Тварини: прикмети, район, коли бачили.\n\n"
+     "📷 Фото можна, але без вулиць і будинків.\n"
      "🚫 <b>Гуманітарну допомогу не продаємо</b> — за це кримінальна відповідальність (ст. 201-2 ККУ). Її можна лише віддати.\n"
-     "🚫 Без посилань на сайти й канали, без перепродажу «оптом», без повторів частіше ніж раз на день. Бот видаляє спам.\n\n"
+     "🚫 Без посилань на сайти й канали і без повторів частіше ніж раз на день. Бот видаляє спам.\n\n"
      "📣 Щовечора кілька свіжих оголошень бачать і в каналі @svitlokherson."),
     ("help", "🤝 Допомога сусідам", 9367192,
      "🤝 <b>Допомога сусідам</b>\n\nПотрібна допомога або можете допомогти: зарядити телефон, принести воду, підвезти, посидіти з літньою людиною.\n\n"
@@ -98,7 +100,8 @@ PLAN = [
 GENERAL = ("👋 <b>Вітаємо в чаті сусідів «Світло Херсон»!</b>\n\n"
            "💬 <b>Тут, у «Загальному»</b> — світло, питання й просто поговорити. Напишіть підчергу чи адресу й «немає» — бот скаже, це за графіком чи аварія.\n\n"
            "Оголошення — у темах (бот сам перенесе, якщо напишете тут):\n"
-           "🛒 Продам/Куплю/Обміняю · 🔧 Майстри · 💼 Робота · 🏠 Оренда · 🚗 Попутки · 🐾 Тварини · 🤝 Допомога · 💧 Вода, тепло, газ · 🛠 Ідеї й помилки\n\n"
+           "🛒 Оголошення (продам, оренда, попутки, тварини) · 🔧 Майстри · 💼 Робота · 💧 Вода, тепло, газ\n\n"
+           "🤝 Потрібна допомога чи порада — пишіть просто тут. Ідеї й помилки — боту @svitlokherson_bot\n\n"
            f"📅 Графік відключень за адресою: {SITE}\n"
            "📣 Термінові новини — у каналі @svitlokherson\n\n"
            "🙏 Запросіть сусідів і рідних — що більше нас, то точніше видно, де немає світла.\n"
@@ -107,13 +110,18 @@ GENERAL = ("👋 <b>Вітаємо в чаті сусідів «Світло Х�
            "• про прильоти, вибухи, дрони, пошкодження й роботу рятувальників;\n"
            "• про військових, техніку, блокпости, ТЦК і захисні сітки;\n"
            "• адреси укриттів, пунктів незламності й місць, де збираються люди.\n"
-           "📷 Фото — лише в темах «Продам» і «Тварини», без вулиць і будинків.\n"
+           "📷 Фото — лише в темі «Оголошення», без вулиць і будинків.\n"
            "Бот прибирає такі повідомлення, навіть виправлені. Потрібна допомога — 112.")
 
 
 # 27.12: people write in General — it becomes «Загальне», five quiet topics are closed (history stays, the bot posts their things in General)
 GENERAL_NAME = "💬 Загальне: світло, питання, балачки"
 CLOSE_V3 = ["talk", "meet", "school", "docs", "auto"]
+# 30.12: 18 topics → 8. The owner chose to delete the nine where people wrote 0–2 messages in 16 days; «Балачки» is only closed, its history stays
+GONE_V8 = ["help", "pets", "rent", "ride", "auto", "docs", "ideas", "school", "meet"]
+CHANNEL_NAME = "Світло Херсон · місто щодня"
+CHANNEL_ABOUT = ("Щоранку: світло, погода, транспорт. Увечері: коротко про місто, робота, корисні телефони.\n\n"
+                 "📅 Графік за адресою: svitlo-kherson.github.io\n💬 Чат сусідів: @svitlo_kherson_chat\n🤖 Немає світла? Напишіть: @svitlokherson_bot")
 CLOSE_NOTE = ("🔒 <b>Тему закрито, щоб усе було в одному місці.</b>\n\n"
               "Пишіть, будь ласка, у «💬 Загальне» — там вас побачать більше сусідів. Бот і там підкаже телефони й відповість 💛")
 
@@ -273,6 +281,35 @@ def main():
         if r.get("ok") or "not modified" in str(r.get("description")):
             done["v7"] = True
             save()
+    if done.get("market") and not done.get("v8"):
+        ok = lambda r: r.get("ok") or "not modified" in str(r.get("description")).lower() or "NOT_MODIFIED" in str(r.get("description"))  # noqa: E731
+        named = ok(call("editForumTopic", chat_id=chat, message_thread_id=done["market"], name=rules["market"][0]))
+        ruled = ok(call("editMessageText", chat_id=chat, message_id=done["market"] + 1, text=rules["market"][1]))
+        if done.get("warm"):
+            call("editMessageText", chat_id=chat, message_id=done["warm"] + 1, text=rules["warm"][1])
+        if named and ruled:                  # the new home is ready — only then the old topics go
+            gone = done.setdefault("gone", [])
+            for k in GONE_V8:
+                if k in gone or not done.get(k):
+                    continue
+                r = call("deleteForumTopic", chat_id=chat, message_thread_id=done[k])
+                if r.get("ok") or "TOPIC_ID_INVALID" in str(r.get("description")):
+                    gone.append(k)
+                    save()
+            if done.get("talk") and "talk" not in done.get("closed", []):
+                call("sendMessage", chat_id=chat, message_thread_id=done["talk"], text=CLOSE_NOTE, disable_notification=True)
+                if ok(call("closeForumTopic", chat_id=chat, message_thread_id=done["talk"])):
+                    done["closed"] = done.get("closed", []) + ["talk"]
+            done["closed"] = sorted(set(done.get("closed", [])) | {k for k in gone if k not in ("rent", "ride", "pets")})
+            done["v8"] = len(gone) == len(GONE_V8) and "talk" in done["closed"]
+        save()
+    if not done.get("channel_v1"):
+        ch = "@" + links["channel"].rstrip("/").split("/")[-1]
+        same = lambda r: r.get("ok") or "not modified" in str(r.get("description")).lower()  # noqa: E731
+        a = same(call("setChatTitle", chat_id=ch, title=CHANNEL_NAME))
+        b = same(call("setChatDescription", chat_id=ch, description=CHANNEL_ABOUT))
+        done["channel_v1"] = bool(a and b)
+        save()
     # members: may write, send photos and videos, invite; may NOT send voice/audio/round videos/files (spam, other people's
     # recordings, wartime safety), create topics, pin, change the chat, send polls or link previews
     call("setChatPermissions", chat_id=chat, use_independent_chat_permissions=True, permissions={
