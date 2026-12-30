@@ -3,6 +3,7 @@ import datetime, io, sys, pathlib, tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from PIL import Image
 import bot, card
+bot.TRUTH = False   # the rules before 30.12.2026, 21:49 (the switch stays); the new ones: test_truth.py
 now = datetime.datetime(2026, 12, 30, 17, 5, tzinfo=bot.KYIV)
 later = lambda m: now + datetime.timedelta(minutes=m)
 ALL = [f"{q}.{k}" for q in range(1, 7) for k in (1, 2, 3)]
