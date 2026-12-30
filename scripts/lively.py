@@ -1,5 +1,6 @@
 """The neighbours' chat talks (30.12.2026, points 8–10; the owner approved the texts). All of it is silent and rare:
-- weekly_talk: Tuesday 18:00 — one kind question, Friday 18:00 — «Спасибі сусідові»; not during an accident, with /auto off or on holidays;
+- weekly_talk: Tuesday 18:00 — one kind question (the Friday «Спасибі сусідові» was dropped on 30.12, before its first day: Saturday
+  has «Тиждень у Херсоні»); not during an accident, with /auto off or on holidays;
 - «Порада тижня»: an admin answers a good tip in the chat with /porada → the author is asked → «Так» → the owner sees the post → only the
   owner's button puts it in the Telegram channel (the author agreed to the channel, so it is not copied to Viber or Facebook).
 Tips wait in bot.json → "tip" (encrypted, see bot.PRIVATE): the text without phones, names and links, and the author's hash."""
@@ -16,7 +17,6 @@ QUESTIONS = [
     "🧶 Що вмієте робити руками?",
     "🐾 Як звати вашого улюбленця і який у нього характер?",
 ]
-THANKS = "💛 Хто вам допоміг цього тижня? Подякуйте сусідові тут — просто ім’я і за що. Без адрес і телефонів."
 ASK = "Гарна порада! Можна показати її в каналі, без вашого імені?"
 HEAD = "💡 <b>Порада тижня від сусідів</b>\n\n"
 QUIET_DAYS = ("12-25", "12-31", "01-01")      # these days have their own posts
@@ -28,17 +28,14 @@ def weekly_talk(st, now=None):
     now = now or datetime.datetime.now(bot.KYIV)
     drop_old(st, now.timestamp())
     chat, day = bot._chat(), now.date().isoformat()
-    if not ON or not chat or st.get("auto_off") or bot.AB_NOW or now.weekday() not in (1, 4) or now.hour != 18:
+    if not ON or not chat or st.get("auto_off") or bot.AB_NOW or now.weekday() != 1 or now.hour != 18:
         return
     tk = st.setdefault("tk", {})
     if tk.get("d") == day or day in bot.HOLIDAYS or day[5:] in QUIET_DAYS:
         return
     tk["d"] = day                             # before sending: never twice
-    if now.weekday() == 4:
-        text = THANKS
-    else:
-        text = QUESTIONS[tk.get("i", 0) % len(QUESTIONS)]
-        tk["i"] = tk.get("i", 0) + 1
+    text = QUESTIONS[tk.get("i", 0) % len(QUESTIONS)]
+    tk["i"] = tk.get("i", 0) + 1
     bot.api("sendMessage", chat_id=chat, text=text, disable_notification=True)      # General
     bot.bump(st, "talk")
 

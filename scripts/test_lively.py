@@ -1,4 +1,4 @@
-"""«Спасибі сусідові», the weekly question and «Порада тижня». Run: python scripts/test_lively.py"""
+"""The weekly question and «Порада тижня». Run: python scripts/test_lively.py"""
 import datetime
 import sys
 from pathlib import Path
@@ -29,8 +29,8 @@ for d in range(1, 32):
     for h in (17, 18, 19):
         for m in (0, 30):
             lively.weekly_talk(st, at(d, h, m))
-ok("Tuesdays and Fridays once, not on 1 January", [k["text"] for k in posts()] ==
-   [lively.QUESTIONS[0], lively.THANKS, lively.QUESTIONS[1], lively.THANKS, lively.QUESTIONS[2], lively.THANKS, lively.QUESTIONS[3], lively.THANKS])
+ok("Tuesdays only, once", [k["text"] for k in posts()] ==
+   [lively.QUESTIONS[0], lively.QUESTIONS[1], lively.QUESTIONS[2], lively.QUESTIONS[3]])
 ok("silent, in General", all(k["disable_notification"] and "message_thread_id" not in k for k in posts()))
 sent.clear()
 bot.AB_NOW["why"] = "neigh"
@@ -77,7 +77,7 @@ ok("«Ні» forgets the tip", not st["tip"])
 bot.handle_group(cmd(), st)
 lively.drop_old(st, st["tip"]["77"]["at"] + 4 * 86400)
 ok("unanswered: forgotten", not st["tip"])
-ok("texts pass the chat's own safety filter", not any(bot.war_kind({"text": t}, {}) for t in lively.QUESTIONS + [lively.THANKS]))
+ok("texts pass the chat's own safety filter", not any(bot.war_kind({"text": t}, {}) for t in lively.QUESTIONS))
 # the invitation: once, only to those not in the channel, by day, not in an accident; a refused one waits, a blocked one is removed
 import tempfile  # noqa: E402
 bot.STATE = Path(tempfile.mkdtemp()) / "bot.json"
