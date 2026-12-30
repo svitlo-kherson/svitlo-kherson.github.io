@@ -5,7 +5,7 @@
 <script>/* КОРОТКИЙ ВИГЛЯД (25.12.2026): на першому екрані — лише світло; інші черги й «Ще корисне» — за кнопками.
    ВІДКАТ: поставте CMP_ON=false (одна літера) — сайт стане як раніше. Подивитися старий вигляд: адреса з ?full=1 */
 var CMP_ON=true;window.CMP=CMP_ON&&!/[?&]full=1/.test(location.search);if(window.CMP)document.documentElement.classList.add('cmp');
-/* розділ «Місто» (30.12.2026, телефон) замість «Транспорт сьогодні», «Херсон зараз», «Ще корисне» і «Наш Херсон». ВІДКАТ: MISTO_ON=false */
+/* розділ «Місто» (30.12.2026) замість «Транспорт сьогодні», «Херсон зараз», «Ще корисне» і «Наш Херсон», на комп'ютері — і «Куди дзвонити» та «Вакансії». ВІДКАТ: MISTO_ON=false */
 var MISTO_ON=true;window.MISTO=MISTO_ON&&window.CMP;if(window.MISTO)document.documentElement.classList.add('misto');</script>
 <script>/* the theme follows the sun over Kherson, not the phone: light by day, dark from dusk to dawn (re-checked every 5 min).
    localStorage «gpv-theme» = light|dark keeps one for good */
@@ -1788,7 +1788,10 @@ main>.thx .tgk2 .tgk:not(.tgk-chat)::after{content:'›';position:static;transfo
 /* 5. розділ «Місто»: вода, транспорт, робота, телефони */
 html.misto :is(#sumw,#trnw,#mgrid,.cityl){display:none!important}
 }
-#mistow{order:3;padding-top:16px}html:not(.misto) #mistow{display:none}@media(min-width:1000px){#mistow{display:none}}
+#mistow{order:3;padding-top:16px}html:not(.misto) #mistow{display:none}
+/* computer: the right column beside the search, instead of «Куди дзвонити», «Транспорт сьогодні» and «Вакансії» */
+@media(min-width:1000px){html.misto :is(#sosw,#trnw,#jobsw,#wxw>.sign){display:none!important}html.misto #mistow{padding-top:16px!important}html.misto .mst{padding:18px 16px 16px}
+ html.misto #tiles4{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}}
 .mst{padding:16px 12px 14px;border-radius:22px;background:light-dark(#fff,var(--card));border:2px solid var(--line)}
 .mst h2{margin:0 0 2px;text-align:center;font-size:25px}.mst .msts{margin:0 0 12px;text-align:center;font-size:16px;line-height:1.35;color:var(--mute)}
 .mst details.mr{margin:0 0 9px;border-radius:16px;border:2px solid var(--line);background:light-dark(#f5f4ef,#24262c)}
@@ -3165,13 +3168,13 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
  /* 22.12: weather, transport, rates and parcel may change columns; two (or four) «Відкрити» tiles may fill the bottom of the shorter
     column — the rest stay in the even row under both columns. Both columns end at about the same height: no white gap */
  const ids=['wxw','trnw','fxw','trk'];const els=ids.map(i=>document.getElementById(i)).filter(Boolean);const T=document.getElementById('tiles4');
- const tl=['jobsw','tips','volt','pwr'].map(i=>document.getElementById(i)).filter(Boolean);
+ const tl=(window.MISTO?['tips','volt','pwr']:['jobsw','tips','volt','pwr']).map(i=>document.getElementById(i)).filter(Boolean);
  const home=els.map(e=>[e,e.parentNode,e.nextSibling]);const mq=matchMedia('(min-width:1000px)');let busy=0,last='';
  const H=e=>e.getBoundingClientRect().height;
  const tilesBack=()=>{if(T)tl.forEach(e=>T.appendChild(e))};
  /* 27.12: a person opened «Які маршрути» and the card jumped to the other column — gone from under the finger. After the person
     opens or closes anything on the page, the columns stay as they are (for 10 minutes) */
- let froze=0;document.addEventListener('toggle',e=>{if(e.target&&e.target.closest&&e.target.closest('.cols'))froze=Date.now()},true);
+ let froze=0;document.addEventListener('toggle',e=>{if(e.target&&e.target.dataset&&e.target.dataset.auto){delete e.target.dataset.auto;return}if(e.target&&e.target.closest&&e.target.closest('.cols'))froze=Date.now()},true);
  const bal=()=>{if(busy||froze&&Date.now()-froze<600e3&&mq.matches&&last)return;busy=1;try{
   if(!mq.matches){if(last){for(const [e,p,n] of home)p.insertBefore(e,n&&n.parentNode===p?n:null);last=''}return}
   if(T&&tl.length&&tl.some(e=>e.parentNode!==T&&e.parentNode!==L&&e.parentNode!==R)){busy=0;return}   /* the tiles are not placed yet */
@@ -3191,7 +3194,7 @@ const phones=(D.note.join(' ').match(/\d{3}-\d{3}/g)||['480-620','480-606']);
   last='d'+best.join('.');
  }finally{busy=0}};
  let t=0;const later=()=>{clearTimeout(t);t=setTimeout(bal,120)};window.colBal=later;
- if(window.ResizeObserver){const ro=new ResizeObserver(later);['mine','fw','ans','newsw','cityd','sosw','wxw','trnw'].forEach(i=>{const e=document.getElementById(i);e&&ro.observe(e)})}
+ if(window.ResizeObserver){const ro=new ResizeObserver(later);['mine','fw','ans','newsw','nowc','cityd','sosw','wxw','trnw','mistow'].forEach(i=>{const e=document.getElementById(i);e&&ro.observe(e)})}
  mq.addEventListener?mq.addEventListener('change',bal):mq.addListener(bal);addEventListener('load',later);later()})();
 /* computer (22.12): the four «Відкрити» tiles stand in one even 2×2 row under both columns — level, never shifted */
 (function(){const box=document.getElementById('tiles4');if(!box)return;const els=['jobsw','tips','volt','pwr'].map(i=>document.getElementById(i)).filter(Boolean);
@@ -3401,7 +3404,7 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
  /* the weather, transport and rates come a moment later: redraw as soon as they appear, not 20 s later */
  let q_=0;const mo=new MutationObserver(()=>{clearTimeout(q_);q_=setTimeout(draw,150)});
  ['wx','trn','fx','citynow','cityd'].forEach(id=>{const e=document.getElementById(id);if(e)mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})})})();
-/* «🏙️ Місто» (phones, 30.12.2026): water, transport, vacancies, phones — one row each, opens in place; weather, rates, parcel, stories — tiles.
+/* «🏙️ Місто» (30.12.2026): water, transport, vacancies, phones — one row each, opens in place; weather, rates, parcel, stories — tiles.
    Data: news.json and the blocks already drawn (#trn, #wx). A row is redrawn only when its text changed, so what the person opened stays open. */
 (function(){const box=document.getElementById('mstr'),tiles=document.getElementById('mstt');if(!box||!window.MISTO)return;
  const T=e=>e?e.textContent.replace(/\s+/g,' ').trim():'';
@@ -3413,7 +3416,7 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
  const VODA=tel('💧','Водоканал','аварія, немає води','+380660400132','066 040 01 32');
  const PH=tel('⚡','Світло','аварійна','+380552480620','(0552) 48-06-20')+tel('🚑','Швидка','екстрена','103','103')+VODA+tel('♨️','Тепло','немає опалення','+380671748842','067 174 88 42')+
   all('Усі служби',tel('🆘','Єдиний номер','якщо не знаєте, куди дзвонити','112','112')+tel('🚒','Пожежна','екстрена','101','101')+tel('🚓','Поліція','екстрена','102','102')+tel('👃','Запах газу','екстрена','104','104')+
-   tel('🔥','Херсонгаз','аварія, цілодобово','+380503967510','050 396 75 10')+tel('🛗','Херсонліфт','застрягли в ліфті','+380552414977','(0552) 41-49-77')+tel('🔌','Лінія «Струм»','питання про світло','1549','1549')+tel('🏛️','Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102'))+
+   tel('⚡','Світло','аварійна, другий номер','+380552480606','(0552) 48-06-06')+tel('🔥','Херсонгаз','аварія, цілодобово','+380503967510','050 396 75 10')+tel('🛗','Херсонліфт','застрягли в ліфті','+380552414977','(0552) 41-49-77')+tel('🔌','Лінія «Струм»','питання про світло','1549','1549')+tel('🏛️','Херсонська ОВА','звернення, допомога','0800101102','0 800 101 102'))+
   '<p class="src"><a href="#phh">Лікарні, пенсія, пошта, банки — внизу сторінки</a></p>';
  const clean=t=>String(t||'').replace(/#[\p{L}\d_]+/gu,' ').replace(/\s+/g,' ').replace(/^[^\p{L}\d«"(]+/u,'').replace(/^UPD\s*:\s*/i,'').replace(/^[^\p{L}\d«"(]+/u,'').trim();
  const cut=(t,n)=>t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t;
@@ -3438,6 +3441,10 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
  const ROWS=[['💧','Вода',water],['🚌','Транспорт',bus],['💼','Робота',work],['📞','Телефони',()=>({s:'аварія, швидка, вода, газ, лікарні',b:PH})]];
  box.innerHTML=ROWS.map(([i,n])=>`<details class="mr"><summary><i aria-hidden="true">${i}</i><span><b>${n}</b><small></small></span></summary><div class="mb"></div></details>`).join('');
  const el=[...box.children],was=[];
+ /* computer: the first block of the right column, with the phones open (data-auto: it was not the person who opened them) */
+ const sec=document.getElementById('mistow'),R=document.querySelector('.colR'),home=[sec.parentNode,sec.nextSibling],mq=matchMedia('(min-width:1000px)');
+ const place=()=>{if(mq.matches&&R){if(R.firstElementChild!==sec)R.prepend(sec)}else if(sec.parentNode!==home[0])home[0].insertBefore(sec,home[1]&&home[1].parentNode===home[0]?home[1]:null)};
+ place();mq.addEventListener?mq.addEventListener('change',place):mq.addListener(place);if(mq.matches){el[3].dataset.auto=1;el[3].open=true}
  function draw(){ROWS.forEach((r,k)=>{let v;try{v=r[2]()}catch(e){v={s:'',b:''}}const key=v.s+'|'+v.b+(v.w||'');if(was[k]===key)return;was[k]=key;
    const o=!!el[k].querySelector('.ml[open]');el[k].classList.toggle('mw',!!v.w);el[k].querySelector('summary small').innerHTML=v.s;el[k].querySelector('.mb').innerHTML=v.b;if(o){const m=el[k].querySelector('.ml');if(m)m.open=true}});
   const tp=T(document.querySelector('#wx .tp')),w=document.getElementById('mstw');if(w&&tp&&w.textContent!==tp)w.textContent=tp}
