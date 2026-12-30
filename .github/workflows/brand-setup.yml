@@ -1,7 +1,10 @@
 name: "🎨 Аватарки Telegram"
 
 # Запускати вручну. Зберігає старі аватарки каналу, чату й бота (Artifacts цього запуску) і ставить нові з scripts/brand.py.
+# 15 січня запускається сам: після свят brand.festive() вимкнено, тож повертаються звичайні аватарки (шапка й сніг зникають).
 on:
+  schedule:
+    - cron: "20 8 15 1 *"
   workflow_dispatch:
     inputs:
       mode:
@@ -27,7 +30,7 @@ jobs:
       - name: Аватарки
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ inputs.mode || 'avatars' }}
           CHANNEL_LINES: ${{ inputs.channel_lines }}
         run: python3 scripts/brand_setup.py
       - name: Старі аватарки
