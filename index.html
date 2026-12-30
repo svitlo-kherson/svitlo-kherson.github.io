@@ -1810,6 +1810,10 @@ html.misto :is(#sumw,#trnw,#mgrid,.cityl){display:none!important}
 .mst .tl strong{margin-left:auto;font-size:17px;white-space:nowrap;color:light-dark(#0b57a4,#8ec5ff)}
 .mst .mb .pgl{margin:0;border-top:1px solid var(--line)}.mst .mb .pgl a{display:flex;align-items:center;min-height:52px;font-weight:700;color:light-dark(#0b57a4,#8ec5ff)}
 .mst details.ml>summary{display:flex;align-items:center;min-height:48px;cursor:pointer;list-style:none;border-top:1px solid var(--line);font-weight:700}.mst details.ml[open]>summary{display:none}
+/* розкритий рядок: текст по центру, посилання — рівні кнопки, як на решті сайту */
+.mst .mb{text-align:center;padding-top:8px}.mst .mb :is(p,h3,.jb b,.jb small){text-wrap:balance}.mst .ns{justify-content:center}.mst .mb .tl{text-align:left}
+.mst .mb .pgl{border:0;margin-top:8px}.mst .mb .pgl a{justify-content:center;gap:6px;padding:6px 12px;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;background:light-dark(#f5f4ef,#24262c);text-decoration:none;line-height:1.25}
+.mst .mb>:first-child{border-top:0}.mst .mb>:last-child{margin-bottom:0}.mst .mb .src{margin:10px 0}.mst details.ml>summary{justify-content:center;border:2px solid var(--line);border-radius:12px;margin-top:8px}
 .mstt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .mstt>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:72px;margin:0;padding:8px 2px;border-radius:14px;border:2px solid #f0c419;background:#fff8d6;color:#1b1b1f;font:inherit;font-size:14px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
 .mstt i{font-style:normal;font-size:24px;line-height:1.15}
@@ -1837,7 +1841,7 @@ html.wait.cmp main :is(#mistow,#day,#morew,.thx){visibility:hidden}
 @media(max-width:440px){body[style*='1.22'] #shr-site-slot #shr-site.shr a span{font-size:13.5px}}
 @media(max-width:340px){body[style*='1.22'] #shr-site-slot #shr-site.shr{grid-template-columns:1fr!important}
  body[style*='1.22'] #shr-site-slot #shr-site.shr a{flex-direction:row;min-height:54px!important}body[style*='1.22'] #shr-site-slot #shr-site.shr a span{font-size:17px}
- body[style*='1.22'] .mst .mr>summary{gap:8px;padding-inline:8px}body[style*='1.22'] .mst .mr>summary i{width:28px;font-size:24px}body[style*='1.22'] .mst .mr>summary b{font-size:18px}
+ body[style*='1.22'] .mst .mr>summary{gap:8px;padding-inline:8px}body[style*='1.22'] .mst .mr>summary i{width:28px;font-size:24px}body[style*='1.22'] .mst .mr>summary b{font-size:18px}body[style*='1.22'] .mst .jb b{font-size:15px}
  body[style*='1.22'] .citynow .qt small.lf{font-size:12.5px!important}
  body[style*='1.22'] .fend .up2{font-size:16px!important;padding-inline:14px!important}}
 /* 30.12: «Світло зараз» — остання плитка такої ж ширини, як інші, і по центру */
@@ -3458,7 +3462,7 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
  const work=()=>{const j=((window.NEWS||{}).jobs)||[],ch='<p class="src">Натисніть на вакансію — відкриється опис і як подати резюме.</p>'+pg('robota','Усі вакансії Херсона');
   if(!j.length)return{s:'Вакансії громади — у Telegram',b:ch};
   const nw=j.filter(x=>x.d===kyivDay()).length,up=x=>x?x[0].toUpperCase()+x.slice(1):'';
-  const one=x=>`<a class="jb" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(up(clean(x.title)))}</b><small>${[x.pay,String(x.org||'').replace(/^МКП «Виробниче управління водопровідно.*$/,'Херсонський водоканал')].filter(Boolean).map(esc).join(' · ')}</small></a>`;
+  const one=x=>`<a class="jb" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(up(clean(x.title)))}</b><small>${[String(x.pay||'').replace(/\s*[-–]\s*/g,' – ').replace(/(^|\D)(\d{2})(\d{3})(?!\d)/g,'$1$2\u00a0$3'),String(x.org||'').replace(/^МКП «Виробниче управління водопровідно.*$/,'Херсонський водоканал')].filter(Boolean).map(esc).join(' · ')}</small></a>`;
   return{s:`${j.length} ${pl(j.length,'вакансія','вакансії','вакансій')}${nw?`, нових сьогодні: ${nw}`:''}`,b:j.slice(0,3).map(one).join('')+(j.length>3?all(`Ще ${Math.min(j.length,8)-3}`,j.slice(3,8).map(one).join('')):'')+ch}};
  const pay=()=>({s:'субсидія, пенсія, житло, ВПО, паспорт',b:'<p>Хто має право, куди подати заяву, куди дзвонити. Лише з офіційних джерел.</p>'+[['hroshi','💰','Виплати й субсидія'],['viina','🏚️','Постраждали через війну'],['dokumenty','🪪','Паспорт і пенсія']].map(([h,i,t])=>`<p class="pgl"><a href="vyplaty.html#${h}">${i} ${t} ›</a></p>`).join('')});
  const wp=(f,u,t)=>()=>{const v=f();v.b+=pg(u,t);return v};

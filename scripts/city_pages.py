@@ -28,14 +28,14 @@ RK = "https://t.me/rekruterkherson"
 CSS = misto.CSS + """
 .lead{border:2px solid var(--line)}.lead.bad{border-color:#d9822b}.lead b.big{display:block;font-size:24px;line-height:1.25;margin-bottom:6px}
 .when{color:var(--mute);font-size:17px;margin-top:8px!important}
-.tl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;min-height:64px;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
-.tl:first-of-type{border-top:0}.tl span{flex:1 1 190px;min-width:0}.tl b{display:block;line-height:1.25}.tl small{display:block;font-size:16px;line-height:1.35;color:var(--mute)}
-.tl strong{color:var(--link);font-size:21px;white-space:nowrap}
-.ns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px;padding:0;list-style:none}.ns li{padding:6px 14px;border-radius:10px;background:#141519;color:#ffd21f;font-size:22px;font-weight:800;line-height:1.3}
+.tl{display:block;padding:14px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit;white-space:normal!important}article>.tl:first-child{border-top:0;padding-top:0}article>.tl:last-child{padding-bottom:0}
+.tl b,.tl small{display:block;line-height:1.3}.tl small{font-size:16px;color:var(--mute)}
+.tl strong{display:flex;align-items:center;justify-content:center;gap:8px;max-width:340px;min-height:48px;margin:8px auto 0;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--link);font-size:21px;white-space:nowrap}.tl strong::before{content:"📞";font-size:18px}
+.ns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0 4px;padding:0;list-style:none}.ns li{padding:6px 14px;border-radius:10px;background:#141519;color:#ffd21f;font-size:22px;font-weight:800;line-height:1.3}
 nav a[aria-current]{background:#ffd21f;color:#141519;border-color:#ffd21f}
-article .ns+h3{margin-top:14px}article ul{margin:8px 0 0;padding-left:22px}article li{margin:4px 0}.ns li{margin:0}article h3+p+p,article p+p{margin-top:8px}
-.job{display:block;text-decoration:none;color:inherit}.job b{display:block;font-size:20px;line-height:1.3}.job span{display:block;font-size:17px;color:var(--mute)}.job strong{display:block;margin-top:4px}
-.job em{font-style:normal;text-decoration:underline;color:var(--link);font-size:17px}
+article .ns+h3{margin-top:14px}article h3+p+p,article p+p{margin-top:8px}
+.job{display:block;text-decoration:none;color:inherit}.job b{display:block;font-size:20px;line-height:1.3}.job span{display:block;font-size:17px;color:var(--mute)}.job strong{display:table;margin:8px auto;padding:3px 14px;border-radius:999px;background:#ffd21f;color:#141519}
+.job em{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:8px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-style:normal;font-weight:700;color:var(--link)}
 .old{background:#ffd21f;color:#141519;border-radius:14px;padding:12px 16px;margin:12px 0}
 """
 # the only script: a page opened from memory says so, and a page left open is loaded again when the person comes back to it
@@ -154,9 +154,10 @@ def robota(nj, today, ph):
 
     def one(j):
         org = re.sub(r"^МКП «Виробниче управління водопровідно.*$", "Херсонський водоканал", j.get("org") or "")
-        title = re.sub(r"^[Ee](?=[а-яіїєґ])", "е", j.get("title") or "")
+        title = re.sub(r"(?<=\d)-(?=\d)", "\u2011", j.get("title") or "")
+        title = re.sub(r"^[Ee](?=[а-яіїєґ])", "е", title)
         return (f'<article><a class="job" href="{E(j["url"])}" target="_blank" rel="noopener"><b>{E(cap(title))}</b><span>{E(org)}</span>' +
-                (f"<strong>{E(re.sub(r'(?<!\d)(\d{2})(\d{3})(?!\d)', r'\1 \2', re.sub(r'\s*[-–]\s*', ' – ', j['pay'])))}</strong>" if j.get("pay") else "") + f'<span>{day(j["d"])} · <em>Опис і як подати резюме</em></span></a></article>')
+                (f"<strong>{E(re.sub(r'(?<!\d)(\d{2})(\d{3})(?!\d)', r'\1 \2', re.sub(r'\s*[-–]\s*', ' – ', j['pay'])))}</strong>" if j.get("pay") else "") + f'<span>{day(j["d"])} <em>Опис і як подати резюме</em></span></a></article>')
     a, b = [j for j in js if j.get("src") != "rk"], [j for j in js if j.get("src") == "rk"]
     out = f'<article class="lead"><b class="big">Вакансій: {len(js)}</b><p>Лише місто Херсон, за останні два тижні. Натисніть на вакансію, щоб побачити опис і контакти.</p></article>' if js else ""
     if a:
