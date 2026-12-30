@@ -20,8 +20,8 @@ if(t!=='dark'&&t!=='light')t=Date.now()-n[1]<108e5?n[0]:'';if(t==='dark'||t==='l
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">"""
 CSS = """:root{color-scheme:light dark;--bg:#fff;--ink:#141519;--mute:#4f535b;--line:#d9d8d2;--card:#f5f4ef;--link:#0b57a4}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#121316;--ink:#f0eee8;--mute:#b2b1aa;--line:#34363c;--card:#1c1e22;--link:#8ec5ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1018;--ink:#f0eee8;--mute:#b2b1aa;--line:#364154;--card:#1a212d;--link:#8ec5ff}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#0c1018;--ink:#f0eee8;--mute:#b2b1aa;--line:#364154;--card:#1a212d;--link:#8ec5ff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
 header{background:#141519;color:#f6f4ec;padding:20px 16px 26px}header>div,main{max-width:860px;margin:0 auto}
