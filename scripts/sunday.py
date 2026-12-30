@@ -77,15 +77,12 @@ def _fit(d, text, width, lines, size, low, bold=True):
 
 
 def _base(kicker):
-    import card
+    import brand
     from PIL import Image, ImageDraw
     img = Image.new("RGB", (1080, 1080), BG)
     d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, 1080, 130), fill=card.INK)
-    d.text((60, 66), kicker, font=card._font(44, True), fill=card.YEL, anchor="lm")
-    d.rectangle((0, 980, 1080, 1080), fill=card.INK)
-    d.text((60, 1031), "Світло Херсон", font=card._font(36, True), fill=card.YEL, anchor="lm")
-    d.text((1020, 1031), "svitlo-kherson.github.io", font=card._font(32), fill="#ffffff", anchor="rm")
+    brand.top(img, 130, line=kicker)
+    brand.foot(img, 100, note="Світло Херсон · ")
     return img, d
 
 
@@ -102,7 +99,7 @@ def pic_big(kicker, title, big, note=""):
     f, ls, s = _fit(d, title, 960, 3, 72, 44)
     y = 185
     for x in ls:
-        d.text((60, y), x, font=f, fill=card.INK)
+        d.text((540, y), x, font=f, fill=card.INK, anchor="ma")
         y += round(s * 1.25)
     top = max(y + 35, 440)
     d.rounded_rectangle((60, top, 1020, top + 250), 36, fill=card.YEL)
@@ -117,7 +114,7 @@ def pic_big(kicker, title, big, note=""):
         f, ls, s = _fit(d, note, 960, 4, 42, 30, bold=False)
         y = top + 285
         for x in ls:
-            d.text((60, y), x, font=f, fill=card.GREY)
+            d.text((540, y), x, font=f, fill=card.GREY, anchor="ma")
             y += round(s * 1.35)
     return _png(img)
 
@@ -129,7 +126,7 @@ def pic_rows(kicker, title, rows):
     f, ls, s = _fit(d, title, 960, 3, 62, 40)
     y = 170
     for x in ls:
-        d.text((60, y), x, font=f, fill=card.INK)
+        d.text((540, y), x, font=f, fill=card.INK, anchor="ma")
         y += round(s * 1.25)
     y += 25
     h = min(200, (955 - y) // max(1, len(rows)))
@@ -137,10 +134,10 @@ def pic_rows(kicker, title, rows):
         d.rounded_rectangle((60, y, 1020, y + h - 16), 24, fill=SOFT)
         mid = y + (h - 16) // 2
         fa, la, _ = _fit(d, a, 900, 1, 46, 24)
-        d.text((90, mid - (24 if b else 0)), la[0], font=fa, fill=card.INK, anchor="lm")
+        d.text((540, mid - (24 if b else 0)), la[0], font=fa, fill=card.INK, anchor="mm")
         if b:
             fb, lb, _ = _fit(d, b, 900, 1, 36, 22, bold=False)
-            d.text((90, mid + 28), lb[0], font=fb, fill=card.GREY, anchor="lm")
+            d.text((540, mid + 28), lb[0], font=fb, fill=card.GREY, anchor="mm")
         y += h
     return _png(img)
 
