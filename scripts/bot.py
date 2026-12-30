@@ -23,6 +23,8 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import admin_cmds  # noqa: E402
 import city_week  # noqa: E402
+import citymenu  # noqa: E402
+import growth  # noqa: E402
 import lively  # noqa: E402
 import safety  # noqa: E402
 
@@ -160,7 +162,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "ct")
 
 
 def _prv_stream(raw, nonce):
@@ -792,7 +794,7 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 7
+META_V = 8
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: напише, коли ХМВА оголосить відключення, і нагадає за 30 хв.\n"
@@ -804,7 +806,7 @@ DESCRIPTION = ("💡 Світло Херсон — графік відключе
 SHORT_DESCRIPTION = "Графік відключень світла в Херсоні за адресою. Неофіційний бот, за даними Херсонобленерго та ХМВА."
 COMMANDS = [("mij", "🗓 Мій графік"), ("kartynka", "🖼 Картинка графіка для Viber"), ("pidpys", "🔔 Сповіщення про відключення"),
             ("nalashtuvannia", "⚙️ Налаштування сповіщень"), ("nemae", "🔌 Немає світла — повідомити"),
-            ("zaraz", "⚡ Хто зараз без світла"), ("telefony", "📞 Телефони служб"), ("donate", "❤️ Підтримати сайт")]
+            ("zaraz", "⚡ Хто зараз без світла"), ("misto", "🏙️ Місто: вода, транспорт, робота"), ("telefony", "📞 Телефони служб"), ("donate", "❤️ Підтримати сайт")]
 
 
 def set_meta(st):
@@ -967,6 +969,7 @@ HELP = ("ℹ️ <b>Як користуватися ботом</b>\n\n"
 
 HELP_KB = {"inline_keyboard": [[{"text": "⚡ Хто зараз без світла", "callback_data": "cmd_zaraz"}, {"text": "📆 Завтра", "callback_data": "cmd_zavtra"}],
                                [{"text": "🌅 Графік щоранку", "callback_data": "cmd_ranok"}, {"text": "⚙️ Налаштування", "callback_data": "st_open"}],
+                               [{"text": "🏙️ Місто: вода, транспорт, робота", "callback_data": "ci_n_home"}],
                                [{"text": "☎️ Телефони", "callback_data": "cmd_telefony"}, {"text": "❤️ Підтримати", "callback_data": "don:help"}]]}
 
 
@@ -1090,6 +1093,7 @@ def settings_view(e, st=None, h=""):
          {"text": ("🗓 Вимкнути тиждень" if e.get("wk", False) else "🗓 Увімкнути тиждень"), "callback_data": "st_wk"}],
         [{"text": ("🌙 Писати й уночі" if e.get("nq") else "🌙 Не писати вночі"), "callback_data": "st_nq"},
          {"text": "🏷 Назвати підчерги", "callback_data": "st_nm"}],
+        [{"text": "🏙️ Писати про воду, транспорт, роботу", "callback_data": "ci_n_top"}],
         [{"text": "➕ Додати підчергу", "callback_data": "st_sub"}, {"text": "🔕 Вимкнути все", "callback_data": "st_off"}]]}
     return text, kb
 
@@ -1165,8 +1169,20 @@ def redraw(chat, mid, text, kb):
 
 
 def unsubscribe(st, uid):
-    (st.get("nm") or {}).pop(who(uid), None)
-    return bool((st.get("sb") or {}).pop(who(uid), None))
+    """Everything off: the підчерги and the city topics."""
+    return forget(st, who(uid))
+
+
+def forget(st, h):
+    """No more messages to this person (they switched them off or stopped the bot). → was there anything."""
+    (st.get("nm") or {}).pop(h, None)
+    a, b = (st.get("sb") or {}).pop(h, None), (st.get("ct") or {}).pop(h, None)
+    return bool(a or b)
+
+
+def stopped(ex):
+    """Telegram's answer means that the person blocked the bot or deleted the account."""
+    return bool(re.search(r"403|blocked|deactivated", str(ex), re.I))
 
 
 # ---------- messages to many people: a queue, sent in small portions ----------
@@ -1199,10 +1215,10 @@ def wake_held(st):
 
 
 def mass_send(st, h, c, exp=0, hold=0, now=None, **params):
-    """One of many equal private messages. h — the subscriber's hash ("" — not a subscriber), c — the encrypted chat id,
+    """One of many equal private messages. h — the subscriber's hash ("" — not a subscriber, "ct:…" — chose a city topic), c — the encrypted chat id,
     exp — when the message loses its sense («О 18:00 вимкнуть» after 18:00). Equal texts are kept once: bot.json stays small.
     hold — for people with «не писати вночі»: until when the message is still useful; then it comes at 6:30, otherwise it is not sent."""
-    till = quiet_till((st.get("sb") or {}).get(h), now)
+    till = quiet_till((st.get("sb") or {}).get(h.removeprefix("ct:")), now)
     if till:
         at, x = int(till.timestamp()), int(hold) // 60
         if hold > at:
@@ -1233,7 +1249,7 @@ def flush_out(st, budget=SEND_SLICE):
             q.pop(0)
             continue
         h, c = b["to"].pop(0)
-        if h and h not in (st.get("sb") or {}):
+        if h and h.removeprefix("ct:") not in (st.get("ct" if h.startswith("ct:") else "sb") or {}):
             continue                       # unsubscribed meanwhile
         uid = _dec(c)
         if not uid:
@@ -1242,8 +1258,8 @@ def flush_out(st, budget=SEND_SLICE):
             api("sendMessage", chat_id=uid, **b["p"])
             n += 1
         except Exception as ex:  # noqa: BLE001
-            if h and ("403" in str(ex) or "blocked" in str(ex).lower() or "deactivated" in str(ex).lower()):
-                (st.get("sb") or {}).pop(h, None)       # the person stopped the bot
+            if h and stopped(ex):
+                forget(st, h.removeprefix("ct:"))
             else:
                 print("bot: queued message failed", str(ex)[:80])
     if not q:
@@ -1803,17 +1819,19 @@ WELCOME = ("👋 <b>Вітаю! Я бот «Світло Херсон»</b> 💡
            "Я скажу, <b>коли у вас вимикають світло</b>.\n\n"
            "✍️ Напишіть свою адресу, наприклад: <b>Перекопська 146</b>\n\n"
            "🔌 Світла немає не за графіком? Натисніть «Немає світла» — сусіди побачать.\n"
-           "🔔 «Сповіщення» — напишу, коли оголосять відключення.\n\n"
+           "🔔 «Сповіщення» — напишу, коли оголосять відключення.\n"
+           "🏙️ «Місто» — вода, транспорт, робота й телефони.\n\n"
            "Кнопки — внизу ⬇️\n"
            "💬 Чат сусідів: t.me/svitlo_kherson_chat · 📣 Канал: t.me/svitlokherson\n\n"
            "<i>ℹ️ Неофіційний бот — за даними Херсонобленерго та ХМВА.</i>")
 # big buttons under the input field: easier than /commands for everyone
 MENU = {"keyboard": [[{"text": "🗓 Мій графік"}, {"text": "🔔 Сповіщення"}],
                      [{"text": "🔌 Немає світла"}, {"text": "⚡ Хто зараз без світла"}],
-                     [{"text": "📞 Телефони"}, {"text": "❤️ Підтримати"}]],
+                     [{"text": "🏙️ Місто"}, {"text": "📞 Телефони"}],
+                     [{"text": "❤️ Підтримати"}]],
         "resize_keyboard": True, "is_persistent": True, "input_field_placeholder": "Напишіть адресу: Перекопська 146"}
 MENU_CMD = {"🗓 Мій графік": "/mij", "📅 Мій графік": "/mij", "🔔 Сповіщення": "/pidpys", "🔌 Немає світла": "/nemae", "🕯 Немає світла": "/nemae",   # the old button on phones that still show the previous menu
-            "⚡ Хто зараз без світла": "/zaraz", "📞 Телефони": "/telefony", "❤️ Підтримати": "/donate", "💛 Підтримати": "/donate"}
+            "⚡ Хто зараз без світла": "/zaraz", "🏙️ Місто": "/misto", "📞 Телефони": "/telefony", "❤️ Підтримати": "/donate", "💛 Підтримати": "/donate"}
 
 
 def add_report(st, uid, sub, off):
@@ -2760,7 +2778,7 @@ def auto_reply(st, msg, chat, uid, text):
         return True, None
     if kind == "transport":
         api("sendMessage", chat_id=chat, text=transport_text(),
-            reply_markup={"inline_keyboard": [[{"text": "🚌 Транспорт на сайті", "url": SITE + "#trn"}]]})
+            reply_markup={"inline_keyboard": [[{"text": "🔔 Писати мені про транспорт", "callback_data": "ci_n_top"}], [{"text": "🏙️ Місто", "callback_data": "ci_n_home"}]]})
         return True, None
     if kind in ("water", "heat", "gas", "transport"):
         news = city_today(kind)
@@ -3428,6 +3446,10 @@ def handle_private(st, msg):
             "Поки що свою підчергу можна дізнатися в Херсонобленерго: 📞 <b>(0552) 48-06-20</b>.\n\n"
             "Якщо вам там назвуть підчергу — напишіть її сюди цифрами (наприклад <b>2.1</b>), і бот покаже ваш графік та надішле сповіщення.")
         return
+    cp = re.match(r"/start\s+misto(?:_(ut|tr|jobs|tel|top))?$", text)     # links to «Місто» from the site or the channel
+    if cp:
+        citymenu.show(st, uid, chat, cp.group(1) or "home")
+        return
     if re.match(r"/start\s+pidpys$", text):
         text = "/pidpys"
     bl = re.match(r"/start\s+bk_(\d)_(\d)$", text)     # the site: «💡 Написати мені, коли дадуть світло»
@@ -3475,6 +3497,12 @@ def handle_private(st, msg):
         return
     if cmd == "telefony" or re.fullmatch(r"телефони\??", text, re.I):
         api("sendMessage", chat_id=chat, text=PHONES, reply_markup={"inline_keyboard": [[{"text": "☎️ Усі телефони на сайті", "url": SITE}]]})
+        return
+    if cmd == "misto" or re.fullmatch(r"(?:місто|меню міста)", text, re.I):
+        citymenu.show(st, uid, chat)
+        return
+    if re.fullmatch(r"\W*(?:(?:є|шукаю|нова|потрібна|ищу|есть)\s+)?(?:робота|роботу|работа|работу|вакансі[їія]|вакансии)\W*", text, re.I):
+        citymenu.show(st, uid, chat, "jobs")
         return
     if cmd == "pidpys":
         if sub:
@@ -3643,6 +3671,9 @@ def handle_callback(st, cb):
             e_["bkn"] = 0
     if data.startswith("ad:"):
         admin_cmds.tap(st, cb)                  # the owner's buttons
+        return
+    if data.startswith("ci_"):
+        citymenu.tap(st, cb)                    # «🏙️ Місто»
         return
     if data.startswith("pr_"):
         lively.tap(st, cb)                      # «Порада тижня»
@@ -4628,7 +4659,8 @@ def unknown_week(st, now=None):
 
 
 def weekly_owner(st, now=None):
-    """Sunday from 20:00 — to the owner, quietly: the week in numbers (people, answers, not found, «Подякувати», problems)."""
+    """Sunday from 20:00 — to the owner, quietly: the week in numbers (people, answers, not found, «Подякувати», problems).
+    How many subscribers there are and what they read is the next message: growth.py."""
     now = now or datetime.datetime.now(KYIV)
     w = now.strftime("%G-W%V")
     if now.weekday() != 6 or now.hour < 20 or st.get("wo_w") == w or not admins():
@@ -4636,26 +4668,17 @@ def weekly_owner(st, now=None):
     st["wo_w"] = w
     c = week_counters(st, now, False)
     ppl = len((st.get("wku") or {}).get("h", [])) if (st.get("wku") or {}).get("w") == w else 0
-    mem = st.get("members") or {}
     houses = sum(1 for k in (st.get("hv") or {}) if house_hint(st, k))
     probs = []
     if st.get("inl_err"):
         probs.append("пошук у чатах через @бота — " + str(st["inl_err"])[:80])
-    try:
-        import viber
-        vbn = viber.subscribers()
-    except Exception:  # noqa: BLE001
-        vbn = None
     rows = [("👥 Людей писали боту", ppl), ("🔎 Відповідей за адресою", c.get("ans", 0)),
             ("🔌 Повідомлень «немає світла»", c.get("rep", 0)), ("⚠️ Виявлено аварій", c.get("acc", 0)),
             ("💬 Відповідей у чаті сусідів", c.get("grp", 0)), ("💡 «Напишіть, коли дадуть світло»", c.get("bk", 0)),
             ("✋ Сусіди підказали підчергу будинку", c.get("hv", 0)), ("🛡 Прибрано в чаті (небезпечне, аудіо)", c.get("safe", 0)),
             ("🎤 Голосові й файли боту (не пересилались)", c.get("media", 0)), ("❤️ Натиснули «Подякувати»", c.get("don", 0)), ("☕ Запропонували пригостити кавою, коли дали світло", c.get("joy", 0))]
     text = ("📊 <b>Тиждень у цифрах</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) +
-            (f"\n\n🔔 Підписаних на сповіщення: <b>{len(st.get('sb') or {})}</b>" if st.get("sb") else "") +
-            (f"\n📣 Канал: <b>{mem['channel']}</b> · 💬 чат: <b>{mem['chat']}</b>" if mem.get("channel") and mem.get("chat") else "") +
-            (f"\n📳 Viber-канал: <b>{vbn}</b>" if vbn is not None else "") +
-            (f"\n🏠 Будинків, яких немає у файлі, але сусіди підказали підчергу: <b>{houses}</b>" if houses else "") +
+            (f"\n\n🏠 Будинків, яких немає у файлі, але сусіди підказали підчергу: <b>{houses}</b>" if houses else "") +
             (f"\n\n🔍 Адрес не знайшов: <b>{c['nf']}</b> — вони в цьому чаті з міткою #адреса_не_визначена." if c.get("nf") else "") +
             (f"\n🤔 Не зрозумів: <b>{c['unk']}</b> — мітка #незрозуміло." if c.get("unk") else "") +
             auto_week(c) + watch_week(st, c) +
@@ -7267,6 +7290,10 @@ def autopost(st, now=None):
                   " · ".join(f'<a href="{html.escape(u)}">джерело {i}</a>' for i, u in enumerate(us, 1)))
         print("bot: city post", to_channel("\n\n".join(parts) + f"\n\n<i>{links_}</i>", silent=True).strip())
     try:
+        citymenu.fresh(st, city, now)
+    except Exception as e:  # noqa: BLE001
+        print("bot: city topics failed", e)
+    try:
         print("bot: notified", notify_subs(st, fresh, now))
     except Exception as e:  # noqa: BLE001
         print("bot: notify failed", e)
@@ -7951,7 +7978,7 @@ def serve(st, timeout):
         except Exception as e:  # noqa: BLE001
             if "blocked by the user" in str(e) or "user is deactivated" in str(e):
                 who_ = ((u.get("message") or u.get("callback_query") or {}).get("from") or {}).get("id")
-                if who_ and (st.get("sb") or {}).pop(who(who_), None) is not None:
+                if who_ and forget(st, who(who_)):
                     print("bot: a person blocked the bot — subscription removed")
                 continue                       # they blocked the bot: nothing to answer, not an error
             print("bot: update failed", e)
@@ -8011,7 +8038,7 @@ def wait(seconds):
         acc_bar(st)                       # the red bar's state before the pinned board is drawn
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar failed", e)
-    run_jobs(st, (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, meet_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, morning_digest, hist_record, weekly_personal, monthly_thanks, weekly_quiz, jobs_digest, greet_new, prune_city))
+    run_jobs(st, (autopost, daily_board, accidents, fact_track, light_board, topic_boards, new_topics_hello, meet_hello, tmp_cleanup, evening_summary, remind_soon, gpv_changed, daily_prompt, chat_question, morning_digest, hist_record, weekly_personal, monthly_thanks, weekly_quiz, jobs_digest, citymenu.daily, greet_new, prune_city))
     st["posts"] = (st.get("posts", []) + POSTS)[-20:]
     POSTS.clear()
     keep_copies(st)
@@ -8031,7 +8058,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, city_week.run, admin_cmds.chat_reopen)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, city_week.run, admin_cmds.chat_reopen)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
