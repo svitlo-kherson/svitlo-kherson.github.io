@@ -163,7 +163,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "ct", "adv")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "ct", "adv", "cs", "csw")
 
 
 def _prv_stream(raw, nonce):
@@ -1176,6 +1176,8 @@ def unsubscribe(st, uid):
 
 def forget(st, h):
     """No more messages to this person (they switched them off or stopped the bot). → was there anything."""
+    (st.get("cs") or {}).pop(h, None)
+    (st.get("csw") or {}).pop(h, None)
     (st.get("nm") or {}).pop(h, None)
     a, b = (st.get("sb") or {}).pop(h, None), (st.get("ct") or {}).pop(h, None)
     return bool(a or b)
@@ -1312,6 +1314,17 @@ def live_users(st, sub, now=None, web=True):
     """(people without light, people with light) of this підчерга in the report window. When two different neighbours later say
     «світло є», the earlier «немає» are over: light is back, they no longer count."""
     now = now or time.time()
+    rows = recent_rows(st, sub, now, web)
+    on_last = {}
+    for r in rows:
+        if not r["off"]:
+            on_last[r["u"]] = max(on_last.get(r["u"], 0), r["t"])
+    cut = sorted(on_last.values(), reverse=True)[1] if len(on_last) >= 2 else 0
+    return {r["u"] for r in rows if r["off"] and r["t"] >= cut}, set(on_last)
+
+
+def recent_rows(st, sub, now, web=True):
+    """The reports of this підчерга that still count: the last hour, without «немає» about an announced outage that is over."""
     rows = [r for r in st["reports"] if r["s"] == sub and now - r["t"] < WINDOW]
     if web:
         rows += [r for r in web_rows(st) if r["s"] == sub and now - r["t"] < WINDOW]
@@ -1320,12 +1333,29 @@ def live_users(st, sub, now=None, web=True):
     ended = ann_ended(sub, now)
     if ended:
         rows = [r for r in rows if not (r["off"] and any(a_ <= r["t"] < b_ for a_, b_ in ended))]
-    on_last = {}
-    for r in rows:
-        if not r["off"]:
-            on_last[r["u"]] = max(on_last.get(r["u"], 0), r["t"])
-    cut = sorted(on_last.values(), reverse=True)[1] if len(on_last) >= 2 else 0
-    return {r["u"] for r in rows if r["off"] and r["t"] >= cut}, set(on_last)
+    return rows
+
+
+def split_sub(st, sub, now=None):
+    """(people with light, people without) when one підчерга is really divided (28.12: half of 2.1 had light, half had not), else None.
+    Their words must cross in time: two «є» after the first «немає» and two «немає» after the first «є». When everybody wrote «немає»
+    and then everybody «є», light simply came back; the other way round, it went off again."""
+    last = {}
+    for r in recent_rows(st, sub, now or time.time()):
+        if r["u"] not in last or r["t"] >= last[r["u"]]["t"]:
+            last[r["u"]] = r                                    # what each person said last
+    ons = sorted(r["t"] for r in last.values() if not r["off"])
+    offs = sorted(r["t"] for r in last.values() if r["off"])
+    if not ons or not offs or sum(t > offs[0] for t in ons) < 2 or sum(t > ons[0] for t in offs) < 2:
+        return None
+    return len(ons), len(offs)
+
+
+def split_line(st, sub):
+    """One sentence for an answer about a divided підчерга, «» when it is not."""
+    x = split_sub(st, sub)
+    return (f"⚠️ <b>У {sub} світло не в усіх</b>: за годину {x[0]} написали, що є, і {x[1]}, що немає. "
+            "Будинки однієї підчерги можуть бути на різних лініях, тож у сусідів може бути інакше.") if x else ""
 
 
 def web_rows(st):
@@ -2028,6 +2058,11 @@ def move_ad(st, msg, tp):
     try_delete(chat, msg["message_id"])
     if key == "market":                                   # the moved ad counts for the evening «what neighbours offer» too
         market_check(st, dict(msg, message_id=r["message_id"], message_thread_id=tp["market"]), tp)
+    if key == "masters":
+        try:
+            master_tip(st, dict(msg, message_id=r["message_id"], message_thread_id=tp["masters"]), tp)
+        except Exception as e:  # noqa: BLE001
+            print("bot: master tip failed", e)
     name = html.escape(((msg.get("from") or {}).get("first_name") or "").strip()[:40])
     try:
         n = api("sendMessage", chat_id=chat, disable_notification=True,
@@ -2546,6 +2581,7 @@ def onlight_answer(st, msg, chat, uid, text):
         out.append(f"💡 <b>Підчерга {sb}</b>: записали, що світло є.\n{why}")
     rows = [[{"text": "🔌 Світла вже немає", "callback_data": f"off_{use[0]}"}, {"text": "🔁 Інша підчерга", "callback_data": "pick"}],
             [{"text": f"🗓 Графік {use[0]}", "web_app": {"url": f"{SITE}?q={use[0]}"}}]]
+    out += [x for x in (split_line(st, sb) for sb in use) if x]
     api("sendMessage", chat_id=chat, text="\n\n".join(out) + "\n\nДякуємо, що тримаєте сусідів у курсі 💛", reply_markup={"inline_keyboard": rows})
     forward_to_admins(msg, st, "записав «світло є» · " + "; ".join(notes))
     return True
@@ -2724,6 +2760,7 @@ def impatient_answer(st, chat, uid, text, city=False):
             parts.append(f"⚡ <b>{sb}</b>: зараз <b>аварійні відключення</b> — світла може не бути, хоч за графіком воно мало б бути.")
         else:
             parts.append(f"💡 <b>{sb}</b>: за графіком світло зараз має бути. Немає — натисніть «🔌 Немає світла», сусіди побачать.")
+    parts += [x for x in (split_line(st, sb) for sb in mine[:2]) if x]
     api("sendMessage", chat_id=chat, text="🙏 Я тут! " + "\n".join(parts) +
         "\n\nПричину й точний час знає лише Херсонобленерго: <b>1549</b> або <b>(0552) 48-06-20</b>. "
         "Я бот і бачу графік та повідомлення сусідів — щойно вони напишуть, що світло дали, табло в чаті й сайт це покажуть.", reply_markup=MENU)
@@ -2917,6 +2954,7 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
         out.append(f"🔌 <b>Підчерга {sb}</b>: записали, що немає світла. Дякуємо — це бачать сусіди на сайті й у боті.\n{why}" +
                    (f"\n👥 За останню годину так повідомили: <b>{n}</b>." if n > 1 else
                     (f"\n👥 Поки що ви перший. Розкажіть сусідам: коли повідомлять {ACC_MIN} {few}, ми покажемо, що це аварія." if k[0] in ("on", "maybe") and not late else "")))
+    out += [x for x in (split_line(st, sb) for sb in use) if x]
     tail = (LONG_OFF_TXT if LONG_OFF.search(text or "") else
             "\n\n📞 Аварійна служба Херсонобленерго: <b>(0552) 48-06-20</b> — повідомте їм, якщо світла немає не за графіком."
             if off_sched else "")
@@ -4153,7 +4191,7 @@ def handle_group(msg, st=None):
             except Exception as e:  # noqa: BLE001
                 print("bot: ideas topic", e)
         try:
-            if not (move_ad(st, msg, tp) or market_check(st, msg, tp) or ut_reply(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
+            if not (move_ad(st, msg, tp) or market_check(st, msg, tp) or ut_reply(st, msg, tp) or master_tip(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
                     or (msg.get("message_thread_id") == tp.get("light") and not subs_in(msg.get("text") or "") and acc_faq(st, msg, tp))):
                 light_reply(st, msg, tp)
             accidents(st)
@@ -4392,11 +4430,13 @@ CITY_CHAT = re.compile(r"(?=.*(?:світл|свет))(?=.*(?:\?|напиш|да
 
 def city_chat_text(st, now=None):
     """One short answer about every підчерга: what is off now by the schedule / ХМВА and what the neighbours wrote in the last hour."""
-    planned, off, on = [], [], []
+    planned, off, on, part = [], [], [], []
     for sb in subs():
         k = sched_now(sb, now) if now else sched_now(sb)
         a, b = live_users(st, sb, now.timestamp() if now else None)
-        if len(b) > len(a):
+        if split_sub(st, sb, now.timestamp() if now else None):
+            part.append(sb)
+        elif len(b) > len(a):
             on.append(sb)
         elif a:
             off.append(f"{sb} ({len(a)})")
@@ -4406,7 +4446,8 @@ def city_chat_text(st, now=None):
             + (f"🔌 Вимкнено за графіком чи оголошенням: {', '.join(planned)}\n" if planned else "🔌 За графіком і оголошеннями зараз відключень немає.\n")
             + (f"😔 Сусіди пишуть, що немає: {', '.join(off)}\n" if off else "")
             + (f"💡 Сусіди пишуть, що є: {', '.join(on)}\n" if on else "")
-            + ("" if off or on else "👥 За останню годину сусіди ще нічого не писали.\n")
+            + (f"⚠️ Не в усіх будинках однаково: {', '.join(part)}\n" if part else "")
+            + ("" if off or on or part else "👥 За останню годину сусіди ще нічого не писали.\n")
             + "Повніше — у закріпленому повідомленні вгорі теми «Світло».")
 
 
@@ -4416,6 +4457,8 @@ def sub_line(st, sb, text=""):
     k = sched_now(sb)
     if k[0] not in ("on", "maybe"):
         return sched_line(sb)
+    if split_sub(st, sb):
+        return sched_line(sb)                       # the caller adds split_line
     n, there = len(live_users(st, sb)[0]), len(live_users(st, sb)[1])
     if n >= 2 and n > there:
         return (f"за графіком світло мало б бути, але за годину <b>{neigh(n)}</b> написали, що його немає — схоже на аварію. "
@@ -4426,6 +4469,29 @@ def sub_line(st, sb, text=""):
             return f"відключення закінчилося о <b>{late}</b>. Часто вмикають із затримкою 15–40 хвилин. Не буде й за годину — телефонуйте <b>1549</b>"
         return (sched_line(sb) + f". Немає? Напишіть «{sb} немає» — побачать сусіди й сайт. Аварійна: <b>1549</b>")
     return sched_line(sb)
+
+
+# 30.12, chosen by the owner: «нема», «дали» after an earlier «5.1 нет света». Only words that name no other place («на Північному нема»,
+# «у мами дали» are not about the writer's own home)
+OWN_WORDS = re.compile(r"^(?:\W|\d|(?:світл[оа]|свет[аоу]?|електр\w*|немає|нема|нету|нет|не|має|мае|дали|дал[аи]|є|есть|вже|уже|ще|ещё|еще|знову|знов|опять|снова|досі|так|і|и|й|"
+                       r"у|в|нас|мене|меня|його|его|тільки|только|що|что|щойно|зараз|сейчас|до|сих|пір|пор|ура|нарешті|наконец|теж|тоже|також|також|з|с|о|об|год\w*|час\w*|хв\w*|мин\w*|доб\w*|сут\w*|"
+                       r"без|зникл\w*|пропал\w*|вимкнул\w*|відключил\w*|отключил\w*|выключил\w*|включил\w*|увімкнул\w*|ввімкнул\w*|з.яви[вл]\w*|появил\w*|погас\w*)(?!\w))+$", re.I)
+CS_KEEP, CS_CLASH = 30 * 86400, 7 * 86400
+
+
+def remember_sub(st, h, sub):
+    """The підчерга of the person's own report in the chat: {person: {підчерга: when}}. Encrypted in bot.json (PRIVATE), 30 days."""
+    cs, now = st.setdefault("cs", {}), int(time.time())
+    cs[h] = dict(sorted({**cs.get(h, {}), sub: now}.items(), key=lambda kv: kv[1])[-3:])
+    for k in [k for k, v in cs.items() if now - max(v.values()) > CS_KEEP]:
+        cs.pop(k)
+
+
+def own_sub(st, h):
+    """The remembered підчерга, «» when there is none or the person lately wrote about two (their own and their mother's): then ask."""
+    now = time.time()
+    v = sorted(((t, sb) for sb, t in ((st.get("cs") or {}).get(h) or {}).items() if now - t < CS_KEEP and sb in subs()), reverse=True)
+    return "" if not v or len(v) > 1 and now - v[1][0] < CS_CLASH else v[0][1]
 
 
 def light_reply(st, msg, tp):
@@ -4444,7 +4510,16 @@ def light_reply(st, msg, tp):
     pending_key = f"{thread}:{who(uid)}"
     pending = (st.get("gpend") or {}).get(pending_key)
     pending_used = False
-    if in_light and not off and not on and pending:
+    was = (st.get("csw") or {}).get(who(uid))       # [підчерга, off, when]: answered from memory a moment ago
+    if was and in_light and len(named) == 1 and named[0] != was[0] and time.time() - was[2] < 15 * 60:
+        # «Якщо зараз інша — напишіть її»: they did. The report moves to that підчерга, the old one is forgotten
+        st["reports"] = [x for x in st["reports"] if not (x["u"] == who(uid) and x["s"] == was[0])]
+        (st.get("cs") or {}).pop(who(uid), None)
+        st["csw"].pop(who(uid), None)
+        if not off and not on and not WHERE_Q.search(text):
+            off, on = was[1], not was[1]
+        pending_used = True
+    elif in_light and not off and not on and pending:
         if time.time() - pending.get("t", 0) <= 15 * 60:
             follow_subs = subs_in(text)
             follow_addr = None if follow_subs else addr_in(text, sentence=True)
@@ -4457,15 +4532,22 @@ def light_reply(st, msg, tp):
     if not in_light and not off and not (near and (on or WHERE_Q.search(text))):      # «4.2 де світло?» in the general talk — answered too
         return False
     g = st.setdefault("grp", {}).setdefault(who(uid), {})
-    if time.time() - g.get("lr", 0) < 90 and not pending_used:  # a requested address/subqueue is the same exchange, not a repeat
+    rt = msg.get("reply_to_message") or {}      # an answer to a neighbour's words (a reply to the topic's first message is not one)
+    to_neighbour = bool(rt) and rt.get("message_id") != thread and not (rt.get("from") or {}).get("is_bot")
+    mem = own_sub(st, who(uid)) if not named and in_light and not to_neighbour and (off or on) and "?" not in text and OWN_WORDS.match(light_norm(text)) else ""
+    # «Где свет 3.1?» — «Его нет» a minute later is news, unless the same was just written down
+    fresh = bool(mem) and not any(x["u"] == who(uid) and x["s"] == mem and x["off"] == bool(off) and time.time() - x["t"] < 600 for x in st["reports"])
+    if time.time() - g.get("lr", 0) < 90 and not pending_used and not fresh:  # a requested address/subqueue is the same exchange, not a repeat
         return False
     sm = named
     r = None if sm else addr_in(text, sentence=True)
     use = list(dict.fromkeys(sm or ([r["sub"]] if r else [])))[:3]
     site_q = ""
     ab_lr_flag = False
-    rt = msg.get("reply_to_message") or {}      # an answer to a neighbour's words (a reply to the topic's first message is not one)
-    to_neighbour = bool(rt) and rt.get("message_id") != thread and not (rt.get("from") or {}).get("is_bot")
+    if mem and not use:
+        use = [mem]
+        st["csw"] = {k: v for k, v in (st.get("csw") or {}).items() if time.time() - v[2] < 15 * 60}
+        st["csw"][who(uid)] = [mem, bool(off), int(time.time())]
     if not use and in_light and not to_neighbour and not (off and not re.search(r"\?|дай\s+стат", text)) and CITY_CHAT.search(text):
         if time.time() - st.get("cq_t", 0) < 1800:           # one such answer in half an hour: the pinned board says the same
             return False
@@ -4518,6 +4600,8 @@ def light_reply(st, msg, tp):
         for sb in use:
             if off or on:
                 add_report(st, uid, sb, off)
+                if len(use) == 1:
+                    remember_sub(st, who(uid), sb)
             k = sched_now(sb)
             n = count_off(st, sb)
             head = "" if r else f"<b>Підчерга {sb}</b>: "
@@ -4537,6 +4621,8 @@ def light_reply(st, msg, tp):
                                                                        f"Наступне можливе за графіком — о {k[1]}.") if k[0] == "on" and k[1] else ""))
             else:
                 lines.append(f"🗓 {head}{sub_line(st, sb, text)}.")
+            if split_line(st, sb):
+                lines.append(split_line(st, sb))
         body = "\n".join(lines)
         if off and AB_NOW.get("why") == "official":
             # 27.12 night: official emergency outage — «ХМВА не оголошувала, схоже на аварію» for every підчерга is
@@ -4569,6 +4655,8 @@ def light_reply(st, msg, tp):
                 pass                                       # same text («message is not modified») — fine
             bump(st, "grp")
             return True
+    if mem:
+        body += f"\n<i>Підчергу {mem} пам’ятаю з ваших попередніх повідомлень. Якщо зараз інша — напишіть її.</i>"
     g["lr"] = int(time.time())
     q = use[0] if use else ""
     qs = q or site_q
@@ -5106,7 +5194,9 @@ def light_board_text(st, now=None):
         k = sched_now(sb, now)
         n = count_off(st, sb)
         early = back_early(st, sb, k[1], now) if k[0] in ("ann", "sched") else 0
-        if early:
+        if split_sub(st, sb, now.timestamp()):
+            key = "⚠️ світло не в усіх: одні сусіди пишуть «є», інші «немає»"
+        elif early:
             key = f"💡 світло вже дали — пишуть сусіди ({early}) · мали дати о {k[2]}"
         elif k[0] == "ann":
             key = f"🔌 немає до {k[2]} (ХМВА)"
@@ -5124,7 +5214,7 @@ def light_board_text(st, now=None):
                 key = f"💡 є · за графіком вимкнуть о {k[1]}"
             else:
                 key = "💡 є" + (f" · можливе відключення о {k[1]} (графік)" if k[1] else "")
-            if n:
+            if n and not split_sub(st, sb, now.timestamp()):
                 warn.append(f"⚠️ <b>{sb}</b> — відключення не оголошували, але {n} {'сусід повідомив' if n == 1 else 'сусіди повідомили'}, що світла немає")
         groups.setdefault(key, []).append(sb)
     rows = sorted(groups.items(), key=lambda kv: (not kv[0].startswith("🔌"), kv[1][0]))
@@ -5467,6 +5557,34 @@ def meet_hello(st, now=None):
             reply_markup={"inline_keyboard": [[{"text": "👋 Перейти до знайомств", "url": chat_topic("meet")}]]})
     except Exception as e:  # noqa: BLE001
         print("bot: meet hello failed", e)
+
+WANT_MASTER = re.compile(r"(?=.*(?<!\w)(?:майст(?:е?р)\w*|мастер\w*|електрик(?!и\b|у\b)\w*|электрик\w*|сантехн[іи]\w*|зварюв\w*|сварщик\w*))"
+                         r".*(?:\?|(?<!\w)(?:шука\w*|ищу|ищем|потріб\w*|треба|нужен|нужн\w*|надо|порад\w*|посовет\w*|порекоменд\w*|підкаж\w*|подскаж\w*|поділ\w*|подел\w*|хто\s+зна\w*|кто\s+зна\w*|чи\s+є|есть\s+ли)(?!\w))", re.I | re.S)
+OFFER = re.compile(r"(?<!\w)(?:пропону\w*|предлага\w*|надаю|послуги|услуги|викону\w*|выполня\w*|ремонтую|ремонтирую|звертайтес\w*|обращайтес\w*|досвід|опыт)(?!\w)|^\W*(?:я\s+)?(?:електрик|электрик|сантехнік|сантехник|майстер|мастер)\W*(?:\d|$|,)", re.I)
+MASTER_TIP = ("🔧 <b>Майстри, відгукніться!</b> Напишіть автору в особисті: натисніть на його ім’я → «Повідомлення».\n\n"
+              "🔒 Телефон краще не лишати в чаті, його бачать усі, зокрема й шахраї. Обмінюйтеся номерами в особистих. "
+              "Не платіть наперед і нікому не кажіть код із SMS.")
+HAS_PHONE = re.compile(r"(?<!\d)(?:\+?38)?[\s(-]*0\d{2}[\s)-]*\d{2,3}[\s-]*\d{2}[\s-]*\d{2,3}(?!\d)")
+
+
+def master_tip(st, msg, tp):
+    """30.12, chosen by the owner: somebody looks for an electrician — ask to write in private, not to leave a phone for everybody to see.
+    Under the question; one person gets it once in 12 hours. An offer of services with its own phone is not touched."""
+    text = msg.get("text") or msg.get("caption") or ""
+    if not tp.get("masters") or msg.get("message_thread_id") not in (None, tp["masters"], tp.get("general"), tp.get("help"), tp.get("talk")):
+        return False
+    if not text or len(text) > 600 or OFFER.search(text) or not WANT_MASTER.search(text):
+        return False
+    g = st.setdefault("grp", {}).setdefault(who((msg.get("from") or {}).get("id")), {})
+    if time.time() - g.get("mt", 0) < 12 * 3600:
+        return False
+    g["mt"] = int(time.time())
+    api("sendMessage", chat_id=msg["chat"]["id"], **thr_kw(msg.get("message_thread_id")), disable_notification=True,
+        text=MASTER_TIP + ("\n\n✋ У повідомленні є номер — його можна прибрати: натисніть на повідомлення → «Редагувати»." if HAS_PHONE.search(text) else ""),
+        reply_markup={"inline_keyboard": [[{"text": "📌 Оголошення без номера — через бота", "url": "https://t.me/svitlokherson_bot?start=ogo"}]]},
+        reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
+    return True
+
 
 def auto_tip(st, msg, tp):
     """In «🚙 Авто» a question about the battery, jump-starting or power from the car gets a short memo under it."""
@@ -7968,7 +8086,7 @@ PROMPTS = {   # weekday → (topic, question); Sunday is for the «thank you» r
     1: ("market", "🛒 <b>Що шукаєте або хочете продати чи віддати?</b>\n\nПавербанки, ліхтарі, обігрівачі, речі, продукти — пишіть сюди одним повідомленням з фото 👇"),
     2: ("help", "🤝 <b>Кому потрібна допомога — або хто може допомогти?</b>\n\nЗарядити телефон, принести воду, підвезти, провідати літню людину. Напишіть, що потрібно і район."),
     3: ("talk", "🔦 <b>Поділіться лайфхаком:</b> як ви переживаєте відключення?\n\nЩо найкраще допомагає — павербанк, газова плитка, термос, ліхтарик-налобник? Ваш досвід комусь стане в пригоді 💛"),
-    4: ("masters", "🔧 <b>Порадьте перевіреного майстра</b>\n\nЕлектрик, сантехнік, ремонт генераторів чи техніки — хто вам добре допоміг? Напишіть район і як зв’язатися."),
+    4: ("masters", "🔧 <b>Порадьте перевіреного майстра</b>\n\nЕлектрик, сантехнік, ремонт генераторів чи техніки — хто вам добре допоміг? Напишіть район, а номер майстра надсилайте в особисті."),
     5: ("pets", "🐾 <b>Покажіть своїх хвостиків!</b>\n\nАбо напишіть, якщо когось загубили чи знайшли — сусіди допоможуть 💛"),
     6: ("light", "POLL|Як у вас було зі світлом цього тижня?|Краще, ніж минулого|Так само|Гірше|Майже весь час без світла"),
 }
