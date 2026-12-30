@@ -555,6 +555,92 @@ def tools_check(pw, url):
     b.close()
 
 
+def gps_check(pw, url):
+    """«Знайти мою адресу» with a fake phone and a fake map: a rough or a foreign place never shows somebody else's підчерга."""
+    rows = _addr_rows()
+    vil = next((v for v in ("Антонівка", "Комишани", "Садове") if not any(v in (r["d"] or "") for r in rows)), "")
+
+    def house(street, num, dy):                            # dy — metres to the north of the point
+        return {"type": "node", "lat": LA + dy / 111e3, "lon": LO, "tags": {"addr:street": street, "addr:housenumber": num}}
+    LA, LO, CORS = 46.64, 32.61, {"Access-Control-Allow-Origin": "*"}
+    two = [house("вулиця Піонерська", "5", 10), house("Перекопська вулиця", "146", 20), house("Перекопська вулиця", "148", 30), house("Перекопська вулиця", "150", 40)]
+    city = {"road": "Перекопська вулиця", "house_number": "146", "city": "Херсон"}
+    # name, points [(lat, lon, accuracy)] of the satellites, point without them, address on the map, houses (None — the map is silent)
+    cases = [
+        ("точно", [(LA, LO, 15)], None, city, two),
+        ("точно, карта будинків мовчить", [(LA, LO, 15)], None, city, None),
+        ("±120 м", [(LA, LO, 120)], None, city, two),
+        ("±800 м", [(LA, LO, 800)], None, city, two),
+        ("±3 км", [(LA, LO, 3000)], None, city, two),
+        ("за містом", [(45.0, 34.0, 5)], None, city, two),
+        ("супутники за містом, Wi-Fi у місті", [(45.0, 34.0, 5)], (LA, LO, 40), city, two),
+        ("лише Wi-Fi", [], (LA, LO, 40), city, two),
+        ("без номера", [(LA, LO, 15)], None, {"road": "Ушакова", "city": "Херсон"}, two),
+        ("будинок за 200 м", [(LA, LO, 15)], None, dict(city, far=1), []),
+        ("карти немає", [(LA, LO, 15)], None, None, None),
+        ("село з файлу", [(LA, LO, 15)], None, {"road": "Шкільна вулиця", "house_number": "5", "village": "Степанівка"}, []),
+        ("інше місто", [(LA, LO, 15)], None, {"road": "Перекопська вулиця", "house_number": "146", "town": "Олешки"}, two),
+    ]
+    if vil:
+        cases.append(("село не з файлу", [(LA, LO, 15)], None, {"road": "Перекопська вулиця", "house_number": "146", "village": vil}, two))
+    b, wrong = pw.chromium.launch(), []
+    for name, sat, wifi, address, houses in cases:
+        pg = b.new_page()
+
+        def route(r):                                     # called at once, before the next case
+            u = r.request.url
+            if u.startswith(url):
+                return r.continue_()
+            if "nominatim" in u and address:
+                return r.fulfill(json={"address": address, "boundingbox": [str(LA + .0018), str(LA + .002), str(LO), str(LO)] if "far" in address else []}, headers=CORS)
+            if "overpass" in u and houses is not None:
+                return r.fulfill(json={"elements": houses}, headers=CORS)
+            return r.abort()
+        pg.route("**/*", route)
+        pg.add_init_script("""([sat,wifi])=>{const P=a=>({coords:{latitude:a[0],longitude:a[1],accuracy:a[2]},timestamp:Date.now()});
+          const T=window.setTimeout;window.setTimeout=(f,ms,...a)=>T(f,ms>=6000&&ms<=10000?ms/20:ms,...a);
+          Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok){sat.forEach((a,i)=>T(()=>ok(P(a)),20*(i+1)));return 1},clearWatch(){},
+            getCurrentPosition(ok,bad){T(()=>wifi?ok(P(wifi)):bad({code:3}),20)}}})}""".join(("(", f")({json.dumps([sat, wifi])})")))
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(500)
+        pg.click("#gps")
+        pg.wait_for_function("!document.getElementById('gps').disabled")
+        pg.wait_for_timeout(300)
+        js = """()=>{const q=s=>[...document.querySelectorAll(s)];const n=document.querySelector('#ans .big .num');
+          return{sub:n?n.innerText.trim():'',msg:document.getElementById('gpsm').innerText,st:document.getElementById('st').value,ans:document.getElementById('ans').innerText,
+            btn:q('.gpsalt button').map(x=>[x.querySelector('span').innerText,(x.querySelector('em')||{innerText:''}).innerText.replace('підчерга ','')])}}"""
+        r = pg.evaluate(js)
+        good = {
+            "точно": r["sub"] and "146" in r["st"] and len(r["btn"]) == 3,
+            "точно, карта будинків мовчить": r["sub"] and not r["btn"],
+            "±120 м": not r["sub"] and "±120" in r["msg"] and len(r["btn"]) == 3 and all(x[1] for x in r["btn"]),
+            "±800 м": not r["sub"] and not r["btn"] and "Wi-Fi" in r["msg"],
+            "±3 км": not r["sub"] and not r["btn"] and "Точне" in r["msg"] and "3 км" in r["msg"],
+            "за містом": not r["sub"] and "за межами" in r["msg"],
+            "супутники за містом, Wi-Fi у місті": r["sub"] and "146" in r["st"],
+            "лише Wi-Fi": r["sub"] and "146" in r["st"],
+            "без номера": not r["sub"] and len(r["btn"]) >= 3,
+            "будинок за 200 м": not r["sub"] and "вручну" in r["msg"],
+            "карти немає": not r["sub"] and "вручну" in r["msg"],
+            "село з файлу": r["st"].startswith("Степанівка") and "Степанівка" in r["ans"],
+            "інше місто": not r["sub"] and "Олешки" in r["msg"],
+            "село не з файлу": not r["sub"] and vil in r["ans"],
+        }[name]
+        if not good:
+            wrong.append(f"{name}: {r}")
+        # what a button promises is what the answer says
+        for i, (_, sub) in enumerate(r["btn"] if name == "±120 м" else []):
+            pg.click("#gps")
+            pg.wait_for_selector(".gpsalt button")
+            pg.locator(".gpsalt button").nth(i).click()
+            pg.wait_for_timeout(200)
+            if pg.evaluate(js)["sub"] != sub:
+                wrong.append(f"кнопка {r['btn'][i]}: {pg.evaluate(js)['sub']}")
+        pg.close()
+    b.close()
+    (ok if not wrong else bad)("GPS: неточне місце, село, місце за містом" + (" · не так: " + "; ".join(wrong)[:1500] if wrong else ""))
+
+
 def main():
     url = serve()
     news_parse_check()
@@ -573,6 +659,7 @@ def main():
         suggest_check(pw, url)
         typo_check(pw, url)
         tools_check(pw, url)
+        gps_check(pw, url)
     if PROBLEMS:
         print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
         (ROOT / "site_check_problems.txt").write_text("".join(f"- {p}\n" for p in PROBLEMS), encoding="utf-8")
