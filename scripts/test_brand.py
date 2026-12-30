@@ -28,22 +28,27 @@ for on in (False, True):
 brand.festive = real
 assert all(a != b for a, b in zip(seen[False], seen[True])) and seen["red", False] == seen["red", True]
 # ---- the New Year post: the picture with the text under it, in the channel and the chat; refused — the text alone; no clear answer — not twice
-K, was = bot.KYIV, (bot.channel_name, bot._chat, bot.vb)
+K, was = bot.KYIV, (bot.channel_name, bot._chat, bot.vb, bot.vb_pic_queue)
 bot.channel_name, bot._chat, bot.vb = (lambda: "kanal"), (lambda: "@chat"), (lambda *a, **k: True)
-def ny(photo):  # noqa: E302
+vbq, vbt = [], []
+bot.vb, bot.vb_pic_queue = (lambda t, st=None, **k: vbt.append(t)), (lambda st, png, text, day, now, **k: vbq.append((png[:4], text, k)) or True)
+def ny(photo, st=None):  # noqa: E302
     out = []
-    bot.newyear_post({}, now=datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), send=lambda m, **k: out.append(k["chat_id"]) or {"message_id": 1}, photo=photo)
+    bot.newyear_post({} if st is None else st, now=datetime.datetime(2026, 12, 31, 11, 5, tzinfo=K), send=lambda m, **k: out.append(k["chat_id"]) or {"message_id": 1}, photo=photo)
     return out
 got = []  # noqa: E305
 assert ny(lambda c, png, **k: got.append((c, k["caption"], png[:4])) or {"message_id": 1}) == []
 assert [g[0] for g in got] == ["@kanal", "@chat"] and got[0][1] == bot.NY_TEXT and "цей чат" in got[1][1] and got[0][2] == b"\x89PNG"
 assert len(re_plain(bot.NY_TEXT)) <= 1000
+# Viber and Facebook: once, with a picture (768 signs is Viber's limit); another picture waits — the text alone
+assert len(vbq) == 1 and not vbt and vbq[0][0] == b"\x89PNG" and vbq[0][2]["fb_png"] and len(re_plain(vbq[0][1])) <= 768
+ny(lambda c, png, **k: {"message_id": 1}, {"vb_pic": {"f": "x"}}); assert len(vbq) == 1 and len(vbt) == 1
 def no(e):  # noqa: E302
     def f(*a, **k):
         raise e
     return f
 assert ny(no(RuntimeError("HTTP 400"))) == ["@kanal", "@chat"] and ny(no(TimeoutError())) == []  # noqa: E305
-bot.channel_name, bot._chat, bot.vb = was
+bot.channel_name, bot._chat, bot.vb, bot.vb_pic_queue = was
 
 kb = bot.paint(bot.MENU)
 st = {b["text"]: b.get("style") for row in kb["keyboard"] for b in row}

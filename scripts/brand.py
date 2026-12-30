@@ -272,25 +272,29 @@ def hello(w=1280, h=720):
     return im
 
 
-def newyear(year, w=1280, h=720):
-    """The picture over the New Year greeting (bot.newyear_post), year — the one that comes."""
+def newyear(year, w=1280, h=720, tall=False):
+    """The picture over the New Year greeting (bot.newyear_post), year — the one that comes. tall — for Viber: it cuts the sides of a wide one."""
     import card
+    if tall:
+        w, h = 900, 1080
+    k = 720 if tall else h                                     # the size the letters are counted from
     im = night(w, h, "#0d1a3a", "#284a8c")
-    _glow(im, w * .22, h * .44, h * .30)
-    paste(im, 0, 0, snow(w, h, 170, big=1.7, clear=(.42, .16, .92, .74)))
+    bx, by, s = (w * .5, h * .07, round(h * .47)) if tall else (w * .22, h * .10, round(h * .74))
+    cx, y0 = (w * .5, h * .575) if tall else (w * .67, h * .245)
+    _glow(im, bx, by + s * .46, k * .30)
+    paste(im, 0, 0, snow(w, h, 170, big=1.7, clear=(.10, .52, .90, .86) if tall else (.42, .16, .92, .74)))
     paste(im, 0, 0, lamps(w, 92))
-    c = city(w, round(h * .24), unit=h * 1.25, house="#16305f", dim="#2c4c86", white=True)
+    c = city(w, round(h * (.15 if tall else .24)), unit=k * 1.25, house="#16305f", dim="#2c4c86", white=True)
     paste(im, 0, h - c.height, c)
-    s = round(h * .74)
     b = bulb(s, face=True, rays="sides")
     b.alpha_composite(hat(s))
-    paste(im, w * .22 - s / 2, h * .10, b)
+    paste(im, bx - s / 2, by, b)
     d = ImageDraw.Draw(im)
-    cx = w * .67
-    d.text((cx, h * .245), "З Новим роком,", font=card._font(round(h * .105), True), fill=WHITE, anchor="mm")
-    d.text((cx, h * .365), "херсонці!", font=card._font(round(h * .105), True), fill=WHITE, anchor="mm")
-    d.text((cx, h * .535), str(year), font=card._font(round(h * .21), True), fill=YEL, anchor="mm")
-    d.text((cx, h * .69), "Світла, тепла й тиші", font=card._font(round(h * .06)), fill="#dbe6fa", anchor="mm")
+    big = card._font(round(k * .105), True)
+    d.text((cx, y0), "З Новим роком,", font=big, fill=WHITE, anchor="mm")
+    d.text((cx, y0 + k * .12), "херсонці!", font=big, fill=WHITE, anchor="mm")
+    d.text((cx, y0 + k * .27), str(year), font=card._font(round(k * (.17 if tall else .21)), True), fill=YEL, anchor="mm")
+    d.text((cx, y0 + k * (.385 if tall else .445)), "Світла, тепла й тиші", font=card._font(round(k * .06)), fill="#dbe6fa", anchor="mm")
     return im
 
 

@@ -6388,15 +6388,16 @@ def newyear_post(st, now=None, send=None, photo=None):
         return
     st[key] = 1
     kb = {"inline_keyboard": [dn_amounts(), [{"text": "💛 Інша сума", "url": JAR}]]}
-    photo, png = photo or (None if send else send_photo), None
+    photo, png, tall = photo or (None if send else send_photo), None, None
     if photo:
         try:
             import io
 
             import brand
-            b = io.BytesIO()
+            b, b2 = io.BytesIO(), io.BytesIO()
             brand.newyear(now.year + 1).save(b, "PNG")
-            png = b.getvalue()
+            brand.newyear(now.year + 1, tall=True).save(b2, "PNG")
+            png, tall = b.getvalue(), b2.getvalue()
         except Exception as e:  # noqa: BLE001
             print("bot: new year picture failed", str(e)[:80])
 
@@ -6410,7 +6411,14 @@ def newyear_post(st, now=None, send=None, photo=None):
                     return None
         return (send or api)("sendMessage", chat_id=chat, text=text, disable_notification=True, reply_markup=kb)
     r = put("@" + name, NY_TEXT)
-    vb(NY_TEXT + f"\n\n💛 Підтримати: {JAR}", st)
+    text = NY_TEXT + f"\n\n💛 Підтримати: {JAR}"      # Viber: the tall picture, Facebook: the wide one; another picture waits — the text alone, not to push it out
+    try:
+        queued = bool(tall and not st.get("vb_pic") and vb_pic_queue(st, tall, text, now.date(), now, prefix="novyi-rik", fb_png=png))
+    except Exception as e:  # noqa: BLE001
+        print("bot: new year picture for Viber failed", str(e)[:80])
+        queued = False
+    if not queued:
+        vb(text, st)
     if isinstance(r, dict) and r.get("message_id"):
         POSTS.append(r["message_id"])
     if _chat():                                # most neighbours are in the chat, not in the channel (the owner agreed 29.12.2026)
