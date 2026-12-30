@@ -1784,7 +1784,7 @@ html body #ans .hrs>ul{padding:0}html body #ans .hrs>ul>li{justify-content:cente
 html body #ans details.news summary{text-align:center}html body #ans details.news summary>span{flex:1}html body #ans details.news ul{padding:0}html body #ans details.news li{display:block;text-align:center;text-wrap:balance}html body #ans details.news li::before{position:static;display:flex;align-items:center;justify-content:center;margin:0 auto 6px}html body #ans details.news .sm2{text-align:center}
 /* новини міста, попередження синоптиків, курс, вакансії */
 html body .cityc li,html body .cityc li>div{text-align:center}html body .cityc li p{text-wrap:pretty}html body .cityc .yo{white-space:nowrap}
-html body .wxwarn p{display:block;text-align:center;text-wrap:balance}html body .wxwarn .we{display:block;margin:0 0 4px}
+html body .wxwarn p{display:block;text-align:center;text-wrap:balance}html body .wxwarn .we{font-size:20px;line-height:1}html body .wxwarn .we svg{vertical-align:-5px}html body .wxwarn .wl{display:block;margin-top:2px}html body .wxwarn small{line-height:1.45;margin-top:4px}
 html body .fx .src{display:block;text-align:center}
 html body .jobs li,html body .jobs li a,html body .jobs .jn{text-align:center;text-wrap:balance}html body .jobs li a{align-items:center}
 html body .jobs .jp{display:table;margin:6px auto 0;padding:3px 12px;border-radius:99px;background:#fff1b8;color:#141519}
@@ -1844,7 +1844,7 @@ html body .citynow .cnh{padding:0 12px}
 .citynow .nwme{fill:light-dark(#0f6e33,#5fd38a)}
 .citynow .nwa{display:block;margin:0 0 -12px;padding:10px 14px;background:light-dark(#fff1d6,#3a2410);color:light-dark(#7a2e0a,#ffc79c);font-size:17px;line-height:1.35}
 .citynow .nwg{display:block;margin:0 14px;border-radius:16px;padding:10px 14px 8px;background:light-dark(#fff8e4,#212a39)}.citynow .nwg.off{background:light-dark(#fbebe7,#2a1a20)}.citynow .nwg.un{background:light-dark(#eef1f5,#212a39)}
-.citynow .nwt{display:block;font-size:19px;font-weight:800;line-height:1.3;padding-bottom:4px;color:light-dark(#6b4700,#ffd54a);text-wrap:balance}.citynow .off .nwt{color:light-dark(#a82f18,#ff9d86)}.citynow .un .nwt{color:inherit}
+.citynow .nwt.lg{font-size:16px;letter-spacing:-.02em}.citynow .nwt{display:block;font-size:19px;font-weight:800;line-height:1.3;padding-bottom:4px;color:light-dark(#6b4700,#ffd54a);text-wrap:balance}.citynow .off .nwt{color:light-dark(#a82f18,#ff9d86)}.citynow .un .nwt{color:inherit}
 .citynow .nwl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;font-size:21px;line-height:1.3;padding:4px 2px;text-align:left}.citynow .nwl b{font-weight:900}.citynow .nwl span{white-space:nowrap;font-weight:600;margin-left:auto}.citynow .nwl i{flex:1;min-width:8px;border-bottom:2px dotted light-dark(#0000003a,#ffffff45);transform:translateY(-4px)}.citynow .nwl.s>span{font-size:17px}.citynow .nwk{display:block;font-size:17px;font-weight:700;color:light-dark(#4e4b44,#c9d1dd);padding-top:4px}.citynow .nwl.c{justify-content:center;text-align:center}
 html body .citynow .cr.nb{margin:0 14px;gap:4px;padding:10px 14px!important}.citynow .cr.nb .nwl{align-self:stretch}
 @media(max-width:360px){.citynow .nwl{gap:0 8px;font-size:19px}.citynow .nwg{margin:0 10px;padding-inline:10px}body[style*='1.22'] .citynow .nwl{font-size:17px}}
@@ -2181,14 +2181,17 @@ function drawJobs(){setTimeout(()=>window.eqTips&&window.eqTips(),50);const el=d
   <ul>${j.map((x,i)=>`<li${i>2&&!window.JALL?' class="jmore" hidden':''}><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(cap(jobT(x.title)))}</b><span class="jo">${esc(x.org)}</span>${x.pay?`<span class="jp">💰 ${esc(payFmt(x.pay))}</span>`:''}</a></li>`).join('')}</ul>${j.length>3&&!window.JALL?`<button type="button" class="jall" onclick="window.JALL=1;this.parentNode.querySelectorAll('.jmore').forEach(e=>e.hidden=false);this.remove()">👇 Ще ${j.length-3} ${plV(j.length-3)}</button>`:''}
   <p class="jn">Натисніть на вакансію — відкриється повний опис і як подати резюме. Усі вакансії: <a class="tgl" href="https://telegram.me/robotaKS" data-tg="tg://resolve?domain=robotaKS" target="_blank" rel="noopener">канал «Вакансії | Херсонська громада»</a>.</p></details>`}
 /* dangerous-weather warnings of the regional hydrometeorological centre (news.json "weather", from t.me/kherson_pogoda) */
-const WXE={ice:'🧊',snow:'❄️',frost:'🥶',storm:'⛈️',heat:'🔥',fog:'🌫️',wind:'💨',rain:'🌧️'};   /* \ufe0f: a colour picture on Windows too, not a grey sign */
+const WXE={ice:'🧊',snow:'❄️',frost:'🥶',storm:'⛈️',heat:'🔥',fog:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 13a4 4 0 0 1 .4-8A5 5 0 0 1 17 6.5a3.3 3.3 0 0 1 0 6.5zM4 17h12M19 17h1M8 21h12M4 21h.5"/></svg>',wind:'💨',rain:'🌧️'};   /* \ufe0f: a colour picture on Windows too, not a grey sign */
 const WXM=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
 function drawWx(){const el=document.getElementById('wxwarn');if(!el)return;const t=kyivDay(),h=Math.floor(kyivMin()/60);
  const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);const tm=d.toISOString().slice(0,10);
  const ws=(window.WXW||[]).filter(w=>w&&w.text&&w.day&&(w.day===t&&!(w.am&&h>=13)||w.day===tm&&h>=12)).slice(0,2);
  if(!ws.length){el.hidden=true;el.innerHTML='';return}
  const low=x=>x.length>1&&x[1]!==x[1].toUpperCase()?x[0].toLowerCase()+x.slice(1):x;
- el.innerHTML=ws.map(w=>`<p><span class="we" aria-hidden="true">${WXE[(w.kinds||[])[0]]||'⚠️'}</span><span><b>${w.day===t?'Сьогодні':'Завтра'}, ${+w.day.slice(8)} ${WXM[+w.day.slice(5,7)-1]} — синоптики попереджають:</b> ${esc(low(String(w.text)))}.<small>Рівень небезпеки: ${['','жовтий','помаранчевий','червоний'][w.level||1]||'жовтий'} · джерело: <a href="${esc(w.url||'https://t.me/kherson_pogoda')}" target="_blank" rel="noopener">обласний гідрометцентр</a></small></span></p>`).join('');
+ /* a short heading with what and when, the details on one line; a long or unusual text stays whole under «Синоптики попереджають» */
+ const head=w=>{const x=String(w.text).replace(/[.\s]+$/,''),m=x.match(/^([^,.;:\d]{4,34}), (.+)$/s);if(!m)return['Синоптики попереджають',x+'.'];
+  return[/^(вночі|вранці|вдень|увечері|ввечері)/i.test(m[1])?(w.day===t?'Сьогодні ':'Завтра ')+low(m[1]):m[1],m[2][0].toUpperCase()+m[2].slice(1)]};
+ el.innerHTML=ws.map(w=>`<p><span class="we" aria-hidden="true">${WXE[(w.kinds||[])[0]]||'⚠️'}</span> <b>${esc(head(w)[0])}</b><span class="wl">${esc(head(w)[1])}</span><small>${w.day===t?'Сьогодні':'Завтра'}, ${+w.day.slice(8)} ${WXM[+w.day.slice(5,7)-1]} · рівень небезпеки ${['','жовтий','помаранчевий','червоний'][w.level||1]||'жовтий'}<br>Джерело: <a href="${esc(w.url||'https://t.me/kherson_pogoda')}" target="_blank" rel="noopener">обласний гідрометцентр</a></small></p>`).join('');
  el.className='wxwarn lv'+Math.min(3,Math.max(...ws.map(w=>w.level||1)));el.hidden=false}
 function drawNews(){try{drawWx()}catch(e){}try{drawTrn()}catch(e){}try{drawJobs()}catch(e){}const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
   el.querySelectorAll('.newsc').forEach(box=>{const rk=x=>(x.classList.contains('me')?0:10)+(x.classList.contains('on')?0:x.classList.contains('wait')?1:x.classList.contains('tx')?2:3);
@@ -3142,8 +3145,8 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     /* everything that is NOT by the schedule — one box, one wording, once: the city's post (if any), then all the підчерги the neighbours
        write about (2+ reports, nbHot, or 5+, nbs). «!» on the house says where to look */
     const wIds=[...new Set([...nbs.map(([x])=>x),...hot])].sort((x,y)=>x.localeCompare(y)),late=nbs.filter(([,x])=>x.after);
-    const nbH=wIds.length||pn?`<span class="cr nb" data-nb="warn"><span class="crt">⚠️ ${pn?'Світла немає не за графіком':'Сусіди пишуть: немає світла'}</span>`+
-      (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+(pn&&wIds.length?'<span class="nwk">Сусіди пишуть: немає світла</span>':'')+
+    const nbH=wIds.length||pn?`<span class="cr nb" data-nb="warn"><span class="crt">⚠️ ${pn?'Немає не за графіком':'Сусіди: немає світла'}</span>`+
+      (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+(pn&&wIds.length?'<span class="nwk">Сусіди: немає світла</span>':'')+
       (wIds.length?`<span class="nwl c"><b>${wIds.map(esc).join(', ')}</b></span>`:'')+
       late.map(([x,v])=>`<span class="nbs">${esc(x)} — не повернули після ${esc(v.after)}</span>`).join('')+`</span>`:'';
     /* the whole city is dark by accident: the schedule is not in force, so the houses show the neighbours' words of the last hour */
@@ -3165,9 +3168,9 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const any=G.off||G.on||G.mix,rows=k=>Object.entries(G[k]).sort((a,b)=>a[0]-b[0]).map(([m,l])=>{
       const n=`<b>${[...l].map(([q,ids])=>lab(q,ids)).join(', ')}</b>`;return k==='mix'||k==='few'?`<span class="nwl s">${n}<i></i><span>${k==='mix'?'пишуть по-різному':'мало повідомлень'}</span></span>`:+m<0?`<span class="nwl c">${n}</span>`:`<span class="nwl">${n}<i></i><span>${m%1?'до '+wto(+m+.5):when(+m)}</span></span>`}).join('');
     /* one box for each state; two kinds of «off later» (announced / by the schedule) are two small headings inside it */
-    const onK=['sure','may','on'].filter(k=>G[k]),two=onK.length>1,box=(c,h,b)=>`<span class="nwg ${c}"><span class="nwt">${h}</span>${b}</span>`;
+    const onK=['sure','may','on'].filter(k=>G[k]),two=onK.length>1,box=(c,h,b)=>`<span class="nwg ${c}"><span class="nwt${h.length>28?' lg':''}">${h}</span>${b}</span>`;
     const lines=(G.off?box('off',HD.off,rows('off')):'')+
-      (onK.length?box('on',two||!HD[onK[0]]?by:`${by},${allOn||by.length>12?'<br>':' '}${HD[onK[0]]}`,onK.map(k=>(two&&HD[k]?`<span class="nwk">${HD[k]}</span>`:'')+rows(k)).join('')):'')+
+      (onK.length?box('on',two||!HD[onK[0]]?by:`${nbH&&!city?'За графіком\u00a0є':by},${allOn?'<br>':' '}${HD[onK[0]]}`,onK.map(k=>(two&&HD[k]?`<span class="nwk">${HD[k]}</span>`:'')+rows(k)).join('')):'')+
       (any&&(G.mix||G.few)?box('un','Точно невідомо',['mix','few'].filter(k=>G[k]).map(rows).join('')):'');
     const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);   /* snow on the roofs: December–February */
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
@@ -3506,7 +3509,7 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
    rows.push(ch?{i:'🚌',c:ok?'':'warn',h:`Транспорт: <b>${ok?'✅':'⚠️'} ${esc(cht||T(ch).replace(/:$/,''))}</b>`,to:'trnw'}:{i:'🚌',h:`Транспорт: <b>${esc(cnt.replace(' і ',' · '))}</b>`,to:'trnw'})}
   /* city news: water, heat, gas… */
   const cl=[...document.querySelectorAll('#cityd .cityc > ul > li:not(.ann)')];
-  const hasOut=[...document.querySelectorAll('#citynow .cr.nb .crt')].some(e=>/не за графіком|Сусіди пишуть/.test(e.textContent));   /* already said in «Світло зараз» */
+  const hasOut=[...document.querySelectorAll('#citynow .cr.nb .crt')].some(e=>/не за графіком|Сусіди: немає/.test(e.textContent));   /* already said in «Світло зараз» */
   if(cl.length){const kinds=[...new Set(cl.map(li=>T(li.querySelector('b')).replace(/^[^\p{L}]+/u,'').split(/\s+\d/)[0]).filter(Boolean))].filter(k=>!(hasOut&&/не за графіком/i.test(k))).slice(0,3);
    if(kinds.length)rows.push({i:'🏙',c:'warn',h:`У місті: <b>${esc(kinds.join(', ').toLowerCase()||cl.length+' новини')}</b>`,to:'cityd'})}
   /* money */
@@ -3974,7 +3977,8 @@ document.documentElement.classList.remove('wait');
    b.onclick=async()=>{if(ev){ev.prompt();try{const r=await ev.userChoice;if(r.outcome==='accepted')box.hidden=true}catch(e){}ev=null}else{ios.hidden=false;b.hidden=true}};
    document.getElementById('instx').onclick=()=>{store.set('gpv-inst-no','1');box.hidden=true};
    addEventListener('appinstalled',()=>{box.hidden=true})}}
-{const tt=document.getElementById('totop');let ly=scrollY,dn=false;const touch=matchMedia('(pointer:coarse)').matches;const upd=()=>{const y=scrollY;if(Math.abs(y-ly)>24){dn=y>ly;ly=y}tt.classList.toggle('show',y>500&&!(touch&&dn))};addEventListener('scroll',upd,{passive:true});upd();
+/* on a phone the round button never lies on «Світло зараз» or the weather warning, and leaves 4 s after the scrolling stops: it must not cover text being read */
+{const tt=document.getElementById('totop'),over=()=>['citynow','wxwarn'].some(i=>{const e=document.getElementById(i),b=e&&e.getBoundingClientRect();return b&&b.height&&b.bottom>0&&b.top<innerHeight});let ly=scrollY,dn=false;const touch=matchMedia('(pointer:coarse)').matches;const upd=()=>{const y=scrollY;if(Math.abs(y-ly)>24){dn=y>ly;ly=y}tt.classList.toggle('show',y>500&&!(touch&&(dn||over())));clearTimeout(tt._t);if(touch)tt._t=setTimeout(()=>tt.classList.remove('show'),4000)};addEventListener('scroll',upd,{passive:true});upd();
  tt.onclick=()=>{scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(matchMedia('(pointer:fine)').matches){const st=document.getElementById('st');setTimeout(()=>st&&st.focus({preventScroll:true}),450)}}}
 /* no internet: say the schedule shown is the saved one (the service worker keeps the last copy) */
 {const ob=document.getElementById('offbar'),f=()=>{if(ob)ob.hidden=navigator.onLine!==false};f();addEventListener('online',f);addEventListener('offline',f)}
