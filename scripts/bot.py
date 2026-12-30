@@ -1406,6 +1406,13 @@ def gc_get(query, tok, kind="stats/hits", tries=2):
 GC_BASE = "https://svitlo-kherson.goatcounter.com/api/v0/"
 
 
+# 30.12: GoatCounter's list of paths comes incomplete — by turns 36, 4 or 0 of the 36 «rep/…» paths. From 10:35 to 18:33, the evening accident
+# included, not one tap «Як у вас зараз?» was counted. The ids never change, so they are written down here (1.1, 1.2 … 6.3) and the list is not asked.
+GC_REP = {f"rep/{k}/{q}.{n + 1}": ids[(q - 1) * 3 + n] for k, ids in (
+    ("off", (139781055, 139397396, 139407781, 139309912, 139410185, 139776377, 139378077, 139468408, 139406196, 139785431, 139397434, 139396104, 139434389, 139311342, 139776346, 139448095, 139378485, 139409285)),
+    ("on", (139369459, 139429812, 139395533, 139321616, 139367890, 139687919, 139401720, 139379908, 139449727, 139429119, 139397500, 139310635, 139414627, 139385709, 139310170, 139387460, 139312087, 139390913))) for q in range(1, 7) for n in range(3)}
+
+
 def gc_paths(st, tok, max_age=30 * 60, fetch=None, now=None):
     """{path: id} of GoatCounter paths we read («rep/off/5.3», «miss/…», «fix/…»), listed page by page with «after» (short URLs),
     kept in st["gcp"] for max_age. Reading stats then asks only for these ids («include_paths=1,2,3»): asking for every path and paging
@@ -1425,6 +1432,8 @@ def gc_paths(st, tok, max_age=30 * 60, fetch=None, now=None):
                 out[p_] = x["id"]
         if not j.get("more") or after is None:
             break
+    out = {**(c.get("p") or {}), **out}          # the list may miss some paths this time: those already known stay (the newest 500)
+    out = dict(sorted(out.items(), key=lambda kv: kv[1])[-500:])
     st["gcp"] = {"t": int(now), "p": out}
     return out
 
@@ -1453,7 +1462,7 @@ def web_reports(st, now=None, fetch=None):
     h0 = kn.replace(minute=0, second=0, microsecond=0)
     start = (h0 - datetime.timedelta(hours=1)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00:00Z")
     try:
-        paths = gc_paths(st, tok, fetch=(lambda q: fetch("paths", q)) if fetch else None, now=now)
+        paths = gc_paths(st, tok, fetch=lambda q: fetch("paths", q), now=now) if fetch else GC_REP
         ids = {v: k for k, v in paths.items() if k.startswith("rep/")}
         hits = gc_hits(ids, start, tok, fetch=(lambda q: fetch("hits", q)) if fetch else None) if ids else []
     except Exception as e:  # noqa: BLE001

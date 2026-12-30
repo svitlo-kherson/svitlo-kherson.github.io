@@ -2586,7 +2586,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 function bigAnswer(h){try{if(h&&h.sub){window.ACCSUB=h.sub;setTimeout(()=>{try{showAcc(window.REP&&window.REP.acc)}catch(e){}},0)}}catch(e){}
   /* 28.12: the whole city is dark by an official post — the card's headline must not be «Зараз світло є · Вимкнуть о 18:00» */
   setTimeout(()=>{try{const nw=document.querySelector('#ans .big .now.on');if(!nw||!document.documentElement.classList.contains('citydark'))return;
-   const t=nw.querySelector('.t'),c=nw.querySelector('.c'),sch=(t?t.textContent:'').replace(/^Вимкнуть/,'вимкнуть');
+   const t=nw.querySelector('.t'),c=nw.querySelector('.c'),sch=(t?t.textContent:'').replace(/^(Вимкнуть|Увімкнуть|Наступне)/,x=>x.toLowerCase());
    nw.classList.remove('on');nw.classList.add('off','accn');
    nw.innerHTML=`${bulb(false)}<div><div class="w">⚡ Аварійні відключення</div><div class="t">Світла може не бути — графік зараз не діє</div><div class="c">За графіком${sch?' '+esc(sch):''} · немає світла? 📞 <a href="tel:1549">1549</a></div></div>`}catch(e){}},0);try{LRN.found(h)}catch(e){}
   {const f=fixOf(h);if(f)h={...h,sub:f.sub,q:+f.sub.split('.')[0],fix:f}}

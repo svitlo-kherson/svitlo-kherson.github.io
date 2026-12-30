@@ -33,6 +33,19 @@ asked.clear(); st["web_t"] = 0
 bot.web_reports(st, now=T2 + 300, fetch=fetch)
 assert [k for k, _ in asked] == ["hits"], asked                      # the list of paths is kept for 30 minutes
 
+# 30.12: the list of paths comes incomplete — what was known stays; the taps' own ids are written in the code and do not need the list
+s2 = {"gcp": {"t": 0, "p": {"miss/вазоваа": 4, "fix/a/Б": 7}}}
+assert bot.gc_paths(s2, "", fetch=lambda q: {"paths": [{"id": 9, "path": "miss/нова", "event": True}], "more": False}) == {"miss/вазоваа": 4, "fix/a/Б": 7, "miss/нова": 9}
+assert set(bot.GC_REP) == {f"rep/{k}/{q}.{n}" for k in ("off", "on") for q in range(1, 7) for n in (1, 2, 3)} and len(set(bot.GC_REP.values())) == 36
+real, urls, tok = bot.gc_get, [], bot.os.environ.get("GOATCOUNTER_TOKEN")
+bot.gc_get = lambda q, t, kind="stats/hits", tries=2: urls.append((kind, q)) or {"hits": [{"path_id": bot.GC_REP["rep/off/5.3"], "stats": hits["hits"][0]["stats"]}]}
+bot.os.environ["GOATCOUNTER_TOKEN"] = "t"
+s2 = {"gcp": {"t": T2, "p": {}}}
+bot.web_reports(s2, now=T2)
+assert [k for k, _ in urls] == ["stats/hits"] and sum(r["n"] for r in s2["web"]) == 33, (urls, s2)
+bot.gc_get = real
+bot.os.environ.pop("GOATCOUNTER_TOKEN") if tok is None else bot.os.environ.update(GOATCOUNTER_TOKEN=tok)
+
 # follow-up an hour after an accident report, once, only by day, not during a scheduled outage
 sent = []
 bot.api = lambda m, **k: sent.append(k) or {"message_id": 1}
