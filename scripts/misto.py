@@ -79,6 +79,7 @@ def page(d, links):
 <header><div><a class="back" href="./">← Графік світла за адресою</a>
 <h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div></header>
 <main>
+<nav aria-label="Місто"><a href="voda.html">💧 Вода</a><a href="transport.html">🚌 Транспорт</a><a href="robota.html">💼 Робота</a><a href="vyplaty.html">📄 Виплати</a><a href="telefony.html">📞 Телефони</a></nav>
 <nav aria-label="Розділи">{nav}</nav>
 {body}
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>

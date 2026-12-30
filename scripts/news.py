@@ -334,6 +334,103 @@ def jobs(now):
     return out[:8]
 
 
+# «Рекрутинг Херсон та область» (the owner's choice, 30.12): one vacancy per post; only the city of Kherson, no villages and no Odesa
+JOBS_RK = "rekruterkherson"
+RK_NO = re.compile(r"військов\w*\s+частин|прикордон|оборонн|мобілізац|вибухотехн|державної\s+таємниц|(?<!\w)(?:ТЦК|ЗСУ)(?!\w)|бригад[аиуі]\w*\s+(?:ЗСУ|НГУ|ТрО)|батальйон", re.I)
+RK_KIND = [(r"комунальн\w+\s+некомерційн\w+\s+підприємств\w+", "КНП"), (r"(?:міськ\w+\s+)?комунальн\w+\s+підприємств\w+", "КП"),
+           (r"приватн\w+\s+підприємств\w+", "ПП"), (r"товариств\w+\s+з\s+обмежен\w+\s+відповідальніст\w+", "ТОВ"),
+           (r"акціонерн\w+\s+товариств\w+", "АТ"), (r"державн\w+\s+установ\w+", "ДУ"), (r"благодійн\w+\s+організаці\w+", "БО"),
+           (r"фермерськ\w+\s+господарств\w+", "ФГ")]
+
+
+def _case(t):
+    """«ХЕРСОНСЬКИЙ ЦЕНТР МОЗ УКРАЇНИ» → «Херсонський центр МОЗ України»."""
+    t = re.sub(r"\s+", " ", t).strip(" .,:;-–")
+    if sum(c.isupper() for c in t) > sum(c.islower() for c in t):
+        t = re.sub(r"(?<!\w)(?:херсон|україн|миколаїв|таврі)", lambda m: m[0].capitalize(), t.lower())
+        t = re.sub(r"(?<!\w)(?:мвс|моз|дснс|нову)(?!\w)", lambda m: m[0].upper() if m[0] != "нову" else m[0], t)
+    return t[:1].upper() + t[1:]
+
+
+def rk_org(line):
+    """The employer as it is called, not «У КОМУНАЛЬНЕ ПІДПРИЄМСТВО … потрібен:». The name of a private person is not repeated."""
+    t = re.sub(r"\s*(?:потріб\w*|шукає\w*)\b.*$", "", re.sub(r"^[^\w«\"“]+", "", line), flags=re.I)
+    t = re.sub(r"\s*📍.*$", "", re.sub(r"^(?:у|в|до)\s+", "", t, flags=re.I))
+    if re.search(r"водопровідно", t, re.I):
+        return "Херсонський водоканал"
+    if re.match(r"(?:фізичн\w+\s+особ\w+|ФОП)(?!\w)", t, re.I):
+        m = re.search(r"\(([^)]{3,60})\)", t)
+        return "ФОП" + (", " + re.sub(r"[\"“”«»]", "", _case(m[1])).lower() if m else "")
+    q = re.search(r"[\"“«](.+)[\"”»]", t)
+    if q:
+        kind = next((k for rx, k in RK_KIND if re.search(rx, t[:q.start()], re.I)), "")
+        if not kind:
+            kind = t[:q.start()].strip() if len(t[:q.start()].strip()) <= 4 else ""
+        return cut((kind + " " if kind else "") + "«" + _case(re.sub(r"[\"“”«»]", "", q[1])) + "»", 90)
+    if re.search(r"надзвичайних\s+ситуацій", t, re.I):
+        return "ДСНС у Херсонській області"
+    t = re.sub(r"міністерства\s+внутрішніх\s+справ(?:\s+України)?", "МВС", t, flags=re.I)
+    t = _case(t)                                                # «міську раду» → «міська рада»
+    t = re.sub(r"(ськ|ков|жавн)у(?!\w)", r"\1а", t) if re.search(r"(?:раду|адміністрацію|гімназію|лікарню|школу)(?!\w)", t) else t
+    for a, b in (("раду", "рада"), ("адміністрацію", "адміністрація"), ("гімназію", "гімназія"), ("лікарню", "лікарня"), ("школу", "школа")):
+        t = re.sub(rf"(?<!\w){a}(?!\w)", b, t)
+    return cut(t.replace("Херсонська району", "Херсонська районна"), 90)
+
+
+def rk_job(text):
+    """One post of the recruiters -> {"org", "title", "pay"}; None when it is not Kherson itself, not a vacancy, or defence work."""
+    loc = re.search(r"Локація\s*:?\s*([^\n]+)", text, re.I)
+    t = re.search(r"Посада\s*/?\s*професія\s*:\s*([^\n]+)", text, re.I)
+    if not loc or not t or not re.match(r"(?:м\.\s*)?Херсон(?!\w)", loc[1].strip(), re.I) or RK_NO.search(text.split("Вимоги", 1)[0]):
+        return None
+    org = next((ln for ln in text.splitlines() if "🏢" in ln), "")
+    pay = re.search(r"З\s*/\s*пл\.?\s*:?\s*([^\n]+)", text, re.I)
+    pay = re.sub(r"[,.]00\b", "", pay[1]) if pay else ""
+    m = re.match(r"\s*((?:від|до)\s+)?(\d[\d\s\u00a0]*)(?:\s*[-–]\s*(\d[\d\s\u00a0]*))?\s*(?:грн|₴)", pay, re.I)
+    num = lambda x: f"{int(re.sub(chr(92) + 'D', '', x)):,}".replace(",", " ")  # noqa: E731
+    pay = ((m[1] or "").lower() + " – ".join(num(x) for x in sorted((x for x in (m[2], m[3]) if x), key=lambda x: int(re.sub(r"\D", "", x)))) + " грн") if m else ""
+    title = re.sub(r"\s+", " ", re.sub(r"[*_]+", "", t[1])).strip(" .,;")
+    return {"org": rk_org(org), "title": cut(title[:1].lower() + title[1:] if not title[:2].isupper() else title, 110), "pay": pay} if title else None
+
+
+def _stems(t):
+    return {w[:5] for w in re.findall(r"[^\W\d_]{4,}", (t or "").lower().replace("водопровідно", "водоканал"))}
+
+
+def same_job(a, b):
+    """The same place of work told twice: one employer and the same trade."""
+    oa, ob = _stems(a.get("org")), _stems(b.get("org"))
+    wa, wb = [re.findall(r"[^\W\d_]{3,}", (x.get("title") or "").lower().replace("e", "е")) for x in (a, b)]
+    return bool(oa and ob and len(oa & ob) >= .6 * min(len(oa), len(ob)) and wa and wb and wa[0] == wb[0] and
+                (len(wa) < 2 or len(wb) < 2 or wa[0] not in ("головний", "провідний", "начальник", "судовий", "лікар", "інспектор") or wa[1:3] == wb[1:3]))
+
+
+def rk_jobs(now, city, old):
+    """Vacancies of the recruiters' channel that the city channel does not have. The page shows about 20 posts and the villages push
+    Kherson off it, so the ones found earlier stay for two weeks; the first time a few older pages are read too."""
+    since = (now - datetime.timedelta(days=14)).date().isoformat()
+    got = {j["id"]: j for j in old if j.get("src") == "rk" and j.get("d", "") >= since}
+    first, url = not got, f"https://t.me/s/{JOBS_RK}"
+    try:
+        for _ in range(4 if first else 1):
+            ps = posts(fetch(url))
+            for pid, when, text in ps:
+                got.pop(pid, None)                              # the post was edited: the new text counts
+                j = rk_job(text)
+                if j and f"{when:%Y-%m-%d}" >= since:
+                    got[pid] = dict(j, id=pid, url=f"https://t.me/{JOBS_RK}/{pid}", d=f"{when:%Y-%m-%d}", src="rk")
+            if not ps:
+                break
+            url = f"https://t.me/s/{JOBS_RK}?before={min(p[0] for p in ps)}"
+    except Exception as e:  # noqa: BLE001
+        print(f"news: recruiters skipped ({e})")
+    out = []
+    for j in sorted(got.values(), key=lambda x: x["id"], reverse=True):
+        if not any(same_job(j, x) for x in city + out):
+            out.append(j)
+    return out[:16]
+
+
 # official warnings of dangerous weather (Херсонський обласний центр з гідрометеорології): «❗️Попередження про небезпечні
 # метеорологічні явища на 27 грудня 2026 року: По Херсонській області та м.Херсону - Вночі та вранці туман, видимість 200-500 м
 # (I рівень небезпечності - жовтий 🟡).» -> {"day": "2026-12-27", "text": "Вночі та вранці туман, видимість 200–500 м", "level": 1, ...}
@@ -561,7 +658,8 @@ def main():
     grid = sorted(grid, key=lambda g: (g["d"], g["at"]))[-6:]
     jb = jobs(now)
     if jb is None:                                  # the channel did not answer: keep what we had
-        jb = [j for j in (old or {}).get("jobs", []) if j.get("d", "") >= (today - datetime.timedelta(days=14)).isoformat()]
+        jb = [j for j in (old or {}).get("jobs", []) if j.get("src") != "rk" and j.get("d", "") >= (today - datetime.timedelta(days=14)).isoformat()]
+    jb = jb + rk_jobs(now, jb, (old or {}).get("jobs", []))      # one list for the site and the bot: the city's first, then «src»: "rk"
     wx = weather(now)
     if wx is None:                                  # the weather channel did not answer: keep what is still ahead
         wx = [w for w in (old or {}).get("weather", []) if w.get("day", "") >= today.isoformat()]

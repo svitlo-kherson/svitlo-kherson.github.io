@@ -258,7 +258,7 @@ def jobs(st, now, bot):
     def short(t, n=60):
         return t if len(t) <= n else re.sub(r"\s+(?:з|та|і|й|із|для|на|в|у)$", "", t[:n].rsplit(" ", 1)[0]) + "…"
     text = ("💼 <b>Робота в Херсоні: вакансії тижня</b>\n\n" + "\n".join(f"• {html.escape(short(t))} — <b>{p}</b>" for _, t, p, _ in pick) +
-            "\n\nУсі вакансії й контакти: https://t.me/robotaKS\nЗарплати — як в оголошеннях, уточнюйте в роботодавця.\n\n"
+            "\n\nУсі вакансії й контакти: https://svitlo-kherson.github.io/robota.html\nЗарплати — як в оголошеннях, уточнюйте в роботодавця.\n\n"
             "📤 Знаєте, хто шукає роботу? Перешліть.")
     return pic_rows("Робота в Херсоні", "Вакансії тижня", [(short(t, 36), p) for _, t, p, _ in pick]), text
 
