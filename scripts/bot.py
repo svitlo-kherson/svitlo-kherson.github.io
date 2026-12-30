@@ -212,7 +212,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl")
 
 
 def _prv_stream(raw, nonce):
@@ -2240,6 +2240,7 @@ def move_ad(st, msg, tp):
     if not (isinstance(r, dict) and r.get("message_id")):
         return False
     try_delete(chat, msg["message_id"])
+    remember_moved(st, r["message_id"], (msg.get("from") or {}).get("id"))
     if key == "market":                                   # the moved ad counts for the evening «what neighbours offer» too
         market_check(st, dict(msg, message_id=r["message_id"], message_thread_id=tp["market"]), tp)
     if key == "masters":
@@ -2258,6 +2259,83 @@ def move_ad(st, msg, tp):
         pass
     bump(st, "moved")
     return True
+
+
+# ---------- 30.12, 22:05, the owner's choice: reports about the light written in General go to «💡 Світло» and are answered there ----------
+LIGHT_W = re.compile(r"(?<!\w)(?:світл|свет)", re.I)
+
+
+def light_kind(msg, tp):
+    """Is it a report or a question about the light to be moved? Only a message of its own: an answer to somebody stays where the talk is,
+    and so does talk that only mentions the light («на Таврійському не вимикають уже тиждень…»), and ads and news about the whole city."""
+    text = (msg.get("text") or "").strip()
+    if msg.get("is_topic_message") or msg.get("reply_to_message") or not text or len(text) > 200 or text.startswith("/") \
+            or not tp.get("move_ads") or not tp.get("light") or closed_topic("light", tp):
+        return False
+    named, words = bool(subs_in(light_norm(text))), len(re.findall(r"[^\W\d_]+", text))
+    place = not named and words <= 8 and bool(addr_in(text, sentence=True))
+    off, on = light_state(text, named or place)             # «Богуна 93, немає» is about the light too
+    if named:
+        return bool(off or on or BARE_SUB.match(text) or words <= 14 and (WHERE_Q.search(text) or words <= 6 and LIGHT_W.search(text)))
+    if ANYWHERE.search(text) or words <= 12 and CITY_CHAT.search(text) and not off or bare_ask(text) or place and re.search(r"(?<!\w)(?:під)?черг|(?<!\w)(?:под)?очеред", text, re.I):
+        return True
+    if not (off or on) or ELSEWHERE.search(text):
+        return False
+    return place or words <= 6
+
+
+def move_light(st, msg, tp):
+    """→ True: moved (forwarded with the name, the original removed), counted once and answered in «💡 Світло». If the forward fails — False,
+    and it is answered where it was written."""
+    if not light_kind(msg, tp):
+        return False
+    chat, uid = msg["chat"]["id"], (msg.get("from") or {}).get("id")
+    try:
+        r = api("forwardMessage", chat_id=chat, from_chat_id=chat, message_id=msg["message_id"], message_thread_id=tp["light"], disable_notification=True)
+    except Exception as e:  # noqa: BLE001
+        print("bot: move light failed", e)
+        return False
+    if not (isinstance(r, dict) and r.get("message_id")):
+        return False
+    try_delete(chat, msg["message_id"])
+    remember_moved(st, r["message_id"], uid)
+    there = dict(msg, message_id=r["message_id"], message_thread_id=tp["light"], is_topic_message=True)
+    try:
+        light_reply(st, there, tp)
+    except Exception as e:  # noqa: BLE001
+        print("bot: light reply failed", e)
+    bump(st, "mvl")
+    g = st.setdefault("grp", {}).setdefault(who(uid), {})
+    if time.time() - g.get("ml", 0) < 3600:          # told within the hour: they know where to look
+        return True
+    g["ml"] = int(time.time())
+    name = html.escape(re.sub(r"[<>&@]", "", ((msg.get("from") or {}).get("first_name") or "").strip())[:30] or "Сусіде")
+    try:                                             # the name is a mention: Telegram shows the person that they were spoken to
+        n = api("sendMessage", chat_id=chat, disable_notification=True,
+                text=f'💡 <a href="tg://user?id={uid}">{name}</a>, ваше повідомлення тепер у темі «Світло» — відповідь там. Про світло пишіть, будь ласка, одразу туди 🙏',
+                reply_markup={"inline_keyboard": [[{"text": "👉 Моє повідомлення", "url": f"{chat_topic('light')}/{r['message_id']}"}]]})
+        if isinstance(n, dict) and n.get("message_id"):
+            st.setdefault("tmp_del", []).append([chat, n["message_id"], int(time.time()) + 600])
+    except Exception as e:  # noqa: BLE001
+        print("bot: move light note failed", e)
+    return True
+
+
+def remember_moved(st, mid, uid):
+    """Who wrote a message the bot has moved: for /mute, /warn and the like in reply to it. Encrypted (PRIVATE), the last 300."""
+    d = st.setdefault("mvl", {})
+    d[str(mid)] = uid
+    for k in list(d)[:-300]:
+        d.pop(k)
+
+
+def unmoved(st, src):
+    """A message the bot has moved is its author's again: Telegram says it is from the bot."""
+    uid = (st.get("mvl") or {}).get(str((src or {}).get("message_id")))
+    if not uid or not (src.get("from") or {}).get("is_bot"):
+        return src
+    o = src.get("forward_origin") or {}
+    return dict(src, **{"from": {"id": uid, "is_bot": False, "first_name": (o.get("sender_user") or {}).get("first_name") or o.get("sender_user_name") or ""}})
 
 
 def thr_kw(tid):
@@ -4367,6 +4445,8 @@ def handle_group(msg, st=None):
                     st["greet"] = (st["greet"] + [nm])[-10:]
         try_delete(chat, msg["message_id"])
         return
+    if msg.get("reply_to_message"):
+        msg = dict(msg, reply_to_message=unmoved(st, msg["reply_to_message"]))
     if lively.porada(st, msg) or admin_cmds.group(st, msg):
         return
     uid = (msg.get("from") or {}).get("id")
@@ -4433,7 +4513,7 @@ def handle_group(msg, st=None):
         try:
             if not (move_ad(st, msg, tp) or market_check(st, msg, tp) or ut_reply(st, msg, tp) or master_tip(st, msg, tp) or busy_line(st, msg, tp) or auto_tip(st, msg, tp) or docs_tip(st, msg, tp) or pets_help(st, msg, tp) or light_info(st, msg, tp)
                     or (msg.get("message_thread_id") == tp.get("light") and not subs_in(msg.get("text") or "") and acc_faq(st, msg, tp))):
-                light_reply(st, msg, tp)
+                move_light(st, msg, tp) or light_reply(st, msg, tp)
             accidents(st)
         except Exception as e:  # noqa: BLE001
             print("bot: light reply failed", e)
@@ -4828,7 +4908,7 @@ def light_reply(st, msg, tp):
     if time.time() - g.get("lr", 0) < 90 and not pending_used and not fresh:  # a requested address/subqueue is the same exchange, not a repeat
         return False
     sm = named
-    r = None if sm else addr_in(text, sentence=True)
+    r = None if sm or ELSEWHERE.search(text) else addr_in(text, sentence=True)      # «пол страны без света, 10 городов» was read as an address
     use = list(dict.fromkeys(sm or ([r["sub"]] if r else [])))[:3]
     if not use and in_light and (off or on) and not to_neighbour:
         use = [x for x in [village_sub(text)] if x]

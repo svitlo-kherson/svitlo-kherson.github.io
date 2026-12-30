@@ -103,7 +103,7 @@ if len(notes()) != 1 or "схоже на рекламу" not in notes()[0]:
 st["grp"] = {}
 for i in range(3):          # the same report again during an accident is not spam
     sent.clear()
-    bot.handle_group({"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 44}, "message_id": 20 + i, "date": 0, "text": "5.2 досі немає світла"}, st)
+    bot.handle_group({"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 44}, "message_id": 20 + i, "date": 0, "text": "5.2 досі немає світла", "message_thread_id": tp["light"], "is_topic_message": True}, st)
     if any(x == "deleteMessage" for x, _ in sent):
         bad.append("a repeated report about the light stays")
 
