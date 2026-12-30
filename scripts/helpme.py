@@ -284,6 +284,7 @@ def show(st, chat, key=None):
     if key and alive(key):
         _count(st, key)
         text, kb = card(key)
+        kb = bot.feedback.add("hp_" + key, kb)
     elif key in GROUPS:
         text, kb = group(key)
     else:
@@ -315,6 +316,7 @@ def tap(st, cb):
         bot.redraw(chat, mid, *group(key))
     elif act == "c" and alive(key):
         _count(st, key)
-        bot.redraw(chat, mid, *card(key))
+        text, kb = card(key)
+        bot.redraw(chat, mid, text, bot.feedback.add("hp_" + key, kb))
     else:
         bot.redraw(chat, mid, *home())
