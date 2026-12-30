@@ -14,9 +14,11 @@ JAR = "https://send.monobank.ua/jar/57vSCo5spS"
 E = html.escape
 TIPS = '<article><h3>Коли немає світла</h3><p>Вода, павербанк, генератор, пункти незламності: сім коротких порад.</p><div class="row"><a href="./#tips">Відкрити поради</a></div></article>\n'
 
-# the same look as on the main page: a theme chosen there, else the one it showed in the last 3 hours, else the phone's own
+# the same look as on the main page: a theme chosen there, else the one it showed in the last 3 hours, else the phone's own;
+# «Більший шрифт» switched on there (gpv-big) works here too (class «big»)
 THEME = """<script>(function(){try{var g=function(k){return localStorage.getItem(k)||''},t=g('gpv-theme'),n=g('gpv-tnow').split(' ');
-if(t!=='dark'&&t!=='light')t=Date.now()-n[1]<108e5?n[0]:'';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
+if(t!=='dark'&&t!=='light')t=Date.now()-n[1]<108e5?n[0]:'';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);
+if(g('gpv-big')==='1')document.documentElement.classList.add('big')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">"""
 CSS = """:root{color-scheme:light dark;--bg:#fff;--ink:#141519;--mute:#4f535b;--line:#d9d8d2;--card:#f5f4ef;--link:#0b57a4}
@@ -54,6 +56,7 @@ article ul:not(.ns){list-style:none;margin:12px 0 0;padding:0;display:grid;grid-
 .row{justify-content:center;gap:10px;margin-top:12px}.row a,.row button{display:inline-flex;align-items:center;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700;text-decoration:none}
 .row [hidden]{display:none}details p{margin:0}.end .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.btn{justify-content:center}.end .btn:last-child:nth-child(odd){grid-column:1/-1}
 @media(min-width:620px){.end .btns{grid-template-columns:repeat(3,minmax(0,1fr))}.end .btn:last-child:nth-child(odd){grid-column:auto}}a[href^="tel:"]{white-space:nowrap}.when a{display:inline-block}h1{margin:16px 0 8px}
+html.big body{zoom:1.22}@media(max-width:480px){html.big nav.city a{font-size:15px;padding-inline:2px}}@media(max-width:360px){html.big nav.city a{font-size:12.5px}}
 article>ul+.tl{border-top:0;padding-top:16px}article .big+h3,article .big+p+h3{margin-top:14px}"""
 
 

@@ -10,7 +10,8 @@
 <meta property="og:url" content="https://svitlo-kherson.github.io/telefony.html"><meta property="og:image" content="https://svitlo-kherson.github.io/og.png"><meta property="og:locale" content="uk_UA">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <script>(function(){try{var g=function(k){return localStorage.getItem(k)||''},t=g('gpv-theme'),n=g('gpv-tnow').split(' ');
-if(t!=='dark'&&t!=='light')t=Date.now()-n[1]<108e5?n[0]:'';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
+if(t!=='dark'&&t!=='light')t=Date.now()-n[1]<108e5?n[0]:'';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);
+if(g('gpv-big')==='1')document.documentElement.classList.add('big')}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -49,6 +50,7 @@ article ul:not(.ns){list-style:none;margin:12px 0 0;padding:0;display:grid;grid-
 .row{justify-content:center;gap:10px;margin-top:12px}.row a,.row button{display:inline-flex;align-items:center;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700;text-decoration:none}
 .row [hidden]{display:none}details p{margin:0}.end .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.btn{justify-content:center}.end .btn:last-child:nth-child(odd){grid-column:1/-1}
 @media(min-width:620px){.end .btns{grid-template-columns:repeat(3,minmax(0,1fr))}.end .btn:last-child:nth-child(odd){grid-column:auto}}a[href^="tel:"]{white-space:nowrap}.when a{display:inline-block}h1{margin:16px 0 8px}
+html.big body{zoom:1.22}@media(max-width:480px){html.big nav.city a{font-size:15px;padding-inline:2px}}@media(max-width:360px){html.big nav.city a{font-size:12.5px}}
 article>ul+.tl{border-top:0;padding-top:16px}article .big+h3,article .big+p+h3{margin-top:14px}
 .lead{border:2px solid var(--line)}.lead.bad{border-color:#d9822b}.lead b.big{display:block;font-size:24px;line-height:1.25;margin-bottom:6px}
 .when{color:var(--mute);font-size:17px;margin-top:8px!important}
