@@ -28,6 +28,7 @@ import helpme  # noqa: E402
 import masters  # noqa: E402
 import growth  # noqa: E402
 import lively  # noqa: E402
+import ads  # noqa: E402
 import notices  # noqa: E402
 import columns  # noqa: E402
 import safety  # noqa: E402
@@ -166,7 +167,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "ct", "adv", "cs", "csw", "col", "ms")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "ct", "adv", "cs", "csw", "col", "ms", "rk")
 
 
 def _prv_stream(raw, nonce):
@@ -3380,7 +3381,7 @@ def handle_private(st, msg):
     chat = msg["chat"]["id"]
     if msg.get("reply_to_message") and (msg.get("from") or {}).get("id") in admins() and owner_reply(st, msg):
         return
-    if notices.private(st, msg) or columns.private(st, msg) or masters.private(st, msg):      # «Оголошення», «Людина міста», «Майстри»
+    if ads.private(st, msg) or notices.private(st, msg) or columns.private(st, msg) or masters.private(st, msg):      # «Оголошення», «Людина міста», «Майстри»
         return
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
@@ -3759,6 +3760,9 @@ def handle_callback(st, cb):
         return
     if data.startswith("ms:"):
         masters.tap(st, cb)                     # «Майстри»
+        return
+    if data.startswith("rk:"):
+        ads.tap(st, cb)                         # paid advertising, the owner only; switched off (ads.ON)
         return
     if data.startswith("og:"):
         notices.tap(st, cb)                     # «Оголошення»
@@ -6122,6 +6126,8 @@ def vb_today_pic(st, now, board=""):
                "⬛ — оголосила ХМВА, світла не буде; 🟧 — можливо за графіком. Нові оголошення ХМВА — тут удень.\n"
                "🔔 Повідомлення лише для своєї підчерги — у Telegram-боті @svitlokherson_bot\n"
                + vb_ask(now)).rstrip()
+        ad = ads.line(st, "am", now, plain=True)
+        cap += ad if len(cap + ad) <= 768 else ""               # Viber takes 768 characters under a picture
         vb_pic_queue(st, png, cap, day, now, prefix="sogodni", fallback=True, fallback_text=board or None, fb_png=wide)
     except Exception as e:  # noqa: BLE001
         print("bot: viber today picture failed", type(e).__name__)
@@ -7804,7 +7810,7 @@ def today_text(now, st):
     try:
         import today_post
         if today_post.ON:
-            return today_post.text(now, st)
+            return today_post.text(now, st) + ads.line(st, "am", now)
     except Exception as e:  # noqa: BLE001
         print("bot: today post failed", type(e).__name__, e)
     return board_text(now, st)
@@ -7827,7 +7833,7 @@ def daily_board(st, now=None):
         b = {"d": today}
         try:
             b["ch"] = api("sendMessage", chat_id="@" + name, text=text, reply_markup=board_kb(), disable_notification=True)["message_id"]
-            vb_today_pic(st, now, vb_board_text(board_text(now, st), now))     # Viber/Facebook keep the longer text
+            vb_today_pic(st, now, vb_board_text(board_text(now, st), now) + ads.line(st, "am", now, plain=True))     # Viber/Facebook keep the longer text
             try:
                 import viber
                 viber.announcements(st, _news(), now)           # the first call of the day only remembers what the morning post had
@@ -8375,7 +8381,7 @@ def wait(seconds):
             greet_new(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, columns.run, notices.tidy, masters.tidy, admin_cmds.chat_reopen)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, columns.run, notices.tidy, ads.run, masters.tidy, admin_cmds.chat_reopen)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)

@@ -13,9 +13,10 @@ python3 scripts/city_pages.py || git checkout -q -- $PAGES
 # "light": only today's announcements were checked — commit only if they changed,
 # so the site isn't rebuilt every 5 minutes for nothing
 if [ "${1:-}" = "light" ]; then
-  [ -n "$(git status --porcelain -- news.json tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json notices.json ics img/vb $PAGES)" ] || exit 0
+  [ -n "$(git status --porcelain -- news.json tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json notices.json ads.json ics img/vb $PAGES)" ] || exit 0
   git add news.json $PAGES; for f in tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json notices.json; do [ -f "$f" ] && git add "$f"; done
   [ -d ics ] && git add -A ics
+  git add -A -- ads.json 2>/dev/null || true      # comes and goes with the advertising (ads.py)
   [ -d img/vb ] && git add -A img/vb
   if git diff --cached --quiet -- news.json; then LM="Повідомлення людей $NOW"; else LM="Оголошення ХМВА $NOW"; fi
   git commit -q -m "$LM" || exit 0
