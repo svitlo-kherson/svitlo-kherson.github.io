@@ -155,6 +155,7 @@ def robota(nj, today, ph):
     def one(j):
         org = re.sub(r"^МКП «Виробниче управління водопровідно.*$", "Херсонський водоканал", j.get("org") or "")
         title = re.sub(r"(?<=\d)-(?=\d)", "\u2011", j.get("title") or "")
+        title = re.sub(r"(?<=[а-яіїєґ]) ?- ?(?=[а-яіїєґ])", "-", title)   # «екскаватора - навантажувача»
         title = re.sub(r"^[Ee](?=[а-яіїєґ])", "е", title)
         return (f'<article><a class="job" href="{E(j["url"])}" target="_blank" rel="noopener"><b>{E(cap(title))}</b><span>{E(org)}</span>' +
                 (f"<strong>{E(re.sub(r'(?<!\d)(\d{2})(\d{3})(?!\d)', r'\1 \2', re.sub(r'\s*[-–]\s*', ' – ', j['pay'])))}</strong>" if j.get("pay") else "") + f'<span>{day(j["d"])} <em>Опис і як подати резюме</em></span></a></article>')
