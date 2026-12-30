@@ -7,14 +7,14 @@ NOW=$(TZ=Europe/Kyiv date '+%Y-%m-%d %H:%M')
 git config user.name "gpv-bot"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-PAGES="voda.html transport.html robota.html vyplaty.html telefony.html"      # city pages made from the news: they go with the commit of the news
+PAGES="voda.html transport.html robota.html vyplaty.html telefony.html oholoshennia.html"      # city pages made from the news: they go with the commit of the news
 python3 scripts/city_pages.py || git checkout -q -- $PAGES
 
 # "light": only today's announcements were checked — commit only if they changed,
 # so the site isn't rebuilt every 5 minutes for nothing
 if [ "${1:-}" = "light" ]; then
-  [ -n "$(git status --porcelain -- news.json tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json ics img/vb $PAGES)" ] || exit 0
-  git add news.json $PAGES; for f in tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json; do [ -f "$f" ] && git add "$f"; done
+  [ -n "$(git status --porcelain -- news.json tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json notices.json ics img/vb $PAGES)" ] || exit 0
+  git add news.json $PAGES; for f in tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json notices.json; do [ -f "$f" ] && git add "$f"; done
   [ -d ics ] && git add -A ics
   [ -d img/vb ] && git add -A img/vb
   if git diff --cached --quiet -- news.json; then LM="Повідомлення людей $NOW"; else LM="Оголошення ХМВА $NOW"; fi

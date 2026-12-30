@@ -16,7 +16,7 @@ TR = {"bus": ["3", "4"], "trol": ["9"], "nb": 35, "nt": 7, "url": "https://t.me/
 JOB = {"org": "КП «Парки»", "title": "водій <b>", "pay": "20 000 грн", "id": 1, "url": "https://t.me/robotaKS/1", "d": T}
 NJ = {"date": T, "city": [], "transport": TR, "jobs": [JOB, dict(JOB, id=2, src="rk", title="швачка")]}
 P = c.build(NJ, T)
-assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony"}
+assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia"}
 sm, sw, save = seo_day.sitemap(datetime.date(2026, 12, 30)), (ROOT / "sw.js").read_text(encoding="utf-8"), (ROOT / "scripts/save.sh").read_text(encoding="utf-8")
 for k, t in P.items():
     assert f"/{k}.html</loc>" in sm and k in re.search(r"\(privacy\|[^)]*\)", sw)[0] and f"{k}.html" in save and (ROOT / f"{k}.html").exists(), k
@@ -42,7 +42,7 @@ assert "водій <b>" not in P["robota"] and "Швачка" in P["robota"] and
 ph = c.phones(); assert [len(ph[f"pg{i}"]) for i in range(1, 7)] == [9, 11, 3, 6, 3, 7] and len(ph["city"]) == 6, {k: len(v) for k, v in ph.items()}
 assert all(re.sub(r"\D", "", v)[-6:] == re.sub(r"\D", "", n)[-6:] for k in ph for _, _, n, v in ph[k])
 idx = (ROOT / "index.html").read_text(encoding="utf-8"); assert all(x[2] in idx for k in ("sos", "power") for x in ph[k])
-for k in ("voda", "transport", "robota", "vyplaty", "telefony"):
+for k in ("voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia"):
     assert f"'{k}" in idx or f'"{k}.html' in idx or f"{k}.html#" in idx, k
 # payments: official sources only, a date of the check, old terms disappear
 aid = json.loads((ROOT / "scripts/city_aid.json").read_text(encoding="utf-8"))

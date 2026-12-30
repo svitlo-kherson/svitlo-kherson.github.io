@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""voda.html, transport.html, robota.html, telefony.html, vyplaty.html — a page of its own for each city question people type into Google.
+"""voda.html, transport.html, robota.html, telefony.html, vyplaty.html, oholoshennia.html — a page of its own for each city question people type into Google.
 
 Made from news.json (water, transport, vacancies), from the phone lists of index.html (one place to correct a number) and from
-city_aid.json (payments and documents: official sources only, each with a link and the day it was checked). save.sh runs this before every
+notices.json (what the owner has approved in the bot, see notices.py) and city_aid.json (payments and documents: official sources only, each with a link and the day it was checked). save.sh runs this before every
 commit, so the pages change with the news and need no script to be read. Dates are always written out: a saved or found copy never passes for today's.
 
   python scripts/city_pages.py            # all pages; writes only what changed
@@ -22,7 +22,7 @@ import seo_day  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 KYIV = ZoneInfo("Europe/Kyiv")
 E = html.escape
-PAGES = [("voda", "💧", "Вода"), ("transport", "🚌", "Транспорт"), ("robota", "💼", "Робота"), ("vyplaty", "📄", "Виплати"), ("telefony", "📞", "Телефони")]
+PAGES = [("voda", "💧", "Вода"), ("transport", "🚌", "Транспорт"), ("robota", "💼", "Робота"), ("vyplaty", "📄", "Виплати"), ("telefony", "📞", "Телефони"), ("oholoshennia", "📌", "Оголошення")]
 RK = "https://t.me/rekruterkherson"
 
 CSS = misto.CSS + """
@@ -203,6 +203,31 @@ def vyplaty(nj, today, ph):
             f'<h2>Не знаєте, куди звернутися?</h2><p>Порадять безплатно.</p><article>{rows(ph["pg1"], "Урядова", "Пенсійний", "ЦНАП")}{rows(ph["pg2"], "Правова")}</article>')
 
 
+def oholoshennia(nj, today, ph):
+    import notices
+    f = ROOT / "notices.json"
+    xs = [x for x in (json.loads(f.read_text(encoding="utf-8")).get("items") or [] if f.exists() else []) if x.get("k") in notices.KINDS]
+    add = (f'<article class="lead"><b class="big">Подати оголошення</b><p>Безплатно, через нашого бота в Telegram. Без адреси й телефону: люди відповідають через бота, їхні повідомлення бачите тільки ви.</p>'
+           f'<p><a class="btn" href="{BOT}ogo" target="_blank" rel="noopener">Подати оголошення</a></p></article>')
+    if not xs:
+        return (add + "<h2>Оголошень поки немає</h2><p>Будьте першими: продайте, віддайте або знайдіть майстра.</p>" + RULES)
+    out = add
+    for k, (ic, n) in notices.KINDS.items():
+        mine = [x for x in xs if x["k"] == k]
+        if mine:
+            out += f'<h2>{ic} {E(n)}</h2><p>{len(mine)} на сайті.</p>' + "".join(
+                f'<article id="o{int(x["id"])}"><p>{E(x["t"])}</p><p class="when">{day(x["d"])}</p>'
+                f'<div class="row"><a href="{BOT}og_{int(x["id"])}" target="_blank" rel="noopener">Відповісти через бота</a></div></article>' for x in mine)
+    return out + RULES
+
+
+BOT = "https://t.me/svitlokherson_bot?start="
+RULES = """
+<h2>Щоб усе було безпечно</h2><p>Кожне оголошення перевіряємо перед публікацією.</p>
+<article><ul><li>Не платіть наперед незнайомим людям.</li><li>Нікому не кажіть код із SMS, CVV і PIN картки.</li><li>Адресу називайте лише людині, з якою домовилися.</li>
+<li>Щось не так? Натисніть «Відповісти через бота», там є кнопка «Поскаржитися».</li></ul></article>
+"""
+
 HEAD = {
     "voda": ("Вода в Херсоні сьогодні: перебої, телефони водоканалу", "Вода в Херсоні",
              "Чи є перебої з водою в Херсоні сьогодні, телефони Херсонводоканалу, аварійна, як передати показники лічильника. Лише офіційні повідомлення.",
@@ -216,6 +241,9 @@ HEAD = {
     "vyplaty": ("Виплати й документи в Херсоні: субсидія, ВПО, житло, пенсія", "Виплати й документи",
                 "Які виплати можна отримати в Херсоні, хто має право, куди подати заяву, телефони. Субсидія, ВПО, єВідновлення, поранені, пенсія. Офіційні джерела.",
                 "Хто має право, куди подати заяву, куди дзвонити. Лише з офіційних джерел."),
+    "oholoshennia": ("Оголошення Херсона: продам, віддам, шукаю майстра", "Оголошення сусідів",
+                     "Безплатні оголошення Херсона: продам, віддам, шукаю майстра. Кожне перевіряємо перед публікацією, без адрес і телефонів у відкритому доступі.",
+                     "Продам, віддам, шукаю майстра. Безплатно й після перевірки."),
     "telefony": ("Телефони Херсона: водоканал, обленерго, газ, лікарні, ЦНАП", "Корисні телефони Херсона",
                  "Телефони служб Херсона: аварійна світла, водоканал, тепло, газ, ліфти, лікарні, ЦНАП, пенсійний фонд, соціальне таксі, банки, інтернет.",
                  "Аварійні служби, лікарні, документи, пошта, банки."),
