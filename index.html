@@ -1888,7 +1888,30 @@ html body :is(.bsteps,#ans .msg ol)>li::before{content:counter(st);display:flex;
 html[data-theme=dark] body :is(.tips>ul>li,.bsteps>li,#ans .msg ol>li){background:#15161a}
 /* картки черг: текст усередині */
 html body .qb :is(.fct,.qbi){text-align:center;text-wrap:balance}html body .qb .qbi{display:block}
-.nw{white-space:nowrap}
+.nw,#ans .dbt b,#ans .msg a[href^="tel:"],html body .cityc .ann p b{white-space:nowrap}
+/* блоки, що видно не завжди: повідомлення сайту, без інтернету, новий графік, оголошення для вашої підчерги, збережена адреса, календар, «поділитися» */
+html body .alertb{flex-direction:column;align-items:center;gap:4px;text-align:center;text-wrap:balance}
+html body .offbar{margin:10px 16px 0;text-wrap:balance}@media(min-width:992px){html body .offbar{margin-inline:auto}}
+html body .chgn{text-align:center;text-wrap:balance;padding-inline:44px!important}html body .chgn.mig{padding-inline:14px!important}html body .chgn.mig ul{list-style:none;padding:0}html body .chgn .lk{margin-inline:auto}
+html body #ans .big .nb{justify-content:center;text-align:center;text-wrap:balance}html body #ans .big .nb span{white-space:nowrap}
+html body .cityc .cinf h3{text-align:center}html body .cityc .cinf li{flex-direction:column;align-items:center;gap:2px;padding:10px 4px;text-wrap:balance}
+html body #ans .kept{text-align:center}html body #ans .kept>span{flex:1}html body #ans .nms{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));text-align:center}html body #ans .nms>span{grid-column:1/-1}html body #ans .nms>button{padding-inline:4px}
+html body #ans :is(.more1,.kthx){text-align:center;text-wrap:balance}html body #ans .big>:is(.kthx,.joy,.acts){margin-inline:16px}
+html body #ans .calp{text-align:center;text-wrap:balance}html body #ans .calb a.btn:not(.pri){color:inherit}
+@media(max-width:999px){html body #ans .shr{grid-template-columns:repeat(3,minmax(0,1fr))!important}html body #ans .shr a{flex-direction:column;gap:4px;min-height:64px;padding:8px 2px;justify-content:center}html body #ans .shr a .shw{display:none}html body #ans .shr a span{font-size:15px}html body #ans .shr .sc{grid-column:1/-1}}
+@media(max-width:400px){html body #ans .hlp-b .hb.sh{font-size:15px;padding-inline:6px}}
+@media(max-width:340px){body[style*='1.22'] #ans .kept{flex-direction:column;align-items:center;gap:8px;padding:12px}body[style*='1.22'] #ans .nms{grid-template-columns:1fr 1fr!important}
+ body[style*='1.22'] #ans .shr{grid-template-columns:1fr!important}body[style*='1.22'] #ans .shr a{flex-direction:row;min-height:54px}body[style*='1.22'] .nr .l2 .tm{font-size:19px!important}}
+/* «Сьогодні оголосили» / «На завтра оголосили»: усе по центру; години й «зараз без світла» — одна рамка на всю ширину; «Які вулиці?» — кнопка */
+html body .newsc{text-align:center;padding:16px 14px;gap:10px}html body .newsc :is(h2,.hint,small){text-wrap:balance}
+html body .nr>summary{padding:14px 12px 12px;gap:10px}html body .nr .l1{justify-content:center;font-size:20px;text-wrap:balance}
+html body .nr .l2{display:grid;gap:2px;padding:10px 8px;border-radius:12px;background:light-dark(#f4f1e8,#24262c)}
+html body .nr .l2 .tm{padding:0;border-radius:0;background:none;color:inherit;font-size:24px;line-height:1.25;font-weight:800}
+html body .nr .l2 .stt{padding:0;border-radius:0;background:none;color:inherit;font-size:17px}
+html body .nr.on .l2{background:#141519;color:#ffd23f}html[data-theme=dark] body .nr.on .l2{background:#000;box-shadow:inset 0 0 0 1px #4a4122}
+html body .nr.wait .l2{background:light-dark(#fff1d6,#3a2f12)}html body .nr:is(.done,.cx) .l2{color:var(--mute)}html body .nr.cx .tm{text-decoration:line-through}
+html body .nr .l3{line-height:1.4;text-wrap:balance}
+html body .nr .mo3{justify-content:center;min-height:48px;padding:8px 12px;border:2px solid light-dark(#d9d8d2,#3b3d44);border-radius:12px;font-size:17px;font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
@@ -2125,22 +2148,26 @@ const subWord=a=>a.every(x=>x.includes('.'))?(a.length>1?'Підчерги ':'П
 window.NEWSOPEN=new Set();
 const kyivMin=()=>{try{const pp=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>+pp.find(x=>x.type===t).value;return g('hour')*60+g('minute')}catch(e){const d=new Date();return d.getHours()*60+d.getMinutes()}};
 const hm=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+(b||0)};
+/* districts without repeats: «Таврійський, 2-й та 3-й Таврійський, 2-й та 4-й Таврійський» → «Таврійський» (or «2-й, 3-й, 4-й Таврійський» when the plain name is not there) */
+const distList=ds=>{const a=[...new Set(ds.flatMap(x=>x.split(/\s*[,;]\s*/)).filter(Boolean))],out=[],num={};
+  for(const x of a){const m=x.match(/^((?:\d+-й(?:\s*(?:та|і|,)\s*)?)+)\s+(\S.*)$/);if(!m){out.push(x);continue}if(!num[m[2]]){num[m[2]]=new Set();out.push({k:m[2]})}(m[1].match(/\d+/g)||[]).forEach(n=>num[m[2]].add(+n))}
+  return out.filter(x=>typeof x==='string'||!a.includes(x.k)).map(x=>typeof x==='string'?x:[...num[x.k]].sort((p,q)=>p-q).map(n=>n+'-й').join(', ')+' '+x.k).join(', ')};
 function newsCard(nx){const n=nx?window.NEXT:window.NEWS;if(!n||!n.posts||!n.posts.length)return'';
   const now=kyivMin(),mine=window.MYSUB||'';const chev='<svg class="cv" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   let k=0;const fresh=p=>now-hm(p.at)<240;
   const live=it=>nx||itemLive(it);const rows=n.posts.filter(p=>!p.cancel&&(p.items&&p.items.length?p.items.some(live):nx||fresh(p))).map(p=>p.items&&p.items.length?p.items.filter(live).map(it=>{const key=(nx?'n':'')+p.id+':'+(k++);
       const a=hm(it.from),b=hm(it.to)<=a?hm(it.to)+1440:hm(it.to);
-      const st=nx?['wait','буде завтра']:p.cancel?['cx','скасовано']:now>=a&&now<b?['on',`зараз без світла · увімкнуть о ${esc(it.to)}`]:now<a?['wait',`почнеться о ${esc(it.from)}`]:['done','вже закінчилось'];
+      const st=nx?['wait','буде завтра']:p.cancel?['cx','скасовано']:now>=a&&now<b?['on','🔌 зараз без світла']:now<a?['wait',`почнеться о ${esc(it.from)}`]:['done','вже закінчилось'];
       const me=mine&&it.subs.some(x=>x===mine||x===mine.split('.')[0]);
       const ds=window.subInfo?it.subs.flatMap(x=>window.subInfo(x)):[];
       return `<details class="nr ${st[0]}${me?' me':''}" data-k="${key}" data-subs="${esc(it.subs.join(','))}"${window.NEWSOPEN.has(key)?' open':''}><summary>
-        <span class="l1"><b>${subLabel(it.subs)}</b>${me?'<i class="yo">ваша</i>':''}<span class="tm">з ${esc(it.from)} до ${esc(it.to)}</span></span>
-        <span class="l2"><i class="stt">${st[1]}</i></span>
-        ${ds.length?`<span class="l3">${esc([...new Set(ds.flatMap(x=>x.split(/\s*,\s*/)))].join(', '))}</span>`:''}
+        <span class="l1"><b>${subLabel(it.subs)}</b>${me?'<i class="yo">ваша</i>':''}</span>
+        <span class="l2"><span class="tm">з ${esc(it.from)} до ${esc(it.to)}</span><i class="stt">${st[1]}</i></span>
+        ${ds.length?`<span class="l3">${esc(distList(ds))}</span>`:''}
         <span class="mo3"><span class="o1">Які вулиці?</span><span class="o2">Сховати вулиці</span>${chev}</span></summary><div class="nb2"></div></details>`}).join(''):`<div class="nr tx"><span>${esc(p.text.slice(0,220))}${p.text.length>220?'…':''}</span> <a href="${esc(p.url)}" target="_blank" rel="noopener">читати</a></div>`).join('');
   if(!rows)return'';const last=n.posts[n.posts.length-1];
-  return nx?`<div class="newsc nxt"><h2>📅 На завтра (${esc(nxDay(n.date))}) оголосили</h2><p class="hint">Натисніть на рядок — побачите вулиці. Завтра цей час з’явиться і у відповіді для вашої адреси.</p>${rows}<small>Джерело: ХМВА, повідомлення ${esc(last.posted||'')} о ${esc(last.at)} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний, може змінитися.</small></div>`
-  :`<div class="newsc"><h2>📢 Сьогодні оголосили відключення</h2><p class="hint">Натисніть на рядок — побачите вулиці.${window.MYSUB?' Ваша підчерга позначена «ваша».':' Свою підчергу дізнаєтеся, коли напишете адресу вгорі.'}</p>${rows}<small>Джерело: ХМВА, останнє повідомлення о ${esc(atOf(last))} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a>. Час орієнтовний.</small></div>`}
+  return nx?`<div class="newsc nxt"><h2>📅 На завтра (${esc(nxDay(n.date))}) оголосили</h2><p class="hint">Натисніть на рядок — побачите вулиці. Завтра цей час з’явиться і у відповіді для вашої адреси.</p>${rows}<small>Джерело: ХМВА, повідомлення ${esc(last.posted||'')} о ${esc(last.at)} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a><br>Час орієнтовний, може змінитися.</small></div>`
+  :`<div class="newsc"><h2>📢 Сьогодні оголосили відключення</h2><p class="hint">Натисніть на рядок — побачите вулиці.${window.MYSUB?' Ваша підчерга позначена «ваша».':' Свою підчергу дізнаєтеся, коли напишете адресу вгорі.'}</p>${rows}<small>Джерело: ХМВА, останнє повідомлення о ${esc(atOf(last))} · <a href="${esc(last.url)}" target="_blank" rel="noopener">відкрити в Telegram</a><br>Час орієнтовний.</small></div>`}
 const nxDay=d=>{const[y,m,dd]=String(d).split('-');return `${dd}.${m}`};
 const nextFor=(sub,q)=>{const n=window.NEXT;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(it.subs.some(x=>x===sub||x===String(q)))out.push({...it,at:p.at,posted:p.posted});return out};
 window.kyivDay=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}};
