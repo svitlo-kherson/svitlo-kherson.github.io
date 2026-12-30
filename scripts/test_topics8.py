@@ -23,6 +23,8 @@ def call(m, **k):
     calls.append((m, k))
     if m in fail:
         return {"ok": False, "description": "no rights"}
+    if m == "getForumTopicIconStickers":
+        return {"ok": True, "result": []}
     return {"ok": True, "result": {"id": 1, "message_id": 5, "is_forum": True, "title": "x"}}
 
 
@@ -35,7 +37,7 @@ now = json.loads(cs.TOPICS.read_text()); assert not now.get("gone") and not now[
 fail.clear(); calls.clear(); cs.main()
 assert sorted(deleted()) == sorted(BASE[k] for k in ("help", "pets", "rent", "ride", "auto", "docs", "ideas", "school", "meet", "talk"))
 assert not {BASE[k] for k in ("light", "market", "news", "masters", "jobs", "util", "warm")} & set(deleted()) and not any(m == "createForumTopic" for m, _ in calls)
-new = json.loads(cs.TOPICS.read_text()); assert new["v8"] and new["v9"] and new["v10"] and new["v11"] and "talk" in new["gone"] and new["channel_v1"] and "talk" in new["closed"] and "pets" not in new["closed"], new
+new = json.loads(cs.TOPICS.read_text()); assert new["v8"] and new["v9"] and new["v10"] and new["v11"] and new["v12"] and "talk" in new["gone"] and new["channel_v1"] and "talk" in new["closed"] and "pets" not in new["closed"], new
 calls.clear(); cs.main(); assert not deleted() and not any(m in ("closeForumTopic", "setChatTitle", "createForumTopic") for m, _ in calls)      # once
 assert len(cs.CHANNEL_ABOUT) <= 255 and all(len(r) < 4000 for *_, r in cs.PLAN)
 
@@ -68,4 +70,16 @@ for t, want in (("Загубився кіт, рудий, Шуменський", 
 assert bot.pets_help({}, write("Загубився кіт, рудий", 10), tp) and "додайте" in sent[0][1]["text"]
 assert not bot.photo_off(write("", 10, photo=[1]), tp) and bot.photo_off(write("", 8, photo=[1]), tp)
 assert bot.docs_tip({}, write("Де оформити субсидію?"), tp) and not sent[0][1].get("message_thread_id")       # answered in General
+# 30.12, evening: icons; only what the page calls a service message is deleted
+json.dump({**new, "v12": False}, cs.TOPICS.open("w")); calls.clear()
+stickers = {"ok": True, "result": [{"emoji": e, "custom_emoji_id": "id" + e[0]} for e in ("📣", "💡", "🛒", "🏠", "💼", "⚡️")]}
+cs.call = lambda m, **k: stickers if m == "getForumTopicIconStickers" else dict(call(m, **k), result={"id": 1, "message_id": 7000, "is_forum": True, "username": "c"})
+cs.service = lambda name, mid: mid in (6098, 6995)
+real, time.sleep = time.sleep, lambda s: None
+cs.main(); time.sleep = real
+ed = {k["message_thread_id"]: k for m, k in calls if m == "editForumTopic"}
+assert ed[18]["name"] == "Новини міста" and ed[10] == {"chat_id": ed[10]["chat_id"], "message_thread_id": 10, "name": "Оголошення", "icon_custom_emoji_id": "id🛒"}, ed
+assert ed[6066]["icon_custom_emoji_id"] == "id⚡" and "icon_custom_emoji_id" not in ed[1816] and len(ed) == 7
+assert [k["message_id"] for m, k in calls if m == "deleteMessage"] == [7000, 6098, 6995] and json.loads(cs.TOPICS.read_text())["v12"]
+assert all(w in next(r for k, _, _, r in cs.PLAN if k == "market") for w in ("Продам", "оренда", "попутки", "тварин"))      # the short name: the rule tells what belongs there
 print("topics 8: all OK")
