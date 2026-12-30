@@ -25,6 +25,12 @@ _c = bot.city_text({"kind": "power", "text": "Унаслідок обстріл�
 assert _c == "Частина міста без світла. Світла немає в Центрі.", _c                       # 30.12: no damage, no repair terms
 assert "Відновлено електропостачання о 14:20." in bot.city_text({"kind": "power", "text": "Відновлено електропостачання о 14:20."})
 assert "до 18:00" in bot.city_text({"kind": "water", "text": "Ремонт на мережі, води не буде до 18:00."})     # other services as before
+# 30.12: «без світла» only in news about light
+_f = lambda k, t: bot.city_text({"kind": k, "text": t})  # noqa: E731
+assert _f("water", "Унаслідок обстрілу пошкоджено водогін. Води не буде до 18:00.") == "Води не буде до 18:00."
+assert _f("heat", "Через обстріл без опалення частина будинків.") == "Є офіційне повідомлення про теплопостачання."
+assert _f("transport", "Через атаку дронів змінено маршрут №9.") == "Є офіційне повідомлення про роботу транспорту."
+assert _f("power", "Через обстріл частина міста знеструмлена.").startswith("Частина міста без світла.")
 assert "обстріл" not in _w and "Відновлення триватиме до завтра." in _w
 
 print("\n".join(map(str, bad)) or "docs qa: all OK")

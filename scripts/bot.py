@@ -7127,13 +7127,18 @@ def city_text(p, n=350):
     """The text of an official city post for our own posts: no strikes, and in news about light no damage or repair terms."""
     t = _clean(p.get("text", ""), 2000)
     if p.get("kind") != "power":
-        return war_free(_clean(p.get("text", ""), n))
+        return _clean(html.unescape(war_free(t, p.get("kind"))), n)
     t = html.unescape(war_free(t))
     left = safety.official(t)
     return _clean(left or "Частина міста без світла. Графік зараз може не діяти.", n)
 
 
-def war_free(text):
+# what a post says when nothing but the strike was in it: only light may be called «без світла» (30.12: water news said it too)
+WAR_LEFT = {"water": "Є офіційне повідомлення про водопостачання.", "heat": "Є офіційне повідомлення про теплопостачання.",
+            "gas": "Є офіційне повідомлення про газопостачання.", "transport": "Є офіційне повідомлення про роботу транспорту."}
+
+
+def war_free(text, kind="power"):
     """27.12: an official «light gone» post can begin with the shelling that caused it — those sentences are dropped (no posts about
     strikes), the useful rest (who is without light, how long it will take) stays."""
     try:
@@ -7144,6 +7149,8 @@ def war_free(text):
     if not rx.search(text or ""):
         return text
     keep = [x for x in re.split(r"(?<=[.!?…])\s+|\n+", text) if x.strip() and not rx.search(x)]
+    if kind != "power":
+        return " ".join(keep) or WAR_LEFT.get(kind, "Є офіційне повідомлення для жителів міста.")
     return "Частина міста без світла." + (" " + " ".join(keep) if keep else " Графік зараз може не діяти.")
 
 
