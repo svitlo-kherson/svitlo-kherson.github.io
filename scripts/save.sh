@@ -49,7 +49,7 @@ open("checked.json", "w").write(json.dumps(c, ensure_ascii=False) + "\n")
 PY
   if [ "$MSG" = "Перевірено $NOW" ]; then
     case "${GPVERR:-}" in
-      *PDF*) MSG="Новий файл графіка не розібрано $NOW" ;;      # the file came, but it could not be read
+      *PDF*|*incompletely*) MSG="Новий файл графіка не розібрано $NOW" ;;      # the file came, but it could not be read
       *) MSG="Файл графіка недоступний $NOW" ;;
     esac
   fi
@@ -61,6 +61,7 @@ git add data.json index.html checked.json $PAGES
 [ -f news.json ] && git add news.json
 for f in gev.json gev.pdf gev.xls gev.txt; do [ -f "$f" ] && git add "$f"; done
 git add -A -- next.json 2>/dev/null || true
+[ -f .pdfcheck ] && git add .pdfcheck      # which schedule files the owner was already told about: once per file, not once per run
 git commit -q -m "$MSG" || exit 0
 
 for i in 1 2 3 4 5; do

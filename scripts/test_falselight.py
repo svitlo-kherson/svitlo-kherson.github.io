@@ -75,6 +75,8 @@ say("на Північному нема")
 if not sent:
     bad.append("a short «нема» still gets the question about the підчерга")
 
+bot.windows_over = lambda *a, **k: []      # an outage of the real schedule that has just ended must not drop the reports of this test
+
 # the pinned board does not say «є» for a підчерга whose neighbours sit in the dark
 now = time.time()
 st = {"sb": {}, "reports": [{"u": f"a{i}", "s": "1.1", "off": True, "t": int(now) - 60} for i in range(4)]}
