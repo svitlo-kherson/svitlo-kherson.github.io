@@ -267,6 +267,7 @@ def page(key, nj, today, ph, links):
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{url}"><meta property="og:image" content="{misto.SITE}og.png"><meta property="og:locale" content="uk_UA">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+{misto.THEME}
 <style>
 {CSS}</style>
 </head>
@@ -274,7 +275,7 @@ def page(key, nj, today, ph, links):
 <header><div><a class="back" href="./">← Чи є світло за вашою адресою</a>
 <h1>{E(h1)}</h1><p>{E(sub)}</p></div></header>
 <main>
-<nav aria-label="Місто">{nav}</nav>
+<nav class="city" aria-label="Місто">{nav}</nav>
 {old}
 {globals()[key](nj, today, ph)}
 <section class="end"><h2>Новини міста щодня</h2><p>Зранку світло, вода, транспорт і погода одним повідомленням.</p>
