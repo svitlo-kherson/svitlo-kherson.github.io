@@ -572,22 +572,43 @@ def announced(sub, key="posts"):
     return list(dict.fromkeys(out))
 
 
+ANN_H = {}      # {"2026-12-30": [[["2.1", …], "21:00", "00:00"], …]} — the announced outages of yesterday and today (saved in st["annh"])
+
+
+def ann_remember(st):
+    """After midnight news.json knows nothing of yesterday's «21:00–00:00», and «немає» written during it became an accident at 00:01 (31.12)."""
+    for d, v in (st.get("annh") or {}).items():
+        ANN_H.setdefault(d, v)
+    nj = _news()
+    if nj.get("date"):
+        w = [[it["subs"], it["from"], it["to"]] for p in nj.get("posts") or [] if not p.get("cancel")
+             for it in p.get("items") or [] if it.get("subs") and it.get("from") and it.get("to")]
+        if w or nj["date"] in ANN_H:
+            ANN_H[nj["date"]] = w
+    for d in sorted(ANN_H)[:-2]:
+        ANN_H.pop(d)
+    st["annh"] = dict(ANN_H)
+
+
+def windows_over(sub, now, sched=False):
+    """The outages of yesterday and today that are already over: [(start_ts, end_ts)]. sched — the hours of the schedule too."""
+    out, q = [], sub.split(".")[0]
+    today = datetime.datetime.fromtimestamp(now, KYIV).replace(hour=0, minute=0, second=0, microsecond=0)
+    times = next((x.get("times") for x in _queues() if str(x.get("q")) == q), None) or [] if sched else []
+    for day in (today, today - datetime.timedelta(days=1)):
+        d = day.date().isoformat()
+        wins = announced(sub) if _news().get("date") == d else [(a, b) for ss, a, b in ANN_H.get(d) or [] if sub in ss or q in ss]
+        for a, b in list(wins) + [tuple(x) for x in times]:
+            x, y = _iv(a, b)
+            if now >= day.timestamp() + y * 60:
+                out.append((day.timestamp() + x * 60, day.timestamp() + y * 60))
+    return out
+
+
 def ann_ended(sub, now=None):
-    """Today's announced outages of this підчерга that are already over: [(start_ts - 20 min, end_ts)]."""
-    now = now or time.time()
+    """The announced outages of this підчерга (yesterday's too) that are already over: [(start_ts - 20 min, end_ts)]."""
     try:
-        if _news().get("date") != datetime.datetime.fromtimestamp(now, KYIV).date().isoformat():
-            return []
-        day = datetime.datetime.fromtimestamp(now, KYIV).replace(hour=0, minute=0, second=0, microsecond=0)
-        out = []
-        for f, t in announced(sub):
-            fh, fm = map(int, f.split(":"))
-            th, tm = map(int, t.split(":"))
-            a_ = (day + datetime.timedelta(hours=fh, minutes=fm)).timestamp() - 20 * 60
-            b_ = (day + datetime.timedelta(hours=th, minutes=tm)).timestamp() if (th, tm) != (24, 0) else (day + datetime.timedelta(days=1)).timestamp()
-            if now >= b_:
-                out.append((a_, b_))
-        return out
+        return [(a - 20 * 60, b) for a, b in windows_over(sub, now or time.time())]
     except Exception:  # noqa: BLE001
         return []
 
@@ -652,7 +673,8 @@ def ended_recently(sub, now=None, mins=GRACE):
         end = _iv(a, b)[1] % 1440
         if 0 <= (nm - end) % 1440 < mins:
             return "24:00" if b == "00:00" else b
-    return ""
+    ends = [b for _, b in ann_ended(sub, now.timestamp()) if 0 <= now.timestamp() - b < mins * 60]      # yesterday's «21:00–00:00»
+    return f"{datetime.datetime.fromtimestamp(max(ends), KYIV):%H:%M}".replace("00:00", "24:00") if ends else ""
 
 
 def sched_line(sub, now=None):
@@ -1390,7 +1412,11 @@ def recent_rows(st, sub, now, web=True):
         rows += [r for r in web_rows(st) if r["s"] == sub and now - r["t"] < WINDOW]
     # «немає» written during an announced outage that is over now were about that outage, not an accident: drop them
     # (else at 18:00 the site would show «Світла немає не за графіком» for an hour although light is back by the schedule)
-    ended = ann_ended(sub, now)
+    # 31.12, 00:14: the same for the hours of the schedule ХМВА did not announce, and past midnight (windows_over knows yesterday)
+    try:
+        ended = [(a_ - 20 * 60, b_) for a_, b_ in windows_over(sub, now, sched=True) if now - b_ < WINDOW]
+    except Exception:  # noqa: BLE001
+        ended = []
     if ended:
         rows = [r for r in rows if not (r["off"] and any(a_ <= r["t"] < b_ for a_, b_ in ended))]
     return rows
@@ -7918,12 +7944,12 @@ def write_out(st, me):
     now = time.time()
     prune_group(st)
     st["reports"] = [r for r in st["reports"] if now - r["t"] < KEEP]
+    ann_remember(st)
     by = {}
-    for r in st["reports"] + web_rows(st):
-        if now - r["t"] >= WINDOW:
-            continue
-        s = by.setdefault(r["s"], {"off": set(), "on": set(), "last": 0})
-        s["last"] = max(s["last"], r["t"])
+    for sb_ in sorted({r["s"] for r in st["reports"] + web_rows(st) if now - r["t"] < WINDOW}):
+        rows_ = recent_rows(st, sb_, now)         # only what still counts: «last» too is of those, not of an outage that is over
+        if rows_:
+            by[sb_] = {"off": set(), "on": set(), "last": max(r["t"] for r in rows_)}
     for sb_, v_ in by.items():
         v_["off"], v_["on"] = live_users(st, sb_, now)
     try:
