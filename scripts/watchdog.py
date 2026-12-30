@@ -13,6 +13,11 @@ KYIV = ZoneInfo("Europe/Kyiv")
 
 
 def problems(now):
+    return data_problems(now) + site_searches(now)
+
+
+def data_problems(now):
+    """What the files of the repository say, without the network (also the owner's /stan)."""
     out = []
     try:
         cj = json.loads((ROOT / "checked.json").read_text())
@@ -39,7 +44,6 @@ def problems(now):
             out.append("Бот у Telegram не відповідає — можливо, токен змінився (секрет TELEGRAM_TOKEN)")
     except Exception:  # noqa: BLE001
         pass
-    out += site_searches(now)
     return out
 
 
