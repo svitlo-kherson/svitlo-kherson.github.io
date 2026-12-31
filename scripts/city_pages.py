@@ -136,7 +136,7 @@ def post_text(p, n=600):
     import news
     t = re.sub(r"\s+", " ", re.sub(r"#[^\W\d]\w*", " ", bot.city_text(p, n + 200)))
     t = re.sub(r"^[^\w«\"(]+", "", re.sub(r"^\W*UPD\s*:\s*", "", t, flags=re.I)).strip()
-    t = re.sub(r"^До уваги,? (?:херсонців|пасажирів|мешканців)[^.!]{0,20}[!.]\s*|\s*(?:Стежте|Слід\w+) за (?:нашими )?(?:оновленнями|новинами)\.?$", "", t.strip(), flags=re.I)      # words that say nothing
+    t = re.sub(r"^До уваги,? (?:херсонців|пасажирів|мешканців)[^.!]{0,20}[!.]\s*|\s*(?:Стежте|Слід\w+) за (?:нашими )?(?:оновленнями|новинами)\.?$|\s*(?:Стежте|Слід\w+)(?: за[^.!?…]{0,20})?…$", "", t.strip(), flags=re.I)      # words that say nothing
     return news.cut(t, n), bool(news.DANGER.search(p.get("text") or ""))
 
 
@@ -183,7 +183,7 @@ def trol_stop(nj, today):
     ps = [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today and re.search(r"тролейбус|електротранспорт|🚎", p.get("text") or "", re.I)]
     if not ps:
         return ""
-    p = max(ps, key=lambda p: p.get("at") or "")
+    p = max(reversed(ps), key=lambda p: p.get("at") or "")      # one minute: the last in the list is the newest (news.city_order)
     t = nj.get("transport") or {}
     if t.get("d") == today and (t.get("at") or "") > (p.get("at") or ""):
         return ""
@@ -194,7 +194,7 @@ def trol_stop(nj, today):
 def trol_back(nj, today):
     """(time, routes) when today's last word about the trolleybuses says that only some routes go again; else ("", [])."""
     ps = [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today and re.search(r"тролейбус|електротранспорт|🚎", p.get("text") or "", re.I)]
-    p, t = max(ps, key=lambda p: p.get("at") or "", default=None), nj.get("transport") or {}
+    p, t = max(reversed(ps), key=lambda p: p.get("at") or "", default=None), nj.get("transport") or {}
     if not p or (t.get("d") == today and (t.get("at") or "") > (p.get("at") or "")) or not re.search(r"відновлено|відновив|відновили", p["text"], re.I):
         return "", []
     said = set(re.findall(r"\d{1,3}", re.sub(r"\d{1,2}:\d{2}|\d+\s*(?:одиниц|тролейбус|машин|вагон)\w*", " ", p["text"], flags=re.I)))      # «4 одиниці» is not route 4

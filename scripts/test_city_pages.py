@@ -89,6 +89,12 @@ for x in (tr(("09:56", STAND), ("11:00", "Рух тролейбусів відн
 # «Відновлено на 9-му та 12-му»: the others stay grey, «4 одиниці» is not route 4
 b = c.build(dict(NJ, transport=dict(TR, trol=["4", "9", "11", "12"]), city=[dict(u[0], at="13:33", text="Відновлено рух тролейбусів на 9-му та 12-му маршрутах. В роботі 4 одиниці.")]), T)["transport"]
 assert re.findall(r'class="r t( off)?" data-r="t(\d+)"', b) == [(" off", "4"), ("", "9"), (" off", "11"), ("", "12")] and "їздять №9, №12" in b
+# two posts of one minute (31.12, 13:33): «UPD: відновлено» is the last word, not the repost «призупинено» from the other channel
+two = [dict(u[0], id=87043, at="13:33", text="UPD: 🚎 Відновлено рух тролейбусів на 9-му та 12-му маршрутах."), dict(u[0], id=10009025, at="13:33", text=STAND + " Стежте за…")]
+for xs in (two, two[::-1]):
+    b = c.build(dict(NJ, transport=dict(TR, trol=["4", "9", "11", "12"]), city=sorted(xs, key=news.city_order)), T)["transport"]
+    assert "їздять №9, №12" in b and "<p>Відновлено рух тролейбусів" in b and "<p>Тимчасово призупинено" not in b and "Рух призупинено, повідомлення" not in b
+assert "Стежте" not in tr(("09:56", STAND + " Стежте за…"))
 kinds = {"водій автотранспортних засобів": "drive", "eлектромонтер": "tech", "лікар ветеринарної медицини": "med", "інспектор відділу лікувально-профілактичної допомоги": "office", "швачка": "make", "рятувальник": "help", "астроном": "other"}
 assert {k: c.job_kind(k) for k in kinds} == kinds and [c.pay_max({"pay": x}) for x in ("28 000 – 32 000 грн", "15642 -31284 грн", "", "22 000 грн + надбавки")] == [32000, 31284, 0, 22000]
 assert "з’являться зранку" in c.build(dict(NJ, transport=None), T)["transport"]
