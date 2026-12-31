@@ -224,6 +224,7 @@ def page(d, links, today):
 <main>
 {look.nav()}
 {body}
+{look.old_kherson("misto", links['chat'])}
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
 <div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
 <p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
@@ -231,6 +232,7 @@ def page(d, links, today):
 </main>
 <script>
 {look.BASE_JS}
+{look.OLD_JS}
 {TABS}
 {JS}
 </script>
