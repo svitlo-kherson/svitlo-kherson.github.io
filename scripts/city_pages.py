@@ -40,7 +40,7 @@ CSS_OF = {
 .sum{font-size:21px;margin-top:10px!important}.sum b{font-size:30px;color:var(--link)}""",
     "transport": """.st2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.st2>div{padding:12px 6px;border-radius:14px;background:#ffffff24;line-height:1.25}.st2 b{display:block;font-size:36px;line-height:1.1}
 .rs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:10px 0 4px}.rs .r{width:calc(25% - 7.5px)}@media(min-width:620px){.rs .r{width:calc(12.5% - 8.8px)}}
-.r{position:relative;height:60px;padding:0 0 9px;border:0;border-radius:12px 12px 7px 7px;background:linear-gradient(#3d93e0 72%,#1c5a9a 0);color:#fff;font:inherit;font-size:25px;font-weight:700;cursor:pointer}.r.t{background:linear-gradient(#219163 72%,#125c3e 0)}.r::before,.r::after{content:"";position:absolute;bottom:-5px;width:12px;height:12px;border-radius:50%;background:#10141f;border:2px solid #8794aa}.r::before{left:14%}.r::after{right:14%}
+.r{height:52px;padding:0;border:0;border-radius:13px;background:#2a76bd;color:#fff;font:inherit;font-size:24px;font-weight:700;cursor:pointer}.r.t{background:#1f8a5e}
 .r[aria-pressed=true]{outline:4px solid #ffd21f;outline-offset:2px}.r.off{filter:grayscale(.85);opacity:.65}.warn{padding:8px 12px;border-radius:12px;border:2px solid #d9822b;margin:8px 0!important}
 #mine{padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);margin:14px 0}#mine b{font-size:21px}#mine button{display:block;margin:6px auto 0;min-height:44px;background:none;border:0;color:var(--link);font:inherit;font-size:17px;text-decoration:underline;cursor:pointer}article h3{margin-top:16px}""",
     "robota": """.job{display:block;padding:14px;color:inherit;text-decoration:none}.job .top{display:flex;flex-direction:column;align-items:center;gap:8px}.big .job .ico{width:32px;height:32px;font-size:18px}.job b{overflow-wrap:anywhere;display:block;font-size:19px;line-height:1.3;text-wrap:balance}.job small{display:block;font-size:16px;line-height:1.3;color:var(--mute);margin-top:3px}article.j{padding:0}
@@ -373,24 +373,13 @@ HEAD = {
 }
 
 
-def picture(key, nj, today):
-    """The scene in the header. It says no more than the page: the tap runs only when there is no report of trouble, a trolleybus that stands is not shown."""
-    if key == "voda":
-        return look.s_voda(not latest(nj, "water") and nj.get("date") == today)
-    if key == "transport":
-        t = nj.get("transport") or {}
-        b, r = [E(x) for x in t.get("bus") or []], [E(x) for x in t.get("trol") or []]
-        return look.s_transport(b[0] if b else "", (trol_back(nj, today)[1] or r)[0] if r and not trol_stop(nj, today) else "", b[1] if len(b) > 1 else "")
-    return getattr(look, "s_" + key)()
-
-
 def page(key, nj, today, ph, links):
     title, h1, desc, sub = HEAD[key]
     url = f"{misto.SITE}{key}.html"
     body = globals()[key](nj, today, ph)
     live = f' data-day="{today}"' if key in ("voda", "transport", "robota") else ""
     old = f'<p class="old" id="old" hidden>Це дані за {day(today)}. <a href="{key}.html" style="color:inherit">Оновити</a></p>' if live else ""
-    return f"""<!DOCTYPE html>
+    return look.line(f"""<!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
@@ -407,7 +396,7 @@ def page(key, nj, today, ph, links):
 </head>
 <body class="k-{key}"{live}>
 <header><div><a class="back" href="./">← Чи є світло за вашою адресою</a>
-<h1>{E(h1)}</h1><p>{E(sub)}</p></div>{picture(key, nj, today)}</header>
+<h1>{E(h1)}</h1><p>{E(sub)}</p></div>{look.SKYLINE}</header>
 <main>
 {look.nav(key)}
 {old}
@@ -419,7 +408,7 @@ def page(key, nj, today, ph, links):
 <script>{look.BASE_JS}{JS_OF[key] if key != "transport" or 'id="mine"' in body else ""}{JS if live else ""}</script>
 </body>
 </html>
-"""
+""")
 
 
 def build(nj=None, today=None):

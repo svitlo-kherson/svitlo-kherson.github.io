@@ -1,8 +1,7 @@
-"""The look of the city pages (voda, transport, robota, vyplaty, telefony, oholoshennia, misto): the drawn scene of the header, the six tiles
+"""The look of the city pages (voda, transport, robota, vyplaty, telefony, oholoshennia, misto): the skyline in the header, the six tiles
 of the menu, the styles and the small scripts. The words and the data are in city_pages.py and misto.py.
 
-Rules: pictures are inline SVG (no files to load), night in the dark theme and day in the light one; movement only by `transform` and it stops off screen
-and for people who asked for less motion. Everything opens and reads without JavaScript: controls that need it are `hidden` until the script runs."""
+Rules: no toy pictures (the owner, 31.12): one realistic skyline and line icons; night in the dark theme and day in the light one. Everything opens and reads without JavaScript: controls that need it are `hidden` until the script runs."""
 
 PAGES = [("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення")]
 ICONS = {
@@ -15,6 +14,81 @@ ICONS = {
 }
 
 
+LINE = {
+    "⚡": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>",
+    "🚑": "<path d=\"M10 10H6\"/><path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14\"/><path d=\"M8 8v4\"/><path d=\"M9 18h6\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>",
+    "💧": "<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/>",
+    "♨": "<path d=\"M11 8c2-3-2-3 0-6\"/><path d=\"M15.5 8c2-3-2-3 0-6\"/><path d=\"M6 10h.01\"/><path d=\"M6 14h.01\"/><path d=\"M10 16v-4\"/><path d=\"M14 16v-4\"/><path d=\"M18 16v-4\"/><path d=\"M20 6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3\"/><path d=\"M5 20v2\"/><path d=\"M19 20v2\"/>",
+    "🆘": "<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\"/><path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\"/><path d=\"M21 12h1\"/><path d=\"M18.5 4.5 18 5\"/><path d=\"M2 12h1\"/><path d=\"M12 2v1\"/><path d=\"m4.929 4.929.707.707\"/><path d=\"M12 12v6\"/>",
+    "🚒": "<path d=\"M15 6.5V3a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3.5\"/><path d=\"M9 18h8\"/><path d=\"M18 3h-3\"/><path d=\"M11 3a6 6 0 0 0-6 6v11\"/><path d=\"M5 13h4\"/><path d=\"M17 10a4 4 0 0 0-8 0v10a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2Z\"/>",
+    "🚓": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>",
+    "👃": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
+    "🔥": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
+    "🛗": "<path d=\"m21 16-4 4-4-4\"/><path d=\"M17 20V4\"/><path d=\"m3 8 4-4 4 4\"/><path d=\"M7 4v16\"/>",
+    "🔌": "<path d=\"M12 22v-5\"/><path d=\"M15 8V2\"/><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\"/><path d=\"M9 8V2\"/>",
+    "🏛": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>",
+    "🔢": "<path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>",
+    "🫙": "<path d=\"M8 2h8\"/><path d=\"M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2\"/><path d=\"M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0\"/>",
+    "🚱": "<path d=\"M18.715 13.186C18.29 11.858 17.384 10.607 16 9.5c-2-1.6-3.5-4-4-6.5a10.7 10.7 0 0 1-.884 2.586\"/><path d=\"m2 2 20 20\"/><path d=\"M8.795 8.797A11 11 0 0 1 8 9.5C6 11.1 5 13 5 15a7 7 0 0 0 13.222 3.208\"/>",
+    "🚕": "<path d=\"M10 2h4\"/><path d=\"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8\"/><path d=\"M7 14h.01\"/><path d=\"M17 14h.01\"/><rect width=\"18\" height=\"8\" x=\"3\" y=\"10\" rx=\"2\"/><path d=\"M5 18v2\"/><path d=\"M19 18v2\"/>",
+    "🚆": "<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>",
+    "🔧": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>",
+    "🚚": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>",
+    "💼": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>",
+    "🩺": "<path d=\"M11 2v2\"/><path d=\"M5 2v2\"/><path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/><path d=\"M8 15a6 6 0 0 0 12 0v-3\"/><circle cx=\"20\" cy=\"10\" r=\"2\"/>",
+    "🧵": "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>",
+    "🛟": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.93 4.93 4.24 4.24\"/><path d=\"m14.83 9.17 4.24-4.24\"/><path d=\"m14.83 14.83 4.24 4.24\"/><path d=\"m9.17 14.83-4.24 4.24\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>",
+    "📋": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>",
+    "👵": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>",
+    "👶": "<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/><path d=\"M15 12h.01\"/><path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/><path d=\"M9 12h.01\"/>",
+    "🏠": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>",
+    "🧳": "<path d=\"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2\"/><path d=\"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14\"/><path d=\"M10 20h4\"/><circle cx=\"16\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>",
+    "🧱": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M12 9v6\"/><path d=\"M16 15v6\"/><path d=\"M16 3v6\"/><path d=\"M3 15h18\"/><path d=\"M3 9h18\"/><path d=\"M8 15v6\"/><path d=\"M8 3v6\"/>",
+    "🪪": "<path d=\"M13 19a4 4 0 0 0-8 0\"/><path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><circle cx=\"9\" cy=\"12\" r=\"3\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>",
+    "📌": "<path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>",
+    "✍": "<path d=\"M13 21h8\"/><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>",
+    "🌤": "<path d=\"M12 2v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"M20 12h2\"/><path d=\"m19.07 4.93-1.41 1.41\"/><path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6\"/>",
+    "💵": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>",
+    "📦": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>",
+    "🔋": "<path d=\"m11 7-3 5h4l-3 5\"/><path d=\"M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935\"/><path d=\"M22 14v-4\"/><path d=\"M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936\"/>",
+    "🧊": "<path d=\"M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z\"/><path d=\"M5 10h14\"/><path d=\"M15 7v6\"/>",
+    "🔦": "<path d=\"M12 13v1\"/><path d=\"M17 2a1 1 0 0 1 1 1v4a3 3 0 0 1-.6 1.8l-.6.8A4 4 0 0 0 16 12v8a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8a4 4 0 0 0-.8-2.4l-.6-.8A3 3 0 0 1 6 7V3a1 1 0 0 1 1-1z\"/><path d=\"M6 6h12\"/>",
+    "⛽": "<path d=\"M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5\"/><path d=\"M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16\"/><path d=\"M2 21h13\"/><path d=\"M3 9h11\"/>",
+    "💡": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>",
+    "🚰": "<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05\"/><path d=\"M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\"/>",
+    "🟤": "<path d=\"M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z\"/><path d=\"M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0\"/>",
+    "💻": "<path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"/><path d=\"M20.054 15.987H3.946\"/>",
+    "✈": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/><path d=\"M20.7 3.3 9.34 14.66\"/>",
+    "📞": "<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"/>",
+    "❤‍🩹": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/><path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>",
+    "🤝": "<path d=\"m11 17 2 2a1 1 0 1 0 3-3\"/><path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\"/><path d=\"m21 3 1 11h-2\"/><path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\"/><path d=\"M3 4h8\"/>",
+    "🧣": "<path d=\"m10 20-1.25-2.5L6 18\"/><path d=\"M10 4 8.75 6.5 6 6\"/><path d=\"M10.585 15H10\"/><path d=\"M2 12h6.5L10 9\"/><path d=\"M20 14.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z\"/><path d=\"m4 10 1.5 2L4 14\"/><path d=\"m7 21 3-6-1.5-3\"/><path d=\"m7 3 3 6h2\"/>",
+    "📄": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>",
+    "🏥": "<path d=\"M12 7v4\"/><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/><path d=\"M14 9h-4\"/><path d=\"M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2\"/><path d=\"M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16\"/>",
+    "💳": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/><path d=\"M6 14h2\"/>",
+    "📱": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>",
+    "🌐": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>",
+    "🛠": "<path d=\"m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9\"/><path d=\"m18 15 4-4\"/><path d=\"m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5\"/>",
+    "🎁": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>",
+    "🛒": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\"/><path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\"/><circle cx=\"18\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>",
+    "💸": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>",
+    "🔐": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>",
+    "🚩": "<path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/>",
+    "🧩": "<path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/>",
+    "🎲": "<rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\"/><path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\"/><path d=\"M6 18h.01\"/><path d=\"M10 14h.01\"/><path d=\"M15 6h.01\"/><path d=\"M18 9h.01\"/>",
+    "📖": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>",
+    "🛑": "<path d=\"M12 16h.01\"/><path d=\"M12 8v4\"/><path d=\"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z\"/>",
+    "⚠": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>"
+    }
+
+
+def line(page):
+    """Line icons (Lucide, ISC license) instead of the coloured emoji in the tiles of a finished page."""
+    import re
+    svg = lambda m: m.group(1) + (f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{LINE[k]}</svg>' if (k := m.group(2).replace("\ufe0f", "")) in LINE else m.group(2)) + "</span>"  # noqa: E731
+    return re.sub(r'(<span class="(?:ico|e)">)([^<]+)</span>', svg, page)
+
+
 def icon(k):
     return f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{ICONS[k]}</svg>'
 
@@ -24,115 +98,9 @@ def nav(cur=""):
         f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f"><i>{icon(k)}</i>{n}</a>" for k, n in PAGES) + "</nav>"
 
 
-# ---------- scenes: 384 x 140, the ground runs far to both sides, so the picture fills any width ----------
-def _far():
-    w = [(0, 34, 40), (38, 26, 58), (68, 44, 34), (116, 24, 66), (144, 38, 46), (186, 30, 30), (220, 28, 62), (252, 46, 38), (302, 26, 52), (332, 44, 32)]
-    unit = "".join(f"M{x + 384 * n} 122v-{h}h{b}v{h}z" for n in range(-4, 6) for x, b, h in w)
-    return f'<path class="far" d="{unit}"/>'
+# the header of every page: img/skyline-{n,d}.svg (scripts/skyline.js), the same houses as on the main page
+SKYLINE = '<div class="skl" aria-hidden="true"></div>'
 
-
-STARS = '<g class="st">' + "".join(f'<circle cx="{x}" cy="{y}" r="{r}"/>' for x, y, r in ((22, 20, 1), (64, 38, .8), (118, 12, 1.1), (205, 22, .8), (262, 10, 1), (340, 44, 1), (366, 14, .8), (-60, 30, 1), (-190, 14, 1), (450, 26, 1), (590, 12, 1))) + "</g>"
-SKY = STARS + '<g class="moon"><path d="M336 12a13 13 0 1 0 12 19 11 11 0 0 1-12-19z"/></g><g class="sun"><circle cx="340" cy="26" r="13"/></g>'
-GROUND = '<path class="gr" d="M-1600 118h3600v24h-3600z"/><path class="ge" d="M-1600 118h3600v2.500h-3600z"/>'
-
-
-def scene(inner, back=None):
-    return f'<svg class="sc" viewBox="0 0 384 140" aria-hidden="true">{SKY}{_far() if back is None else back}{inner}</svg>'
-
-
-def s_voda(calm=True):
-    """The tap runs only while there is no report of trouble; with a report it only drips."""
-    flow = ('<path d="M168 66h8l1 38h-10z" fill="#58b8ff"/><path class="run" d="M172 62V104" stroke="#d9f1ff" stroke-width="2.500" stroke-dasharray="9 7" fill="none"/>' if calm else
-            '<path class="drip" d="M172 68s4.500 5.500 4.500 8.500a4.500 4.500 0 0 1-9 0C167.500 73.500 172 68 172 68z" fill="#58b8ff"/>')
-    y = 86 if calm else 104
-    return scene(GROUND + f"""
-<g><path d="M62 62h20v7c9 3 13 8 13 16v33H49V85c0-8 4-13 13-16z" fill="#4aa3e8" fill-opacity=".45" stroke="#9fd4fa" stroke-width="2"/><path d="M50 88h44v29H50z" fill="#2f8fe0" fill-opacity=".75"/><rect x="60" y="55" width="24" height="8" rx="2.500" fill="#1f6fb8"/><path d="M56 96v14" stroke="#d9f1ff" stroke-width="3" stroke-linecap="round" opacity=".7"/></g>
-<path d="M112 118c-3-9-3-20 1-26h20c4 6 4 17 1 26z" fill="#e58a4a"/><path d="M110 92h26" stroke="#c46a2e" stroke-width="4" stroke-linecap="round"/><path d="M123 92c-9-9-13-15-9-25 7 3 9 10 9 18 1-9 4-16 12-18 2 11-4 18-12 25z" fill="#3fae74"/>
-{flow}
-<path d="M233 118V50a30.500 30.500 0 0 0-61 0v10" fill="none" stroke="#8b9bb3" stroke-width="16"/><path d="M229 116V50a26.500 26.500 0 0 0-53 0v8" fill="none" stroke="#dfe8f3" stroke-width="4" opacity=".85"/>
-<rect x="161" y="57" width="22" height="8" rx="2.500" fill="#66758d"/><rect x="220" y="110" width="26" height="8" rx="2" fill="#66758d"/><rect x="239" y="80" width="15" height="10" rx="2" fill="#66758d"/><rect x="252" y="72" width="11" height="26" rx="5" fill="#3b9cf0"/>
-<path d="M152 {y}h40l-3.300 {117 - y}h-33.400z" fill="#3b9cf0" fill-opacity=".8"/><ellipse class="{'rip' if calm else ''}" cx="172" cy="{y}" rx="19" ry="2.500" fill="#a9dcff"/><path d="M149 76h46l-5 42h-36z" fill="#fff" fill-opacity=".14" stroke="#dcefff" stroke-width="2.200" stroke-linejoin="round"/>
-<path d="M284 86h46l-5 32h-36z" fill="#5d6f8d"/><path d="M284 86c0-26 46-26 46 0" fill="none" stroke="#a9b8cc" stroke-width="2.500"/><ellipse cx="307" cy="86" rx="23" ry="5" fill="#8fd0ff"/><path d="M291 94l3 18" stroke="#a9b8cc" stroke-width="3" stroke-linecap="round" opacity=".6"/>""")
-
-
-def _bus(x, num, col, dark, trol=False, cls=""):
-    wires = f'<path d="M{x + 52} 71 L{x + 88} 41 M{x + 58} 71 L{x + 94} 41" stroke="#aebcd0" stroke-width="1.600"/>' if trol else ""
-    win = "".join(f'<rect x="{x + 9 + i * 20}" y="80" width="17" height="14" rx="2.500"/>' for i in range(5))
-    return f"""<g class="veh {cls}">{wires}<path d="M{x} 78a7 7 0 0 1 7-7h110a9 9 0 0 1 9 7l3 18v17a4 4 0 0 1-4 4H{x + 4}a4 4 0 0 1-4-4z" fill="{col}"/>
-<path d="M{x} 100h129v5H{x}z" fill="{dark}"/><g class="win">{win}<path d="M{x + 111} 80h9l3 14h-12z"/></g>
-<rect x="{x + 84}" y="62" width="34" height="14" rx="3" fill="#10141f"/><text class="num" x="{x + 101}" y="73.200" text-anchor="middle" font-size="12" font-weight="700" fill="#ffd21f">{num}</text>
-<path d="M{x + 125} 106h5" stroke="#fff3b8" stroke-width="4" stroke-linecap="round"/>
-<g fill="#1b2130" stroke="#8794aa" stroke-width="3"><circle cx="{x + 27}" cy="117" r="8.500"/><circle cx="{x + 101}" cy="117" r="8.500"/></g></g>"""
-
-
-def s_transport(bus="", trol="", bus2=""):
-    """Both go along the street; while the administration says the trolleybuses stand, there is no trolleybus in the picture (city_pages gives trol="")."""
-    second = _bus(214, trol, "#23966a", "#17704d", True, "v2") if trol else _bus(214, bus2, "#3d8fd9", "#2767a3", cls="v2")
-    lamp = "".join(f'<path d="M{x} 118V34h12" fill="none" stroke="#6d7c95" stroke-width="3"/>' for x in range(-1344, 1900, 192))
-    return scene(f"""<path class="gr" d="M-1600 106h3600v36h-3600z"/><g class="lamps">{lamp}</g><path d="M-1600 41h3600" stroke="#8a99b0" stroke-width="1.300"/>
-<path class="road" d="M-1600 116h3600v26h-3600z"/><path class="dash" d="M-1600 134h3700" stroke="#e8edf5" stroke-width="2.500" stroke-dasharray="24 24" opacity=".75"/>
-{_bus(34, bus, "#2c7fd1", "#1c5a9a", cls="v1")}{second}""", back=f'<g class="roll">{_far()}</g>')
-
-
-def s_robota():
-    disc = lambda x, y, c, p, n: f'<g class="fl f{n}"><circle cx="{x}" cy="{y}" r="19" fill="{c}"/><g transform="translate({x - 12} {y - 12})" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{p}</g></g>'  # noqa: E731
-    return scene(GROUND + """<rect x="139" y="66" width="106" height="60" rx="10" fill="#8a5a34"/><path d="M139 76a10 10 0 0 1 10-10h86a10 10 0 0 1 10 10v16c-34 11-72 11-106 0z" fill="#a8703f"/>
-<path d="M172 66v-9a8 8 0 0 1 8-8h24a8 8 0 0 1 8 8v9" fill="none" stroke="#6b4326" stroke-width="6"/><rect x="183" y="90" width="18" height="14" rx="3" fill="#ffd257"/><path d="M149 72h84" stroke="#d29a63" stroke-width="2" stroke-dasharray="5 4"/>
-<path d="M258 118c0-20 12-30 28-30s28 10 28 30z" fill="#ffb83d"/><path d="M280 88h12v16h-12z" fill="#ffd98a"/><rect x="250" y="114" width="72" height="7" rx="3.500" fill="#e8952a"/>
-<rect x="68" y="88" width="50" height="30" rx="3" fill="#3c4a63"/><rect x="72" y="92" width="42" height="22" rx="1.500" fill="#7fc0ff"/><path d="M77 108l8-7 7 4 14-9" fill="none" stroke="#fff" stroke-width="2.200"/><rect x="60" y="117" width="66" height="5" rx="2.500" fill="#66758d"/>""" +
-                 disc(44, 58, "#1f74c4", '<path d="M13 3 6 13.500h5L10 21l8-11h-5.500z" fill="#fff" fill-opacity=".3"/>', 1) +
-                 disc(120, 40, "#1a7f55", '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M4.500 11H10M14 11h5.500M12 14v6"/>', 2) +
-                 disc(262, 42, "#b8417a", '<path d="M12 20S4 15 4 9.500A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 20 9.500C20 15 12 20 12 20zM12 10v5M9.500 12.500h5"/>', 3) +
-                 disc(338, 72, "#6a52cf", '<circle cx="6.500" cy="6.500" r="2.500"/><circle cx="6.500" cy="17.500" r="2.500"/><path d="M8.500 8.200 20 17M8.500 15.800 20 7"/>', 4))
-
-
-def s_vyplaty():
-    coin = lambda x, y: f'<path d="M{x - 17} {y}v6c0 3 8 5.500 17 5.500s17-2.500 17-5.500v-6z" fill="#c98a1b"/><ellipse cx="{x}" cy="{y}" rx="17" ry="5.500" fill="#ffd257"/><ellipse cx="{x}" cy="{y}" rx="11" ry="3" fill="none" stroke="#c98a1b" stroke-width="1.500"/>'  # noqa: E731
-    return scene(GROUND + """<g transform="rotate(-7 150 80)"><rect x="112" y="40" width="66" height="84" rx="6" fill="#cfd9e8"/></g><rect x="126" y="34" width="70" height="88" rx="6" fill="#fff"/><rect x="126" y="34" width="70" height="17" rx="6" fill="#2b86d9"/><path d="M126 46h70v5h-70z" fill="#ffd21f"/>
-<path d="M136 62h50M136 71h50M136 80h34" stroke="#a9b6c9" stroke-width="3.500" stroke-linecap="round"/><g class="stamp"><circle cx="177" cy="100" r="14" fill="#fff" stroke="#1d9a68" stroke-width="3"/><path d="M170 100l5 5 9-10" fill="none" stroke="#1d9a68" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></g>
-<path d="M40 82 70 58l30 24v36H40z" fill="#e7a978"/><path d="M34 84 70 55l36 29" fill="none" stroke="#a5543a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 104c-9-6-12-10-12-14a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 4-3 8-12 14z" fill="#d9486f"/>""" +
-                 "".join(coin(232, y) for y in (110, 101, 92)) + "".join(coin(274, y) for y in (110, 101, 92, 83, 74)) + "".join(coin(316, y) for y in (110, 101)) +
-                 '<g class="fl f2"><circle cx="253" cy="42" r="17" fill="#ffd257" stroke="#c98a1b" stroke-width="2.500"/><text x="253" y="49.500" text-anchor="middle" font-size="21" font-weight="700" fill="#7a4f05">₴</text></g>')
-
-
-def s_telefony():
-    return scene(GROUND + """<g><path d="M26 86a4 4 0 0 1 4-4h62l16 16v18H26z" fill="#d9483b"/><path d="M80 87h10l10 11H80z" class="wn"/><path d="M26 104h82v4H26z" fill="#fff" opacity=".85"/><path d="M28 78h52M32 74v8M44 74v8M56 74v8M68 74v8" stroke="#dfe6ef" stroke-width="2.500"/><rect class="bl" x="84" y="76" width="12" height="6" rx="2" fill="#5fb4ff"/></g>
-<g><path d="M276 82a4 4 0 0 1 4-4h54v38h-58zM334 86h12l12 14v16h-24z" fill="#f4f7fb"/><path d="M338 90h7l8 10h-15z" class="wn"/><path d="M276 104h82v4h-82z" fill="#e0574a"/><path d="M300 84v15M292.500 91.500h15" stroke="#e0574a" stroke-width="5"/><rect class="bl b2" x="318" y="72" width="12" height="6" rx="2" fill="#5fb4ff"/></g>
-<g fill="#1b2130" stroke="#8794aa" stroke-width="3"><circle cx="44" cy="117" r="8"/><circle cx="90" cy="117" r="8"/><circle cx="292" cy="117" r="8"/><circle cx="342" cy="117" r="8"/></g>
-<g fill="none" stroke="#7fc0ff" stroke-width="4" stroke-linecap="round"><g class="wv"><path d="M150 54a26 26 0 0 0 0 38M234 54a26 26 0 0 1 0 38"/></g><g class="wv w2"><path d="M138 44a42 42 0 0 0 0 58M246 44a42 42 0 0 1 0 58"/></g></g>
-<g class="ring"><rect x="164" y="24" width="56" height="98" rx="10" fill="#10141f" stroke="#8794aa" stroke-width="2.500"/><rect x="169" y="32" width="46" height="80" rx="4" fill="#3a5cc7"/><circle cx="192" cy="58" r="14" fill="#fff" fill-opacity=".2"/><text x="192" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">112</text><circle cx="192" cy="94" r="11" fill="#2fb573"/><g transform="translate(184 86) scale(.67)" fill="#fff"><path d="M7.200 3.500 9.800 8 7.700 10.200a13 13 0 0 0 6.100 6.100L16 14.200l4.500 2.600c-.2 2.300-1.700 3.900-4 3.700C9.600 19.900 4.100 14.400 3.500 7.500c-.2-2.300 1.400-3.800 3.700-4z"/></g></g>""")
-
-
-def s_oholoshennia():
-    pin = lambda x, y, c: f'<circle cx="{x}" cy="{y}" r="5" fill="{c}"/><circle cx="{x - 1.5}" cy="{y - 1.5}" r="1.600" fill="#fff" opacity=".8"/>'  # noqa: E731
-    return scene(GROUND + """<path d="M66 96v30M318 96v30" stroke="#6b4a2f" stroke-width="9"/><rect x="38" y="16" width="308" height="92" rx="8" fill="#7d5636"/><rect x="46" y="24" width="292" height="76" rx="4" fill="#c99a66"/>
-<path d="M60 40h.01M95 88h.01M140 34h.01M160 92h.01M236 34h.01M250 90h.01M330 60h.01M322 32h.01" stroke="#a87a48" stroke-width="3" stroke-linecap="round"/>""" +
-                 '<g class="sw"><rect x="62" y="36" width="70" height="56" rx="3" fill="#fff4c9"/><path d="M84 62h27l-3 13H87zM79 57h4l3 13" fill="none" stroke="#1f74c4" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"/><circle cx="90" cy="82" r="3" fill="#1f74c4"/><circle cx="105" cy="82" r="3" fill="#1f74c4"/>' + pin(97, 40, "#e0574a") + "</g>" +
-                 '<g class="sw s2"><rect x="157" y="32" width="70" height="60" rx="3" fill="#d8f0df"/><path d="M175 60h34v22h-34z" fill="#b8417a"/><path d="M172 54h40v8h-40z" fill="#d9588f"/><path d="M192 54v28M192 53c-12 0-13-9-7-9 4 0 7 5 7 9zm0 0c12 0 13-9 7-9-4 0-7 5-7 9z" fill="none" stroke="#ffd257" stroke-width="3.500"/>' + pin(192, 36, "#2c7fd1") + "</g>" +
-                 '<g class="sw s3"><rect x="252" y="36" width="70" height="56" rx="3" fill="#dfe8fb"/><path d="M276 82l17-17a9 9 0 0 1 10-12l-5 6 2 5 5 1 5-5a9 9 0 0 1-12 9l-16 17a4 4 0 0 1-6-4z" fill="#5d6f8d"/>' + pin(287, 40, "#23966a") + "</g>")
-
-
-def s_misto():
-    return scene("""<path d="M-1600 104h3600v38h-3600z" class="riv"/><g class="wave"><path d="M-1600 112q12-5 24 0t24 0""" + " t24 0" * 148 + """" fill="none" stroke="#9fd4fa" stroke-width="2" opacity=".55"/></g><g class="wave w2"><path d="M-1600 128q12-5 24 0t24 0""" + " t24 0" * 148 + """" fill="none" stroke="#9fd4fa" stroke-width="2" opacity=".4"/></g>
-<path d="M20 108c10-9 66-9 78 0z" fill="#7d8b6a"/><path class="beam" d="M60 33 -70 8v44zM60 33 220 4v46z" fill="#ffe89a"/><path d="M51 42h18l9 62H42z" fill="#f4f7fb"/><path d="M49.500 53h21l1.800 12H47.700zM46 79h28l1.800 12H44.200z" fill="#d9483b"/><rect x="50" y="26" width="20" height="15" rx="2" fill="#ffd257"/><path d="M46 42h28M60 26v-8" stroke="#66758d" stroke-width="3.500"/><path d="M48 27l12-10 12 10z" fill="#a5342a"/>
-<g class="boat"><path d="M150 100h92l-14 18h-66z" fill="#8a5a34"/><path d="M150 100h92l-3 5h-86z" fill="#c98f5b"/><path d="M194 100V32" stroke="#6b4326" stroke-width="4"/><path d="M198 36c26 14 34 36 34 56h-34z" fill="#ffd257"/><path d="M190 46c-18 14-26 30-28 46h28z" fill="#4aa3e8"/></g>
-<g><circle cx="312" cy="92" r="27" fill="#2c8a4f"/><path d="M296 71c-7 12-7 30 0 42M312 65v54M328 71c7 12 7 30 0 42" fill="none" stroke="#1a5f35" stroke-width="5" stroke-linecap="round"/><path d="M312 65c0-6 4-9 9-9" fill="none" stroke="#7d8b4a" stroke-width="3.500" stroke-linecap="round"/><path d="M330 119a31 31 0 0 0 44-30z" fill="#2c8a4f"/><path d="M332.500 115.500a27 27 0 0 0 37-23.500z" fill="#fff"/><path d="M335 112.500a24 24 0 0 0 32-19z" fill="#e8505b"/><path d="M345 111l1.500 1.500M353 106l1.500 1.500M359 101l1 1.500" stroke="#3a1015" stroke-width="2.500" stroke-linecap="round"/></g>""")
-
-
-# colours and movement of the pictures: for the pages here and for the main page (misto_scenes.js)
-SCENE_CSS = """.far{fill:var(--far)}.gr{fill:var(--gr)}.ge{fill:var(--ge)}.road{fill:var(--road)}.riv{fill:var(--riv)}.st{fill:#fff;opacity:var(--night)}.moon{fill:#ffe9b0;opacity:var(--night)}.sun{fill:#ffcf4a;opacity:var(--day)}.win,.wn{fill:var(--win)}.sc text{font-family:inherit}.beam{opacity:var(--beam)}
-@media (prefers-reduced-motion:no-preference){.sc *{transform-box:fill-box}
-.run{animation:run .5s linear infinite}@keyframes run{to{stroke-dashoffset:-16}}.rip{transform-origin:center;animation:rip 1.2s ease-in-out infinite alternate}@keyframes rip{to{transform:scaleX(.86)}}
-.drip{animation:drip 3s ease-in infinite}@keyframes drip{0%,30%{transform:none;opacity:1}70%{transform:translateY(28px);opacity:1}71%,100%{transform:translateY(28px);opacity:0}}
-.roll{animation:roll 48s linear infinite}@keyframes roll{to{transform:translateX(-384px)}}.lamps{animation:lamps 6s linear infinite}@keyframes lamps{to{transform:translateX(-192px)}}.dash{animation:dash .9s linear infinite}@keyframes dash{to{transform:translateX(-48px)}}
-.veh{animation:bob .55s ease-in-out infinite alternate}.v2{animation-duration:.68s}@keyframes bob{to{transform:translateY(-1.3px)}}
-.fl{animation:fl 2.6s ease-in-out infinite alternate}.f2{animation-delay:-.9s}.f3{animation-delay:-1.7s}.f4{animation-delay:-2.300s}@keyframes fl{to{transform:translateY(-6px)}}
-.stamp{transform-origin:center;animation:stamp .5s .3s ease-out backwards}@keyframes stamp{from{transform:scale(2.2);opacity:0}}
-.ring{transform-origin:50% 100%;animation:ring 3s ease-in-out infinite}@keyframes ring{0%,40%,100%{transform:none}5%,15%,25%{transform:rotate(-3deg)}10%,20%,30%{transform:rotate(3deg)}}.wv{animation:wv 1.500s ease-in-out infinite alternate}.w2.wv{animation-delay:.5s}@keyframes wv{from{opacity:.15}}.bl{animation:wv .7s steps(2) infinite alternate}.b2{animation-delay:.35s}
-.sw{transform-origin:50% 6%;animation:sw 3s ease-in-out infinite alternate}.s2{animation-duration:3.700s;animation-delay:-1s}.s3{animation-duration:3.300s;animation-delay:-2s}@keyframes sw{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
-.wave{animation:dash 5s linear infinite}.wave.w2{animation-duration:8s}.boat{transform-origin:50% 90%;animation:boat 3.500s ease-in-out infinite alternate}@keyframes boat{from{transform:rotate(-2.500deg)}to{transform:rotate(2.500deg) translateY(2px)}}
-.off .sc *{animation-play-state:paused}.off::after{animation-play-state:paused!important}}
-"""
 CSS = """
 /* 31.12: сторінки міста з малюнком (scripts/city_look.py) */
 :root{--c:#3a5cc7;--c2:#5c80e8;--sk1:#cbe6f9;--sk2:#eef7fd;--hi:#14233a;--far:#b9d2e6;--gr:#8fa5ba;--ge:#dfeaf4;--road:#5b6679;--day:1;--night:0;--beam:0;--riv:#2c74b8;--win:#dff1ff}
@@ -141,8 +109,8 @@ CSS = """
 .k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-misto{--c:#6b4a9e;--c2:#9a72cc}
 header{position:relative;overflow:hidden;background:linear-gradient(var(--sk1),var(--sk2) 75%);color:var(--hi);padding:14px 16px 0}
 header h1{margin:12px 0 4px}header a.back{border-color:var(--hi);color:var(--hi);padding:7px 16px;font-size:16px}
-.sc{display:block;width:calc(100% + 32px);max-width:600px;margin:6px -16px 0;overflow:visible;position:relative}@media(min-width:568px){.sc{width:100%;margin:10px auto 0}}
-""" + SCENE_CSS + """nav.city,nav.city:not(.x){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 16px}nav.city a{flex-direction:column;justify-content:center;gap:5px;min-height:78px;padding:9px 2px 8px;font-size:15.500px;line-height:1.2;border-radius:16px}
+@media (prefers-reduced-motion:no-preference){.off::after{animation-play-state:paused!important}}
+nav.city,nav.city:not(.x){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 16px}nav.city a{flex-direction:column;justify-content:center;gap:5px;min-height:78px;padding:9px 2px 8px;font-size:15.500px;line-height:1.2;border-radius:16px}
 nav.city i,.ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c2),var(--c));flex:none;font-style:normal;font-size:21px;line-height:1}
 .ic{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav a[aria-current]{background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;border-color:transparent}nav.city a[aria-current] i{background:#ffffff33}
@@ -169,6 +137,7 @@ button.box,button.chip{cursor:pointer}.chips{display:flex;flex-wrap:wrap;justify
 .find{width:100%;min-height:56px;padding:8px 18px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:center}.find::placeholder{color:var(--mute);opacity:1}.none{margin:16px 0;color:var(--mute)}
 @keyframes up{from{opacity:0;transform:translateY(10px)}}@media (prefers-reduced-motion:no-preference){.fold[open]>.in,.pop{animation:up .25s ease-out}}
 .k-oholoshennia :is(.moon,.sun){display:none!important}.lead p+p{margin-top:12px}
+.skl{height:100px;margin:12px -16px 0;background:url(img/skyline-d.svg) 50% 100%/auto 100px repeat-x}:root[data-theme=dark] .skl{background-image:url(img/skyline-n.svg)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .skl{background-image:url(img/skyline-n.svg)}}header>.skl{max-width:none;margin-inline:-16px}@media(min-width:700px){.skl{height:132px;background-size:auto 132px}}.ico .ic{width:24px;height:24px}.lead .ico .ic{width:28px;height:28px}.sos .e .ic{width:34px;height:34px}
 /* 31.12, власник: «строго отцентровано». Кружок ліворуч, така сама порожня ширина праворуч, підпис рівно посередині */
 .tl,article>.tl:first-child,article>.tl:last-child{text-align:center;gap:8px}.tl strong{text-align:center}.tl :is(b,small){text-wrap:balance}.tl::after{content:"";flex:none;width:50px}
 .big .tl{flex-direction:column}.big .tl::after{display:none}.big .tl>span{flex:none}
@@ -183,16 +152,3 @@ document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});
 var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e&&e.tagName=='DETAILS'){e.open=true;e.scrollIntoView()}};addEventListener('hashchange',o);o()})();"""
 
 CALL = '<i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS["telefony"] + "</svg></i>"
-
-
-def main_js():
-    """misto_scenes.js: the same pictures for the opened rows of «Місто» on the main page, loaded after the page itself. «%1» is the place of a route number."""
-    import json
-    d = {"css": SCENE_CSS, "voda": s_voda(), "voda0": s_voda(False), "transport": s_transport("%1", "%2"), "transport0": s_transport("%1", "", "%3"), "robota": s_robota(), "vyplaty": s_vyplaty(),
-         "telefony": s_telefony(), "oholoshennia": s_oholoshennia()}
-    return "/* made by scripts/city_look.py, not by hand */\nwindow.MSC=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n"
-
-
-if __name__ == "__main__":      # after a change of a picture: python scripts/city_look.py
-    import pathlib
-    (pathlib.Path(__file__).resolve().parent.parent / "misto_scenes.js").write_text(main_js(), encoding="utf-8", newline="\n")
