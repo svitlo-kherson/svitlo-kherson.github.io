@@ -495,6 +495,11 @@ def weather(now, page=None):
     return [best[d] for d in sorted(best)]
 
 
+def city_order(p, today=""):
+    """The later word last. Two posts of one minute: «UPD» changes what the other says, and the main channel comes after a repost in another one."""
+    return (p.get("d") or today, p.get("at") or "", bool(re.match(r"\W*UPD\b", p.get("text") or "", re.I)), -(p["id"] // 10_000_000), p["id"])
+
+
 def reparsed(p):
     """A post kept from the earlier file: read its text again, so an improved parser fixes it too (not only fresh posts)."""
     if p.get("cancel") or not p.get("text"):
@@ -625,7 +630,7 @@ def main():
     nxt = [p for p in nxt if not (p["id"] in seen_ids or seen_ids.add(p["id"]))]
     nxt = dedupe(nxt)
     keep = dedupe(keep)
-    city.sort(key=lambda p: (p.get("d") or today.isoformat(), p["at"], p["id"]))
+    city.sort(key=lambda p: city_order(p, today.isoformat()))
     # the same news is often posted in both channels: keep the first one
     seen_t, uniq = set(), []
     for p in city:

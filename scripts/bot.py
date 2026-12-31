@@ -8456,7 +8456,7 @@ def extras_lines(st, today):
         upd = [p for p in (_news().get("city") or []) if p.get("kind") == "transport"
                and (p.get("d") or "") == today.isoformat() and (p.get("at") or "") > (t.get("at") or "")]
         if upd:
-            latest = max(upd, key=lambda p: p.get("at") or "")
+            latest = max(reversed(upd), key=lambda p: p.get("at") or "")
             first = re.split(r"\n+|(?<=[.!?])\s+", (latest.get("text") or "").strip())[0].strip()
             if first:
                 out.append(f"❗ Оновлення о {latest['at']}: {first[:140]}")
