@@ -21,6 +21,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import adminids  # noqa: E402
 import admin_cmds  # noqa: E402
 import chat_setup  # noqa: E402
 import admin_panel  # noqa: E402
@@ -31,6 +32,7 @@ import helpme  # noqa: E402
 import masters  # noqa: E402
 import growth  # noqa: E402
 import lively  # noqa: E402
+import letters  # noqa: E402
 import ads  # noqa: E402
 import notices  # noqa: E402
 import columns  # noqa: E402
@@ -214,7 +216,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl", "lt")
 
 
 def _prv_stream(raw, nonce):
@@ -262,6 +264,8 @@ def load():
         st = {}
     st.setdefault("offset", 0)
     st.setdefault("reports", [])
+    if any(k[:1].isdigit() for k in st.get("fw") or {}):         # till 31.12 the keys held the administrator's id: this file is public
+        st["fw"] = {fw_key(*k.split(":", 1)) if k[:1].isdigit() else k: v for k, v in st["fw"].items()}
     st.pop("vb_from", None)          # the Viber channel owner's id was kept here till 29.12: this file is public
     CUR_ST = st
     return st
@@ -874,7 +878,7 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 12
+META_V = 13
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: напише, коли ХМВА оголосить відключення, і нагадає за 30 хв.\n"
@@ -886,7 +890,7 @@ DESCRIPTION = ("💡 Світло Херсон — графік відключе
 SHORT_DESCRIPTION = "Графік відключень світла в Херсоні за адресою. Неофіційний бот, за даними Херсонобленерго та ХМВА."
 COMMANDS = [("mij", "🗓 Мій графік"), ("kartynka", "🖼 Картинка графіка для Viber"), ("pidpys", "🔔 Сповіщення про відключення"),
             ("nalashtuvannia", "⚙️ Налаштування сповіщень"), ("nemae", "🔌 Немає світла — повідомити"),
-            ("zaraz", "⚡ Хто зараз без світла"), ("misto", "🏙️ Місто: вода, транспорт, робота"), ("kudy", "🙋 Куди звернутися: що сталося?"), ("maistry", "🔧 Майстри з відгуками"), ("telefony", "📞 Телефони служб"), ("oholoshennia", "📌 Подати безплатне оголошення"), ("donate", "❤️ Підтримати сайт")]
+            ("zaraz", "⚡ Хто зараз без світла"), ("misto", "🏙️ Місто: вода, транспорт, робота"), ("kudy", "🙋 Куди звернутися: що сталося?"), ("maistry", "🔧 Майстри з відгуками"), ("telefony", "📞 Телефони служб"), ("oholoshennia", "📌 Подати безплатне оголошення"), ("lyst", "✍️ Написати адміністратору"), ("donate", "❤️ Підтримати сайт")]
 
 
 def set_meta(st):
@@ -1055,26 +1059,26 @@ HELP_KB = {"inline_keyboard": [[{"text": "⚡ Хто зараз без світ�
 
 # ---------- subscriptions: who gets a private message about their підчерга ----------
 # Chat ids are kept encrypted (key comes from the bot token secret), so the public repository shows nothing about people.
-def _key():
-    return hashlib.sha256(("subs:" + TOKEN).encode()).digest()
-
-
 def _enc(n):
-    import base64, os as _os
-    nonce = _os.urandom(8)
-    ks = hashlib.sha256(_key() + nonce).digest()
-    raw = str(n).encode().ljust(24, b" ")
-    return base64.b64encode(nonce + bytes(a ^ b for a, b in zip(raw, ks[:24]))).decode()
+    return adminids.enc(TOKEN, n)
 
 
 def _dec(t):
-    import base64
-    try:
-        b = base64.b64decode(t)
-        ks = hashlib.sha256(_key() + b[:8]).digest()
-        return int(bytes(a ^ b_ for a, b_ in zip(b[8:], ks[:24])).decode().strip())
-    except Exception:  # noqa: BLE001
-        return None
+    return adminids.dec(TOKEN, t)
+
+
+def fw_key(chat, mid):
+    return f"o{who(chat)[:10]}:{mid}"
+
+
+def fw_add(st, admin, sent, person):
+    """Which person the administrator's message came from — encrypted, like subscriptions; the last 300 are kept."""
+    if not (isinstance(sent, dict) and sent.get("message_id")):
+        return
+    fw = st.setdefault("fw", {})
+    fw[fw_key(admin, sent["message_id"])] = _enc(person)
+    for k in list(fw)[:-300]:
+        fw.pop(k, None)
 
 
 def subscribe(st, uid, sub):
@@ -2087,10 +2091,10 @@ WELCOME = ("👋 <b>Вітаю! Я бот «Світло Херсон»</b> 💡
 MENU = {"keyboard": [[{"text": "🗓 Мій графік"}, {"text": "🔔 Сповіщення"}],
                      [{"text": "🔌 Немає світла"}, {"text": "⚡ Хто зараз без світла"}],
                      [{"text": "🏙️ Місто"}, {"text": "📞 Телефони"}],
-                     [{"text": "❤️ Підтримати"}]],
+                     [{"text": "❤️ Підтримати"}, {"text": "✍️ Адміністратору"}]],
         "resize_keyboard": True, "is_persistent": True, "input_field_placeholder": "Напишіть адресу: Перекопська 146"}
 MENU_CMD = {"🗓 Мій графік": "/mij", "📅 Мій графік": "/mij", "🔔 Сповіщення": "/pidpys", "🔌 Немає світла": "/nemae", "🕯 Немає світла": "/nemae",   # the old button on phones that still show the previous menu
-            "⚡ Хто зараз без світла": "/zaraz", "🏙️ Місто": "/misto", "📞 Телефони": "/telefony", "❤️ Підтримати": "/donate", "💛 Підтримати": "/donate"}
+            "⚡ Хто зараз без світла": "/zaraz", "🏙️ Місто": "/misto", "📞 Телефони": "/telefony", "✍️ Адміністратору": "/lyst", "❤️ Підтримати": "/donate", "💛 Підтримати": "/donate"}
 
 
 def add_report(st, uid, sub, off):
@@ -2119,11 +2123,8 @@ def add_report(st, uid, sub, off):
 
 
 def admins():
-    """Telegram ids of the site owner(s), one per line in scripts/admins.txt (an id is not a secret)."""
-    try:
-        return {int(x.split("#")[0]) for x in ADMINS_F.read_text(encoding="utf-8").split() if x.split("#")[0].strip().isdigit()}
-    except Exception:  # noqa: BLE001
-        return set()
+    """Telegram ids of the administrators (scripts/admins.txt, encrypted: see adminids.py)."""
+    return adminids.ids(TOKEN, ADMINS_F)
 
 
 ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
@@ -2744,6 +2745,8 @@ def forward_to_admins(msg, st=None, note=""):
     if not text or not admins():
         return False
     u = msg.get("from") or {}
+    if st is not None and letters.banned(st, who(u.get("id"))):
+        return False
     if u.get("id") in admins():
         return False                          # the owner's own messages (testing the site's buttons): no copy «від» themselves
     if SPAM.search(text) or SPAM_PM.search(text) or len(text) > 600:
@@ -2808,12 +2811,8 @@ def forward_to_admins(msg, st=None, note=""):
     for a in admins():
         try:
             r = api("sendMessage", chat_id=a, text="\n".join(lines))
-            if st is not None and chat and isinstance(r, dict) and r.get("message_id"):
-                # which person this message came from — encrypted, like subscriptions; the last 300 are kept
-                fw = st.setdefault("fw", {})
-                fw[f"{a}:{r['message_id']}"] = _enc(chat)
-                for k in list(fw)[:-300]:
-                    fw.pop(k, None)
+            if st is not None and chat:
+                fw_add(st, a, r, chat)
         except Exception:  # noqa: BLE001
             pass
     return True
@@ -2822,25 +2821,28 @@ def forward_to_admins(msg, st=None, note=""):
 def owner_reply(st, msg):
     """The owner answered («Відповісти») a forwarded message: send the text to that person."""
     rt = msg.get("reply_to_message") or {}
-    key = f"{msg['chat']['id']}:{rt.get('message_id')}"
+    key = fw_key(msg["chat"]["id"], rt.get("message_id"))
     enc = (st.get("fw") or {}).get(key)
     body = (msg.get("text") or msg.get("caption") or "").strip()
     if (msg.get("text") or "").startswith("/"):
         return False                          # «/stats» written as an answer is a command, not a letter to the person
     to = _dec(enc) if enc else None
     if not to:
-        if not re.match(r"✉️|🔎 На сайті не знайшло", rt.get("text") or ""):
+        if not re.match(r"✉️|✍️ Лист|↩️ Напишіть|🔎 На сайті не знайшло", rt.get("text") or ""):
             return False
         api("sendMessage", chat_id=msg["chat"]["id"], text="⚠️ Не надіслано: це повідомлення задавнє, бот уже не пам’ятає, від кого воно.", reply_to_message_id=msg["message_id"])
         return True
     try:
-        if not msg.get("text"):               # a photo, a voice message: goes to the person too (before 30.12 a photo went to the channel)
-            api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>")
+        if not msg.get("text"):               # a photo goes to the person too (before 30.12 it went to the channel)
+            if not msg.get("photo"):
+                api("sendMessage", chat_id=msg["chat"]["id"], text="⚠️ Не надіслано: людині можна відповісти лише текстом або фото.", reply_to_message_id=msg["message_id"])
+                return True
+            api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>", reply_markup=letters.AGAIN)
             api("copyMessage", chat_id=to, from_chat_id=msg["chat"]["id"], message_id=msg["message_id"])
             api("sendMessage", chat_id=msg["chat"]["id"], text="✅ Надіслано людині.", reply_to_message_id=msg["message_id"])
             return True
         api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>\n\n" + html.escape(body[:3500]) +
-            "\n\n<i>Можна відповісти просто тут, у боті.</i>", reply_markup=MENU)
+            "\n\n<i>Можна відповісти просто тут, у боті: натисніть кнопку.</i>", reply_markup=letters.AGAIN)
         api("sendMessage", chat_id=msg["chat"]["id"], text="✅ Надіслано людині.", reply_to_message_id=msg["message_id"])
     except Exception as e:  # noqa: BLE001
         api("sendMessage", chat_id=msg["chat"]["id"], text=f"⚠️ Не вдалося надіслати: людина, мабуть, зупинила бота.\n<code>{html.escape(str(e)[:200])}</code>")
@@ -3692,6 +3694,8 @@ def handle_private(st, msg):
     chat = msg["chat"]["id"]
     if msg.get("reply_to_message") and (msg.get("from") or {}).get("id") in admins() and owner_reply(st, msg):
         return
+    if letters.private(st, msg):      # «Адміністратору»: before the forms, its text may be about anything
+        return
     if ads.private(st, msg) or notices.private(st, msg) or columns.private(st, msg) or masters.private(st, msg):      # «Оголошення», «Людина міста», «Майстри»
         return
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
@@ -3801,11 +3805,7 @@ def handle_private(st, msg):
                     r = api("sendMessage", chat_id=a, text=f"🔎 <b>На сайті не знайшло адресу</b>: {html.escape(q)}\n\n"
                                                            "Людина натиснула «Повідомити». Перевірте, чи є вулиця у файлі Херсонобленерго.\n\n"
                                                            "↩️ <i>Щоб відповісти людині — натисніть «Відповісти» на цьому повідомленні й напишіть текст.</i>")
-                    if isinstance(r, dict) and r.get("message_id"):      # the owner's Reply reaches the person, as with forwarded messages
-                        fw = st.setdefault("fw", {})
-                        fw[f"{a}:{r['message_id']}"] = _enc(chat)
-                        for k in list(fw)[:-300]:
-                            fw.pop(k, None)
+                    fw_add(st, a, r, chat)               # the owner's Reply reaches the person, as with forwarded messages
                 except Exception:  # noqa: BLE001
                     pass
         api("sendMessage", chat_id=chat, text=(f"🙏 Дякуємо! Ми отримали адресу «<b>{html.escape(q)}</b>» і перевіримо її.\n\n" if q else "🙏 Дякуємо!\n\n") +
@@ -4062,6 +4062,10 @@ def handle_callback(st, cb):
         e_ = (st.get("sb") or {}).get(who(cb["from"]["id"]))
         if e_ and e_.get("bkn"):
             e_["bkn"] = 0
+    if data.startswith("lt:"):
+        letters.tap(st, cb)                     # «Адміністратору»
+        return
+    letters.drop(st, who(cb["from"]["id"]))
     if data.startswith("ad:"):
         admin_cmds.tap(st, cb)                  # the owner's buttons
         return
@@ -8965,6 +8969,10 @@ def wait(seconds):
         time.sleep(max(0, seconds))
         return
     st = load()
+    try:
+        adminids.seal(TOKEN, ADMINS_F)           # a plain number in admins.txt is encrypted, save.sh commits the file
+    except Exception as e:  # noqa: BLE001
+        print("bot: admins.txt", type(e).__name__)
     me, err = "", None
     for attempt in range(4):        # a short network hiccup must not mark the bot «down» for two minutes
         try:

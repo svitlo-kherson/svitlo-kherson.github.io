@@ -183,7 +183,7 @@ say("/alert off")
 ok("/alert off is never held", "Червону смугу прибрано" in text())
 
 # ---- answers to people
-st["fw"] = {f"{OWN}:42": bot._enc(ANN)}
+st["fw"] = {bot.fw_key(OWN, 42): bot._enc(ANN)}
 rt = {"message_id": 42, "text": "✉️ Ганна: «дякую»"}
 say(photo=[{"file_id": "F"}], reply_to_message=rt)
 ok("a photo as an answer goes to the person", did("copyMessage", chat_id=ANN, message_id=5) and not did("sendPhoto") and "Ще не" not in text())
