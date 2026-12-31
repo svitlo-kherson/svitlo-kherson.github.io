@@ -668,6 +668,7 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .now{padding:20px 22px;display:flex;gap:16px;align-items:center}
 .now.off{background:var(--off);color:#f6f4ec}
 .now.on{background:var(--on);color:#141519}
+.now.un{background:#f1e2b8;color:#141519}/* not announced yet: neither «є» nor «немає» */
 .bulb{width:clamp(58px,15vw,78px);height:auto;flex:none}
 .now .w{font-size:clamp(30px,7vw,40px);font-weight:700;line-height:1.1}
 .now .t{font-size:23px;margin-top:6px}
@@ -2212,7 +2213,10 @@ const newsFor=(sub,q)=>newsItems().filter(it=>it.subs.some(x=>x===sub||x===Strin
 /* ХМВА is announcing today: then announcements, not the bare schedule, say who is really without light */
 const kyivISO=()=>{try{return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kyiv'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}};
 const annAll=()=>{const n=window.NEWS;if(!n||n.date!==kyivISO()||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(it.subs&&it.subs.length&&it.from&&it.to)out.push(it);return out};
-const annDay=()=>annAll().length>0;
+/* after midnight, before today's first announcement: ХМВА announces every day (NEWS.ann_d, the last such day, within a week), so the schedule alone does not say «немає» (01.01, the owner's choice) */
+const annLast=n=>n.ann_d||((n.posts||[]).some(p=>!p.cancel&&(p.items||[]).length)?n.date:'');
+const annWait=()=>{const n=window.NEWS;if(!n||annAll().length)return false;const l=annLast(n);const d=(Date.parse(kyivISO())-Date.parse(l||''))/864e5;return d>=1&&d<=7};
+const annDay=()=>annAll().length>0||annWait();
 const annIv=(subs,q)=>annAll().filter(it=>it.subs.some(x=>subs.includes(x)||x===String(q))).map(it=>{const a=hm(it.from);let b=hm(it.to);if(b<=a)b+=1440;return[a,b]});
 const subLabel=a=>{const g={};a.forEach(x=>{const k=String(x).split('.')[0];(g[k]=g[k]||[]).push(x)});const ks=Object.keys(g);
  if(a.every(x=>String(x).includes('.'))&&ks.every(k=>{const q=window.qOfG&&window.qOfG(+k);return q&&q.subs&&q.subs.length===g[k].length})){
@@ -2375,7 +2379,7 @@ function dayBar(q,now,sub){const segs=[];for(const[a,b]of q.times){let x=hm(a),y
   const offA=an.reduce((t,[x,y])=>t+(y-x),0);
   const T=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   const seg=(x,y,c)=>`<i class="${c}" style="left:${(x/14.4).toFixed(2)}%;width:${((y-x)/14.4).toFixed(2)}%;border-radius:${x===0?'10px':'0'} ${y>=1440?'10px 10px':'0 0'} ${x===0?'10px':'0'}"></i>`;
-  return `<div class="dbar"><p class="dbt">${ad?`Сьогодні ${offA?`без світла <b>${H(offA)}</b> — так оголосила ХМВА`:'<b>відключень не оголошували</b>'}`:`Сьогодні за графіком: <b>зі світлом ${H(on)}</b>, без світла ${H(off)}`}</p>
+  return `<div class="dbar"><p class="dbt">${ad?`Сьогодні ${offA?`без світла <b>${H(offA)}</b> — так оголосила ХМВА`:`<b>відключень ${annWait()?'ще ':''}не оголошували</b>`}`:`Сьогодні за графіком: <b>зі світлом ${H(on)}</b>, без світла ${H(off)}`}</p>
   ${hourGrid(segs,an,now,ad,'Без світла: '+((ad?an:segs).length?(ad?an:segs).map(([x,y])=>T(x)+'–'+T(y)).join(', '):'немає'))}
   <div class="lgd"><span class="y">світло є</span><span class="d">${ad?'немає':'світла немає'}</span>${ad?'<span class="p">може бути (графік)</span>':''}<span class="n">зараз</span></div></div>`}
 
@@ -2801,7 +2805,8 @@ function bigAnswer(h){try{if(h&&h.sub){window.ACCSUB=h.sub;setTimeout(()=>{try{s
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
   ans.innerHTML=`<div class="big"><div class="hd">${nmOf(h)?`<span class="nmt">${esc(nmOf(h))}</span>`:''}<b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
   <div class="qbig"><span class="lbl">${h.isQ?(h.sub?'Підчерга':'Черга'):'Ваша підчерга'}${h.sub?`<small>це черга ${q.q}</small>`:''}</span><span class="num">${h.sub||q.q}</span></div></div>${h.fix?`<p class="nxl gsl">ℹ️ У файлі Херсонобленерго цей будинок записаний у ${esc(h.fix.file)}, але ${esc(h.fix.why)}. Тому показуємо <b>${esc(h.fix.sub)}</b>.</p>`:''}${h.guess?`<p class="nxl gsl">⚠️ Будинку № ${esc(h.num)} немає у файлі Херсонобленерго. Підчергу визначено ${esc(h.guess)} — найімовірніше, вона така сама. Точно — за телефоном (0552) 48\u201106\u201120.</p>`:''}${nextLine(h)}
-  <div class="now ${s.off?'off':'on'}">${bulb(!s.off)}<div>${s.maybe&&s.mUntil?`<div class="w">Світло, найімовірніше, є</div>
+  <div class="now ${s.off?'off':s.mUntil&&annWait()?'un':'on'}">${bulb(!s.off&&!(s.mUntil&&annWait()))}<div>${s.maybe&&s.mUntil&&annWait()?`<div class="w">Точно невідомо</div>
+     <div class="t">За графіком світла може не бути до ${fmt(s.mUntil%1440).replace('00:00','24:00')}</div><div class="c">ХМВА на сьогодні ще нічого не оголошувала</div>`:s.maybe&&s.mUntil?`<div class="w">Світло, найімовірніше, є</div>
   <div class="t">ХМВА не оголошувала відключення для ${esc(h.sub||String(q.q))}</div><div class="c">за графіком воно можливе до ${fmt(s.mUntil%1440).replace('00:00','24:00')}</div>`:s.maybe?`<div class="w">Зараз світло є</div>
   <div class="t">Наступне можливе — ${when(s.from,1)}</div><div class="c">за графіком; точний час буде в оголошенні ХМВА</div>`:`<div class="w">${s.off?'Зараз світла немає':'Зараз світло є'}</div>
   <div class="t">${s.off?`Увімкнуть ${when(s.until,1)}`:`Вимкнуть ${when(s.from,1)}`}</div>
@@ -2864,7 +2869,7 @@ function groups(title,text,list,forceStreet,both){
   const qs=[...new Set(gs.map(g=>g.q))],uh=both&&qs.length>1?unionHours(qs):[];
   const bothH=uh.length?`<div class="both"><p><b>Поки не знаєте точно</b> — розраховуйте, що світла може не бути:</p><p class="bh">${uh.map(([a,b])=>`<span class="tm">з <b>${a}</b> до <b>${b}</b></span>`).join('')}</p></div>`:'';
   const annOf=g=>{try{const it=newsItems().filter(i=>i.subs.includes(String(g.sub))||i.subs.includes(String(g.q)));return it.length?`<small class="an">📢 ХМВА сьогодні: ${it.map(i=>'<b class="nw">'+esc(i.from)+'–'+esc(i.to)+'</b>').join(', ')}</small>`:''}catch(e){return''}};
-  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p>${bothH}<div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num"><small>${g.sub?'підчерга':'черга'}</small>${g.sub||g.q}</span><span>${multi?`<b>${esc(disp(g.street,g.d))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${annOf(g)}${(()=>{const Q=qOf(g.q);return Q&&Q.times&&Q.times.length?`<small class="oh">${annDay()?'Можливо за графіком:':'Без світла щодня:'}</small><span class="tms">${Q.times.map(([a,b])=>`<span class="tm">з <b>${esc(a)}</b> до <b>${esc(b)}</b></span>`).join('')}</span>`:''})()}${(()=>{const t=statusN(qOf(g.q),String(g.sub||''),kyivNow()),rp=repOf(String(g.sub||''));if(!t.off){const no=rp&&rp.off>=5&&rp.off>2*rp.on;if(no||document.documentElement.classList.contains('citydark'))return `<i class="chip off">${no?'🔌 пишуть: світла немає':'⚡ аварія: світла може не бути'}</i>`}return `<i class="chip ${t.off?'off':'on'}">${t.off?'🌑 зараз світла немає':t.maybe&&t.mUntil?'💡 найімовірніше є':'💡 зараз світло є'}</i>`})()}<span class="mine">👆 Це мій будинок — показати графік</span></span></button>`).join('')}</div></div>`;
+  ans.innerHTML=`<div class="msg"><h2>${esc(title)}</h2><p>${telify(esc(text))}</p>${bothH}<div class="opts">${gs.map((g,i)=>`<button class="opt" type="button" data-i="${i}"><span class="num"><small>${g.sub?'підчерга':'черга'}</small>${g.sub||g.q}</span><span>${multi?`<b>${esc(disp(g.street,g.d))}</b><br>`:''}${g.hs.length?`будинки ${esc(g.hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2'))}`:'уся вулиця'}<small>${esc(g.d)}</small>${annOf(g)}${(()=>{const Q=qOf(g.q);return Q&&Q.times&&Q.times.length?`<small class="oh">${annDay()?'Можливо за графіком:':'Без світла щодня:'}</small><span class="tms">${Q.times.map(([a,b])=>`<span class="tm">з <b>${esc(a)}</b> до <b>${esc(b)}</b></span>`).join('')}</span>`:''})()}${(()=>{const t=statusN(qOf(g.q),String(g.sub||''),kyivNow()),rp=repOf(String(g.sub||''));if(!t.off){const no=rp&&rp.off>=5&&rp.off>2*rp.on;if(no||document.documentElement.classList.contains('citydark'))return `<i class="chip off">${no?'🔌 пишуть: світла немає':'⚡ аварія: світла може не бути'}</i>`}return `<i class="chip ${t.off||t.mUntil&&annWait()?'off':'on'}">${t.off?'🌑 зараз світла немає':t.maybe&&t.mUntil?(annWait()?'❔ точно невідомо':'💡 найімовірніше є'):'💡 зараз світло є'}</i>`})()}<span class="mine">👆 Це мій будинок — показати графік</span></span></button>`).join('')}</div></div>`;
   ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{LRN.ft=Date.now();LRN.pick=/Можливо/.test(title);const g=gs[+b.dataset.i];const{hs,...h}=g;if(!h.num)h.range=hs.join(', ').replace(/(\d)-(\d)/g,'$1–$2');bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})});
 }
 const telify=h=>h.replace(/\((0\d{3})\)[\s\u00a0](\d\d)[\u2011-](\d\d)[\u2011-](\d\d)/g,(m,a,b,c,d)=>`<a class="tel" href="tel:+38${a+b+c+d}">${m}</a>`);
@@ -3245,6 +3250,7 @@ function qState(q,now){const w=status(q,now);if(!annDay())return w;
     return{off:true,part:1,until:u,w:`Без світла: ${offs.map(x=>x[0]).join(', ')}`,t:`до ${fmt(u%1440).replace(/^00:00$/,'24:00')} за оголошенням ХМВА · ${rest.join(', ')} — світло є`}}
   const ns=st.filter(([,t])=>t.news&&!t.off).sort((a,b)=>a[1].from-b[1].from);
   if(ns.length){const f=ns[0][1].from,who=ns.filter(([,t])=>t.from===f).map(x=>x[0]);return{off:false,from:f,w:'Зараз світло є',t:`вимкнуть ${when(f)} — ХМВА: ${who.length===ids.length?'уся черга':who.join(', ')}`}}
+  if(w.off&&annWait())return{off:false,maybe:1,until:w.until,w:'Точно невідомо',t:`за графіком може не бути до ${fmt(w.until%1440).replace(/^00:00$/,'24:00')} · ХМВА ще не оголошувала`};
   if(w.off)return{off:false,maybe:1,until:w.until,w:'Світло, найімовірніше, є',t:`ХМВА не оголошувала · за графіком можливе до ${fmt(w.until%1440).replace(/^00:00$/,'24:00')}`};
   return{off:false,maybe:1,from:w.from,w:'Зараз світло є',t:`можливе відключення ${when(w.from)} — за графіком`}}
 /* ===== «Світло зараз» — вулиця (30.12, обрав власник): six houses = six queues, always in the same order; lit windows = there is light.
@@ -3436,7 +3442,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const say=(q,id)=>{const o=one(q,id),T=Number.isFinite(o.m)?o.m:null,af=(R[id]||{}).after,S=(k,c,h,s,x)=>({k,c,w:W[c],h,s:s||'',x});
       if(city)return o.st==='un'?S('un','un','Точно невідомо',o.g==='mix'?'Сусіди пишуть по-різному':'Сусіди ще мало написали'):o.st==='on'?S('on','on','Світло є','Так пишуть сусіди'):S('off','off','Світла немає',offQ.has(id.split('.')[0])||offSubs.has(id)?'За оголошенням':'Так пишуть сусіди');
       if(o.st==='off')return nOn(id,3)?S('un','un','Точно невідомо',T!=null?tm('За графіком немає до',T,1):'За графіком немає',1):S('off','off','Світла немає',T!=null?tm('Увімкнуть',T):'');
-      if(o.st==='may')return S(nOff(id)||nOn(id,3)?'un':'may','un','Точно невідомо',tm('Можуть вимкнути будь-коли до',T,1),nOff(id)||nOn(id,3));
+      if(o.st==='may')return S(nOff(id)||nOn(id,3)?'un':'may','un','Точно невідомо',tm(annWait()?'За графіком може не бути до':'Можуть вимкнути будь-коли до',T,1),nOff(id)||nOn(id,3));
       return nOff(id)?S('un','un','Точно невідомо',af?`Мали увімкнути <b>${when(hm(af))}</b>`:'За графіком світло є',1):S('on','on','Світло є',T!=null?tm(o.g==='sure'?'Вимкнуть':'Можуть вимкнути',T):'')};
     const ALL={},cards=D.queues.slice(0,6).map((q,i)=>nwCard(q.subs.map(({id})=>(ALL[id]={...say(q,id),q:q.q,ids:[id],my:id===myS})),i,isMe(q.q,q.subs.map(z=>z.id)))).join('');
     /* the card of one number: the tapped one, else the saved one; without a choice — the way to find one's number */
@@ -4068,8 +4074,8 @@ function applyNews(n){try{
   NRAW=n;NDAY=today;
   const nx=n&&n.next&&Array.isArray(n.next.posts)?n.next:null;
   if(n&&n.date===today){window.NEWS=n;window.NEXT=nx&&nx.date>today&&nx.posts.length?nx:null}
-  else if(nx&&nx.date===today){window.NEWS={...n,date:today,stale:1,posts:nx.posts,city:(n.city||[]).map(p=>p.d?p:{...p,d:n.date})};window.NEXT=null}  /* after midnight, before the bot's next check */
-  else{window.NEWS=n&&n.city?{...n,date:today,stale:1,posts:[],city:n.city.map(p=>p.d?p:{...p,d:n.date})}:null;window.NEXT=null}
+  else if(nx&&nx.date===today){window.NEWS={...n,ann_d:annLast(n),date:today,stale:1,posts:nx.posts,city:(n.city||[]).map(p=>p.d?p:{...p,d:n.date})};window.NEXT=null}  /* after midnight, before the bot's next check */
+  else{window.NEWS=n&&n.city?{...n,ann_d:annLast(n),date:today,stale:1,posts:[],city:n.city.map(p=>p.d?p:{...p,d:n.date})}:null;window.NEXT=null}
   window.WXW=n&&Array.isArray(n.weather)?n.weather:[];drawNews();window.dispatchEvent(new Event('news'))}catch(e){}}
 /* show the last known news at once (saved on this phone), then refresh from the network */
 let newsShown=false;
