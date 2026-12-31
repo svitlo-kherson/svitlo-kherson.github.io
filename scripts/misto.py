@@ -157,6 +157,28 @@ def day_line(today):
     return f'<a class="dayl" href="misto.html#sohodni" data-gc="city-day"><small>Цікаве сьогодні</small><b>{E(t[:1].upper() + t[1:])}</b></a>'
 
 
+# number of the story in rubrics.json «city» → its old picture in img/old
+STORY = [(6, "teatr2"), (2, "hovard"), (5, "duma"), (17, "himnaziia1"), (3, "muzei1912"), (23, "sharett"), (12, "ploshcha"), (18, "rusova"), (13, "forshtadt2"),
+         (20, "kulish"), (9, "askaniia"), (15, "hoshkevych"), (50, "duma"), (19, "cherniavskyi")]
+
+
+def stories(d, today):
+    """Cards for «Історія дня»: (link, picture, title, text). Stories that are already out (nothing ahead of time) and the old photos of «Херсон, яким він був», taking turns"""
+    out, city = out_by(today)["city"], d["city"]
+    a = [(("misto.html" if n in out[:SHOW] else "misto-arkhiv.html") + f"#city-{n + 1}", pic, city[n]["t"], re.split(r"(?<=[.!?]) (?=[А-ЯІЇЄҐ«])", city[n]["b"])[0]) for n, pic in STORY if n in out]
+    b = [(f"misto.html?foto={x['f']}#old-k", x["f"], x["t"], x["q"]) for x in json.loads((ROOT / "old-places.json").read_text(encoding="utf-8")) if x["f"] not in {e[1] for e in a}]
+    step = max(1, len(b) // max(1, len(a)))
+    return [c for i in range(max(len(a), -(-len(b) // step))) for c in a[i:i + 1] + b[i * step:(i + 1) * step]]
+
+
+def story(d, today):
+    """«Історія дня» on the main page (31.12, the owner: «как-то анонсировать, чтобы клацали про истории»): an old picture, a title, a line, the next one every day"""
+    all_ = stories(d, today)
+    href, pic, title, text = all_[today.toordinal() % len(all_)]
+    return (f'<div class="story"><a class="stl" href="{href}" data-gc="story-day"><span class="stp"><img src="img/old/{pic}.jpg" alt="" loading="lazy" decoding="async"><small>Історія дня</small></span>'
+            f'<b>{E(title)}</b><span class="stt">{E(text)}</span><span class="stb">{"Читати історію" if "foto=" not in href else "Дізнатися відповідь"}</span></a><a class="sta" href="misto.html#istorii" data-gc="story-all">Усі історії про Херсон</a></div>')
+
+
 def archive(d, today):
     """All the older texts, light: no buttons."""
     out = out_by(today)
@@ -257,6 +279,8 @@ def main(today=None):
     new = dict(zip(("misto.html", "misto-arkhiv.html"), build(today)))
     index = (ROOT / "index.html").read_text(encoding="utf-8")
     new["index.html"] = re.sub(r"<!--DAY-->.*?<!--/DAY-->", lambda m: f"<!--DAY-->{day_line(today)}<!--/DAY-->", index, count=1, flags=re.S)
+    d = json.loads((pathlib.Path(__file__).parent / "rubrics.json").read_text(encoding="utf-8"))
+    new["index.html"] = re.sub(r"<!--STORY-->.*?<!--/STORY-->", lambda m: f"<!--STORY-->{story(d, today)}<!--/STORY-->", new["index.html"], count=1, flags=re.S)
     for f, t in new.items():
         p = ROOT / f
         if not p.exists() or p.read_text(encoding="utf-8") != t:
