@@ -29,7 +29,8 @@ for k, t in P.items():
 
 # the old postcard at the bottom: one for every page, a real picture, three places to look at, a guess with a source
 OP = json.loads((ROOT / "old-places.json").read_text(encoding="utf-8"))
-assert {x["k"] for x in OP} == set(P) | {"misto"} and len({x["f"] for x in OP}) == len(OP)
+assert {x["k"] for x in OP} >= set(P) | {"misto"} and len({x["k"] for x in OP}) == len(OP) and len({x["f"] for x in OP}) == len(OP)
+assert len(OP) % 2, "the button goes by eight, an even number of records would hide some"
 for x in OP:
     assert (ROOT / f"img/old/{x['f']}.jpg").exists() and len(x["z"]) == 3 and 0 <= x["ok"] < len(x["a"]) == 3 and x["src"].startswith("https://") and x["page"].startswith("https://commons.wikimedia.org/"), x["k"]
     assert all(len(z["b"]) <= 11 and 0 <= z["x"] <= 100 and 0 <= z["y"] <= 100 and 1 < z["s"] <= 4 for z in x["z"]), x["k"]
