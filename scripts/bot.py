@@ -553,6 +553,8 @@ def _of_today(nj, today):
     if not nj.get("date") or nj["date"] >= today.isoformat():
         return nj
     nx = nj.get("next") or {}
+    if not nj.get("ann_d") and any(p.get("items") and not p.get("cancel") for p in nj.get("posts") or []):
+        nj = dict(nj, ann_d=nj["date"])
     if nx.get("date") == today.isoformat():
         return dict(nj, date=today.isoformat(), posts=nx.get("posts") or [], next={})
     return dict(nj, posts=[], next={})
@@ -673,6 +675,19 @@ def ann_day(now=None):
         it.get("subs") for p in nj.get("posts", []) if not p.get("cancel") for it in p.get("items") or [])
 
 
+def ann_wait(now=None):
+    """ХМВА announces every day, but nothing for today yet (after midnight): the schedule says only that light MAY be off now.
+    31.12, 00:30: «немає до 03:00» about 1.3, 4.2 and 4.3, while the neighbours wrote «є». sched_now still says «sched»: a «немає»
+    in these hours is no accident; only the words change. A week without announcements — the schedule is all we have again."""
+    now = now or datetime.datetime.now(KYIV)
+    if ann_day(now):
+        return False
+    try:
+        return 1 <= (now.date() - datetime.date.fromisoformat(_news().get("ann_d") or "")).days <= 7
+    except ValueError:
+        return False
+
+
 def sched_now(sub, now=None):
     """('ann', from, to) — ХМВА announced an outage now; ('sched', from, to) — the schedule has no light now;
     ('on', next_off) — by the schedule and the announcements there should be light."""
@@ -695,7 +710,7 @@ def sched_now(sub, now=None):
         # on a day ХМВА announces outages, an unannounced window of the schedule is only possible, not certain
         return ("maybe", cur[0], "24:00" if cur[1] == "00:00" else cur[1])
     nxt = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in times) if times else []
-    return ("on", nxt[0][1] if nxt else "", "maybe" if ann_day(now) else "sched")
+    return ("on", nxt[0][1] if nxt else "", "maybe" if aday or ann_wait(now) else "sched")
 
 
 GRACE = 40   # minutes: after an outage light usually comes back with some delay — not an accident yet
@@ -720,6 +735,8 @@ def sched_line(sub, now=None):
     k = sched_now(sub, now)
     if k[0] == "ann":
         return f"ХМВА оголосила відключення {sub} з {k[1]} до {k[2]}"
+    if k[0] == "sched" and ann_wait(now):
+        return f"у {sub} за графіком світла може не бути до {k[2]}, але ХМВА на сьогодні ще нічого не оголошувала"
     if k[0] == "sched":
         return f"у {sub} зараз відключення за графіком — до {k[2]}"
     if k[0] == "maybe":
@@ -798,7 +815,8 @@ def status_text(sub, now=None):
     q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
     times = [tuple(t) for t in (q or {}).get("times") or []]
     ann = announced(sub)
-    maybe = ann_day(now)             # ХМВА announces today: they, not the bare schedule, say who is really without light
+    wait = ann_wait(now)
+    maybe = ann_day(now) or wait     # ХМВА announces today: they, not the bare schedule, say who is really without light
     b24 = lambda b: "24:00" if b == "00:00" else b  # noqa: E731
     lines = [f"🗓 <b>Підчерга {sub}</b> · {_day(now.date())}"]
     cur = next(((a, b) for a, b in ann if _in(nm, a, b)), None)
@@ -809,6 +827,8 @@ def status_text(sub, now=None):
         nxt_a = sorted(((_iv(a, b)[0] - nm) % 1440, a) for a, b in ann if _iv(a, b)[0] > nm)
         if cur and not maybe:
             lines.append(f"🔌 <b>Зараз світла немає</b> (за графіком)\nУвімкнуть о <b>{b24(cur[1])}</b> ({_left(_iv(*cur)[1] - nm)}).")
+        elif cur and wait:
+            lines.append(f"❔ <b>Чи є світло, точно невідомо</b>\nЗа графіком його може не бути до <b>{b24(cur[1])}</b>. ХМВА на сьогодні ще нічого не оголошувала.")
         elif nxt_a:
             lines.append(f"💡 <b>Зараз світло є</b>\nНаступне відключення — о <b>{nxt_a[0][1]}</b> ({_left(nxt_a[0][0])}), так оголосила ХМВА.")
         elif cur:
@@ -827,6 +847,10 @@ def status_text(sub, now=None):
         lines.insert(2, (f"⚠️ <b>Але після {aft} світло, схоже, не повернули:</b> {neigh(no)} з {sub} написали, що світла немає"
                          if aft else f"⚠️ <b>Але {neigh(no)} з {sub} за останню годину написали, що світла немає</b>") +
                         f"{f' (востаннє о {last})' if last else ''}{'' if aft or why_dark(sub, now)[0] == 'early' else ' — схоже на аварію'}.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
+    if lines[1].startswith("❔"):
+        no, yes = neighbours_off(sub)[0], neighbours_back(sub)
+        if no or yes:
+            lines.insert(2, f"👥 {neigh(no or yes)} з {sub} за останню годину написали, що світл{'а немає' if no else 'о є'}.")
     nb = neighbours_back(sub) if lines[1].startswith("🔌") else 0
     if nb:
         lines.insert(2, f"👥 Сусіди повідомляють, що світло <b>вже є</b> ({nb}) — можливо, відключення закінчилось раніше.")
@@ -3099,7 +3123,9 @@ def impatient_answer(st, chat, uid, text, city=False):
     parts = []
     for sb in mine[:2]:
         k, n = sched_now(sb), count_off(st, sb)
-        if k[0] in ("ann", "sched"):
+        if k[0] == "sched" and ann_wait():
+            parts.append(f"❔ <b>{sb}</b>: {sched_line(sb).split(' ', 2)[2]}." + (f"\n👥 Немає світла, написали за годину: <b>{n}</b>." if n else ""))
+        elif k[0] in ("ann", "sched"):
             parts.append(f"🔌 <b>{sb}</b>: відключення {'за оголошенням ХМВА' if k[0] == 'ann' else 'за графіком'} — світло мають дати орієнтовно о <b>{k[2]}</b>.")
         elif not ab_affects(sb) and (w := why_dark(sb, st=st))[0] and (n or w[0] == "late"):      # 31.12, 21:22: «Час відключення вже пройшов. Де світло»
             parts.append(f"⏳ <b>{sb}</b>: {why_text(w)}" + (f"\n👥 Так написали за годину: <b>{n}</b>." if n > 1 else ""))
@@ -3159,6 +3185,7 @@ def auto_reply(st, msg, chat, uid, text):
             elif kind == "when_on":
                 parts.append(f"💡 <b>Підчерга {sb}</b>: " + (
                     f"ХМВА оголосила відключення до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
+                    f"ХМВА на сьогодні ще нічого не оголошувала. Якщо світла немає за графіком, його мають дати о <b>{k[2]}</b>." if k[0] == "sched" and ann_wait() else
                     f"зараз відключення за графіком — світло має бути о <b>{k[2]}</b>." if k[0] == "sched" else
                     "ХМВА зараз не оголошувала відключення — світло, найімовірніше, <b>є</b>. Якщо його немає — це відключення без оголошення "
                     "або аварія: Херсонобленерго (0552) 48-06-20." if k[0] == "maybe" else
@@ -4912,7 +4939,7 @@ ELSEWHERE = re.compile(r"(?<!\w)(?:[а-яіїєґ]+щин[аиіоу]\w*|обл�
 
 def city_chat_text(st, now=None):
     """One short answer about every підчерга: what is off now by the schedule / ХМВА and what the neighbours wrote in the last hour."""
-    planned, off, on, part = [], [], [], []
+    planned, off, on, part, maybe_ = [], [], [], [], []
     for sb in subs():
         k = sched_now(sb, now) if now else sched_now(sb)
         a, b = live_users(st, sb, now.timestamp() if now else None)
@@ -4923,10 +4950,11 @@ def city_chat_text(st, now=None):
         elif a:
             off.append(f"{sb} ({len(a)})")
         if k[0] in ("ann", "sched"):
-            planned.append(f"{sb} до {k[2]}")
+            (maybe_ if k[0] == "sched" and ann_wait(now) else planned).append(f"{sb} до {k[2]}")
     return ("💡 <b>Світло в місті зараз</b>\n"
             + ("⚡ Оголошено аварійні відключення: графік зараз може не діяти.\n" if AB_NOW.get("why") == "official" else "")
-            + (f"🔌 Вимкнено за графіком чи оголошенням: {', '.join(planned)}\n" if planned else
+            + (f"❔ За графіком світла може не бути (ХМВА на сьогодні ще не оголошувала): {', '.join(maybe_)}\n" if maybe_ else
+               f"🔌 Вимкнено за графіком чи оголошенням: {', '.join(planned)}\n" if planned else
                "" if AB_NOW.get("why") == "official" else "🔌 За графіком і оголошеннями зараз відключень немає.\n")
             + (f"😔 Сусіди пишуть, що немає: {', '.join(off)}\n" if off else "")
             + (f"💡 Сусіди пишуть, що є: {', '.join(on)}\n" if on else "")
@@ -5833,7 +5861,7 @@ def light_board_text(st, now=None):
         elif k[0] == "ann":
             key = f"🔌 немає до {k[2]} (ХМВА)"
         elif k[0] == "sched":
-            key = f"🔌 немає до {k[2]} (графік)"
+            key = f"❔ точно невідомо · за графіком може не бути до {k[2]}, ХМВА ще не оголошувала" if ann_wait(now) else f"🔌 немає до {k[2]} (графік)"
         else:
             w, there = why_dark(sb, now, st), len(live_users(st, sb)[1])
             if w[0] == "late" and there < 2:          # 31.12, 21:05: «є» about 4.3 while light was not back yet

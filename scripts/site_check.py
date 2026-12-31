@@ -218,8 +218,11 @@ def midnight_check(pw, url):
     pg.clock.run_for(130000)
     pg.wait_for_timeout(300)
     t = pg.evaluate("document.getElementById('newsd').innerText")
+    tile = pg.evaluate("(document.querySelector('#citynow [data-nw=\"1.1\"]')||{innerText:''}).innerText")
     c.close()
     b.close()
+    if "Немає" in tile:                     # 01.01: before the first announcement of the day the schedule is only «possible»
+        bad("після півночі, до першого оголошення ХМВА, «Світло зараз» пише «Немає» замість «Неясно»")
     if "09:00" in t:
         bad("після півночі відкрита сторінка показує вчорашнє оголошення як сьогоднішнє")
     else:
