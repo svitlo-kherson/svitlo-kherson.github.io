@@ -62,7 +62,7 @@ def home(st, h):
                                  [B("💼 Робота", "ci_jobs"), B("📞 Телефони", "ci_tel")],
                                  [{"text": "📌 Оголошення сусідів", "url": bot.SITE + "oholoshennia.html"}],
                                  [{"text": "💵 Тарифи й ціни на пальне", "url": bot.SITE + "taryfy.html"}],
-                                 [{"text": "🍲 Рецепти наших бабусь", "url": bot.SITE + "retsepty.html"}],
+                                 [{"text": "🍲 Рецепти", "url": bot.SITE + "retsepty.html"}, {"text": "📅 Календар порад", "url": bot.SITE + "kalendar.html"}],
                                  [B("🔔 Писати мені про місто", "ci_top")],
                                  [{"text": "🏛 Історії, загадки, поради", "url": bot.SITE + "misto.html"}]]})
 

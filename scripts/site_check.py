@@ -120,7 +120,7 @@ def check(pw, url, label, **ctx):
     pg.wait_for_timeout(200)
     (ok if st["ok"] and st["row"] and card.startswith("6.3") and "Сусіди" in card and pg.locator("details.qc.flash").count() == 1 else bad)("вулиця «Світло зараз»: 6 будинків в один ряд, на плитці одне слово, натискання показує номер і сусідів, посилання відкриває чергу")
 
-    if pg.locator("#mistow").is_visible():      # «🏙️ Місто»: nine rows, each has a line and opens; the light stays above it (on a computer — to the left)
+    if pg.locator("#mistow").is_visible():      # «🏙️ Місто»: ten rows, each has a line and opens; the light stays above it (on a computer — to the left)
         rows = pg.locator("#mstr>details")
         lines = [x.strip() for x in pg.locator("#mstr>details>summary small").all_inner_texts()]
         for i in range(rows.count()):
@@ -129,7 +129,7 @@ def check(pw, url, label, **ctx):
         pg.wait_for_timeout(150)
         full = all(len(x) > 10 for x in pg.locator("#mstr>details>.mb").all_inner_texts())
         below = pg.evaluate("(()=>{const m=document.getElementById('mistow').getBoundingClientRect(),f=document.getElementById('fw').getBoundingClientRect();return innerWidth<1000?m.top>f.bottom-1:m.left>f.right-1})()")
-        (ok if rows.count() == (10 if pg.evaluate("innerWidth<1000") else 9) and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
+        (ok if rows.count() == (11 if pg.evaluate("innerWidth<1000") else 10) and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
 
         if pg.evaluate("innerWidth<1000"):       # phone: the tile opens its block right here, a second tap closes it; no vague «Показати все»
             pg.click('#mstt [data-to="trk"]')

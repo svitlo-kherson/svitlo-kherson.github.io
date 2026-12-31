@@ -61,7 +61,7 @@ header,main{text-align:center}h1,h2,h3,p,li,.job b,.tl b,.tl small{text-wrap:bal
 .old{margin:14px 0 0!important}
 header a.back{padding:10px 18px;border:2px solid #ffd21f;border-radius:14px;text-decoration:none;font-weight:700;font-size:17px;line-height:1.3}
 nav:not(.city){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav:not(.city) a{justify-content:center;padding:8px;font-size:17px;line-height:1.25;background:none}
-nav a:last-child:nth-child(odd){grid-column:1/-1}@media(min-width:620px){nav:not(.city){display:flex;justify-content:center}nav:not(.city) a{padding:8px 18px}}
+nav:not(.city) a:last-child:nth-child(odd){grid-column:1/-1}@media(min-width:620px){nav:not(.city){display:flex;justify-content:center}nav:not(.city) a{padding:8px 18px}}
 h2{font-size:26px;margin-top:36px}h3{font-size:21px}article{border:2px solid var(--line);padding:16px 14px}
 article>:first-child{margin-top:0!important}article>:last-child{margin-bottom:0!important}
 article ul:not(.ns){list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-wrap:anywhere}article ul:not(.ns) li{margin:0;padding:10px 12px;border-radius:12px;background:var(--bg);line-height:1.4}

@@ -1264,7 +1264,7 @@ def settings_tap(st, cb, data):
         return
     if data == "st_sub":
         answer_cb(cb)
-        api("sendMessage", chat_id=chat, text="🔔 <b>Для якої підчерги присилати оголошення?</b>", reply_markup=sub_keyboard("sub"))
+        ask_addr_sub(st, cb["from"]["id"], chat)
         return
     if data == "st_off":
         answer_cb(cb, text="🔕 Сповіщення вимкнено")
@@ -3795,6 +3795,20 @@ def handle_private(st, msg):
     if (st.get("pend") or {}).get(h0) and text and (text.startswith("/") and not text.startswith("/nemae")
                                                    or re.search(r"\?|світло\s+(?:є|дали|вже)|дякую|завтра|графік", text, re.I)):
         st["pend"].pop(h0, None)                    # they moved on to something else: a «1.3» later is not an outage report
+    sub_line, ps = "", (st.get("psub") or {}).get(h0)
+    if ps and text:                                # the bot asked for the address to switch the notifications on: this is it
+        x_ = re.fullmatch(r"\s*(?:підчерга\s*)?(\d)\s*[.,]\s*(\d)[\s.!?]*", text, re.I)
+        if text.startswith("/") or time.time() - ps > 900:
+            st["psub"].pop(h0, None)
+        elif x_ and f"{x_.group(1)}.{x_.group(2)}" in subs():
+            st["psub"].pop(h0, None)
+            text = f"/pidpys {x_.group(1)}.{x_.group(2)}"
+        elif not NOLIGHT.search(text) and not no_house(text):
+            r_ = addr_in(text)
+            if r_ and r_.get("sub") in subs():
+                st["psub"].pop(h0, None)
+                sub_line = f"📍 {html_escape(text[:60])} — підчерга <b>{r_['sub']}</b>\n\n"
+                text = f"/pidpys {r_['sub']}"
     nl = re.match(r"/start\s+(nl|lb)_([A-Za-z0-9_-]{0,60})$", text or "")
     if nl:                                  # the site, an address it did not find: «🔌 Немає світла» / «💡 Світло дали» with that address
         addr_t, uid_ = nf_decode(nl.group(2)), (msg.get("from") or {}).get("id")
@@ -3940,8 +3954,16 @@ def handle_private(st, msg):
     if cmd == "nemae":
         e = (st.get("sb") or {}).get(who(uid)) or {}
         mine = [x for x in e.get("s", []) if x in subs()]
+        if not mine:                                    # a new person does not know the number: the next address is the report
+            pd = st.setdefault("pend", {})
+            pd[who(uid)] = int(time.time())
+            for k in list(pd)[:-300]:
+                pd.pop(k, None)
+            api("sendMessage", chat_id=chat, text="🔌 <b>Де немає світла?</b>\n\nНапишіть свою адресу, наприклад «Перекопська 146», і я запишу. Коли повідомить кілька сусідів, це побачать усі на сайті.",
+                reply_markup={"inline_keyboard": [[{"text": "🔢 Я знаю свою підчергу", "callback_data": "pick"}]]})
+            return
         kb = {"inline_keyboard": [[{"text": f"🔌 Немає світла — {named(st, who(uid), x)}", "callback_data": f"off_{x}"}] for x in mine[:SUBS_MAX]] +
-              [[{"text": "Інша підчерга", "callback_data": "pick"}]]} if mine else sub_keyboard("off")
+              [[{"text": "Інша підчерга", "callback_data": "pick"}]]}
         api("sendMessage", chat_id=chat, text="🔌 <b>У якій підчерзі немає світла?</b>\nКоли повідомить кілька сусідів, це побачать усі на сайті.", reply_markup=kb)
         return
     if cmd == "zaraz" or re.fullmatch(r"(хто )?зараз( без світла)?\??", text, re.I):
@@ -3965,10 +3987,15 @@ def handle_private(st, msg):
     if cmd == "pidpys":
         if sub:
             mine = subscribe(st, uid, sub)
-            api("sendMessage", chat_id=chat, text=f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
+            api("sendMessage", chat_id=chat, text=sub_line + f"🔔 <b>Готово!</b> Коли ХМВА оголосить відключення для <b>{', '.join(mine)}</b>, "
                                                   "я одразу напишу вам сюди, а ще нагадаю за 30 хвилин до відключення ⏰\n\n🔕 Повідомлення приходять <b>без звуку</b>. Хочете зі звуком (вдень, 7–22)? Натисніть нижче.\nЗмінити чи вимкнути — «⚙️ Налаштування» нижче.", reply_markup={"inline_keyboard": SUB_KB["inline_keyboard"] + name_row(mine)})
         else:
-            api("sendMessage", chat_id=chat, text="🔔 <b>Для якої підчерги присилати оголошення?</b>", reply_markup=sub_keyboard("sub"))
+            e = (st.get("sb") or {}).get(who(uid)) or {}
+            if e.get("s"):                              # already subscribed: what is on, and how to change it
+                t_, kb_ = settings_view(e, st, who(uid))
+                api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
+            else:
+                ask_addr_sub(st, uid, chat)
         return
     if cmd in ("kartynka", "kartinka", "pic") or re.fullmatch(r"(картинк\w*|kartynka)[\s\d.,]*", text, re.I):
         if not sub:
@@ -3996,7 +4023,7 @@ def handle_private(st, msg):
     if cmd in ("nalashtuvannia", "nalashtuvannya", "settings") or re.fullmatch(r"(?:⚙\ufe0f?\s*)?(налаштування|настройки|налаштування сповіщень)", text.strip(), re.I):
         e = (st.get("sb") or {}).get(who(uid))
         if not e:
-            api("sendMessage", chat_id=chat, text="⚙️ Налаштування з’являться, коли ви увімкнете сповіщення. Оберіть свою підчергу:", reply_markup=sub_keyboard("sub"))
+            ask_addr_sub(st, uid, chat, "⚙️ Налаштування з’являться, коли ви ввімкнете сповіщення.\n\n")
         else:
             t_, kb_ = settings_view(e, st, who(uid))
             api("sendMessage", chat_id=chat, text=t_, reply_markup=kb_)
@@ -4025,6 +4052,10 @@ def handle_private(st, msg):
     mk = None if photo or helpme.hot(text) else masters.find(text)      # «потрібен сантехнік»
     if mk is not None and masters.ON:
         masters.show(st, chat, mk)
+        return
+    ca = None if photo else city_ask(st, text)          # «бензин», «тарифи», «рецепт борща», «погода»
+    if ca:
+        api("sendMessage", chat_id=chat, text=ca[1], reply_markup=feedback.add(ca[0], ca[2]))
         return
     if not photo and helpme.private(st, msg, chat, text):     # «нема води», «загубила паспорт», «нужна субсидия»
         return
@@ -4252,6 +4283,9 @@ def handle_callback(st, cb):
         on_ = rx.group(2) == "0"
         api("sendMessage", chat_id=chat, text=f"Прибрав запис для {rx.group(1)}. {'💡 Оберіть свою підчергу, де світло є:' if on_ else '🔌 Оберіть свою підчергу, де немає світла:'}",
             reply_markup=sub_keyboard("on" if on_ else "off"))
+        return
+    if data == "pk_sub":
+        api("sendMessage", chat_id=chat, text="🔔 <b>Оберіть свою підчергу:</b>", reply_markup=sub_keyboard("sub"))
         return
     if data == "pick":
         api("sendMessage", chat_id=chat, text="🔌 <b>Оберіть підчергу, де немає світла:</b>", reply_markup=sub_keyboard("off"))
@@ -5757,9 +5791,27 @@ PLAIN = (
     ("market", re.compile(r"^\W*(?:куплю|обміняю|обменяю|здам|сдам|сдаю|здаю|зніму|сниму|оренда|аренда)(?!\w)", re.I)),
     ("jobs", re.compile(r"^\W*(?:вакансі[їія]|вакансии|вакансия|пошук\s+роботи|поиск\s+работы|(?:шукаю|ищу|потрібна|нужна)\s+(?:роботу|работу|робота|работа))(?!\w)", re.I)),
     ("tr", re.compile(r"(?<!\w)(?:маршрутк\w*|тролейбус\w*|троллейбус\w*)(?!\w)", re.I)),
-    ("wx", re.compile(r"^\W*(?:яка\s+|какая\s+)?(?:сьогодні\s+|сегодня\s+)?погода(?:\s+(?:сьогодні|сегодня|зараз|сейчас|(?:у|в)\s+херсон[іе]))*\W*$", re.I)),
     ("rate", re.compile(r"^\W*(?:(?:який|какой|сьогодні|сегодня)\s+)*курс(?:\s+(?:долар|доллар|[єе]вро|валют|нбу)\w*)*\W*$", re.I)),
 )
+
+
+def ask_addr_sub(st, uid, chat, head=""):
+    """«Сповіщення» for a person whose підчерга we do not know: the address first, the 18 numbers only for those who know theirs"""
+    pd = st.setdefault("psub", {})
+    pd[who(uid)] = int(time.time())
+    for k in list(pd)[:-300]:
+        pd.pop(k, None)
+    api("sendMessage", chat_id=chat, text=head + "🔔 <b>Напишу вам, коли оголосять відключення</b>\n\nНапишіть свою адресу, наприклад «Перекопська 146».",
+        reply_markup={"inline_keyboard": [[{"text": "🔢 Я знаю свою підчергу", "callback_data": "pk_sub"}]]})
+
+
+def city_ask(st, text):
+    try:
+        import cityask
+        return cityask.answer(st, text, datetime.datetime.now(KYIV))
+    except Exception as e:  # noqa: BLE001
+        print("bot: city question", type(e).__name__)
+        return None
 
 
 def plain_answer(st, msg, chat, uid, text):
@@ -5774,8 +5826,6 @@ def plain_answer(st, msg, chat, uid, text):
             "Без адреси й телефону: домовляйтеся в особистих. Не платіть наперед.", reply_markup=feedback.add("market", {"inline_keyboard": [[{"text": "🛒 Тема «Оголошення»", "url": MARKET_URL}]]}))
     elif kind in ("jobs", "tr"):
         citymenu.show(st, uid, chat, kind)
-    elif kind == "wx" and (st.get("wx") or {}).get("d") == datetime.datetime.now(KYIV).date().isoformat():
-        api("sendMessage", chat_id=chat, text=st["wx"]["line"], reply_markup=feedback.add("wx"))
     elif kind == "rate":
         try:
             r = json.loads((ROOT / "rates.json").read_text(encoding="utf-8"))
