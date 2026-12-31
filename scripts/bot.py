@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import admin_cmds  # noqa: E402
+import chat_setup  # noqa: E402
 import admin_panel  # noqa: E402
 import city_week  # noqa: E402
 import citymenu  # noqa: E402
@@ -4448,6 +4449,19 @@ def tmp_cleanup(st):
         else:
             keep.append([chat, mid, until])
     st["tmp_del"] = keep[-200:]
+    if st.get("svc"):
+        due, st["svc"] = [x for x in st["svc"] if now >= x[2]], [x for x in st["svc"] if now < x[2]]
+        for chat, mid, _ in due:
+            if chat_setup.service(links().get("chat", "").rstrip("/").split("/")[-1], mid):
+                try_delete(chat, mid)
+        if not st["svc"]:
+            st.pop("svc")
+
+
+def hide_pinned(st, chat, mid):
+    """31.12: every morning the boards' pins left «закріпив повідомлення» as the last line of the topics. Telegram does not tell the number of
+    that line: the next three are looked at on the public page a minute later, and only a service message is deleted."""
+    st["svc"] = (st.get("svc") or [])[-20:] + [[chat, mid + i, int(time.time()) + 60] for i in (1, 2, 3)]
 
 
 def handle_edit(msg, st):
@@ -4482,7 +4496,7 @@ def handle_group(msg, st=None):
             g.setdefault(who(u["id"]), {})["j"] = int(now)
             if not u.get("is_bot"):
                 nm = re.sub(r"[<>&@]", "", (u.get("first_name") or "").strip())[:20] or "сусід"
-                if re.search(r"https?|www|\.(com|net|org|ru|ua|me|io|xyz|top)\b|t\.me|\d{5,}", nm, re.I) or SPAM.search(nm):
+                if re.search(r"https?|www|\.(com|net|org|ru|ua|me|io|xyz|top)\b|t\.me|\d{5,}", nm, re.I) or SPAM.search(nm) or not re.search(r"\w", nm):
                     nm = "сусід"            # spammers put links and ads into their names
                 st.setdefault("greet", [])
                 if nm not in st["greet"]:
@@ -5772,6 +5786,7 @@ def light_board(st, now=None):
         mid = api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, reply_markup=kb, disable_notification=True)["message_id"]
         try:
             api("pinChatMessage", chat_id=chat, message_id=mid, disable_notification=True)
+            hide_pinned(st, chat, mid)
         except Exception as e:  # noqa: BLE001
             print("bot: light board pin failed", e)
         st["lb"] = {"d": today, "mid": mid, "h": core}
@@ -5972,6 +5987,7 @@ def topic_boards(st, now=None):
             mid = api("sendMessage", chat_id=chat, message_thread_id=tp[key], text=text, reply_markup=kb, disable_notification=True)["message_id"]
             try:
                 api("pinChatMessage", chat_id=chat, message_id=mid, disable_notification=True)
+                hide_pinned(st, chat, mid)
             except Exception:  # noqa: BLE001
                 pass
             st["tb"][key] = {"d": today, "mid": mid, "h": core}
