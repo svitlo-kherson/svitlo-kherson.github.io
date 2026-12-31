@@ -317,7 +317,7 @@ WORDS = [
     ("Без реклами: щодня перевіряє", "Безкоштовно: щодня перевіряє"), ("Без реклами і безкоштовно.", "Безкоштовно для всіх."),
     ("Ми не продаємо дані й не показуємо реклами.", "Ми не продаємо дані. Реклама на сайті й у каналах завжди має позначку «Реклама» і не використовує даних про вас."),
 ]
-TEXT_FILES = ("index.html", "privacy.html", "misto.html", "scripts/bot.py", "scripts/city_pages.py", "scripts/misto.py", "scripts/pin_post.py")       # chat_setup and channel_promo say it about the chat: no advertising goes there, so it stays true
+TEXT_FILES = ("index.html", "privacy.html", "scripts/privacy.txt", "misto.html", "scripts/bot.py", "scripts/city_pages.py", "scripts/misto.py", "scripts/pin_post.py")       # chat_setup and channel_promo say it about the chat: no advertising goes there, so it stays true
 TAG = '<script defer src="ads_site.js"></script>\n'
 
 

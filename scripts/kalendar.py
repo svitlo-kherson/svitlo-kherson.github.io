@@ -263,7 +263,7 @@ def page(d, dat, links):
 <div class="btns"><a class="btn" href="{E(links["channel"])}">Telegram</a><a class="btn" href="{E(links["viber"])}">Viber</a><a class="btn" href="misto.html">Історії Херсона</a></div>
 <p>Сайт неофіційний, безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p></section>
 </main>
-{look.live("misto")}
+{look.live("sad")}
 {look.BAR}
 <script>{look.BASE_JS}{look.OLD_JS}{js}</script>
 </body>
