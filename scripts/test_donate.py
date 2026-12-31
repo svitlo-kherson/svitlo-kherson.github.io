@@ -125,6 +125,10 @@ for ab in ("", "🔴"):
     if [k["chat_id"] for k in got] != ["@svitlokherson", "@chat"] or not all(k["disable_notification"] for k in got) \
             or any(("reply_markup" in k) != (not ab) or ("20 ₴" in k["text"]) != (not ab) for k in got):
         bad.append(("midnight post", ab, got))
+    got = []
+    bot.midnight_post({}, now=datetime.datetime(2027, 1, 1, 0, 2, tzinfo=K), send=lambda m, **k: got.append(k) or {"message_id": 1})
+    if len(got) != 2 or any("на порозі" in k["text"] or "Новий рік настав!" not in k["text"] for k in got):
+        bad.append(("midnight post after midnight", got))
 bot.ab_line, bot.MID_ON = real_ab, real_mid
 print("\n".join(map(str, bad)) if bad else "donate: all OK")
 sys.exit(1 if bad else 0)

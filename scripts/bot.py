@@ -6595,9 +6595,10 @@ def midnight_post(st, now=None, send=None):
         print("bot: midnight post: reports not read", type(e).__name__)
         dark = False
     extra = {} if dark or ab_line() else {"reply_markup": {"inline_keyboard": [dn_amounts(DN_HOL), [{"text": "💛 Інша сума", "url": JAR}]]}}
+    text = MID_TEXT if now.month == 12 else MID_TEXT.replace("уже на порозі", "настав")      # the loop was busy at 23:59: it goes out after midnight
     for chat in ["@" + name] + ([_chat()] if _chat() else []):
         try:
-            r = (send or api)("sendMessage", chat_id=chat, text=MID_TEXT + (MID_ASK if extra else ""), disable_notification=True, **extra)
+            r = (send or api)("sendMessage", chat_id=chat, text=text + (MID_ASK if extra else ""), disable_notification=True, **extra)
             if chat == "@" + name and isinstance(r, dict) and r.get("message_id"):
                 POSTS.append(r["message_id"])
         except Exception as e:  # noqa: BLE001
