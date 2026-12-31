@@ -12,6 +12,7 @@ import time
 WAIT, PER_DAY, LONG = 30 * 60, 5, 1500
 B = lambda text, data: {"text": text, "callback_data": data}  # noqa: E731
 CANCEL = {"inline_keyboard": [[B("✕ Скасувати", "lt:x")]]}
+WRITE = {"inline_keyboard": [[B("✍️ Адміністратору", "lt:w")]]}
 AGAIN = {"inline_keyboard": [[B("✍️ Відповісти", "lt:w")]]}
 
 
@@ -38,7 +39,7 @@ def begin(st, h, chat):
     for k in ("adv", "ms", "col", "rk"):               # an unfinished form of another part must not take the letter
         ((st.get(k) or {}).get("w") or {}).pop(h, None)
     st.setdefault("lt", {}).setdefault("w", {})[h] = int(time.time())
-    _say(chat, "✍️ <b>Напишіть адміністратору</b>\n\nОпишіть усе одним повідомленням. Відповідь прийде сюди, у цей чат.\n\n"
+    _say(chat, "✍️ <b>Напишіть адміністратору</b>\n\nОпишіть усе одним повідомленням. Якщо потрібна відповідь, вона прийде сюди.\n\n"
                "<i>Адміністратор побачить ваш текст та ім’я в Telegram.</i>", CANCEL)
 
 
@@ -89,7 +90,7 @@ def private(st, msg):
     day, n = _count(st, h)
     cnt = {k: v for k, v in (lt.get("n") or {}).items() if v[0] == day}
     st["lt"]["n"] = {**cnt, h: [day, n + 1]}
-    _say(chat, "✅ <b>Передали адміністратору.</b>\nВідповідь прийде сюди.")
+    _say(chat, "✅ <b>Передали адміністратору.</b>\nЯкщо потрібна відповідь, вона прийде сюди.")
     return not bot.helpme.hot(text)                    # danger, violence: the phones of help at once too, not only the letter
 
 
