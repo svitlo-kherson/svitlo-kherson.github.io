@@ -5384,6 +5384,10 @@ ACC_MIN = 4                 # this many neighbours without light against the sch
 INFO = re.compile(r"аварі|ремонт|бригад|обіця|дадуть|дали\s+о|кабел|трансформатор|підстанц|сказали|сказал|кажуть|пошкодж|обрив|авари|обещ|ремонт", re.I)
 
 
+def _msgs(n):
+    return "повідомлення" if n % 10 in (1, 2, 3, 4) and n % 100 not in (11, 12, 13, 14) else "повідомлень"
+
+
 def neigh(n):
     """«4 сусіди», «5 сусідів», «21 сусід»."""
     return f"{n} " + ("сусід" if n % 10 == 1 and n % 100 != 11 else "сусіди" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "сусідів")
@@ -5526,10 +5530,12 @@ def accidents(st, now=None):
                                f"Світло мають дати орієнтовно о <b>{k[2]}</b>.")
             st["lb_dirty"] = 1
         elif a and a.get("mid") and not a.get("end"):
+            a["n"] = max(a.get("n", 0), n)         # the evening summary said «4 сусіди» (the first count) about an accident of fifteen
+            open_ = k[0] in ("on", "maybe")
             ons = {r["u"] for r in st["reports"] if r["s"] == sub and not r["off"] and r["t"] >= a["t"]}
-            if (k[0] == "on" and back_sure(st, sub, now, a["t"]) if TRUTH else len(ons) >= 2 and n <= 1) or (n == 0 and t - a["t"] > 3 * 3600):
+            if (open_ and back_sure(st, sub, now, a["t"]) if TRUTH else len(ons) >= 2 and n <= 1) or (n == 0 and t - a["t"] > 3 * 3600):
                 a["end"] = f"{now:%H:%M}"
-                ons = ons if not TRUTH or k[0] == "on" and back_sure(st, sub, now, a["t"]) else ()      # it just went quiet: nobody confirmed the light
+                ons = ons if not TRUTH or open_ and back_sure(st, sub, now, a["t"]) else ()      # it just went quiet: nobody confirmed the light
                 if ons and TRUTH:
                     a["end"] = back_time(st, sub, now, a["t"])
                 if ons and tp.get("light") and chat:
@@ -5544,7 +5550,7 @@ def accidents(st, now=None):
                               joy=True)        # the moment of relief: one tap, the sum is filled in
                 day = st.get("day") or {}
                 if day.get("d") == now.date().isoformat():
-                    day.setdefault("acc", []).append([sub, a.get("at", ""), a["end"], a.get("n", 0)])
+                    day.setdefault("acc", []).append([sub, a.get("at", ""), a["end"] if ons else "", a.get("n", 0)])      # "": it only went quiet
                 st["lb_dirty"] = 1
 
 
@@ -5684,7 +5690,7 @@ def evening_summary(st, now=None):
             accs.append([sb, a.get("at", ""), "досі", a.get("n", 0)])
     if accs:
         lines.append("⚠️ <b>Аварії за повідомленнями сусідів:</b>")
-        lines += [f"• <b>{sb}</b> — з {f} " + ("і досі" if e == "досі" else f"до {e}") + (f" ({neigh(n)})" if n else "") for sb, f, e, n in accs]
+        lines += [f"• <b>{sb}</b> — з {f}" + ("" if e else ",") + " " + ("і досі" if e == "досі" else f"до {e}" if e else "далі нових повідомлень не було") + (f" ({neigh(n)})" if n else "") for sb, f, e, n in accs]
     else:
         lines.append("✅ Аварій не за графіком сусіди сьогодні не помічали.")
     nj = _news()
@@ -5697,7 +5703,7 @@ def evening_summary(st, now=None):
     lines += ["", "📆 <b>Завтра (ХМВА):</b>"] + (list(dict.fromkeys(tomorrow)) or ["поки оголошень немає — бот напише, щойно з’являться"])
     n = day.get("n", 0)
     if n:
-        lines += ["", f"🙏 Сьогодні сусіди надіслали <b>{n}</b> повідомлень про світло — так інші бачать, де аварія. Дякуємо!"]
+        lines += ["", f"🙏 Сьогодні сусіди надіслали <b>{n}</b> {_msgs(n)} про світло — так інші бачать, де аварія. Дякуємо!"]
     if now.weekday() == 2:                     # a donate line on Wednesday only (Sunday has its own calm reminder) — not every evening
         lines += ["", f"❤️ Сайт і бот — без реклами, працюють на ваших донатах: <a href=\"{JAR}\">підтримати</a>"]
     try:
@@ -6472,7 +6478,12 @@ def midnight_post(st, now=None, send=None):
     if not MID_ON or not name or st.get("auto_off") or st.get(key):
         return
     st[key] = 1
-    extra = {} if ab_line() else {"reply_markup": {"inline_keyboard": [dn_amounts(DN_HOL), [{"text": "💛 Інша сума", "url": JAR}]]}}
+    try:                                       # neighbours without light, not by the schedule: no money either
+        dark = any(sched_now(x, now)[0] in ("on", "maybe") and len(off_since(st, x, now)) >= ACC_MIN for x in subs())
+    except Exception as e:  # noqa: BLE001
+        print("bot: midnight post: reports not read", type(e).__name__)
+        dark = False
+    extra = {} if dark or ab_line() else {"reply_markup": {"inline_keyboard": [dn_amounts(DN_HOL), [{"text": "💛 Інша сума", "url": JAR}]]}}
     for chat in ["@" + name] + ([_chat()] if _chat() else []):
         try:
             r = (send or api)("sendMessage", chat_id=chat, text=MID_TEXT + (MID_ASK if extra else ""), disable_notification=True, **extra)
@@ -6854,8 +6865,14 @@ def day_lines(sub, now):
     lines = []
     if ann:
         lines.append(f"📢 ХМВА оголосила: <b>{fmt(ann)}</b>")
+    nm, was = now.hour * 60 + now.minute, len(times)
+    cross = lambda a, b: a[0] < b[1] and b[0] < a[1]  # noqa: E731
+    # 31.12: «оголосила 06:00–09:00 · ще можливо 06:00–09:00», and at 6:30 «можливо 00:00–03:00»: only what is still to come and not announced
+    times = [w for w in times if _iv(*w)[1] > nm and not any(cross(_iv(*w), _iv(a, b)) for a, b in ann)]
     if times:
-        lines.append(("За графіком ще можливо: " if ann else "За графіком можливо: ") + f"<b>{fmt(times)}</b>")
+        lines.append(("За графіком ще можливо: " if ann or len(times) < was else "За графіком можливо: ") + f"<b>{fmt(times)}</b>")
+    elif was and not ann:
+        lines.append("За графіком сьогодні відключень більше немає 🙂")
     if not lines:
         lines.append("За графіком відключень немає 🙂")
     return lines
