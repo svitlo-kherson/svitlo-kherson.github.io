@@ -3625,7 +3625,7 @@ function seenAdd(){try{const t=+localStorage.getItem('gpv-seen-t')||0;if(Date.no
 /* New Year, 31.12 and 1.01 by Kyiv time only: its own words in the big block and in the reminder (event «Донат v6»); then the usual ones by themselves.
    The green / blue row under the answer stays as it is: its comparison runs until 7.01 */
 function dnNY(){try{const d=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit'}).format(new Date());
- return d==='31/12'?{h:'З наступаючим Новим роком!',y:'цього року'}:d==='01/01'?{h:'З Новим роком!',y:'минулого року'}:null}catch(e){return null}}
+ return d==='31/12'?{h:'З прийдешнім Новим роком!',y:'цього року'}:d==='01/01'?{h:'З Новим роком!',y:'минулого року'}:null}catch(e){return null}}
 function dnText(){const h=document.getElementById('thxh'),l=document.getElementById('thxl');if(!h||!l||(typeof DND==='function'&&DND()))return;const n=seenN(),v=DNV[DNVI],ny=dnNY();
  if(ny){h.innerHTML=`<span class="dhh" aria-hidden="true">🎄</span>${ny.h}`;l.textContent=`Цей сайт робить один херсонець у вільний час. Якщо сайт допомагав вам ${ny.y}, зробіть йому маленький новорічний подарунок, хоч 20\u00a0₴. Світла й тепла вашому дому!`;return}
  h.innerHTML=`<span class="dhh" aria-hidden="true">${v.ic}</span>${v.h}`;
