@@ -35,6 +35,13 @@ for x in OP:
     assert all(len(z["b"]) <= 11 and 0 <= z["x"] <= 100 and 0 <= z["y"] <= 100 and 1 < z["s"] <= 4 for z in x["z"]), x["k"]
 assert all(t.count('id="old-k"') == 1 for t in P.values())
 
+# the living picture at the bottom: a scene and words for every page, and city-live.js is built from the present sources
+LIVE = (ROOT / "city-live.js").read_text(encoding="utf-8")
+assert (ROOT / "scripts/live_scenes.js").read_text(encoding="utf-8") in LIVE, "node scripts/live.js"
+assert all(f"LS.{k} = " in LIVE and f"LSAY.{k} = " in LIVE for k in [*P, "misto"]) and all(f'data-s="{k}"' in t and "city-live.js" in t for k, t in P.items())
+_i = (ROOT / "index.html").read_text(encoding="utf-8")
+assert all(_i[_i.index(a):_i.index("\n", _i.index(a))] in LIVE for a in ("const NWT=[", "const fsRak=", "const fsBus=", "const FSC=[")), "node scripts/live.js"
+
 # water: «немає» only when the news of today is there; no strikes; an old day is named
 assert "Повідомлень про перебої немає" in P["voda"] and "Повідомлень про перебої немає" not in c.build(dict(NJ, date=Y), T)["voda"]
 w = {"id": 5, "url": "https://t.me/x/5", "at": "10:05", "d": T, "kind": "water", "text": "Внаслідок обстрілу пошкоджено насосну. Без води Таврійський мікрорайон."}

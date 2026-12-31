@@ -246,6 +246,9 @@ def sky_check(pw, url):
     pg = b.new_page(viewport={"width": 1366, "height": 800})
     for u in ("voda.html", "misto.html"):
         pg.goto(url.split("?")[0].rsplit("/", 1)[0] + "/" + u)
+        pg.wait_for_timeout(500)
+        if not pg.evaluate("document.querySelectorAll('#fsc .fm').length>2&&!/NaN|undefined/.test(document.getElementById('fsc').innerHTML)&&document.getElementById('fsay').textContent.length>9"):
+            bad(f"жива картина внизу {u}: не намалювалась")
         if pg.evaluate("document.querySelector('.skl').getBoundingClientRect().width") < 1300:
             bad(f"місто в шапці {u}: не на всю ширину")
     pg = b.new_page(viewport={"width": 384, "height": 800})
