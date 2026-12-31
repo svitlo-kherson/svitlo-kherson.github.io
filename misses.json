@@ -10,7 +10,7 @@
   {
    "q": "ушакова",
    "users": 6,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "learned",
    "fixed_as": "Ушакова"
   },
@@ -34,8 +34,8 @@
   },
   {
    "q": "комарова",
-   "users": 3,
-   "last": "2026-12-28",
+   "users": 4,
+   "last": "2026-12-31",
    "status": "learned",
    "fixed_as": "Комарова"
   },
@@ -44,12 +44,6 @@
    "users": 3,
    "last": "2026-12-28",
    "status": "in the file: Кременчуцька/Молодіжна / Молодіжна"
-  },
-  {
-   "q": "черга",
-   "users": 3,
-   "last": "2026-12-28",
-   "status": "needs a look: Черкаський / Червонопрапорна"
   },
   {
    "q": "гвардійської дивізії",
@@ -77,15 +71,28 @@
    "status": "not checked yet"
   },
   {
-   "q": "бородина",
+   "q": "старомлинна",
    "users": 3,
    "last": "2026-12-31",
+   "status": "learned",
+   "fixed_as": "Старомлинна"
+  },
+  {
+   "q": "польова",
+   "users": 3,
+   "last": "2026-12-31",
+   "status": "not checked yet"
+  },
+  {
+   "q": "бородина",
+   "users": 3,
+   "last": "2027-01-01",
    "status": "needs a look: Сорокіна / Городній"
   },
   {
    "q": "дорофева",
    "users": 3,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "not checked yet"
   },
   {
@@ -93,13 +100,6 @@
    "users": 2,
    "last": "2026-12-22",
    "status": "no close street in the file (a renamed street? not in the file?)"
-  },
-  {
-   "q": "старомлинна",
-   "users": 2,
-   "last": "2026-12-24",
-   "status": "learned",
-   "fixed_as": "Старомлинна"
   },
   {
    "q": "ливарна",
@@ -123,12 +123,6 @@
   },
   {
    "q": "паровозна",
-   "users": 2,
-   "last": "2026-12-28",
-   "status": "not checked yet"
-  },
-  {
-   "q": "польова",
    "users": 2,
    "last": "2026-12-28",
    "status": "not checked yet"
@@ -159,70 +153,88 @@
    "status": "not checked yet"
   },
   {
-   "q": "вищнева",
+   "q": "кольцова",
    "users": 2,
    "last": "2026-12-31",
+   "status": "not checked yet"
+  },
+  {
+   "q": "вищнева",
+   "users": 2,
+   "last": "2027-01-01",
    "status": "needs a look: Вишнева / Вишневий"
   },
   {
    "q": "комкова",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "learned",
    "fixed_as": "Комкова"
   },
   {
    "q": "береславске",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "needs a look: Бериславське / Бериславський"
   },
   {
    "q": "лавренева",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
+   "status": "not checked yet"
+  },
+  {
+   "q": "полевая",
+   "users": 2,
+   "last": "2027-01-01",
    "status": "not checked yet"
   },
   {
    "q": "шпака",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "not checked yet"
   },
   {
    "q": "молочна балка",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "not checked yet"
   },
   {
    "q": "гетмански",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "not checked yet"
   },
   {
    "q": "рхерсону",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "not checked yet"
   },
   {
    "q": "нефтяников",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "not checked yet"
   },
   {
    "q": "стари укрндиз",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
    "status": "not checked yet"
   },
   {
    "q": "сонячне пионерска",
    "users": 2,
-   "last": "2026-12-31",
+   "last": "2027-01-01",
+   "status": "not checked yet"
+  },
+  {
+   "q": "покришка",
+   "users": 2,
+   "last": "2027-01-01",
    "status": "not checked yet"
   }
  ]
