@@ -14,7 +14,8 @@ import urllib.parse
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import city_look as look  # noqa: E402
+import city_look as look
+import extra_pages  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "https://svitlo-kherson.github.io/"
@@ -213,15 +214,15 @@ def archive(d, today):
 <style>
 {CSS}{CSS_P}</style>
 </head>
-<body class="k-misto">
+<body class="k-arkhiv">
 <header><div>{look.HOME}
 <h1>Раніше на сайті</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
 <main>
 <nav aria-label="Розділи"><a href="misto.html">Нові історії</a>{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
 </main>
+{look.live("arkhiv")}
 {look.BAR}
-<script src="city-live.js" defer></script>
 <script>{look.BASE_JS}</script>
 </body>
 </html>
@@ -290,6 +291,7 @@ def main(today=None):
     new["index.html"] = re.sub(r"<!--DAY-->.*?<!--/DAY-->", lambda m: f"<!--DAY-->{day_line(today)}<!--/DAY-->", index, count=1, flags=re.S)
     d = json.loads((pathlib.Path(__file__).parent / "rubrics.json").read_text(encoding="utf-8"))
     new["index.html"] = re.sub(r"<!--STORY-->.*?<!--/STORY-->", lambda m: f"<!--STORY-->{story(d, today)}<!--/STORY-->", new["index.html"], count=1, flags=re.S)
+    new.update(extra_pages.build(CSS, THEME, SITE))
     for f, t in new.items():
         p = ROOT / f
         if not p.exists() or p.read_text(encoding="utf-8") != t:
