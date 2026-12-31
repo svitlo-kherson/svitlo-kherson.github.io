@@ -74,6 +74,14 @@ def schedule_problems():
             "а нового файлу на ksoe.com.ua немає або він не прочитався. Години з оголошень люди бачать правильно"]
 
 
+def tariff_problems(now):
+    try:
+        import tariffs
+        return tariffs.problems(now.date())
+    except Exception as e:  # noqa: BLE001
+        return [f"Не прочитався tariffs.json ({type(e).__name__})"]
+
+
 def network_problems():
     """Facebook and Viber refuse posts silently when a key stops working: three refusals in a row are told."""
     try:
@@ -112,7 +120,7 @@ def data_problems(now):
             out.append("Бот у Telegram не відповідає — можливо, токен змінився (секрет TELEGRAM_TOKEN)")
     except Exception:  # noqa: BLE001
         pass
-    return out + schedule_problems() + network_problems()
+    return out + schedule_problems() + network_problems() + tariff_problems(now)
 
 
 def site_searches(now):

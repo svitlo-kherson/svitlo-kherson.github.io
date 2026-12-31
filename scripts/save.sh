@@ -7,7 +7,7 @@ NOW=$(TZ=Europe/Kyiv date '+%Y-%m-%d %H:%M')
 git config user.name "gpv-bot"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-PAGES="voda.html transport.html robota.html vyplaty.html telefony.html oholoshennia.html retsepty.html"      # city pages made from the news: they go with the commit of the news
+PAGES="voda.html transport.html robota.html vyplaty.html telefony.html oholoshennia.html retsepty.html taryfy.html"      # city pages made from the news: they go with the commit of the news
 python3 scripts/phonefix.py || echo "телефони на сторінках не оновились"      # the numbers the owner changed with /telefon
 python3 scripts/city_pages.py || git checkout -q -- $PAGES
 
@@ -63,6 +63,7 @@ git add data.json index.html checked.json misto.html misto-arkhiv.html kalendar.
 [ -f sitemap.xml ] && git add sitemap.xml
 [ -f rates.json ] && git add rates.json
 [ -f phones.json ] && git add phones.json
+[ -f tariffs.json ] && git add tariffs.json
 [ -f tg.json ] && git add tg.json
 [ -f news.json ] && git add news.json
 for f in gev.json gev.pdf gev.xls gev.txt; do [ -f "$f" ] && git add "$f"; done

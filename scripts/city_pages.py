@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""voda.html, transport.html, robota.html, telefony.html, vyplaty.html, oholoshennia.html, retsepty.html — a page of its own for each city question people type into Google.
+"""voda.html, transport.html, robota.html, telefony.html, vyplaty.html, oholoshennia.html, retsepty.html, taryfy.html — a page of its own for each city question people type into Google.
 
 Made from news.json (water, transport, vacancies), from the phone lists of index.html (one place to correct a number) and from
 notices.json (what the owner has approved in the bot, see notices.py) and city_aid.json (payments and documents: official sources only, each with a link and the day it was checked). save.sh runs this before every
@@ -22,6 +22,7 @@ import seo_day  # noqa: E402
 import mova  # noqa: E402
 import phonefix  # noqa: E402
 import recipes  # noqa: E402
+import tariffs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -53,6 +54,7 @@ CSS_OF = {
 .s112{background:linear-gradient(135deg,#2c4fb8,#5c80e8)}.s101{background:linear-gradient(135deg,#a83a1c,#cf5a2c)}.s102{background:linear-gradient(135deg,#1d4f8f,#2f78c4)}.s103{background:linear-gradient(135deg,#a82f4c,#cc4c69)}.s104{background:linear-gradient(135deg,#0d6d76,#1a8d95)}@media(min-width:620px){.sos{grid-template-columns:repeat(4,1fr)}}""",
     "vyplaty": """.chg .box{justify-content:space-between}.chg .box span,.chg .box small{text-wrap:balance}.chg .box b{font-size:24px;color:var(--link);white-space:nowrap}.chl ul{list-style:none;margin:6px 0 14px!important;padding:0}.chl ul+h3{margin-top:22px}.chl li{padding:3px 0;text-wrap:balance}""", "oholoshennia": """.note{position:relative;margin:22px 0 14px;padding-top:24px}.note::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 3px,var(--c2) 4px);box-shadow:0 3px 4px #0005}.stepn{counter-reset:n}.stepn .box::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;font-weight:700;font-size:21px}.stepn .box{font-size:16px;padding:12px 6px}""",
     "retsepty": recipes.CSS,
+    "taryfy": tariffs.CSS,
 }
 JS_OF = {
     "voda": """(function(){var p=2,d=3,B='<svg viewBox="0 0 30 58"><path d="M11 9h8v5c5 2 8 5 8 10v28a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V24c0-5 3-8 8-10z" fill="#4aa3e8" fill-opacity=".55" stroke="#4aa3e8" stroke-width="2"/><path d="M4 28h22v23a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d8fe0"/><rect x="9" y="3" width="12" height="6" rx="2" fill="#1f6fb8"/></svg>',$=function(i){return document.getElementById(i)},w=function(n,a,b,c){var x=n%100,y=n%10;return x>10&&x<20?c:y==1?a:y>1&&y<5?b:c};
@@ -83,6 +85,7 @@ if(!y.length&&(h.indexOf(q)>=0||k.some(function(x){return h.indexOf(x)>=0})))y=A
 if(f.value)f.oninput()})();""",
     "oholoshennia": """(function(){var B=[].slice.call(document.querySelectorAll('[data-k]')),G=[].slice.call(document.querySelectorAll('[data-g]')),k='';B.forEach(function(b){b.onclick=function(){k=k==b.dataset.k?'':b.dataset.k;B.forEach(function(x){x.setAttribute('aria-pressed',x.dataset.k==k)});G.forEach(function(g){g.hidden=!!k&&g.dataset.g!=k})}})})();""",
     "retsepty": recipes.JS,
+    "taryfy": tariffs.js(),
 }
 # the only script: a page opened from memory says so, and a page left open is loaded again when the person comes back to it
 JS = """(function(){var d=document.body.dataset.day,t=Date.now(),k=function(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv'}).format(new Date())};
@@ -362,6 +365,10 @@ def retsepty(nj, today, ph):
     return recipes.body(json.loads((Path(__file__).parent / "links.json").read_text(encoding="utf-8"))["chat"])
 
 
+def taryfy(nj, today, ph):
+    return tariffs.body(today)
+
+
 BOT = "https://t.me/svitlokherson_bot?start="
 KIND_NOTE = {"sell": "речі, техніку, меблі", "give": "безкоштовно сусідам", "master": "ремонт, допомога"}
 HOW = """
@@ -372,6 +379,9 @@ RULES = """
 """ + tiles([("💸", "Не платіть наперед", "незнайомим людям"), ("🔐", "Коди нікому", "код із SMS, CVV і PIN картки"), ("🏠", "Адресу не пишіть", "називайте лише тому, з ким домовилися"), ("🚩", "Щось не так?", "Натисніть «Відповісти через бота», там є «Поскаржитися»")], "g2 w4")
 
 HEAD = {
+    "taryfy": ("Тарифи в Херсоні: світло, газ, вода, тепло для населення", "Тарифи в Херсоні",
+               "Скільки коштують світло, газ, вода й тепло в Херсоні для населення, нічний тариф, доставка газу, калькулятор платіжки. З датою перевірки й джерелом.",
+               "Скільки коштують світло, газ, вода й тепло."),
     "retsepty": ("Рецепти: борщ, голубці, вареники, торти, соління, страви Херсона", "Рецепти наших бабусь",
                  "Домашні рецепти: херсонська юшка, квашені кавуни, борщі, голубці, пироги, торти, соління та страви без світла. З продуктами й кроками.",
                  "Перше, друге, пироги, торти, соління. По‑нашому, по‑херсонськи."),
