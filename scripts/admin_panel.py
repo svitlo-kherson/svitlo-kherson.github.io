@@ -19,7 +19,7 @@ NOW = []                        # not empty while a post by the clock goes out: 
 CITY = {"weekly_extra", "city_rubric", "sunday_post", "pin_post", "weather_post", "weekly_channel", "market_digest", "newyear_post",
         "xmas_post", "holiday_post", "water_post", "ideas_hello", "new_topics_hello", "meet_hello", "daily_prompt", "chat_question", "weekly_personal",
         "monthly_thanks", "weekly_quiz", "jobs_digest", "remind_donate", "citymenu.daily", "citymenu.hello", "lively.weekly_talk", "lively.invite",
-        "city_week.run", "columns.run", "ads.run", "masters.invite"}
+        "city_week.run", "city_week.chat_invite", "columns.run", "ads.run", "masters.invite"}
 MENU = [[("📥 Черга", "cherga"), ("🗓 План на тиждень", "plan")], [("🩺 Чи все працює", "stan"), ("📈 Цифри тижня", "stats")],
         [("⛔ Заблоковані", "bans"), ("🔒 Чат", "chat")], [("🗑 Видалити останній пост", "undo"), ("🤔 Не зрозумів", "miss")],
         [("🔗 Посилання", "links"), ("🛠 Усі команди", "help")]]
@@ -126,6 +126,8 @@ def week(st, now, days=7):
             add(18, 19, "lively.weekly_talk", "💬 Питання в чаті: " + lively.QUESTIONS[tk.get("i", 0) % len(lively.QUESTIONS)], tk.get("d") == iso)
         if city_week.ON and wd == 5 and not hol:
             add(city_week.HOUR, city_week.HOUR + 1, "city_week.run", "🌇 Тиждень у Херсоні", (st.get("cw") or {}).get("d") == iso)
+        if iso == city_week.CHAT_DAY:
+            add(18, 21, "city_week.chat_invite", "📣 У чаті: запрошення в канал (18:30)", bool((st.get("cw") or {}).get("ci")))
         if wd == 6:
             if sunday.ON and not own and not hol and not (rubric.ON and rubric.greeting(d)):
                 add(sunday.FROM, sunday.TILL, "sunday_post", "🖼 Недільна картинка", (st.get("sun") or {}).get("d") == iso)
