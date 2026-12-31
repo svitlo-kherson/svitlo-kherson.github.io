@@ -20,6 +20,7 @@ import city_look as look  # noqa: E402
 import misto  # noqa: E402
 import seo_day  # noqa: E402
 import mova  # noqa: E402
+import phonefix  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -115,6 +116,7 @@ def phones():
                   ("Швидка", "екстрена", "103", "103"), ("Запах газу", "екстрена", "104", "104")]
     out["power"] = [("Херсонобленерго", "аварія, немає світла не за графіком", "+380552480620", "(0552) 48-06-20"),
                     ("Херсонобленерго", "другий номер", "+380552480606", "(0552) 48-06-06")]
+    out["power"] = [(a, b, *(phonefix.fix(x, True) for x in c)) for a, b, *c in out["power"]]
     return out
 
 
@@ -428,7 +430,7 @@ def build(nj=None, today=None):
     today = today or datetime.datetime.now(KYIV).date().isoformat()
     nj = json.loads((ROOT / "news.json").read_text(encoding="utf-8")) if nj is None else nj
     links, ph = json.loads((Path(__file__).parent / "links.json").read_text(encoding="utf-8")), phones()
-    return {k: page(k, nj, today, ph, links) for k, _ in PAGES}
+    return {k: phonefix.fix(page(k, nj, today, ph, links), True) for k, _ in PAGES}
 
 
 def main():

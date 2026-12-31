@@ -1,5 +1,5 @@
 """The owner's panel (30.12.2026, seven points approved by the owner). In private, the owner only:
-  /admin — one menu with buttons, /cherga — everything that waits for the owner's decision, /plan — the posts of the coming week with
+  /admin — one menu with buttons, /cherga — letters without an answer and everything that waits for the owner's decision, /plan — the posts of the coming week with
   «Пропустити», /post 18:00 TEXT — a post at a given time, /stop and /start_all — all posts and mailings except those about the light,
   /bans — who is blocked or read-only, with «Повернути». In the chat, in reply: /warn — the third within 30 days = 24 hours read-only.
 State in bot.json: stop (since when), skip ["2027-01-05|lively.weekly_talk"]; encrypted (bot.PRIVATE): pl — posts by the clock,
@@ -21,7 +21,7 @@ CITY = {"weekly_extra", "city_rubric", "sunday_post", "pin_post", "weather_post"
         "monthly_thanks", "weekly_quiz", "jobs_digest", "remind_donate", "citymenu.daily", "citymenu.hello", "lively.weekly_talk", "lively.invite",
         "city_week.run", "city_week.chat_invite", "columns.run", "ads.run", "masters.invite"}
 MENU = [[("📥 Черга", "cherga"), ("🗓 План на тиждень", "plan")], [("🩺 Чи все працює", "stan"), ("📈 Цифри тижня", "stats")],
-        [("⛔ Заблоковані", "bans"), ("🔒 Чат", "chat")], [("🗑 Видалити останній пост", "undo"), ("🤔 Не зрозумів", "miss")],
+        [("⛔ Заблоковані", "bans"), ("📞 Змінити телефон", "telefon")], [("🔒 Чат", "chat"), ("🤔 Не зрозумів", "miss")], [("🗑 Видалити останній пост", "undo")],
         [("🔗 Посилання", "links"), ("🛠 Усі команди", "help")]]
 RUN = {"chat_off": "/chat off", "chat_on": "/chat on"}
 
@@ -269,10 +269,11 @@ def waiting(st):
     """[(when, send)] — what waits for the owner, the oldest first; send(chat) shows it again with its own buttons."""
     import admin_cmds
     import columns
+    import letters
     import lively
     import masters
     import notices
-    out = []
+    out = letters.waiting(st)                      # people's letters, until they are answered or closed
 
     def card(at, make, *a):
         out.append((at, lambda chat: _say2(chat, *make(*a))))
@@ -309,9 +310,9 @@ def _say2(chat, text, kb):
 def cherga(st, chat, most=8):
     q = waiting(st)
     if not q:
-        _say(chat, "✅ Нічого не чекає на ваше рішення.")
+        _say(chat, "✅ Нічого не чекає: ні листів без відповіді, ні рішень.")
         return
-    _say(chat, f"📥 <b>Чекає на ваше рішення: {len(q)}</b>" + (f"\nПоказую {most} найдавніших, решта — після них: /cherga" if len(q) > most else ""))
+    _say(chat, f"📥 <b>Чекає на вас: {len(q)}</b>" + (f"\nПоказую {most} найдавніших, решта — після них: /cherga" if len(q) > most else ""))
     for _, send in q[:most]:
         try:
             send(chat)
@@ -391,9 +392,12 @@ def menu(st, chat):
          "✍️ Пост у канал: /post ТЕКСТ\n⏰ За часом: /post 18:00 ТЕКСТ\n📢 Ще й на сайт: /news ТЕКСТ\n🔴 Термінове: /alert ТЕКСТ", *rows)
 
 
-def private(st, chat, cmd):
+def private(st, chat, cmd, arg=""):
     """→ True when it was one of these commands."""
-    if cmd == "plan":
+    if cmd == "telefon":
+        import phonefix
+        phonefix.command(st, chat, arg)
+    elif cmd == "plan":
         text, kb = plan(st)
         import bot
         bot.api("sendMessage", chat_id=chat, text=text, reply_markup=kb)
@@ -420,6 +424,9 @@ def tap(st, cb, act, k):
         if k.split("|")[-1] in CITY and k[:10] >= _now().date().isoformat():
             _toggle(st, k)
         bot.redraw(chat, mid, *plan(st))
+    elif act in ("ph", "pg", "pb"):
+        import phonefix
+        phonefix.tap(st, chat, act, k)
     elif act == "pn":
         _publish(st, chat, k)
     elif act == "px":

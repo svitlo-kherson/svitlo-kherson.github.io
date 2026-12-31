@@ -17,8 +17,9 @@ NAME = "svitlokherson_bot"
 RIGHT = {"del": "can_delete_messages", "mute": "can_restrict_members", "unmute": "can_restrict_members", "warn": "can_restrict_members", "ban": "can_restrict_members"}
 CHAT_MENU = [("del", "🗑 Прибрати повідомлення (у відповідь на нього)"), ("warn", "⚠️ Попередження: після третього доба мовчання"), ("mute", "🔇 Лише читання: /mute, /mute 3, /mute 7d"),
              ("unmute", "🔊 Знову дозволити писати"), ("ban", "⛔ Заблокувати в чаті"), ("porada", "💡 Порада тижня: спитати автора")]
-OWNER_MENU = [("admin", "🛠 Панель з кнопками"), ("cherga", "📥 Що чекає на ваше рішення"), ("plan", "🗓 Пости на тиждень"),
+OWNER_MENU = [("admin", "🛠 Панель з кнопками"), ("cherga", "📥 Листи без відповіді й рішення"), ("plan", "🗓 Пости на тиждень"),
               ("stop", "⏸ Зупинити всі пости, крім світла"), ("start_all", "▶️ Увімкнути все"), ("bans", "⛔ Заблоковані й ті, хто мовчить"),
+              ("telefon", "📞 Змінити телефон на сайті й у боті"),
               ("news", "📢 Новина на сайт і в канал"), ("alert", "🔴 Термінове: смуга на сайті + канал"), ("post", "✍️ Пост тільки в канал (можна /post 18:00 …)"),
               ("edit", "✏️ Виправити свій останній пост"), ("undo", "🗑 Видалити останній пост"), ("poll", "📊 Опитування в каналі"),
               ("stan", "🩺 Чи все працює"), ("stats", "📈 Підписники і цифри тижня"), ("chat", "🔒 Закрити чат на час (off / on)"),
@@ -367,7 +368,7 @@ def private(st, chat, cmd, text):
     elif cmd == "chat":
         chat_switch(st, chat, re.sub(r"^/chat(?:@\w+)?\s*", "", text).strip().lower())
     else:
-        return admin_panel.private(st, chat, cmd)
+        return admin_panel.private(st, chat, cmd, re.sub(r"^/\w+(?:@\w+)?\s*", "", text).strip())
     return True
 
 
