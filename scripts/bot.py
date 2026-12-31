@@ -1081,12 +1081,15 @@ def fw_add(st, admin, sent, person):
         fw.pop(k, None)
 
 
+SUBS_MAX = 6          # підчерги of one person: home, work, parents… (as many as saved addresses on the site)
+
+
 def subscribe(st, uid, sub):
     d = st.setdefault("sb", {})
     h = who(uid)
     e = d.setdefault(h, {"c": _enc(uid), "s": []})
     if sub not in e["s"]:
-        e["s"] = (e["s"] + [sub])[-3:]
+        e["s"] = (e["s"] + [sub])[-SUBS_MAX:]
     return e["s"]
 
 
@@ -1105,7 +1108,9 @@ SUB_KB = {"inline_keyboard": SOUND_KB["inline_keyboard"] + [[{"text": "🌅 І �
 LEADS = (15, 30, 60, 0)
 
 
-NAMES = ("🏠 Дім", "👵 Мама", "👪 Батьки", "💼 Робота", "🧒 Діти", "🌳 Дача")       # ready names only: a typed one could hold an address or a surname
+NAMES = ("🏠 Дім", "👵 Мама", "👪 Батьки", "💼 Робота", "🧒 Діти", "🌳 Дача",
+         "👨 Тато", "👵 Бабуся", "👫 Друзі", "🚪 Сусіди", "❤️ Рідні", "📍 Інша адреса")
+# ready names only: a typed one could hold an address or a surname. New ones go to the END: bot.json keeps the number
 
 
 def label(st, h, sub):
@@ -1134,7 +1139,7 @@ def set_name(st, h, sub, i):
 
 
 def names_view(st, h, e, sub=""):
-    """«🏷 Назвати підчерги»: which one, then six ready names; the same message is redrawn."""
+    """«🏷 Назвати підчерги»: which one, then the ready names; the same message is redrawn."""
     mine = e.get("s", [])
     sub = sub or (mine[0] if len(mine) == 1 else "")
     back = [{"text": "‹ Назад", "callback_data": "st_view"}]
@@ -1203,7 +1208,7 @@ def settings_tap(st, cb, data):
             pass
         return
     say, h = "", who(cb["from"]["id"])
-    nm_ = re.fullmatch(r"st_nm(?:_([\d.]+)(?:_(\d|x))?)?", data)
+    nm_ = re.fullmatch(r"st_nm(?:_([\d.]+)(?:_(\d{1,2}|x))?)?", data)
     if nm_:
         sub, i = nm_.group(1) or "", nm_.group(2)
         if sub not in e.get("s", []):
@@ -2842,14 +2847,14 @@ def onlight_answer(st, msg, chat, uid, text):
     if NOT_ON.search(text) or NOLIGHT.search(text) or HEARSAY.search(text) or A_WHILE.search(text):
         return False
     explicit = list(dict.fromkeys(known_subs(st, uid, text, nosub=True)))[:3]
-    use = explicit or list(dict.fromkeys(known_subs(st, uid, text)))[:3]       # a підчерга in the text, an ADDRESS in it, or saved subscriptions
+    use = explicit or list(dict.fromkeys(known_subs(st, uid, text)))[:SUBS_MAX]       # a підчерга in the text, an ADDRESS in it, or saved subscriptions
     if not use:
         api("sendMessage", chat_id=chat, text="💡 <b>Дякуємо! А яка у вас підчерга?</b> Натисніть свою — запишемо, що світло є.\n\n"
                                               "Не знаєте підчергу — напишіть адресу, наприклад «Перекопська 146».", reply_markup=sub_keyboard("on"))
         forward_to_admins(msg, st, "«світло є» — запитав підчергу (не вказана)")
         return True
     if not explicit and len(use) > 1:
-        ask_report_sub(chat, use, off=False)
+        ask_report_sub(st, uid, chat, use, off=False)
         return True
     out, notes = [], []
     for sb in use:
@@ -2927,13 +2932,13 @@ def known_subs(st, uid, text, nosub=False):
         pass
     if nosub:
         return []                 # an address from the site that is not in the file: ask, never the subscription's підчерга
-    return (((st.get("sb") or {}).get(who(uid)) or {}).get("s") or [])[:3]
+    return (((st.get("sb") or {}).get(who(uid)) or {}).get("s") or [])[:SUBS_MAX]
 
 
-def ask_report_sub(chat, choices, off):
+def ask_report_sub(st, uid, chat, choices, off):
     """An untargeted light report with several saved підчерги needs one explicit choice."""
     verb = "немає світла" if off else "світло є"
-    rows = [[{"text": f"{'🔌' if off else '💡'} {verb.capitalize()} — {sub}",
+    rows = [[{"text": f"{'🔌' if off else '💡'} {verb.capitalize()} — {named(st, who(uid), sub)}",
               "callback_data": f"{'off' if off else 'on'}_{sub}"}] for sub in choices]
     api("sendMessage", chat_id=chat,
         text="У вас збережено кілька підчерг. Щоб я записав повідомлення правильно, оберіть одну нижче або надішліть адресу:",
@@ -3028,7 +3033,7 @@ STATUS_Q = re.compile(r"(?:що|шо|что|чо|як|как)\s+(?:там\s+)?(?
 def impatient_answer(st, chat, uid, text, city=False):
     """«Що ти мовчиш?», «Ало», «Яка причина?», «Коли дадуть?» during an outage (27.12: people felt ignored): what we know for their
     підчерга right now, and who knows the reason."""
-    mine = known_subs(st, uid, text)
+    mine = known_subs(st, uid, text)[:3]
     if not mine:                                    # their latest report in the last 6 hours tells the підчерга too
         h = who(uid)
         rep = [r for r in st.get("reports") or [] if r.get("u") == h and time.time() - r.get("t", 0) < 6 * 3600]
@@ -3063,7 +3068,7 @@ def auto_reply(st, msg, chat, uid, text):
     kind = next((k for k, rx in INTENTS if rx.search(text)), None)
     if not kind:
         return False, None
-    mine = known_subs(st, uid, text)
+    mine = known_subs(st, uid, text)[:3]
     if kind == "thanks":
         api("sendMessage", chat_id=chat, text="💛 Будь ласка! Радий допомогти. Якщо знадобиться — пишіть адресу або натискайте кнопки внизу.", reply_markup=MENU)
         dk = st.setdefault("dnk", {})              # a gentle ask for a donation: only at a «thank you», once in 30 days per person
@@ -3151,9 +3156,9 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
     """«Світла немає», «чому нема світла», «світла немає не за графіком»: record it for the person's підчерга and say
     plainly whether this is the schedule, a ХМВА announcement or something else (an accident)."""
     explicit = list(dict.fromkeys(known_subs(st, uid, text, nosub=True)))[:3]
-    use = explicit or list(dict.fromkeys(known_subs(st, uid, text, nosub)))[:3]  # a підчерга, address, or saved subscription
+    use = explicit or list(dict.fromkeys(known_subs(st, uid, text, nosub)))[:SUBS_MAX]  # a підчерга, address, or saved subscription
     if not nosub and not explicit and len(use) > 1:
-        ask_report_sub(chat, use, off=not on)
+        ask_report_sub(st, uid, chat, use, off=not on)
         return True
     if not explicit and gone_village(text):              # «Антонівка, Садова 5 немає світла»: never the city's Садова
         gone_village_say(chat, gone_village(text), report="on" if on else "off")
@@ -3817,7 +3822,7 @@ def handle_private(st, msg):
         e = (st.get("sb") or {}).get(who(uid)) or {}
         mine = [x for x in e.get("s", []) if x in subs()]
         if mine:
-            for x in mine[:3]:
+            for x in mine[:SUBS_MAX]:
                 n_ = label(st, who(uid), x)
                 api("sendMessage", chat_id=chat, text=(f"<b>{n_}</b>\n" if n_ else "") + status_folded(x), reply_markup=status_kb(x))
         else:
@@ -3827,7 +3832,7 @@ def handle_private(st, msg):
     if cmd == "nemae":
         e = (st.get("sb") or {}).get(who(uid)) or {}
         mine = [x for x in e.get("s", []) if x in subs()]
-        kb = {"inline_keyboard": [[{"text": f"🔌 Немає світла — {named(st, who(uid), x)}", "callback_data": f"off_{x}"}] for x in mine[:3]] +
+        kb = {"inline_keyboard": [[{"text": f"🔌 Немає світла — {named(st, who(uid), x)}", "callback_data": f"off_{x}"}] for x in mine[:SUBS_MAX]] +
               [[{"text": "Інша підчерга", "callback_data": "pick"}]]} if mine else sub_keyboard("off")
         api("sendMessage", chat_id=chat, text="🔌 <b>У якій підчерзі немає світла?</b>\nКоли повідомить кілька сусідів, це побачать усі на сайті.", reply_markup=kb)
         return
@@ -6866,7 +6871,7 @@ def morning_digest(st, now=None):
         if not uid or not mine:
             continue
         parts = []
-        for sub in mine[:3]:
+        for sub in mine[:SUBS_MAX]:
             parts.append(f"<b>Підчерга {named(st, h, sub)}</b>\n" + "\n".join(day_lines(sub, now)))
         hol = {(12, 25): "🎄 <b>З Різдвом Христовим!</b> ", (1, 1): "🎄 <b>З Новим роком!</b> "}.get((now.month, now.day), "")
         text = (f"{hol}🌅 <b>Доброго ранку!</b> Сьогодні, {_day(now.date())}:\n\n" + "\n\n".join(parts) +
@@ -6933,7 +6938,7 @@ def weekly_personal(st, now=None):
         if not uid or not mine:
             continue
         lines = []
-        for sub in mine[:3]:
+        for sub in mine[:SUBS_MAX]:
             mins, nd = week_minutes(st, sub, now)
             row = f"<b>{named(st, h, sub)}</b>: "
             row += (f"без світла ≈ <b>{round(mins / 60)} год</b> за {nd} {'день' if nd == 1 else 'дні' if 2 <= nd <= 4 else 'днів'} "
