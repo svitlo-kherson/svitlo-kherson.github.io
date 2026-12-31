@@ -20,6 +20,7 @@ import city_look as look  # noqa: E402
 import misto  # noqa: E402
 import seo_day  # noqa: E402
 import mova  # noqa: E402
+import phonefix  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -115,6 +116,7 @@ def phones():
                   ("Швидка", "екстрена", "103", "103"), ("Запах газу", "екстрена", "104", "104")]
     out["power"] = [("Херсонобленерго", "аварія, немає світла не за графіком", "+380552480620", "(0552) 48-06-20"),
                     ("Херсонобленерго", "другий номер", "+380552480606", "(0552) 48-06-06")]
+    out["power"] = [(a, b, *(phonefix.fix(x, True) for x in c)) for a, b, *c in out["power"]]
     return out
 
 
@@ -220,9 +222,9 @@ def transport(nj, today, ph):
     else:
         out += '<article class="lead"><b class="big">Маршрути з’являться зранку</b><p>ХМВА оголошує їх щодня, зазвичай близько 8:30.</p></article>'
     return out + f"""
-<h2 id="taksi">Соціальне таксі</h2><p>Безплатно для літніх і маломобільних людей.</p>
+<h2 id="taksi">Соціальне таксі</h2><p>Безкоштовно для літніх і маломобільних людей.</p>
 <article>{rows(ph["pg2"], "Соціальне таксі")}</article>
-<h2 id="vyizd">Виїхати з міста</h2><p>Поїзди й безплатна евакуація.</p>
+<h2 id="vyizd">Виїхати з міста</h2><p>Поїзди й безкоштовна евакуація.</p>
 <article>{rows(ph["pg3"], "Укрзалізниця")}{rows(ph["pg2"], "Евакуація")}</article>
 <article><h3>Коли рух змінюється</h3><p>Тролейбуси зупиняються, якщо немає струму в контактній мережі. Тоді їдьте автобусом. Зміни протягом дня з’являються на цій сторінці вгорі.</p></article>
 """
@@ -331,14 +333,14 @@ def vyplaty(nj, today, ph):
     return (changes(d.get("news"), today) + f'<h2>Що вас стосується?</h2><p>Натисніть, і лишиться тільки потрібне.</p><div class="g3" data-js hidden>{who}</div>' + out +
             '<article class="lead bad"><span class="ico">🛑</span><b class="big">Обережно, шахраї</b><p>Держава не просить переказати гроші, щоб отримати виплату. Нікому не кажіть код із SMS, CVV і PIN картки. '
             "Не заходьте в банк чи Дію за посиланням із повідомлення.</p></article>" +
-            f'<h2>Не знаєте, куди звернутися?</h2><p>Порадять безплатно.</p><article>{rows(ph["pg1"], "Урядова", "Пенсійний", "ЦНАП")}{rows(ph["pg2"], "Правова")}</article>')
+            f'<h2>Не знаєте, куди звернутися?</h2><p>Порадять безкоштовно.</p><article>{rows(ph["pg1"], "Урядова", "Пенсійний", "ЦНАП")}{rows(ph["pg2"], "Правова")}</article>')
 
 
 def oholoshennia(nj, today, ph):
     import notices
     f = ROOT / "notices.json"
     xs = [x for x in (json.loads(f.read_text(encoding="utf-8")).get("items") or [] if f.exists() else []) if x.get("k") in notices.KINDS]
-    add = (f'<article class="lead"><span class="ico">📌</span><b class="big">Подати оголошення</b><p>Безплатно, через нашого бота в Telegram. Без адреси й телефону: люди відповідають через бота, їхні повідомлення бачите тільки ви.</p>'
+    add = (f'<article class="lead"><span class="ico">📌</span><b class="big">Подати оголошення</b><p>Безкоштовно, через нашого бота в Telegram. Без адреси й телефону: люди відповідають через бота, їхні повідомлення бачите тільки ви.</p>'
            f'<p><a class="btn" href="{BOT}ogo" target="_blank" rel="noopener">Подати оголошення</a></p></article>')
     if not xs:
         return (add + "<h2>Оголошень поки немає</h2><p>Будьте першими.</p>" + tiles([(i, n, KIND_NOTE[k]) for k, (i, n) in notices.KINDS.items()], "g3") + HOW + RULES)
@@ -354,9 +356,9 @@ def oholoshennia(nj, today, ph):
 
 
 BOT = "https://t.me/svitlokherson_bot?start="
-KIND_NOTE = {"sell": "речі, техніку, меблі", "give": "безплатно сусідам", "master": "ремонт, допомога"}
+KIND_NOTE = {"sell": "речі, техніку, меблі", "give": "безкоштовно сусідам", "master": "ремонт, допомога"}
 HOW = """
-<h2>Як це працює</h2><p>Усе безплатно.</p>
+<h2>Як це працює</h2><p>Усе безкоштовно.</p>
 <div class="g3 stepn"><div class="box">Напишіть боту</div><div class="box">Ми перевіримо</div><div class="box">Відповіді бачите тільки ви</div></div>"""
 RULES = """
 <h2>Щоб усе було безпечно</h2><p>Кожне оголошення перевіряємо перед публікацією.</p>
@@ -376,8 +378,8 @@ HEAD = {
                 "Які виплати можна отримати в Херсоні, хто має право, куди подати заяву, телефони. Субсидія, ВПО, єВідновлення, поранені, пенсія. Офіційні джерела.",
                 "Хто має право, куди подати заяву, куди дзвонити. Лише з офіційних джерел."),
     "oholoshennia": ("Оголошення Херсона: продам, віддам, шукаю майстра", "Оголошення сусідів",
-                     "Безплатні оголошення Херсона: продам, віддам, шукаю майстра. Кожне перевіряємо перед публікацією, без адрес і телефонів у відкритому доступі.",
-                     "Продам, віддам, шукаю майстра. Безплатно й після перевірки."),
+                     "Безкоштовні оголошення Херсона: продам, віддам, шукаю майстра. Кожне перевіряємо перед публікацією, без адрес і телефонів у відкритому доступі.",
+                     "Продам, віддам, шукаю майстра. Безкоштовно й після перевірки."),
     "telefony": ("Телефони Херсона: водоканал, обленерго, газ, лікарні, ЦНАП", "Корисні телефони Херсона",
                  "Телефони служб Херсона: аварійна світла, водоканал, тепло, газ, ліфти, лікарні, ЦНАП, пенсійний фонд, соціальне таксі, банки, інтернет.",
                  "Аварійні служби, лікарні, документи, пошта, банки."),
@@ -417,6 +419,7 @@ def page(key, nj, today, ph, links):
 <div class="btns"><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="misto.html">Історії Херсона</a></div>
 <p>Помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>. Сайт неофіційний, безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p></section>
 </main>
+{look.live(key)}
 <script>{look.BASE_JS}{look.OLD_JS}{JS_OF[key] if key != "transport" or 'id="mine"' in body else ""}{JS if live else ""}</script>
 </body>
 </html>
@@ -427,7 +430,7 @@ def build(nj=None, today=None):
     today = today or datetime.datetime.now(KYIV).date().isoformat()
     nj = json.loads((ROOT / "news.json").read_text(encoding="utf-8")) if nj is None else nj
     links, ph = json.loads((Path(__file__).parent / "links.json").read_text(encoding="utf-8")), phones()
-    return {k: page(k, nj, today, ph, links) for k, _ in PAGES}
+    return {k: phonefix.fix(page(k, nj, today, ph, links), True) for k, _ in PAGES}
 
 
 def main():

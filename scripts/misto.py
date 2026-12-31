@@ -230,6 +230,7 @@ def page(d, links, today):
 <p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
 <p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p></section>
 </main>
+{look.live("misto")}
 <script>
 {look.BASE_JS}
 {look.OLD_JS}

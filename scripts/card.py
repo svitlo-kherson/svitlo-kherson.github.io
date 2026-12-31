@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import brand
 import mova
+import phonefix
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = Path(__file__).resolve().parent / "fonts"
@@ -448,7 +449,7 @@ def render_alarm(kind, now, subs=(), tall=False):
         y += step
     d.text((W / 2, y - step / 2 + fs.size * .75), sub, font=fs, fill=YEL, anchor="mm")
     d.rectangle((0, H - foot, W, H), fill=DARK)
-    ph, site = "Херсонобленерго: 1549, (0552) 48-06-20", "Ваша підчерга: svitlo-kherson.github.io"
+    ph, site = phonefix.fix("Херсонобленерго: 1549, (0552) 48-06-20"), "Ваша підчерга: svitlo-kherson.github.io"
     d.text((W / 2, H - foot * 0.68), ph, font=fit(ph, 42, True, W - 2 * m), fill=WHITE, anchor="mm")
     d.text((W / 2, H - foot * 0.30), site, font=fit(site, 36, False, W - 2 * m), fill=WHITE, anchor="mm")
     buf = io.BytesIO()
