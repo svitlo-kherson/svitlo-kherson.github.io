@@ -84,21 +84,21 @@ bot.off_until = lambda s, now=None: orig(s, at(19, 0))
 if any("коли дадуть світло" in x for x in kb_texts()):
     bad.append("light on → no button")
 
-# the pinned «Світло зараз» in the chat: two neighbours say «є» during the outage → «світло вже дали»
+# the pinned «Світло зараз» in the chat: three neighbours say «є» well after the outage began → the board says so (the same rule as the post)
 bot.announced = lambda s, key="posts": [("15:00", "18:00")] if s.startswith("6.") else []
 bot.subs = lambda: ["6.2"]
 now = at(16, 30)
 ts = now.timestamp()
 st2 = {"reports": [{"u": "a", "s": "6.2", "off": False, "t": int(ts - 600)}]}
 txt = bot.light_board_text(st2, now)
-if "вже дали" in txt or "немає до 18:00" not in txt:
+if "пишуть сусіди" in txt or "немає до 18:00" not in txt:
     bad.append(("one neighbour is not enough", txt.splitlines()[2]))
-st2["reports"].append({"u": "b", "s": "6.2", "off": False, "t": int(ts - 300)})
+st2["reports"] += [{"u": u, "s": "6.2", "off": False, "t": int(ts - 300)} for u in "bc"]
 txt = bot.light_board_text(st2, now)
-if "вже дали" not in txt or "(2)" not in txt:
-    bad.append(("two neighbours → «світло вже дали»", txt.splitlines()[2]))
+if "пишуть сусіди" not in txt or "(3)" not in txt:
+    bad.append(("three neighbours are seen on the board", txt.splitlines()[2]))
 st3 = {"reports": [{"u": u, "s": "6.2", "off": False, "t": int(ts - 3 * 3600 + i)} for i, u in enumerate("ab")]}
-if "вже дали" in bot.light_board_text(st3, now):
+if "пишуть сусіди" in bot.light_board_text(st3, now):
     bad.append("«є» from before the outage began does not count")
 st4 = {"reports": []}
 bot.add_report(st4, 9, "6.2", False)

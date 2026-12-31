@@ -56,7 +56,7 @@ line = bot.ab_line()
 assert "аварійні відключення" in line and "сусідів" in line and "1549" in line and "2.2" in line, line
 # the board shows it on top
 bot.count_off = lambda st_, sb: 0
-bot.back_early = lambda *x, **k: 0
+bot.early_on = lambda *x, **k: 0
 board = bot.light_board_text(st, now)
 assert board.split("\n")[2].startswith("🔴"), board
 # an official post comes: the reason becomes official
