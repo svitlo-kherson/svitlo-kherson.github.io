@@ -180,13 +180,27 @@ def stories(d, today):
     return [c for i in range(max(len(a), -(-len(b) // step))) for c in a[i:i + 1] + b[i * step:(i + 1) * step]]
 
 
-def story(d, today):
-    """«Історія дня» on the main page (31.12, the owner: «как-то анонсировать, чтобы клацали про истории»): an old picture, a title, a line, the next one every day"""
+def today_card(d, today):
+    """«Сьогодні» on the main page (01.01, the owner): the story, the tip and the recipe of the day in one low card, a new set every day by itself"""
+    import kalendar
+    import recipes
     all_ = stories(d, today)
     href, img, title, text = all_[today.toordinal() % len(all_)]
     y = next((f' style="object-position:50% {p["y"]}%"' for p in PICS.values() if p["f"] == img and "y" in p), "")
-    return (f'<div class="story"><a class="stl" href="{href}" data-gc="story-day"><span class="stp"><img src="{img}" alt="" loading="lazy" decoding="async"{y}><small>Історія дня</small></span>'
-            f'<b>{E(title)}</b><span class="stt">{E(text)}</span><span class="stb">{"Читати історію" if "foto=" not in href else "Дізнатися відповідь"}</span></a><a class="sta" href="misto.html#istorii" data-gc="story-all">Усі історії про Херсон</a></div>')
+    ph = lambda src, st="": f'<img src="{src}" alt="" width="72" height="72" loading="lazy" decoding="async"{st}>'  # noqa: E731
+    row = lambda u, gc, pic_, k, t, x: f'<a href="{u}" data-gc="{gc}">{pic_}<span><small>{E(k)}</small><b>{E(t)}</b>{f"<i>{E(x)}</i>" if x else ""}</span></a>'  # noqa: E731
+    out = row(href, "story-day", ph(img, y), "Історія дня", title, text)
+    try:
+        r = recipes.of_day(today)
+        out += row(f"retsepty.html#{r['id']}", "recipe-day", ph(f"img/food/s/{r['id']}.jpg"), "Рецепт дня", r["t"], r["sub"])
+    except Exception as e:  # noqa: BLE001  one row less, the card stays
+        print("today card: no recipe", repr(e)[:80])
+    try:
+        k, t = kalendar.tip_today(today)
+        out += row("kalendar.html", "kalendar", f'<span class="tdd"><small>{kalendar.MON[today.month - 1][:3]}</small><b>{today.day}</b></span>', k, "", t)
+    except Exception as e:  # noqa: BLE001
+        print("today card: no tip", repr(e)[:80])
+    return f'<div class="tdy"><h2>Сьогодні</h2>{out}</div>'
 
 
 def archive(d, today):
@@ -257,9 +271,9 @@ def page(d, links, today):
 <header><div>{look.HOME}
 <h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.SKYLINE}</header>
 <main>
-{look.nav()}
 {body}
 {look.old_kherson("misto", links['chat'])}
+{look.nav()}
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
 <div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
 <p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
@@ -290,7 +304,7 @@ def main(today=None):
     index = (ROOT / "index.html").read_text(encoding="utf-8")
     new["index.html"] = re.sub(r"<!--DAY-->.*?<!--/DAY-->", lambda m: f"<!--DAY-->{day_line(today)}<!--/DAY-->", index, count=1, flags=re.S)
     d = json.loads((pathlib.Path(__file__).parent / "rubrics.json").read_text(encoding="utf-8"))
-    new["index.html"] = re.sub(r"<!--STORY-->.*?<!--/STORY-->", lambda m: f"<!--STORY-->{story(d, today)}<!--/STORY-->", new["index.html"], count=1, flags=re.S)
+    new["index.html"] = re.sub(r"<!--STORY-->.*?<!--/STORY-->", lambda m: f"<!--STORY-->{today_card(d, today)}<!--/STORY-->", new["index.html"], count=1, flags=re.S)
     new.update(extra_pages.build(CSS, THEME, SITE))
     for f, t in new.items():
         p = ROOT / f

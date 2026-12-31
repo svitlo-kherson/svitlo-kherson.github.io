@@ -55,7 +55,8 @@ assert len(OP) % 2, "the button goes by eight, an even number of records would h
 for x in OP:
     assert (ROOT / f"img/old/{x['f']}.jpg").exists() and len(x["z"]) == 3 and 0 <= x["ok"] < len(x["a"]) == 3 and x["src"].startswith("https://") and x["page"].startswith("https://commons.wikimedia.org/"), x["k"]
     assert all(len(z["b"]) <= 11 and 0 <= z["x"] <= 100 and 0 <= z["y"] <= 100 and 1 < z["s"] <= 4 for z in x["z"]), x["k"]
-assert all(t.count('id="old-k"') == 1 for t in P.values())
+assert not any('id="old-k"' in t for t in P.values()) and pages[0].count('id="old-k"') == 1, "the old postcard lives only in «Наш Херсон»"
+assert all(t.index('<nav class="city"') > t.index("<h2") for t in P.values()), "the menu of pages stands below the content"
 
 # the living picture at the bottom: a scene and words for every page, and city-live.js is built from the present sources
 LIVE = (ROOT / "city-live.js").read_text(encoding="utf-8")

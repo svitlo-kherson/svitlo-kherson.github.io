@@ -240,7 +240,7 @@ CSS = """.tar .box{color:#fff;border:0;gap:4px;padding:16px 6px;background:linea
 .t-light{--a:#3a5cc7;--b:#5577de}.t-gas{--a:#96491a;--b:#b0602a}.t-water{--a:#1f6fbd;--b:#2a7fcd}.t-heat{--a:#8a3f86;--b:#a4559f}@media(min-width:700px){.tar{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tr{list-style:none;margin:12px 0 0!important;padding:0;display:grid;gap:8px}.tr li{padding:10px 12px;border-radius:12px;background:var(--bg);text-align:center;line-height:1.35}.tr li span,.tr li b,.tr li small{display:block;text-wrap:balance}.tr li b{font-size:23px;color:var(--link)}.tr li small{font-size:16px;color:var(--mute)}
 .fold>.in>.tr+p{margin-top:14px}.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.calc[hidden]{display:none}.calc>:not(label){grid-column:1/-1;margin:0!important}.calc label span{display:block;font-weight:600;font-size:17px;line-height:1.25;min-height:1.3em}.calc input{box-sizing:border-box;width:100%;min-height:54px;margin-top:6px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:22px;font-weight:700;text-align:center}
-.calc .tr{grid-template-columns:repeat(2,minmax(0,1fr))}.calc .sum{font-size:21px}.calc .sum b{display:block;font-size:34px;line-height:1.2;color:var(--link)}.big .tar .box strong{font-size:21px}.big .calc label span{font-size:14.5px}.big .calc .tr li b{font-size:18px}
+.tr.fu{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0!important}.calc .tr{grid-template-columns:repeat(2,minmax(0,1fr))}.calc .sum{font-size:21px}.calc .sum b{display:block;font-size:34px;line-height:1.2;color:var(--link)}.big .tar .box strong{font-size:21px}.big .calc label span{font-size:14.5px}.big .calc .tr li b{font-size:18px}
 """
 
 

@@ -42,5 +42,5 @@ p = k.page(datetime.date(2027, 3, 21), d, links)
 assert 'class="leaf su"' in p and "березень 2027" in p and p.count('class="crop"') == len(t["c"]) and "notranslate" in p and k.look.BAR in p
 for i in range(1, 13):
     assert (k.ROOT / "img" / "kal" / f"{i}.jpg").exists(), i
-assert "<!--KAL-->" in (k.ROOT / "index.html").read_text(encoding="utf-8") and "kalendar" in (k.ROOT / "sw.js").read_text(encoding="utf-8")
+assert "<!--STORY-->" in (k.ROOT / "index.html").read_text(encoding="utf-8") and "kalendar" in (k.ROOT / "sw.js").read_text(encoding="utf-8")
 print("kalendar: OK,", len(words), "порад")
