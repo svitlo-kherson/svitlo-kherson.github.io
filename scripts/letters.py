@@ -5,7 +5,8 @@ is about, with the buttons «Відповісти» and «Заблокувати
 A letter waits in /cherga until it is answered, closed with «Закрити» or KEEP days old; QUICK — ready answers, one tap sends them.
 bot.json → "lt" (encrypted, bot.PRIVATE): {"w": {person: since when the bot waits for the text}, "n": {person: [day, letters]}, "ban": [persons],
 "q": {number: {"c": ID encrypted, "h": person, "nm": name, "t": text, "at": when, "chk": 1 — «Перевіримо» was sent}}}
-Buttons: lt:w — write (once more), lt:x — cancel; for the administrator lt:r:ID — answer, lt:b:ID / lt:u:ID — block / unblock (ID encrypted),
+"p": {person: [text, when]} — a question about light the bot answered itself (LIGHT_SELF), kept a day for «Все одно надіслати».
+Buttons: lt:s — send that text to the administrator all the same, lt:w — write (once more), lt:x — cancel; for the administrator lt:r:ID — answer, lt:b:ID / lt:u:ID — block / unblock (ID encrypted),
 lt:d:N — close, lt:q:N:K — a ready answer."""
 import datetime
 import html
@@ -18,6 +19,11 @@ QUICK_ON = True                                    # the texts were approved by 
 QUICK = {"fix": ("✅ Виправимо", "Дякуємо, що написали! Ви маєте рацію, ми це виправимо."),
          "chk": ("🔎 Перевіримо", "Дякуємо за повідомлення! Ми це перевіримо."),        # the letter stays in /cherga
          "obl": ("⚡ До обленерго", "Дякуємо, що написали! Світло вмикає й вимикає Херсонобленерго, ми цього зробити не можемо. Зателефонуйте їм: (0552) 48-06-20 або 1549.")}
+LIGHT_SELF = True                                  # chosen by the owner 31.12.2026: a question about light is answered by the bot at once
+ASKS_LIGHT = re.compile(r"(?<!\w)(?:де|где|коли|когда|чому|почему)\s+(?:\w+\s+){0,3}?(?:світл|свет)|(?:світл|свет)\w*\s+(?:\w+\s+)?(?:де|где|коли|когда)(?!\w)|"
+                        r"(?<!\w)(?:коли|когда)\s+(?:вже\s+|уже\s+)?(?:дадуть|дадут|увімкн|ввімкн|включ)", re.I)
+# about the site, the bot or the schedule itself: that is for the administrator
+OURS = re.compile(r"(?<!\w)(?:сайт|бот|додат|прилож|помил|ошиб|неправ|невірн|неверн|не\s+збіга|не\s+совпад|чат|канал|груп|підпис|подпис|сповіщ|уведом|реклам|адмін|админ|донат|кнопк)", re.I)
 B = lambda text, data: {"text": text, "callback_data": data}  # noqa: E731
 CANCEL = {"inline_keyboard": [[B("✕ Скасувати", "lt:x")]]}
 WRITE = {"inline_keyboard": [[B("✍️ Адміністратору", "lt:w")]]}
@@ -64,6 +70,22 @@ def _other(text):
     return len(text.split()) <= 3 and bool(bot.NOLIGHT.search(text) or re.search(r"\d", text) and bot.addr_in(text))
 
 
+def _light(text):
+    """A short question or complaint about light only: the bot knows as much as the administrator, and answers at once."""
+    import bot
+    return LIGHT_SELF and len(text.split()) <= 15 and not OURS.search(text) and not bot.helpme.hot(text) and bool(ASKS_LIGHT.search(text) or bot.NOLIGHT.search(text))
+
+
+def _answer_light(st, msg, chat, h, text):
+    import bot
+    uid = msg["from"]["id"]
+    p = {k: v for k, v in (st["lt"].get("p") or {}).items() if time.time() - v[1] < 86400}
+    st["lt"]["p"] = {**p, h: [text, int(time.time())]}
+    if ASKS_LIGHT.search(text) or not bot.nolight_answer(st, msg, chat, uid, text):
+        bot.impatient_answer(st, chat, uid, text, city=True)
+    _say(chat, "Потрібен саме адміністратор? Натисніть «Все одно надіслати».", {"inline_keyboard": [[B("✍️ Все одно надіслати", "lt:s")]]})
+
+
 def private(st, msg):
     """A private message. True — it was a letter (or the wish to write one) and is answered."""
     import bot
@@ -92,14 +114,37 @@ def private(st, msg):
     drop(st, h)
     if banned(st, h):
         return True
+    if _light(text):
+        _answer_light(st, msg, chat, h, text)
+        return True
+    if not _send(st, msg, chat, h, text):
+        return True
+    return not bot.helpme.hot(text)                    # danger, violence: the phones of help at once too, not only the letter
+
+
+def _send(st, msg, chat, h, text):
     if not _pass_on(st, msg, chat, text):
         _say(chat, "⚠️ Не вдалося передати. Спробуйте ще раз трохи пізніше.")
-        return True
+        return False
     day, n = _count(st, h)
-    cnt = {k: v for k, v in (lt.get("n") or {}).items() if v[0] == day}
+    cnt = {k: v for k, v in (st["lt"].get("n") or {}).items() if v[0] == day}
     st["lt"]["n"] = {**cnt, h: [day, n + 1]}
     _say(chat, "✅ <b>Передали адміністратору.</b>\nЯкщо потрібна відповідь, вона прийде сюди.")
-    return not bot.helpme.hot(text)                    # danger, violence: the phones of help at once too, not only the letter
+    return True
+
+
+def _send_all_the_same(st, cb, chat, mid):
+    """The tap under the bot's own answer. A second tap finds nothing and sends nothing."""
+    import bot
+    h = bot.who(cb["from"]["id"])
+    text, at = ((st.get("lt") or {}).get("p") or {}).get(h) or ("", 0)
+    if banned(st, h) or not text or time.time() - at > 86400:
+        return _say(chat, "Це повідомлення вже передано або воно застаріло. Щоб написати нове, натисніть кнопку.", WRITE)
+    if _count(st, h)[1] >= PER_DAY:
+        return begin(st, h, chat)                      # says that five letters a day is the limit
+    if _send(st, {"from": cb["from"]}, chat, h, text):
+        st["lt"]["p"].pop(h, None)
+        bot.api("editMessageReplyMarkup", chat_id=chat, message_id=mid, reply_markup={"inline_keyboard": []})
 
 
 def _kb(code, ban=False, n=""):
@@ -175,6 +220,8 @@ def tap(st, cb):
     code = code.rstrip(":")
     if act == "w":
         begin(st, bot.who(uid), chat)
+    elif act == "s":
+        _send_all_the_same(st, cb, chat, mid)
     elif act == "x":
         drop(st, bot.who(uid))
         bot.api("editMessageText", chat_id=chat, message_id=mid, text="Добре, скасовано.")
