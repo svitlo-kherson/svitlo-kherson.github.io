@@ -272,8 +272,9 @@ def hello(w=1280, h=720):
     return im
 
 
-def newyear(year, w=1280, h=720, tall=False):
-    """The picture over the New Year greeting (bot.newyear_post), year — the one that comes. tall — for Viber: it cuts the sides of a wide one."""
+def newyear(year, w=1280, h=720, tall=False, thanks=False):
+    """The picture over the New Year greeting (bot.newyear_post), year — the one that comes. tall — for Viber: it cuts the sides of a wide one.
+    thanks — the picture over the support post of 1 January (bot.support_post)."""
     import card
     if tall:
         w, h = 900, 1080
@@ -291,6 +292,16 @@ def newyear(year, w=1280, h=720, tall=False):
     paste(im, bx - s / 2, by, b)
     d = ImageDraw.Draw(im)
     big = card._font(round(k * .105), True)
+    if thanks:
+        y0 -= k * .035 if tall else 0                          # the last line stays above the roofs
+        d.text((cx, y0), "Дякуємо,", font=big, fill=WHITE, anchor="mm")
+        d.text((cx, y0 + k * .12), "що ви з нами!", font=big, fill=WHITE, anchor="mm")
+        f = card._font(round(k * .07), True)
+        half, y = d.textlength("Підтримайте сайт", font=f) / 2 + k * .05, y0 + k * .27
+        d.rounded_rectangle((cx - half, y - k * .07, cx + half, y + k * .07), round(k * .07), fill=YEL)
+        d.text((cx, y), "Підтримайте сайт", font=f, fill=INK, anchor="mm")
+        d.text((cx, y0 + k * .405), "хоч 20 ₴ — це вже допомога", font=card._font(round(k * .05)), fill="#dbe6fa", anchor="mm")
+        return im
     d.text((cx, y0), "З Новим роком,", font=big, fill=WHITE, anchor="mm")
     d.text((cx, y0 + k * .12), "херсонці!", font=big, fill=WHITE, anchor="mm")
     d.text((cx, y0 + k * .27), str(year), font=card._font(round(k * (.17 if tall else .21)), True), fill=YEL, anchor="mm")
