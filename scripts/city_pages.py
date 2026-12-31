@@ -397,6 +397,7 @@ def page(key, nj, today, ph, links):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
 <title>{E(title)} | Світло Херсон</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{url}">
@@ -408,7 +409,7 @@ def page(key, nj, today, ph, links):
 {CSS}{CSS_OF[key]}</style>
 </head>
 <body class="k-{key}"{live}>
-<header><div><a class="back" href="./">← Чи є світло за вашою адресою</a>
+<header><div><a class="back" href="./">← На головну: графік світла</a>
 <h1>{E(h1)}</h1><p>{E(sub)}</p></div>{look.SKYLINE}</header>
 <main>
 {look.nav(key)}
@@ -420,6 +421,7 @@ def page(key, nj, today, ph, links):
 <p>Помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>. Сайт неофіційний, безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p></section>
 </main>
 {look.live(key)}
+{look.BAR}
 <script>{look.BASE_JS}{look.OLD_JS}{JS_OF[key] if key != "transport" or 'id="mine"' in body else ""}{JS if live else ""}</script>
 </body>
 </html>

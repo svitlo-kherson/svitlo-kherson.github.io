@@ -30,6 +30,10 @@ for k, t in P.items():
 # the old postcard at the bottom: one for every page, a real picture, three places to look at, a guess with a source
 OP = json.loads((ROOT / "old-places.json").read_text(encoding="utf-8"))
 assert {x["k"] for x in OP} >= set(P) | {"misto"} and len({x["k"] for x in OP}) == len(OP) and len({x["f"] for x in OP}) == len(OP)
+for f in ROOT.glob("*.html"):
+    h = f.read_text(encoding="utf-8")
+    assert 'content="notranslate"' in h, f.name
+    assert 'id="bar"' in h or f.name in ("index.html", "404.html", "privacy.html"), f.name
 assert len(OP) % 2, "the button goes by eight, an even number of records would hide some"
 for x in OP:
     assert (ROOT / f"img/old/{x['f']}.jpg").exists() and len(x["z"]) == 3 and 0 <= x["ok"] < len(x["a"]) == 3 and x["src"].startswith("https://") and x["page"].startswith("https://commons.wikimedia.org/"), x["k"]
