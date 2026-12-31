@@ -16,6 +16,7 @@ import time
 import urllib.request
 
 import mova
+import phonefix
 
 ON = True             # the owner saw the texts and said yes on 26.12.2026 at 14:12
 API = "https://chatapi.viber.com/pa/"
@@ -50,7 +51,7 @@ def plain(html_text):
     t = re.sub(r"<tg-spoiler>.*?</tg-spoiler>", SITE + "misto.html#zagadky", t, flags=re.S)   # no spoilers in Viber: the answer is on the page
     t = re.sub(r"<br\s*/?>", "\n", t)
     t = re.sub(r"<[^>]+>", "", t)
-    t = html.unescape(t)
+    t = phonefix.fix(html.unescape(t))
     return mova.ob(re.sub(r"\n{3,}", "\n\n", t).strip())
 
 

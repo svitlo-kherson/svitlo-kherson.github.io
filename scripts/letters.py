@@ -2,14 +2,22 @@
 
 /lyst, the button of the menu, «Написати адміністратору» on the site (?start=lyst) → the next text goes to the administrator whole, whatever it
 is about, with the buttons «Відповісти» and «Заблокувати». The answer is sent by bot.owner_reply as a new message of the bot.
-bot.json → "lt" (encrypted, bot.PRIVATE): {"w": {person: since when the bot waits for the text}, "n": {person: [day, letters]}, "ban": [persons]}
-Buttons: lt:w — write (once more), lt:x — cancel; for the administrator lt:r:ID — answer, lt:b:ID / lt:u:ID — block / unblock (ID encrypted)."""
+A letter waits in /cherga until it is answered, closed with «Закрити» or KEEP days old; QUICK — ready answers, one tap sends them.
+bot.json → "lt" (encrypted, bot.PRIVATE): {"w": {person: since when the bot waits for the text}, "n": {person: [day, letters]}, "ban": [persons],
+"q": {number: {"c": ID encrypted, "h": person, "nm": name, "t": text, "at": when, "chk": 1 — «Перевіримо» was sent}}}
+Buttons: lt:w — write (once more), lt:x — cancel; for the administrator lt:r:ID — answer, lt:b:ID / lt:u:ID — block / unblock (ID encrypted),
+lt:d:N — close, lt:q:N:K — a ready answer."""
 import datetime
 import html
 import re
 import time
 
 WAIT, PER_DAY, LONG = 30 * 60, 5, 1500
+KEEP, OPEN_MAX = 30, 60                            # days a letter waits for an answer; letters kept at a time
+QUICK_ON = True                                    # the texts were approved by the owner 31.12.2026
+QUICK = {"fix": ("✅ Виправимо", "Дякуємо, що написали! Ви маєте рацію, ми це виправимо."),
+         "chk": ("🔎 Перевіримо", "Дякуємо за повідомлення! Ми це перевіримо."),        # the letter stays in /cherga
+         "obl": ("⚡ До обленерго", "Дякуємо, що написали! Світло вмикає й вимикає Херсонобленерго, ми цього зробити не можемо. Зателефонуйте їм: (0552) 48-06-20 або 1549.")}
 B = lambda text, data: {"text": text, "callback_data": data}  # noqa: E731
 CANCEL = {"inline_keyboard": [[B("✕ Скасувати", "lt:x")]]}
 WRITE = {"inline_keyboard": [[B("✍️ Адміністратору", "lt:w")]]}
@@ -94,8 +102,51 @@ def private(st, msg):
     return not bot.helpme.hot(text)                    # danger, violence: the phones of help at once too, not only the letter
 
 
-def _kb(code, ban=False):
-    return {"inline_keyboard": [[B("↩️ Відповісти", "lt:r:" + code), B("✅ Розблокувати", "lt:u:" + code) if ban else B("🚫 Заблокувати", "lt:b:" + code)]]}
+def _kb(code, ban=False, n=""):
+    """n — the letter's number while it waits for an answer."""
+    rows = [[B("↩️ Відповісти", "lt:r:" + code), B("✅ Розблокувати", "lt:u:" + code) if ban else B("🚫 Заблокувати", "lt:b:" + code)]]
+    if n and not ban:
+        q = [B(QUICK[k][0], f"lt:q:{n}:{k}") for k in QUICK] if QUICK_ON else []
+        rows += [q[i:i + 2] for i in range(0, len(q), 2)]
+        rows.append([B("☑️ Закрити без відповіді", f"lt:d:{n}")])
+    return {"inline_keyboard": rows}
+
+
+# ---------- the letters that wait for an answer ----------
+def _keep(st, code, h, name, text):
+    """→ the letter's number. Written down before it is shown, so that it cannot be missed among the messages."""
+    lt = st.setdefault("lt", {})
+    q = {k: e for k, e in (lt.get("q") or {}).items() if time.time() - e["at"] < KEEP * 86400}
+    n = str(max([int(k) for k in q] + [0]) + 1)
+    q[n] = {"c": code, "h": h, "nm": name, "t": text, "at": int(time.time())}
+    lt["q"] = dict(list(q.items())[-OPEN_MAX:])
+    return n
+
+
+def done(st, h):
+    """The person has got an answer (or is blocked): their letters wait no more."""
+    lt = st.get("lt") or {}
+    if lt.get("q"):
+        lt["q"] = {k: e for k, e in lt["q"].items() if e["h"] != h}
+
+
+def answered(st, chat):
+    import bot
+    done(st, bot.who(chat))
+
+
+def waiting(st):
+    """[(when, send)] for /cherga."""
+    return [(e["at"], lambda chat, n=n, e=e: _show(st, chat, n, e)) for n, e in ((st.get("lt") or {}).get("q") or {}).items() if time.time() - e["at"] < KEEP * 86400]
+
+
+def _show(st, chat, n, e):
+    import bot
+    d = int((time.time() - e["at"]) // 86400)
+    when = f"{datetime.datetime.fromtimestamp(e['at'], bot.KYIV):%d.%m %H:%M}" + (f", чекає {d} дн." if d else "")
+    r = bot.api("sendMessage", chat_id=chat, disable_notification=True, reply_markup=_kb(e["c"], n=n),
+                text=f"✍️ <b>Лист без відповіді</b> · {when}" + ("\n🔎 Ви відповіли «Перевіримо»" if e.get("chk") else "") + f"\n\n<b>{html.escape(e['nm'])}</b>: «{html.escape(e['t'])}»")
+    bot.fw_add(st, chat, r, bot._dec(e["c"]))
 
 
 def _pass_on(st, msg, chat, text):
@@ -103,13 +154,16 @@ def _pass_on(st, msg, chat, text):
     u = msg.get("from") or {}
     name = ((u.get("first_name") or "") + (f" @{u['username']}" if u.get("username") else "")).strip() or "Людина"
     code, sent = bot._enc(chat), False
+    n = _keep(st, code, bot.who(u.get("id")), name, text)
     for a in bot.admins():
         try:
-            r = bot.api("sendMessage", chat_id=a, text=f"✍️ <b>Лист адміністратору</b>\n\n<b>{html.escape(name)}</b>: «{html.escape(text)}»", reply_markup=_kb(code))
+            r = bot.api("sendMessage", chat_id=a, text=f"✍️ <b>Лист адміністратору</b>\n\n<b>{html.escape(name)}</b>: «{html.escape(text)}»", reply_markup=_kb(code, n=n))
             bot.fw_add(st, a, r, chat)
             sent = True
         except Exception as e:  # noqa: BLE001
             print("bot: letter not passed on", str(e)[:80])
+    if not sent:                                       # the person is told to try again: not twice in the list
+        st["lt"]["q"].pop(n, None)
     return sent
 
 
@@ -124,6 +178,8 @@ def tap(st, cb):
     elif act == "x":
         drop(st, bot.who(uid))
         bot.api("editMessageText", chat_id=chat, message_id=mid, text="Добре, скасовано.")
+    elif uid in bot.admins() and act in ("q", "d"):
+        _finish(st, chat, mid, act, *(code.split(":") + [""])[:2])
     elif uid in bot.admins():
         to = bot._dec(code)
         if not to:
@@ -135,4 +191,33 @@ def tap(st, cb):
         elif act in "bu":
             ban = [x for x in st.setdefault("lt", {}).get("ban", []) if x != bot.who(to)]
             st["lt"]["ban"] = ban + [bot.who(to)] if act == "b" else ban
+            if act == "b":
+                done(st, bot.who(to))
             bot.api("editMessageReplyMarkup", chat_id=chat, message_id=mid, reply_markup=_kb(code, act == "b"))
+
+
+def _finish(st, chat, mid, act, n, k):
+    """«Закрити» or a ready answer. A second tap, or a letter answered already, sends nothing."""
+    import bot
+    q = (st.get("lt") or {}).get("q") or {}
+    e = q.get(n)
+    if not e or act == "q" and (k not in QUICK or not QUICK_ON or e.get("chk") and k == "chk"):
+        return _say(chat, "На цей лист уже відповіли або його закрито. Нічого не надіслано.")
+    if act == "d":
+        q.pop(n)
+        bot.api("editMessageReplyMarkup", chat_id=chat, message_id=mid, reply_markup=_kb(e["c"]))
+        return _say(chat, "☑️ Лист закрито. Людині нічого не надіслано.")
+    to = bot._dec(e["c"])
+    if not to:
+        q.pop(n)
+        return _say(chat, "⚠️ Це повідомлення задавнє: бот уже не може визначити, від кого воно.")
+    try:
+        bot.to_person(to, html.escape(QUICK[k][1]))
+    except Exception as ex:  # noqa: BLE001
+        return _say(chat, f"⚠️ Не вдалося надіслати: людина, мабуть, зупинила бота.\n<code>{html.escape(str(ex)[:200])}</code>")
+    if k == "chk":
+        e["chk"] = 1
+    else:
+        q.pop(n)
+    bot.api("editMessageReplyMarkup", chat_id=chat, message_id=mid, reply_markup=_kb(e["c"], n=n if k == "chk" else ""))
+    _say(chat, f"✅ Надіслано людині: «{html.escape(QUICK[k][1])}»" + ("\n\nЛист лишився в /cherga, поки не напишете, що вийшло." if k == "chk" else ""))

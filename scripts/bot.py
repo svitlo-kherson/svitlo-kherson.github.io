@@ -38,6 +38,7 @@ import notices  # noqa: E402
 import columns  # noqa: E402
 import safety  # noqa: E402
 import mova  # noqa: E402
+import phonefix  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE, OUT, DATA = ROOT / "bot.json", ROOT / "reports.json", ROOT / "data.json"
@@ -68,6 +69,10 @@ OK_LINKS = re.compile(r"(?:https?://)?(?:www\.)?svitlo-kherson\.github\.io(?:/[^
 
 
 def tel_fix(t):
+    return _tel_fix(phonefix.fix(t))                   # the numbers the owner changed with /telefon
+
+
+def _tel_fix(t):
     """«(0552) 48-06-20», «066 040 01 32», «0 800 101 102» → +380552480620 …: Telegram makes only this form tappable."""
     t = re.sub(r"\((0\d{3})\)\s?(\d{2})-(\d{2})-(\d{2})", r"+38\1\2\3\4", t)
     t = re.sub(r"(?<![\d+])(0[3-9]\d)\s(\d{3})\s(\d{2})\s(\d{2})(?!\d)", r"+38\1\2\3\4", t)
@@ -2129,7 +2134,8 @@ def admins():
 
 ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/admin — панель з кнопками\n"
-              "/cherga — усе, що чекає на ваше рішення\n"
+              "/cherga — листи без відповіді й усе, що чекає на ваше рішення\n"
+              "/telefon — змінити телефон служби на сайті й у боті\n"
               "/plan — пости на тиждень, кожен можна пропустити\n"
               "/stop — зупинити всі пости й розсилки, крім світла · /start_all — увімкнути\n\n"
               "<b>На сайт і в канал</b>\n"
@@ -2790,6 +2796,12 @@ NOT_CLEAR = ("🤔 <b>Я не зрозумів.</b> Спробуйте коро�
              "🙋 /kudy — підкажу, куди звернутися\n\nНе допомогло? Напишіть адміністратору 👇")
 
 
+def to_person(to, text):
+    """The administrator's answer: a new message of the bot, not a forwarded one."""
+    api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>\n\n" + text +
+        "\n\n<i>Можна відповісти просто тут, у боті: натисніть кнопку.</i>", reply_markup=letters.AGAIN)
+
+
 def owner_reply(st, msg):
     """The owner answered («Відповісти») a forwarded message: send the text to that person."""
     rt = msg.get("reply_to_message") or {}
@@ -2811,10 +2823,11 @@ def owner_reply(st, msg):
                 return True
             api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>", reply_markup=letters.AGAIN)
             api("copyMessage", chat_id=to, from_chat_id=msg["chat"]["id"], message_id=msg["message_id"])
+            letters.answered(st, to)
             api("sendMessage", chat_id=msg["chat"]["id"], text="✅ Надіслано людині.", reply_to_message_id=msg["message_id"])
             return True
-        api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>\n\n" + html.escape(body[:3500]) +
-            "\n\n<i>Можна відповісти просто тут, у боті: натисніть кнопку.</i>", reply_markup=letters.AGAIN)
+        to_person(to, html.escape(body[:3500]))
+        letters.answered(st, to)
         api("sendMessage", chat_id=msg["chat"]["id"], text="✅ Надіслано людині.", reply_to_message_id=msg["message_id"])
     except Exception as e:  # noqa: BLE001
         api("sendMessage", chat_id=msg["chat"]["id"], text=f"⚠️ Не вдалося надіслати: людина, мабуть, зупинила бота.\n<code>{html.escape(str(e)[:200])}</code>")
@@ -3666,6 +3679,8 @@ def handle_private(st, msg):
     chat = msg["chat"]["id"]
     if msg.get("reply_to_message") and (msg.get("from") or {}).get("id") in admins() and owner_reply(st, msg):
         return
+    if (msg.get("from") or {}).get("id") in admins() and phonefix.private(st, msg):      # /telefon waits for the new number
+        return
     if letters.private(st, msg):      # «Адміністратору»: before the forms, its text may be about anything
         return
     if ads.private(st, msg) or notices.private(st, msg) or columns.private(st, msg) or masters.private(st, msg):      # «Оголошення», «Людина міста», «Майстри»
@@ -3906,7 +3921,7 @@ def handle_private(st, msg):
     if uid in admins() and msg.get("photo"):
         photo = msg["photo"][-1]["file_id"]
         text = (msg.get("caption") or "").strip() or "/post"
-    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat|cherga|plan|stop|start_all|bans|warn)\b", text):
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat|cherga|plan|stop|start_all|bans|warn|telefon)\b", text):
         run_admin(st, chat, text, photo)
         return
     mk = None if photo or helpme.hot(text) else masters.find(text)      # «потрібен сантехнік»
