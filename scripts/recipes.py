@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 E = html.escape
 ICON = {"kherson": "🍉", "persha": "🍲", "druha": "🍴", "zakusky": "🥗", "vypichka": "🥐", "solodke": "🍰", "solinnia": "🫙", "bez-svitla": "🔥", "bychky": "🐟"}
 SHORT = {"persha": "Борщі й супи", "druha": "Другі страви", "zakusky": "Салати, закуски", "vypichka": "Пироги, хліб", "solodke": "Торти, солодке", "solinnia": "Соління", "bez-svitla": "Без світла"}
-COVER = {"kherson": "perets-farsh", "persha": "borshch-zelenyi", "druha": "holubtsi", "zakusky": "vinehret", "vypichka": "pyrizhky", "solodke": "medivnyk", "solinnia": "ohirky", "bez-svitla": "kasha-termos"}      # the dish on the tile of a section
+COVER = {"kherson": "perets-farsh", "persha": "borshch", "druha": "holubtsi", "zakusky": "vinehret", "vypichka": "pyrizhky", "solodke": "medivnyk", "solinnia": "ohirky", "bez-svitla": "kasha-termos"}      # the dish on the tile of a section
 
 
 def load(text=None):
@@ -44,7 +44,7 @@ def one(r, sec, ph):
     p = ph.get(r["id"])
     pic = f'<img class="th" src="img/food/s/{r["id"]}.jpg" alt="" width="64" height="64" loading="lazy">' if p else f'<span class="ico th">{ICON.get(r["id"], ICON[sec])}</span>'
     big = f'<img class="big-p" src="img/food/{r["id"]}.jpg" alt="{E(r["t"])}" width="{p["w"]}" height="{p["h"]}" loading="lazy">' if p else ""
-    credit = f'<p class="src">Фото: <a href="{E(p["page"])}" target="_blank" rel="noopener">{E(p["by"])}, {E(p["lic"])}</a>, обрізано</p>' if p else ""
+    credit = f'<p class="src">{f"На фото {E(p['note'])}. " if p.get("note") else ""}Фото: <a href="{E(p["page"])}" target="_blank" rel="noopener">{E(p["by"])}, {E(p["lic"])}</a>, обрізано</p>' if p else ""
     need = "".join(f'<li>{E(n)}, {b}</li>' if q.endswith("шт.") else f"<li>{b} {E(n)}</li>" for q, n in r["need"] for b in [f'<b data-q="{E(q)}">{E(q)}</b>'])      # «буряки, 2 шт.», but «700 г свинини»
     return (f'<details class="fold rc" id="{r["id"]}" data-s="{sec}"{" data-b" if "b" in r["flags"] else ""}><summary>{pic}<span>{E(r["t"])}<small>{E(r["sub"])}</small></span></summary><div class="in">{big}'
             f'<p class="mt"><span>⏱ {E(r["time"])}</span><span>{E(r["n"])}</span></p>'
@@ -80,13 +80,13 @@ CSS = """.cv .box,.big .g2.cv .box{padding:0 0 10px;gap:4px;overflow:hidden}.cv 
 @media(max-width:480px){.big .th,.big .ico.th{width:52px;height:52px}.big .pr .chip{font-size:13.5px}.big .rc>summary::after,.big .rc[open]>summary::after{margin-left:8px;margin-right:8px}}"""
 
 JS = """(function(){var $=function(i){return document.getElementById(i)},A=[].slice.call(document.querySelectorAll('.rc')),G=[].slice.call(document.querySelectorAll('.gr0')),T=[].slice.call(document.querySelectorAll('[data-c]')),f=$('find'),c='',
-z=function(t){return t.toLowerCase().replace(/[’'ʼ]/g,'').replace(/ё/g,'е')},S={'суп':'суп','пирог':'пиріг','рыб':'риб','мяс':'мяс','куриц':'кур','яблок':'яблук','капуст':'капуст','огур':'огірк','помидор':'помідор','блин':'млин','селедк':'оселед','селёдк':'оселед','печенье':'печив','яйц':'яйц','творог':'сир','сырник':'сирник','арбуз':'кавун','баклажан':'баклажан','хлеб':'хліб','варень':'варення','картош':'картопл','перец':'перц','печен':'печін','вареник':'вареник','холодец':'холодець','винегрет':'вінегрет','оливье':'олів','фасоль':'квасол','тыкв':'гарбуз','мёд':'мед','орех':'горіх'},X=A.map(function(e){return z(e.querySelector('summary').textContent+' '+e.querySelector('.nd').textContent)});
+z=function(t){return t.toLowerCase().replace(/[’'ʼ]/g,'').replace(/ё/g,'е')},S={'суп':'суп','пирог':'пиріг','рыб':'риб','мяс':'мяс','куриц':'кур','яблок':'яблук','капуст':'капуст','огур':'огірк','помидор':'помідор','блин':'млин','селедк':'оселед','селёдк':'оселед','печенье':'печив','яйц':'яйц','творог':'сир','сырник':'сирник','арбуз':'кавун','баклажан':'баклажан','хлеб':'хліб','варень':'варення','картош':'картопл','перец':'перц','печен':'печін','вареник':'вареник','холодец':'холодець','винегрет':'вінегрет','оливье':'олів','фасоль':'квасол','тыкв':'гарбуз','мёд':'мед','орех':'горіх','свекл':'буряк','морков':'моркв','лук':'цибул','гриб':'гриб','клубник':'полуниц','вишн':'вишн','слив':'слив','запеканк':'запіканк','кабачк':'кабачк','голубц':'голубц','сметан':'сметан','фарш':'фарш','сало':'сал','икра':'ікра','квас':'квас'},X=A.map(function(e){return z(e.querySelector('summary').textContent+' '+e.querySelector('.nd').textContent)});
 function r(){var q=z(f.value.trim()),k=q.length>2?Object.keys(S).filter(function(x){return q.indexOf(z(x))==0}).map(function(x){return S[x]}):[],n=0;
 A.forEach(function(e,i){var ok=(!c||e.dataset.s==c||(c=='bez-svitla'&&'b'in e.dataset))&&(!q||X[i].indexOf(q)>=0||k.some(function(x){return X[i].indexOf(x)>=0}));e.hidden=!ok;n+=ok});
 G.forEach(function(g){g.hidden=!g.querySelector('.rc:not([hidden])')});$('none').hidden=!!n;T.forEach(function(t){t.dataset.c==c?t.setAttribute('aria-current','true'):t.removeAttribute('aria-current')})}
 T.forEach(function(t){t.onclick=function(e){e.preventDefault();c=c==t.dataset.c?'':t.dataset.c;f.value='';r();if(c)f.scrollIntoView({behavior:'smooth'})}});f.oninput=function(){c='';r()};
 $('rnd').onclick=function(){var L=A.filter(function(e){return!e.hidden&&!e.open&&e.dataset.s!='solinnia'}),e=L[Math.floor(Math.random()*L.length)];if(!e)return;A.forEach(function(x){x.open=false});e.open=true;e.scrollIntoView({behavior:'smooth'})};
-var W=['банка банки банок','пучок пучки пучків пучка','головка головки головок','зубчик зубчики зубчиків зубчика','дрібка дрібки дрібок'].map(function(x){return x.split(' ')});
+var W=['банка банки банок','пучок пучки пучків пучка','головка головки головок','зубчик зубчики зубчиків зубчика','дрібка дрібки дрібок','скибка скибки скибок'].map(function(x){return x.split(' ')});
 function num(v,m){var n=0;v=v.replace(/\\d+(,\\d+)?/,function(d){var x=parseFloat(d.replace(',','.'))*m,g=x>=50?5:x>=10?1:.25;n=Math.max(g,Math.round(x/g)*g);return String(n).replace('.',',')});
 return v.replace(/[а-яіїє]+$/,function(w){var f=W.filter(function(x){return x.indexOf(w)>=0})[0],a=n%10,b=n%100;return!f?w:n%1?f[3]||f[1]:a==1&&b!=11?f[0]:a>1&&a<5&&(b<10||b>20)?f[1]:f[2]})}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-m]'),s=e.target.closest('.sh'),d=e.target.closest('.rc');if(b){[].forEach.call(d.querySelectorAll('[data-m]'),function(x){x.setAttribute('aria-pressed',x==b)});[].forEach.call(d.querySelectorAll('[data-q]'),function(x){x.textContent=num(x.dataset.q,+b.dataset.m)})}

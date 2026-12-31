@@ -301,18 +301,18 @@
   "h": 340
  },
  "borshch": {
-  "by": "Tetiana Stepanets",
+  "by": "Evil linnka",
   "lic": "CC BY-SA 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Bowl_of_Ukrainian_borscht_with_sour_cream_-_December_2026.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ukrainian_borshch_02.jpg",
   "w": 500,
   "h": 340
  },
  "kavun-kvashenyi": {
-  "by": "Jhenya4444",
-  "lic": "CC BY-SA 3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%B0%D0%B2%D1%83%D0%BD%D0%B8_%D0%BD%D0%B0_%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D1%96.jpg",
-  "w": 330,
-  "h": 224
+  "by": "Anntinomy",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mocheni_kavuny.jpg",
+  "w": 500,
+  "h": 340
  },
  "bekmes": {
   "by": "Nickispeaki",
@@ -388,6 +388,810 @@
   "by": "Vyacheslav Argenberg",
   "lic": "CC BY 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Beef_noodle_soup%2C_Rostov-on-Don%2C_Russia.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "bychky": {
+  "by": "Мандрівниця",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%BC%D0%B0%D0%B6%D0%B5%D0%BD%D0%B0_%D0%BA%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%BF%D1%96%D1%80%D0%BA%D0%B0%2C_%D1%81%D0%BF%D1%96%D0%B9%D0%BC%D0%B0%D0%BD%D0%B0_%D0%B2_%D1%80%D1%96%D1%87%D1%86%D1%96_%D0%90%D1%80%D1%82%D0%BE%D0%BF%D0%BE%D0%BB%D0%BE%D1%82%2C_%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%89%D0%B8%D0%BD%D0%B0._2017_%D1%80%D1%96%D0%BA.jpg",
+  "w": 500,
+  "h": 340,
+  "note": "смажена рибка"
+ },
+ "shuba": {
+  "by": "Lexx Xell",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B5%D0%BB%D1%91%D0%B4%D0%BA%D0%B0_%D0%BF%D0%BE%D0%B4_%D1%88%D1%83%D0%B1%D0%BE%D0%B9.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pashtet": {
+  "by": "Chris Olszewski",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:P%C3%A2t%C3%A9_at_Nowina_Restaurant%2C_Manor_in_G%C5%82ogocz%C3%B3w%2C_Poland%2C_2022.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "namazka-syr": {
+  "by": "lazy fri13th",
+  "lic": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cro%C3%BBtons_de_pains_baguette_et_a%C3%AFoli.jpg",
+  "w": 500,
+  "h": 340,
+  "note": "схожа намазка з грінками"
+ },
+ "smetannyk": {
+  "by": "Лилу @ nyam.ru",
+  "lic": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Smetannik.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kompot": {
+  "by": "Tashkoskim",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D0%BC%D0%BF%D0%BE%D1%82_%D0%BE%D0%B4_%D1%81%D0%BB%D0%B8%D0%B2%D0%B8%2C_%D1%86%D1%80%D0%B5%D1%88%D0%B8_%D0%B8_%D0%BA%D0%B0%D1%98%D1%81%D0%B8%D0%B8.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "korzhi": {
+  "by": "Hellahulla ( Hellahulla )",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Rye_and_Potato_rieska_-_1.JPG",
+  "w": 500,
+  "h": 340,
+  "note": "схожі коржі"
+ },
+ "kulish": {
+  "by": "Lisenok111",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D0%BB%D1%96%D1%88_%D0%BA%D0%BE%D0%B7%D0%B0%D1%86%D1%8C%D0%BA%D0%B8%D0%B9.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "synenki-pomidory": {
+  "by": "ShwetaP.pandey",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_eggplant.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "synenki-rulet": {
+  "by": "salvagekat",
+  "lic": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Badrijani_%28cropped%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "sote": {
+  "by": "A.Savin",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Adjapsandali_of_Georgian_Cuisine.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kabachky-oladky": {
+  "by": "Nicole Bratt from Seattle, WA, USA",
+  "lic": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Zucchini_%26_feta_fritters_%287804257920%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kabachky-farsh": {
+  "by": "Luca Nebuloni from Milan, Italy",
+  "lic": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Stuffed_zucchini_%2812854173545%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "korop-smetana": {
+  "by": "Tizilohja25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tav%C3%AB_Krapi%2C_Koplik%2C_Mal%C3%ABsi_e_Madhe%2C_Shqip%C3%ABri_2.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "ryba-farsh": {
+  "by": "Olaf.herfurth",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gefilte_Fish.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "platsyndy": {
+  "by": "Mr mircear",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pl%C4%83cint%C4%83_crea%C8%9B%C4%83_cu_br%C3%A2nz%C4%83_iute_de_oaie%2C_Lumini%C8%99u%2C_S%C4%83laj.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "chebureky": {
+  "by": "Kalicja",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Czeburieki_-_traditional_dumpling_from_Krym.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pomidory-salat": {
+  "by": "Качуровська",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B0%D0%BB%D0%B0%D1%82_%D0%B7_%D0%BE%D0%B3%D1%96%D1%80%D0%BA%D1%96%D0%B2_%D1%82%D0%B0_%D0%BF%D0%BE%D0%BC%D1%96%D0%B4%D0%BE%D1%80.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "harbuz-pechenyi": {
+  "by": "GWphotograph",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Roasted_pumpkin.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "varennia-kavun": {
+  "by": "АннаМариа",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%BB%D0%B0%D1%82%D0%BA%D0%BE_%D0%BE%D0%B4_%D0%BB%D1%83%D0%B1%D0%B5%D0%BD%D0%B8%D1%86%D0%B0.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "synenki-kvasheni": {
+  "by": "Berser25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Marinated_eggplants_with_carrots%2C_bell_peppers%2C_and_garlic.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "harbuz-oladky": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%93%D0%B0%D1%80%D0%B1%D1%83%D0%B7%D0%BE%D0%B2%D1%96_%D0%BE%D0%BB%D0%B0%D0%B4%D0%BA%D0%B8.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "borshch-hryby": {
+  "by": "Ата",
+  "lic": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%BE%D1%80%D1%89_%D1%87%D0%B5%D1%80%D0%B2%D0%BE%D0%BD%D0%B8%D0%B9_%282%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kholodnyk": {
+  "by": "MOs810",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ch%C5%82odnik_%28Pu%C5%84sk%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "hrybna": {
+  "by": "Мандрівниця",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A2%D1%80%D0%B0%D0%B4%D0%B8%D1%86%D1%96%D0%B9%D0%BD%D0%B0_%D1%83%D0%BA%D1%80%D0%B0%D1%97%D0%BD%D1%81%D1%8C%D0%BA%D0%B0_%D0%B3%D1%80%D0%B8%D0%B1%D0%BD%D0%B0_%D1%8E%D1%88%D0%BA%D0%B0_%D0%B7_%D0%B3%D0%B0%D0%BB%D1%83%D1%88%D0%BA%D0%B0%D0%BC%D0%B8._%D0%92%D0%B5%D0%BB%D0%B8%D0%BA%D1%96_%D0%A1%D0%BE%D1%80%D0%BE%D1%87%D0%B8%D0%BD%D1%86%D1%96%2C_%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%89%D0%B8%D0%BD%D0%B0._2026.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kvasolevyi": {
+  "by": "Sleepytimecat",
+  "lic": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:A_bowl_of_bean_soup_soup_made_using_a_tiktok_recipe.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "syrnyi-sup": {
+  "by": "bryan... from Taipei, Taiwan",
+  "lic": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cheeseburger_soup%2C_Love_at_First_Bite_Bakery_Caf%C3%A9%2C_%E5%8F%B0%E5%8C%97.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "molochnyi-sup": {
+  "by": "Aw58",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Zupa_mleczna_z_makaronem_-_2024.04.18.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "harbuzovyi-sup": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%93%D0%B0%D1%80%D0%B1%D1%83%D0%B7%D0%BE%D0%B2%D0%B8%D0%B9_%D1%81%D1%83%D0%BF-%D0%BF%D1%8E%D1%80%D0%B51.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "hrechanyi-sup": {
+  "by": "Berser25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%AE%D1%88%D0%BA%D0%B0_%D0%B3%D1%80%D0%B5%D1%87%D0%B0%D0%BD%D0%B0.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kharcho": {
+  "by": "EugSan",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A5%D0%B0%D1%80%D1%87%D0%BE.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "sup-halushky": {
+  "by": "Christian Michelides",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Grie%C3%9Fnockerlsuppe_cropped.jpg",
+  "w": 500,
+  "h": 340,
+  "note": "суп із манними галушками"
+ },
+ "sup-konserva": {
+  "by": "Slava0576",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B8%D0%B1%D0%BD%D0%B0_%D1%8E%D1%88%D0%BA%D0%B0.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "varenyky-kapusta": {
+  "by": "MOs810",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Varenniki_Donetsk.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "varenyky-vyshni": {
+  "by": "Rudolf Simon",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cherry_Vareniki.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "linyvi": {
+  "by": "Przykuta",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pierogi_leniwe_3538.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pelmeni": {
+  "by": "Valentina Dyptan",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dumplings._Meat_dumplings._Russia.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "piure": {
+  "by": "sousvideguy",
+  "lic": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sous_vide_mashed_potatoes.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "mamalyga": {
+  "by": "Мандрівниця",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B0%D0%BD%D0%BE%D1%88_%D0%B7%D1%96_%D1%88%D0%BA%D0%B2%D0%B0%D1%80%D0%BA%D0%B0%D0%BC%D0%B8_%D0%B2_%D1%81%D0%B5%D0%BB%D1%96_%D0%9F%D0%BE%D0%BB%D1%8F%D0%BD%D0%B0_%D0%97%D0%B0%D0%BA%D0%B0%D1%80%D0%BF%D0%B0%D1%82%D1%81%D1%8C%D0%BA%D0%BE%D1%97_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%96._2019_%D1%80%D1%96%D0%BA.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kruchenyky": {
+  "by": "Kagor",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Zawywantci_036.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "vidbyvni": {
+  "by": "Silar",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:02021_1164_Schweineschnitzel.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "huliash": {
+  "by": "Benreis",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hirschgulasch_Silberhaus.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "teftel": {
+  "by": "Juan Emilio Prades Bel",
+  "lic": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Meatballs_with_tomato_sauce_%28Spain%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pechinka": {
+  "by": "Jorge Díaz from Madrid, Spain",
+  "lic": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Higado_encebollado.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "rahu": {
+  "by": "Tatiana Gerus from Brisbane, Australia",
+  "lic": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Friedvegggies.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "zrazy": {
+  "by": "Nagahito Yuki",
+  "lic": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Croquette-1.jpg",
+  "w": 500,
+  "h": 340,
+  "note": "картопляні крокети"
+ },
+ "kovbasa": {
+  "by": "Мандрівниця",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%94%D0%BE%D0%BC%D0%B0%D1%88%D0%BD%D1%8F_%D0%BA%D0%BE%D0%B2%D0%B1%D0%B0%D1%81%D0%B0%2C_%D0%B7%D0%B0%D0%BF%D0%B5%D1%87%D0%B5%D0%BD%D0%B0_%D0%B2_%D0%B4%D1%83%D1%85%D0%BE%D0%B2%D1%86%D1%96._%D0%97%D0%B0%D0%B2%D0%BE%D0%B4%D1%81%D1%8C%D0%BA%D0%B5._%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%89%D0%B8%D0%BD%D0%B0._2026_01.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "zapikanka-kartoplia": {
+  "by": "Sacha47",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kartoffelauflauf_mit_K%C3%A4se_%C3%BCberbacken.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "smazhena-kartoplia": {
+  "by": "Мандрівниця",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%BC%D0%B0%D0%B6%D0%B5%D0%BD%D0%B0_%D0%BA%D0%B0%D1%80%D1%82%D0%BE%D0%BF%D0%BB%D1%8F._%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%89%D0%B8%D0%BD%D0%B0%2C_2022_%D1%80%D1%96%D0%BA.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "hrechka-hryby": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%B0%D1%88%D0%B0_%D1%96%D0%B7_%D0%B7%D0%B5%D0%BB%D0%B5%D0%BD%D0%BE%D1%97_%D0%B3%D1%80%D0%B5%D1%87%D0%BA%D0%B8.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pechenia": {
+  "by": "Thierry.ptz",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%96%D0%B0%D1%80%D0%BA%D0%BE%D0%B5_%D0%B2_%D0%B3%D0%BE%D1%80%D1%88%D0%BE%D1%87%D0%BA%D0%B5.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "hrechanyky": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%93%D1%80%D0%B5%D1%87%D0%B0%D0%BD%D0%B8%D0%BA%D0%B8_%D0%B7_%D0%B3%D1%80%D0%B8%D0%B1%D0%B0%D0%BC%D0%B8.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kapustianyky": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%B0%D0%BF%D1%83%D1%81%D1%82%D1%8F%D0%BD%D0%B8%D0%BA%D0%B8.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "horokhlianyky": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%93%D0%BE%D1%80%D0%BE%D1%85%D0%BB%D1%8F%D0%BD%D0%B8%D0%BA%D0%B8.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "tsybulnyky": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A6%D0%B8%D0%B1%D1%83%D0%BB%D1%8C%D0%BD%D0%B8%D0%BA%D0%B83.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "vereshchaka": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%B5%D1%80%D0%B5%D1%89%D0%B0%D0%BA%D0%B0.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "shpundra": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A8%D0%BF%D1%83%D0%BD%D0%B4%D1%80%D0%B0.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "harbuz-kurka": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B5%D1%87%D0%B5%D0%BD%D0%B8%D0%B9_%D0%B3%D0%B0%D1%80%D0%B1%D1%83%D0%B7_%D0%B7_%D0%BA%D1%83%D1%80%D0%BA%D0%BE%D1%8E2.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "varenyky-para": {
+  "by": "Berser25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BE%D0%B2%D1%96_%D0%B2%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%BA%D0%B8_%D0%B7_%D0%BA%D0%B0%D1%80%D1%82%D0%BE%D0%BF%D0%BB%D0%B5%D1%8E.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "mimoza": {
+  "by": "Jev Fox",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Homemade_square_Mimoza_salad.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "krabovyi": {
+  "by": "Tetiana Stepanets",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Crab_stick_salad_with_quail_eggs_and_dill_-_December_2026.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "buriak-chasnyk": {
+  "by": "Berser25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B0%D0%BB%D0%B0%D1%82_%D0%B7_%D0%B1%D1%83%D1%80%D1%8F%D0%BA%D0%BE%D0%BC_%D1%82%D0%B0_%D1%81%D0%BC%D0%B5%D1%82%D0%B0%D0%BD%D0%BE%D1%8E.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "salat-kapusta": {
+  "by": "Off-shell",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:CabbageSalad.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "forshmak": {
+  "by": "Анютка",
+  "lic": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Forshmak.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "oseledets": {
+  "by": "Kagor",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Aringa-marinato.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "morkva-korea": {
+  "by": "Off-shell",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Korean-style_carrot_2.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "ryba-marynad": {
+  "by": "MOs810",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ryba_po_grecku_%28Poznan%29.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "salo": {
+  "by": "Tetiana Stepanets",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ukrainian_salo_with_green_onion_-_December_2026.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pidcherevyna": {
+  "by": "Berser25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B5%D1%87%D0%B5%D0%BD%D0%B5_%D1%81%D0%B0%D0%BB%D0%BE.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "yaitsia-tsybulia": {
+  "by": "Berser25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B0%D0%BB%D0%B0%D1%82_%D0%B7_%D1%86%D0%B8%D0%B1%D1%83%D0%BB%D0%B5%D1%8E%2C_%D1%8F%D0%B9%D1%86%D0%B5%D0%BC_%D1%82%D0%B0_%D1%81%D0%BC%D0%B5%D1%82%D0%B0%D0%BD%D0%BE%D1%8E_01.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "khlib": {
+  "by": "MartinSamarov",
+  "lic": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%94%D0%BE%D0%BC%D0%B0%D1%88%D0%B5%D0%BD_%D0%BB%D0%B5%D0%B1_%2801%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pletinka": {
+  "by": "Aviv Hod",
+  "lic": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Challah_Bread_Six_Braid_1.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "makivnyk": {
+  "by": "Vvssmmaann",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D0%B7%D0%BE%D0%BD%D0%B0%D0%BA_%D0%B7_%D0%BC%D0%B0%D0%BA%D0%BE%D0%BC.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "vatrushky": {
+  "by": "Ji-Elle",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Vatrushka_%28Novgorod%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "biliashi": {
+  "by": "Йоля @ nyam.ru ; cropped by Off-shell",
+  "lic": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Belyashi_2.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "ponchyky": {
+  "by": "Aw58",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:P%C4%85czki-08.02.2024.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "rohalyky": {
+  "by": "Slava0576",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B0%D0%B2%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%BA%D0%B8_%D0%B7_%D0%BF%D0%BE%D0%B2%D0%B8%D0%B4%D0%BB%D0%BE%D0%BC.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pyrih-yabluka": {
+  "by": "Slava0576",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B8%D1%80%D1%96%D0%B3_%D0%B7_%D1%8F%D0%B1%D0%BB%D1%83%D0%BA%D0%B0%D0%BC%D0%B8.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pyrih-vyshni": {
+  "by": "Diane",
+  "lic": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cherry_Blueberry_Pie%2C_August_2008.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pyrih-miaso": {
+  "by": "Валентина Турчин",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B8%D1%80%D1%96%D0%B3_%D0%B7_%D0%BC%27%D1%8F%D1%81%D0%BE%D0%BC.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "harbuz-syr": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%93%D0%B0%D1%80%D0%B1%D1%83%D0%B7%D0%BE%D0%B2%D0%BE-%D1%81%D0%B8%D1%80%D0%BD%D0%B8%D0%B9_%D0%BF%D0%B8%D1%80%D1%96%D0%B3.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "mandryky": {
+  "by": "UeArtemis",
+  "lic": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mandrykas.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "hrinky": {
+  "by": "Jonathunder",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:FrenchToast.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "yabluchni-oladky": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%AF%D0%B1%D0%BB%D1%83%D1%87%D0%BD%D1%96_%D0%BE%D0%BB%D0%B0%D0%B4%D0%BA%D0%B8.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "yaiechnia": {
+  "by": "HaJunkiyada",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Shakshuka_with_Mozzarella_in_the_USA.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kuskus": {
+  "by": "Karen and Brad Emerson",
+  "lic": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Couscous_and_lentil_salad_%283658113458%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "buterbrody-shproty": {
+  "by": "Off-shell",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Butterbrot_sprats.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "tunets": {
+  "by": "Katrin Gilger",
+  "lic": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Salat_%284228278270%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kartoplia-vuhli": {
+  "by": "Berser25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B5%D1%87%D0%B5%D0%BD%D0%B0_%D0%BA%D0%B0%D1%80%D1%82%D0%BE%D0%BF%D0%BB%D1%8F_02.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kyivskyi": {
+  "by": "Mrnotwo",
+  "lic": "суспільне надбання",
+  "page": "https://commons.wikimedia.org/wiki/File:Kiev_cake_slice.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "ptashyne": {
+  "by": "Aliska ; cropped by Off-shell",
+  "lic": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bird%27s_milk_cake_-_tort_ptichye_moloko.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "keks": {
+  "by": "Turzh",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%B5%D0%BA%D1%81.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "zebra": {
+  "by": "Thomas Högner, Maximilian Högner",
+  "lic": "суспільне надбання",
+  "page": "https://commons.wikimedia.org/wiki/File:Marmorkuchen.jpg",
+  "w": 500,
+  "h": 340,
+  "note": "мармуровий кекс"
+ },
+ "lymonnyk": {
+  "by": "Riwnodennyk",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Slices_of_lymonnyk.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "medova-kovryzhka": {
+  "by": "User:Shpilka-koza",
+  "lic": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kovrigka.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "trubochky": {
+  "by": "jeffreyw",
+  "lic": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cream_horns_%2815466292759%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "eklery": {
+  "by": "Andy Li",
+  "lic": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Salted_Caramel_Eclair_-_Milfey_Patisserie_2026-10-30.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "strudel": {
+  "by": "Burkhard Mücke",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dultratsch_in_der_Au_22.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "zapikanka-syr": {
+  "by": "Berser25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B0%D0%BF%D1%96%D0%BA%D0%B0%D0%BD%D0%BA%D0%B0_%D1%81%D0%B8%D1%80%D0%BD%D0%B0_%D0%B7_%D1%80%D0%BE%D0%B4%D0%B7%D0%B8%D0%BD%D0%BA%D0%B0%D0%BC%D0%B8_02.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "yabluka-pecheni": {
+  "by": "Brücke-Osteuropa",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Brat%C3%A4pfel_1.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "rys-moloko": {
+  "by": "FitTasteTic",
+  "lic": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Low-Carb_Rice_Pudding_-_49859049078.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kysil": {
+  "by": "JIP",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Plum_kissel_in_a_bowl.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "ohirky-maryn": {
+  "by": "Horacio Cambeiro",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Whole_pickled_cucumbers_on_a_white_plate.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "pomidory-maryn": {
+  "by": "torange.biz",
+  "lic": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Canning_tomatoes.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "perets-maryn": {
+  "by": "АннаМариа",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A2%D1%83%D1%80%D1%88%D0%B8%D1%98%D0%B0_-_%D0%B1%D0%B0%D1%80%D0%B5%D0%BD%D0%B0_%D0%BF%D0%B8%D0%BF%D0%B5%D1%80%D0%BA%D0%B0.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kabachkova-ikra": {
+  "by": "Off-shell",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Squash_Caviar.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "buriak-khrin": {
+  "by": "Berser25",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A5%D1%80%D1%96%D0%BD_%D0%B7%D0%B0%D1%84%D0%B0%D1%80%D0%B1%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9_%D0%B1%D1%83%D1%80%D1%8F%D0%BA%D0%BE%D0%BC.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "yabluka-mocheni": {
+  "by": "Fed4ev",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mocheni_yabluka1.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "varennia-polunytsia": {
+  "by": "Moonsun1981",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Az-Strawberry_jam%2C_making_by_e-citizen_%28moonsun1981%29.JPG",
+  "w": 500,
+  "h": 340
+ },
+ "varennia-vyshnia": {
+  "by": "В.С.Білецький",
+  "lic": "суспільне надбання",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%B8%D1%88%D0%BD%D0%B5%D0%B2%D0%B5_%D0%B2%D0%B0%D1%80%D0%B5%D0%BD%D0%BD%D1%8F.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "povydlo": {
+  "by": "Ministerstwo Rolnictwa i Rozwoju Wsi",
+  "lic": "CC BY 3.0 pl",
+  "page": "https://commons.wikimedia.org/wiki/File:Mazowieckie_powidla_sliwkowe_%28cropped%29.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "dzhem-yabluka": {
+  "by": "Ministerstwo Rolnictwa i Rozwoju Wsi",
+  "lic": "CC BY 3.0 pl",
+  "page": "https://commons.wikimedia.org/wiki/File:Powidla_z_papierowek_z_Kobylnik.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "kvas": {
+  "by": "Mr.Icon ( Mricon )",
+  "lic": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mint_bread_kvas.jpg",
+  "w": 500,
+  "h": 340
+ },
+ "buriak-kvas": {
+  "by": "Samurai2593",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%91%D1%83%D1%80%D1%8F%D1%87%D0%BA%D0%BE%D0%B2%D0%B8%D0%B9_%D0%BA%D0%B2%D0%B0%D1%81.jpg",
   "w": 500,
   "h": 340
  }
