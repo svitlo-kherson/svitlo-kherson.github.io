@@ -36,18 +36,18 @@ CSS = misto.CSS + """
 """
 CSS_OF = {
     "voda": """.btl{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:5px;min-height:62px;margin:12px 0 4px}.btl svg{width:30px;height:58px}.btl .t{align-self:center;font-weight:700}
-.stp{display:grid;grid-template-columns:1fr 54px 64px 54px;align-items:center;gap:8px;margin-top:8px;font-weight:600}.big .stp{grid-template-columns:1fr 46px 46px 46px;gap:5px}.stp button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--link);font:inherit;font-size:28px;font-weight:700;line-height:1;cursor:pointer}.stp output{font-size:26px;font-weight:700}
+.stp{display:grid;grid-template-columns:54px 64px 54px;justify-content:center;align-items:center;gap:6px 14px;margin-top:12px;font-weight:600}.stp>span{grid-column:1/-1}.stp button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--link);font:inherit;font-size:28px;font-weight:700;line-height:1;cursor:pointer}.stp output{font-size:26px;font-weight:700}
 .sum{font-size:21px;margin-top:10px!important}.sum b{font-size:30px;color:var(--link)}""",
     "transport": """.st2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.st2>div{padding:12px 6px;border-radius:14px;background:#ffffff24;line-height:1.25}.st2 b{display:block;font-size:36px;line-height:1.1}
-.rs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 4px}@media(min-width:620px){.rs{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.rs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:10px 0 4px}.rs .r{width:calc(25% - 7.5px)}@media(min-width:620px){.rs .r{width:calc(12.5% - 8.8px)}}
 .r{position:relative;height:60px;padding:0 0 9px;border:0;border-radius:12px 12px 7px 7px;background:linear-gradient(#3d93e0 72%,#1c5a9a 0);color:#fff;font:inherit;font-size:25px;font-weight:700;cursor:pointer}.r.t{background:linear-gradient(#219163 72%,#125c3e 0)}.r::before,.r::after{content:"";position:absolute;bottom:-5px;width:12px;height:12px;border-radius:50%;background:#10141f;border:2px solid #8794aa}.r::before{left:14%}.r::after{right:14%}
 .r[aria-pressed=true]{outline:4px solid #ffd21f;outline-offset:2px}.r.off{filter:grayscale(.85);opacity:.65}.warn{padding:8px 12px;border-radius:12px;border:2px solid #d9822b;margin:8px 0!important}
 #mine{padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);margin:14px 0}#mine b{font-size:21px}#mine button{display:block;margin:6px auto 0;min-height:44px;background:none;border:0;color:var(--link);font:inherit;font-size:17px;text-decoration:underline;cursor:pointer}article h3{margin-top:16px}""",
-    "robota": """.job{display:block;padding:14px;color:inherit;text-decoration:none}.job .top{display:flex;align-items:center;gap:12px;text-align:left}.big .job .ico{width:32px;height:32px;font-size:18px}.job b{overflow-wrap:anywhere;display:block;font-size:19px;line-height:1.3;text-wrap:wrap}.job small{display:block;font-size:16px;line-height:1.3;color:var(--mute);margin-top:3px}article.j{padding:0}
-.pay{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;font-size:16px;color:var(--mute)}.pay>span{white-space:nowrap}.pay strong{text-align:left;font-size:23px;color:var(--ink);line-height:1.2}.bar{display:block;height:10px;margin-top:6px;border-radius:9px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--c),var(--c2))}
+    "robota": """.job{display:block;padding:14px;color:inherit;text-decoration:none}.job .top{display:flex;flex-direction:column;align-items:center;gap:8px}.big .job .ico{width:32px;height:32px;font-size:18px}.job b{overflow-wrap:anywhere;display:block;font-size:19px;line-height:1.3;text-wrap:balance}.job small{display:block;font-size:16px;line-height:1.3;color:var(--mute);margin-top:3px}article.j{padding:0}
+.pay{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:12px;font-size:16px;color:var(--mute)}.pay>span{white-space:nowrap}.pay strong{font-size:23px;color:var(--ink);line-height:1.2}.bar{display:block;height:10px;margin-top:6px;border-radius:9px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--c),var(--c2))}
 .job em{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-style:normal;font-weight:700;color:var(--link);font-size:18px}.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.st3>div{padding:10px 4px;border-radius:14px;background:#ffffff24;font-size:16px;line-height:1.25}.st3 b{display:block;font-size:24px}
 .more{width:100%;min-height:54px}""",
-    "telefony": """.sos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.sos a{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px;padding:12px;border-radius:18px;color:#fff;text-decoration:none;text-align:left;line-height:1.2;font-size:17px;white-space:normal!important}.sos a:first-child{grid-column:1/-1;justify-content:center;grid-template-columns:auto auto}.sos .e{font-size:32px;line-height:1}.big .sos a{gap:0 6px;padding:12px 8px}.big .sos .e{font-size:26px}.sos .dim{opacity:.35}.sos b{display:block;font-size:30px;line-height:1}.sos small{font-size:15px;opacity:.95}
+    "telefony": """.sos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.sos a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:18px;color:#fff;text-decoration:none;text-align:center;line-height:1.2;font-size:17px;white-space:normal!important}.sos a:first-child{grid-column:1/-1}.sos .e{font-size:32px;line-height:1}.big .sos a{gap:0 6px;padding:12px 8px}.big .sos .e{font-size:26px}.sos .dim{opacity:.35}.sos a>span{text-wrap:balance}.sos b{display:block;font-size:30px;line-height:1}.sos small{font-size:15px;opacity:.95}
 .s112{background:linear-gradient(135deg,#2c4fb8,#5c80e8)}.s101{background:linear-gradient(135deg,#a83a1c,#cf5a2c)}.s102{background:linear-gradient(135deg,#1d4f8f,#2f78c4)}.s103{background:linear-gradient(135deg,#a82f4c,#cc4c69)}.s104{background:linear-gradient(135deg,#0d6d76,#1a8d95)}@media(min-width:620px){.sos{grid-template-columns:repeat(4,1fr)}}""",
     "vyplaty": "", "oholoshennia": """.note{position:relative;margin:22px 0 14px;padding-top:24px}.note::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 3px,var(--c2) 4px);box-shadow:0 3px 4px #0005}.stepn{counter-reset:n}.stepn .box::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;font-weight:700;font-size:21px}.stepn .box{font-size:16px;padding:12px 6px}""",
 }
@@ -91,7 +91,7 @@ def day(iso):
 
 
 def tel(name, note, num, shown):
-    return f'<a class="tl" href="tel:{E(num)}">{look.CALL}<span><b>{E(name)}</b><small>{E(note)}</small><strong>{E(shown)}</strong></span></a>'
+    return f'<a class="tl" href="tel:{E(num)}">{look.CALL}<span><b>{E(name)}</b><small>{E(note).replace('ID-', 'ID‑')}</small><strong>{E(shown)}</strong></span></a>'
 
 
 def tiles(xs, cls="g2"):
@@ -254,11 +254,11 @@ def robota(nj, today, ph):
         title = re.sub(r"(?<=\d)-(?=\d)", "\u2011", j.get("title") or "")
         title = re.sub(r"(?<=[а-яіїєґ]) ?- ?(?=[а-яіїєґ])", "-", title)   # «екскаватора - навантажувача»
         title = re.sub(r"^[Ee](?=[а-яіїєґ])", "е", title)
-        c, m, new = job_kind(title), pay_max(j), " · 🆕 сьогодні" if j["d"] == today else ""
+        c, m, new = job_kind(title), pay_max(j), " · нова сьогодні" if j["d"] == today else ""
         pay = re.sub(r"(?<!\d)(\d{2})(\d{3})(?!\d)", r"\1 \2", re.sub(r"\s*[-–]\s*", " – ", j.get("pay") or ""))
-        money = f'<span class="pay"><strong>{E(pay)}</strong><span>{day(j["d"])}</span></span>' + (f'<span class="bar" aria-hidden="true"><i style="width:{round(100 * m / top)}%"></i></span>' if m and top else "") if pay else ""
+        money = f'<span class="pay"><strong>{E(pay)}</strong><span>{"нова сьогодні" if j["d"] == today else day(j["d"])}</span></span>' + (f'<span class="bar" aria-hidden="true"><i style="width:{round(100 * m / top)}%"></i></span>' if m and top else "") if pay else ""
         return (f'<article class="j" data-i="{i}" data-c="{c}" data-p="{m}"><a class="job" href="{E(j["url"])}" target="_blank" rel="noopener"><span class="top"><span class="ico">{JOBS[c][0]}</span>'
-                f'<span><b>{E(cap(title))}</b><small>{E(org)}{new if pay else " · " + day(j["d"]) + new}</small></span></span>{money}<em>Опис і контакти</em></a></article>')
+                f'<span><b>{E(cap(title))}</b><small>{E(org)}{"" if pay else " · " + day(j["d"]) + new}</small></span></span>{money}<em>Опис і контакти</em></a></article>')
     js = sorted(js, key=lambda j: j["d"], reverse=True)
     out = ""
     if js:
@@ -271,7 +271,7 @@ def robota(nj, today, ph):
                "".join(f'<button type="button" class="chip" data-f="{k}" aria-pressed="false">{JOBS[k][0]} {JOBS[k][1]} <small>{v}</small></button>' for k, v in have if v) + "</div>"
                '<div class="g2" data-js hidden><button type="button" class="chip" data-s="d" aria-pressed="true">Спершу нові</button><button type="button" class="chip" data-s="p" aria-pressed="false">Більша зарплата</button></div>'
                f'<div id="jobs">{"".join(one(i, j) for i, j in enumerate(js))}</div><button type="button" class="btn more" id="more" hidden></button>'
-               f'<p class="when">Джерела: <a href="https://t.me/robotaKS" target="_blank" rel="noopener">канал Херсонської громади</a> і <a href="{RK}" target="_blank" rel="noopener">«Рекрутинг Херсон та область»</a>. Умови уточнюйте в роботодавця.</p>')
+               f'<p class="when">Джерела: <a href="https://t.me/robotaKS" target="_blank" rel="noopener">канал Херсонської громади</a> і <a href="{RK}" target="_blank" rel="noopener">«Рекрутинг Херсон та область»</a><br>Умови уточнюйте в роботодавця.</p>')
     else:
         out += f'<article class="lead"><b class="big">Вакансії в Telegram</b><p><a href="https://t.me/robotaKS">Канал громади</a> · <a href="{RK}">Рекрутинг Херсон</a></p></article>'
     return out + f"""
