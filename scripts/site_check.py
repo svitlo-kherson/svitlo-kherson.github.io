@@ -277,7 +277,7 @@ def overflow_check(pw, url):
             pg.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
             pg.evaluate("(()=>{const q=document.getElementById('qall');if(q&&!q.hidden)q.click();const m=document.getElementById('moreb');if(m&&m.offsetParent)m.click();const a=document.getElementById('msta');if(a)a.open=true})()")
             pg.wait_for_timeout(200)       # the short phone view: all queue cards and «Ще корисне» opened, so every card is measured
-            found = pg.evaluate("""[...document.querySelectorAll('.bks a,.qc>summary,.sos a,.nzl,.svc a,.calls a')].filter(a=>{const r=a.getBoundingClientRect();if(!r.width)return false;
+            found = pg.evaluate("""[...document.querySelectorAll('.bks a,.qc>summary,.sos a,.nzl,.svc a,.pls a,.pht a,.calls a')].filter(a=>{const r=a.getBoundingClientRect();if(!r.width)return false;
               return [...a.querySelectorAll('*')].some(e=>{const q=e.getBoundingClientRect();return q.width&&(q.right>r.right+1||q.left<r.left-1)})}).map(a=>a.textContent.trim().slice(0,24))""")
             for t in found:
                 probs.append(f"{w}px{' (більший шрифт)' if big else ''}: «{t}»")
