@@ -20,6 +20,9 @@ P = c.build(NJ, T)
 assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia", "retsepty"}
 import city_look  # noqa: E402
 assert all((ROOT / f"img/skyline-{x}.svg").exists() for x in "ndx") and all(city_look.SKYLINE in t for t in P.values()), "node scripts/skyline.js"
+XM = (ROOT / "index.html").read_text(encoding="utf-8")
+for x in "ndx":      # the holiday header with the city Christmas tree
+    assert f"skyline-{x}-ny.svg" in XM and (ROOT / f"img/skyline-{x}-ny.svg").exists() and (x == "x" or f"skyline-{x}-ny.svg" in city_look.CSS), x
 sm, sw, save = seo_day.sitemap(datetime.date(2026, 12, 30)), (ROOT / "sw.js").read_text(encoding="utf-8"), (ROOT / "scripts/save.sh").read_text(encoding="utf-8")
 for k, t in P.items():
     assert f"/{k}.html</loc>" in sm and k in re.search(r"\(privacy\|[^)]*\)", sw)[0] and f"{k}.html" in save and (ROOT / f"{k}.html").exists(), k

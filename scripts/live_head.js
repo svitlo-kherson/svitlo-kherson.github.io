@@ -5,6 +5,7 @@
 (() => {
   const s = document.querySelector('header .skl'), H = document.querySelector('header'); if (!s) return;
   const root = document.documentElement, page = (document.body.className.match(/k-(\w+)/) || [])[1] || 'misto', el = (c, p, t = 'div') => { const x = document.createElement(t); x.className = c; p.append(x); return x; };
+  window.XMAS = root.classList.contains('xmas');      /* the city Christmas tree (headTree of the main page) goes with the holiday look, till 14 January */
   const css = document.createElement('style'); css.textContent = HCSS; document.head.append(css);
   const hour = () => +new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Kyiv', hour: '2-digit', hourCycle: 'h23'}).format(new Date());
   const sky = document.createElement('div'); sky.className = 'hsky'; sky.setAttribute('aria-hidden', 'true'); H.prepend(sky);
@@ -55,18 +56,18 @@
       for (let i = 0, c = Math.min(9, Math.round(3 * wd)); i < c; i++) m += mv('man', G - 14, 34, 23, 74 + i * 7 % 19, (i * .37 + .12) % 1, i % 2, fsMan({z: 1.4, ...M[i % 3]}, N));
       if (!N) m += mv('', 34, 34, 20, 40, .2, 0, `<svg viewBox="0 0 34 20" width="34" height="20"><path d="M2 10q5 -6 8 0q4 -6 9 -1M20 15q3.500 -4 6 0q3 -4 6 -.5" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/></svg>`.replace(/(\d\.\d)00/g, '$1'));
     }
-    l.style.width = W + 'px'; l.style.setProperty('--W', W + 'px'); l.innerHTML = m;
+    l.style.width = W + 'px'; l.style.setProperty('--W', W + 'px'); l.innerHTML = headTree(W, G, N, N, C) + m;
   };
   draw(); setInterval(draw, 6e4);
   addEventListener('resize', () => { clearTimeout(draw.t); draw.t = setTimeout(draw, 200); });
   new MutationObserver(draw).observe(root, {attributes: true, attributeFilter: ['data-theme', 'class']});
   document.addEventListener('click', e => { const m = !e.target.closest('a') && H.contains(e.target) && sky.querySelector('[data-f]').getBoundingClientRect(); if (m && Math.abs(e.clientX - m.left - 22) < 28 && Math.abs(e.clientY - m.top - 22) < 28) { /* a tap on the moon or the sun: the next time of the day */ const o = sky._n ? ['eve', 'night', 'morn'] : ['morn', 'day', 'eve']; turn = (o.indexOf(now) + 1) % 3; draw(); say(HI[now]); } else if (!s.contains(e.target)) hide(); });
   s.addEventListener('click', e => {
-    const R = s.getBoundingClientRect(), f = e.target.closest('[data-f]'), k = R.height / 150, u = (e.clientX - R.left - R.width / 2) / k, a = Math.abs(u);
+    const R = s.getBoundingClientRect(), f = e.target.closest('[data-f]'), k = R.height / 150, u = (e.clientX - R.left - R.width / 2) / k;
     if (b.classList.contains('on') && !f && e.clientY - R.top < R.height * .42) return hide();
-    const z = f && f.dataset.f || (a < 29 ? 'ship' : u < 0 && u > -114 ? 'turret' : u > 0 && u < 120 ? 'atlas' : a > 120 && a < 190 ? 'high' : 'low'), q = SAY[z]; n[z] = (n[z] || 0) + 1; say(q[(n[z] - 1) % q.length]);
+    const z = f && f.dataset.f || headZone(u), q = SAY[z]; n[z] = (n[z] || 0) + 1; say(q[(n[z] - 1) % q.length]);
     s.querySelectorAll('.hgl').forEach(x => x.remove()); const g = el('hgl', s, 'i'); g.style.left = e.clientX - R.left + 'px'; g.style.top = e.clientY - R.top + 'px';
   });
   if (window.IntersectionObserver) new IntersectionObserver(e => { const q = !e[e.length - 1].isIntersecting; l.classList.toggle('stop', q); sky.classList.toggle('stop', q); }).observe(s);
-  try { if (sessionStorage.getItem('gpv-hi') !== page) { sessionStorage.setItem('gpv-hi', page); say(HI[PH(hour())].replace(', Херсоне', '') + ' Торкніться міста'); } } catch (e) {}
+  try { if (sessionStorage.getItem('gpv-hi') !== page) { sessionStorage.setItem('gpv-hi', page); say(HI[PH(hour())].replace(', Херсоне', '') + (window.XMAS ? ' Торкніться ялинки' : ' Торкніться міста')); } } catch (e) {}
 })();
