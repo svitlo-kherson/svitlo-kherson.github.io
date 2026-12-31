@@ -3,7 +3,7 @@
    The tile repeats sideways: 384 px of a phone show its middle with the frigate. No boats, no numbers, no snow. */
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const cut = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found in index.html: ' + a); return page.slice(i, j); };
-const code = cut('const NWW=', 'const nwPlate=') + cut('const NWT=[', '\n') + '\n' + cut('const FSP=', 'function footStreet(');
+const code = cut('const NWW=', '/* «Світло зараз» (31.12, the owner: a schoolchild') + cut('const NWT=[', '\n') + '\n' + cut('const FSP=', 'function footStreet(');
 const draw = new Function('NY', code + `
     const T = NWT, mid = [{...T[1], w: 66, g: 9}, {...T[2], g: 13}, {o: 'turret', w: 74, h: 52, p: 6, g: 16}, {o: 'ship', w: 42, h: 104, g: 16}, ...(NY ? [{o: 'tree', w: 64, h: 112, g: 14}] : []), {o: 'atlas', w: 80, h: 46, p: 7, g: 13}, {...T[4], w: 50, g: 9}, {...T[5], w: 66, g: 14}];
     const L = [{...T[0], g: 11}, {...T[5], w: 70, g: 14}, {...T[3], g: 10}, {...T[4], h: 98, g: 16}, {...T[0], w: 74, g: 12}], R = [{...T[3], g: 12}, {...T[2], h: 108, g: 14}, {...T[1], w: 72, g: 10}, {...T[0], g: 16}, {...T[3], w: 74, h: 76, g: 11}];

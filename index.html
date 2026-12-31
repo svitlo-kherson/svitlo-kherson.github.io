@@ -1718,8 +1718,8 @@ html body .hchips .hc3w{display:none}
 #ans .big>.hrs>.warn{margin-bottom:16px}
 #ans .big>.hrs~*{order:5}
 /* 3. плитки черг — один раз: коли є «Світло зараз», другого набору внизу немає */
-html.cmp body:has(#citynow:not([hidden]) .nws) #qpick :is(.qph,.qpg,.qpn){display:none}
-html.cmp body:has(#citynow:not([hidden]) .nws) #qpick{padding:0;border:0;background:none}
+html.cmp body:has(#citynow:not([hidden]) .nwa6) #qpick :is(.qph,.qpg,.qpn){display:none}
+html.cmp body:has(#citynow:not([hidden]) .nwa6) #qpick{padding:0;border:0;background:none}
 /* 4. низ сторінки: спокійне тло, «поділитися» в один ряд, канали — короткими рядками */
 main>.thx .thxc{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 main>.thx .thx-sh{border-top-color:var(--line)}
@@ -1878,12 +1878,13 @@ html body .citynow .cnh{padding:0 12px}
 .citynow .nwh{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}.citynow .nwh:focus-visible>rect{stroke:#1e6fff;stroke-width:3}
 .citynow .nwme{fill:light-dark(#1457c9,#9cc4ff)}
 .citynow .nwa{display:block;margin:0 0 -12px;padding:10px 14px;background:light-dark(#fff1d6,#3a2410);color:light-dark(#7a2e0a,#ffc79c);font-size:17px;line-height:1.35}
-.citynow .nwg{display:block;margin:0 14px;border-radius:16px;padding:10px 10px;background:light-dark(#fff8e4,#212a39)}.citynow .nwg.off{background:light-dark(#fbebe7,#2a1a20)}.citynow .nwg.un{background:light-dark(#eef1f5,#212a39)}
-.citynow .nwt{display:block;font-size:21px;font-weight:800;line-height:1.3;color:light-dark(#6b4700,#ffd54a);text-wrap:balance}.citynow .off .nwt{color:light-dark(#a82f18,#ff9d86)}.citynow .un .nwt{color:inherit}
-.citynow .nwl{display:block;margin-top:8px;padding:9px 8px 11px;border-radius:13px;background:light-dark(#ffffffb0,#0b101a5c);text-align:center}.citynow .nwk{display:block;font-size:18px;font-weight:600;line-height:1.3;padding-bottom:7px;color:light-dark(#2b2d33,#dfe5ee);text-wrap:balance}.citynow .nwo{font-size:22px;font-weight:900;color:light-dark(#141519,#fff);white-space:nowrap}
-.citynow .cps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 auto;--c:50px;max-width:calc(var(--k,5)*(var(--c) + 6px) - 6px)}.citynow .cps b{box-sizing:border-box;width:var(--c);padding:3px 0;border-radius:10px;font-size:20px;font-weight:900;line-height:1.35;text-align:center;white-space:nowrap}.citynow .cps b.w{width:calc(2*var(--c) + 6px)}
+.citynow .nwa6w{display:block;container-type:inline-size;margin:0 4px}.citynow .nwa6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-radius:14px;overflow:hidden;row-gap:6px;padding-bottom:3px}.citynow .nwh{display:grid;grid-template-rows:auto repeat(3,1fr);cursor:pointer;-webkit-tap-highlight-color:transparent}.citynow .nwh:focus-visible{outline:3px solid #1e6fff;outline-offset:-3px}.citynow .nwh.me .nwp b{background:#1e6fff;color:#fff;border-radius:9px;padding:0 9px}
+.citynow .nwp{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;box-sizing:border-box;height:134px;padding:0 0 4px;margin-bottom:3px;background:linear-gradient(var(--n-s1),var(--n-s2) 74%,var(--n-gr2) 74%)}.citynow .nwp svg{display:block;width:92%;max-width:58px;height:auto;max-height:98px}.citynow .nwp b{font-size:21px;font-weight:900;line-height:1.15;color:light-dark(#141519,#fff)}.citynow .nwp small{position:absolute;bottom:3px;font-size:14px;font-weight:800;line-height:1;color:light-dark(#1457c9,#9cc4ff)}.citynow .nwa6:has(.me) .nwp{position:relative;height:148px;padding-bottom:20px}html body .citynow .nwg.mys{box-shadow:0 0 0 2.5px light-dark(#1e6fff,#7db0ff)}
+.citynow .nwq{display:contents}html body .citynow .nwg{display:flex;flex-direction:column;justify-content:center;margin:1.5px;padding:4px 0 5px;border-radius:9px;text-align:center;background:light-dark(#d5efde,#17382c)}html body .citynow .nwg.off{background:light-dark(#fad9d1,#46191f)}html body .citynow .nwg.may{background:light-dark(#fde6b4,#463010)}html body .citynow .nwg.nbw{background:light-dark(#e8dcfb,#34285a)}html body .citynow .nwg.un{background:light-dark(#e6eaf0,#2a3345)}
+.citynow .nwt{display:block;font-size:15px;letter-spacing:-.3px;font-weight:800;line-height:1.15;color:light-dark(#17683a,#7fe0a4)}.citynow .nwt b{display:block;font-size:18px;font-weight:900;line-height:1.2;color:light-dark(#141519,#fff)}.citynow .nwg.on:not(.two) .nwt{font-size:18px}.citynow .nwg.off .nwt{color:var(--h-off)}.citynow .nwg.may .nwt{color:var(--h-may)}.citynow .nwg.nbw .nwt{color:light-dark(#6a3fb0,#cdb4ff)}.citynow .nwg.un .nwt{color:light-dark(#4f535b,#c9ced8)}
+.citynow .nwk{display:block;font-size:13px;letter-spacing:-.25px;line-height:1.2;color:light-dark(#2b2d33,#dfe5ee)}.citynow .nwk b{font-weight:800;white-space:nowrap}
+@container (max-width:350px){.citynow .nwg.may .nwt{font-size:14.2px;letter-spacing:-.4px}.citynow .nbw .nwk{font-size:12.3px}}@container (max-width:310px){.citynow .nwt{font-size:12.8px}.citynow .nwk{font-size:11.5px;letter-spacing:-.4px}.citynow .nwg.may .nwt{font-size:12px}.citynow .nbw .nwk{font-size:10.8px}}@container (max-width:260px){.citynow .nwa6{grid-template-columns:repeat(3,minmax(0,1fr))}.citynow .nwt{font-size:16px}.citynow .nwk{font-size:14px}.citynow .nwp svg{width:50px}}
 html body .citynow .cr.nb{margin:0 14px;gap:4px;padding:10px 14px!important}
-@media(max-width:360px){.citynow .nwg{margin:0 10px;padding-inline:7px}.citynow .nwl{padding-inline:4px}.citynow .cps{--c:44px}.citynow .cps b{font-size:18px}.citynow .cps b.w{font-size:17px}.citynow .nwk{font-size:17px}.citynow .nwo{font-size:20px}}
 html body .citynow .cnf{font-size:15px;line-height:1.4;padding:0 12px}
 .cityc li.pw{box-shadow:inset 4px 0 0 #5b8fd6}
 :root[data-theme=dark] #fw .form{background:#151b26!important;box-shadow:0 0 0 1.5px #364154!important}
@@ -3278,33 +3279,12 @@ let nwN=0;const nwHouse=(t,w,k,dim)=>{const id='nwS'+(++nwN),h=t.h,may=k=='may',
  if(on)s+=`<rect x="${f1(-w*.12)}" y="${-h-4}" width="${f1(w*1.24)}" height="${h+4}" fill="url(#nwGl)" opacity=".7"/>`;
  for(let m=0;m<sec;m++){const x=F/sec*(m+.5);s+=`<rect x="${f1(x-2.4)}" y="-5.5" width="4.8" height="5.5" fill="#4a3f3a"/><rect x="${f1(x-4.4)}" y="-6.6" width="8.8" height="1.3" fill="#8b8f94"/>`}
  return s};
-const nwPlate=(x,w,g)=>{const l=g.l.split(', '),two=l.length>1,k=g.k,c=['on','may','off'].includes(k)?[`var(--p-${k})`,`var(--p-${k}b)`,`var(--p-${k}t)`]:['#dfe5ee','#8f9ab3','#222'];
- return `<rect x="${x}" y="10" width="${w}" height="34" rx="9" fill="${c[0]}" stroke="${g.me?'#1e6fff':c[1]}" stroke-width="${g.me?3.5:2}"/>`+l.map((n,i)=>`<text x="${x+w/2}" y="${two?24+i*14.5:n.length>1?34:36}" font-size="${two?14.5:n.length>1?20:26}" font-weight="900" text-anchor="middle" fill="${c[2]}">${n}</text>`).join('')+
-  (g.me?`<text class="nwme" x="${x+w/2}" y="60.5" font-size="14.5" font-weight="800" text-anchor="middle">ваша</text>`:g.r?`<text class="nwr" x="${x+w/2}" y="60.5" font-size="13" font-weight="700" text-anchor="middle">${g.r}</text>`:'')+(!g.hot&&k!=='un'?`<g transform="translate(${x+w-3} 10)"><circle r="8.5" fill="#fff" stroke="var(--p-${k})" stroke-width="2"/>${k==='may'?'<path d="M0 -4.5V.5L3 2.5" fill="none" stroke="#a24b00" stroke-width="2" stroke-linecap="round"/>':k==='on'?'<path d="M-3.8 0l2.8 3L4 -3" fill="none" stroke="#1b7a42" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M-3 -3L3 3M3 -3L-3 3" stroke="#c22f21" stroke-width="2.4" stroke-linecap="round"/>'}</g>`:'')+(g.hot?`<circle cx="${x+w-3}" cy="10" r="7.5" fill="#fff" stroke="#c9660c" stroke-width="1.5"/><text x="${x+w-3}" y="14.5" font-size="12.5" font-weight="900" text-anchor="middle" fill="#2a1200">!</text>`:'')};
-/* a черга whose підчерги differ (31.12, the owner: six houses always in one row): the number on a light plate, under it a cell for each підчерга, from left to right, with the colour and the sign of its state */
-const nwCells=(x,w,n,C,me)=>{const c=w/C.length,id='nwC'+(++nwId),in_={may:'#2b1400'},ic=(g,X)=>`<g transform="translate(${X} 38.8) scale(1.12)" fill="none" stroke="${g.k==='un'?'#222':in_[g.k]||'#fff'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${g.hot&&g.k!=='off'?`<path d="M0 -4.5V.8M0 4.3v.1" stroke-width="2.6"/>`:g.k==='off'?'<path d="M-3 -3L3 3M3 -3L-3 3"/>':g.k==='may'?'<circle r="4.6" stroke-width="1.5"/><path d="M0 -2.400V.4L1.800 1.500" stroke-width="1.500"/>':g.k==='on'?'<path d="M-3.800 0l2.800 3L4 -3"/>':'<path d="M-2.500 0h5"/>'}</g>`.replace(/(\d?\.\d)00/g,'$1');
- return `<clipPath id="${id}"><rect x="${x}" y="8" width="${w}" height="40" rx="9"/></clipPath><g clip-path="url(#${id})"><rect x="${x}" y="8" width="${w}" height="22" fill="#f4f6fb"/>${C.map((g,i)=>`<rect x="${x+i*c}" y="29.5" width="${c+.3}" height="19" fill="${['on','may','off'].includes(g.k)?`var(--p-${g.k})`:'#c3cad6'}"/>`).join('')}${C.slice(1).map((g,i)=>`<path d="M${x+(i+1)*c} 29.500V48" stroke="#0b1020" stroke-opacity=".55" stroke-width="1.200"/>`).join('').replace(/(\.\d)00/g,'$1')}</g>${C.map((g,i)=>ic(g,x+(i+.5)*c)).join('')}
- <rect x="${x}" y="8" width="${w}" height="40" rx="9" fill="none" stroke="${me?'#1e6fff':'#8f9ab3'}" stroke-width="${me?3.5:1.5}"/><text x="${x+w/2}" y="26" font-size="19.5" font-weight="900" text-anchor="middle" fill="#141519">${n}</text>
- <text class="${me?'nwme':'nwr'}" x="${x+w/2}" y="60.5" font-size="13" font-weight="${me?800:700}" text-anchor="middle">${me?'ваша'+(me===true?'':' '+me):C[0].id+'–'+C[C.length-1].id}</text>`};
-/* hs: [[segments, index 0–5]…]; a segment {l:'2.1, 2.2', k:'off'|'on'|'un', me, hot, a} */
-const nwRow=hs=>{const ws=hs.map(([q,i])=>NWT[i].w),sum=ws.reduce((a,b)=>a+b,0),V=Math.max(360,sum+(hs.length-1)*5+12),gap=Math.min(26,(V-12-sum)/(hs.length-1)),low=66;
- let x=(V-sum-gap*(hs.length-1))/2,H='',G='';
- hs.forEach(([q,i],j)=>{const w=ws[j],t=NWT[i],n=q.length;
-  const lt=(k,cx,rx)=>{if(k==='on'||k==='may')G+=`<ellipse cx="${cx}" cy="4" rx="${rx}" ry="9" fill="url(#nwGl)"/>`},hit=(g,a)=>`<g class="nwh" role="button" tabindex="0" data-qgo="${i+1}" aria-label="${esc(a)}">${g}<rect x="${x-2}" y="${-t.h-20}" width="${w+4}" height="${t.h+86}" fill="#000" fill-opacity="0"/>`;
-  if(n===1){const g=q[0];lt(g.k,x+w/2,w*.75);H+=hit(`<g class="k-${g.k==='off'?'of':g.k}" transform="translate(${x} 0)">${nwHouse(t,w,g.k)}</g>`,g.a)+nwPlate(x+w/2-20.5,41,g)+'</g>'}
-  else{const C=q.flatMap(g=>g.ids.map(id=>({id,k:g.k,hot:g.hots.includes(id)}))).sort((a,b)=>a.id.localeCompare(b.id)),z=w/C.length,me=q.find(g=>g.me);let S='';
-   /* the windows go the same way: a third of the house for each підчерга */
-   C.forEach((g,m)=>{const c='nwC'+(++nwId);lt(g.k,x+z*(m+.5),z*.75);S+=`<clipPath id="${c}"><rect x="${m?z*m:-8}" y="-150" width="${z+(m&&m<C.length-1?0:8)}" height="150"/></clipPath><g class="k-${g.k==='off'?'of':g.k}" clip-path="url(#${c})">${nwHouse(t,w,g.k)}</g>`});
-   H+=hit(`<g transform="translate(${x} 0)">${S}</g>`,q.map(g=>g.a).join('. '))+nwCells(x+w/2-24,48,i+1,C,me&&(me.mid||true))+'</g>'}
-  /* between the numbers of two whole houses, below the «!» badge */
-  x+=w+gap});
- const sky=`<path d="M0 0V-62H22V-80H46V-58H70V-96H78V-104H92V-96H100V-70H128V-88H150V-112H172V-74H200V-92H226V-66H250V-108H262V-116H274V-108H286V-78H312V-90H338V-60H360V0Z" fill="var(--n-k1)"/><path d="M0 0V-40H34V-54H60V-36H112V-60H140V-44H186V-58H214V-40H242V-62H270V-42H318V-56H344V-38H360V0Z" fill="var(--n-k2)"/>`;
- const tree=(x,h)=>`<path d="M${x} ${-h}l${h*.2} ${h*.38}h-${h*.08}l${h*.17} ${h*.34}h-${h*.08}l${h*.14} ${h*.28}h-${h*.7}l${h*.14} -${h*.28}h-${h*.08}l${h*.17} -${h*.34}h-${h*.08}z" fill="var(--n-tr)"/>`;
- const top=146,bg=V>360?` transform="scale(${V/360} 1)"`:'';
- return `<span class="nwb"><svg class="nws" viewBox="0 ${-top} ${V} ${top+low}" role="group" aria-label="Вулиця: кожен будинок — черга, світяться вікна там, де є світло"><defs><linearGradient id="nwSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--n-s1)"/><stop offset=".62" stop-color="var(--n-s2)"/><stop offset="1" stop-color="var(--n-s3)"/></linearGradient><radialGradient id="nwGl"><stop offset="0" stop-color="#ffc64a" stop-opacity="var(--n-go)"/><stop offset="1" stop-color="#ffb83a" stop-opacity="0"/></radialGradient><linearGradient id="nwLi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ffc03c"/></linearGradient><linearGradient id="nwLm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#f07a1c"/></linearGradient></defs>
- <g${bg}><rect x="0" y="${-top}" width="360" height="${top+2}" fill="url(#nwSk)"/>${`<g class="nt" fill="#fff"><circle cx="24" cy="-128" r="1"/><circle cx="70" cy="-120" r=".8"/><circle cx="118" cy="-134" r="1.1"/><circle cx="196" cy="-126" r=".9"/><circle cx="236" cy="-137" r="1"/><circle cx="300" cy="-131" r=".8"/><circle cx="346" cy="-110" r="1"/><path d="M326 -136a11 11 0 1 0 9 17a9.5 9.5 0 0 1 -9 -17z" fill="#fff3cf"/></g><g class="nsu"><circle cx="330" cy="-120" r="24" fill="#fff" opacity=".2"/><circle cx="330" cy="-120" r="12" fill="#ffe58a"/></g><g class="ncl" fill="var(--n-cl)"><path transform="translate(18 -138) scale(.62)" d="M14 34h52a13 13 0 0 0 1-26 18 18 0 0 0-34-5A14 14 0 0 0 14 34z"/><path transform="translate(232 -141) scale(.5)" d="M14 34h52a13 13 0 0 0 1-26 18 18 0 0 0-34-5A14 14 0 0 0 14 34z"/></g>`}${sky}</g>
- ${tree(5,46)}${tree(V-4,50)}<g${bg}><rect x="0" y="-1" width="360" height="68" fill="var(--n-gr2)"/><path d="M0 -2Q90 -6 180 -2T360 -2V7H0Z" fill="var(--n-gr)"/></g>${H}<g pointer-events="none">${G}</g></svg>${window.XMAS?`<span class="xsn" style="height:${(top/(top+low)*100).toFixed(1)}%" aria-hidden="true"><i></i><i></i></span>`:''}</span>`};
-const nwStreet=a=>nwRow(a.slice(0,6).map((q,i)=>[q,i]));
+/* «Світло зараз» (31.12, the owner: a schoolchild and a pensioner must understand it, with the hours and with the neighbours' words where they differ from the schedule):
+   six houses in one row, under each its three підчерги: what is now, till when. Q: [{ids,k:'off'|'on'|'may'|'un',c,h,s,a}…], k is what the windows show */
+const nwCard=(Q,i,me)=>{const t=NWT[i%6],w=t.w,C=Q.flatMap(g=>g.ids.map(id=>[id,g.k])).sort((a,b)=>a[0].localeCompare(b[0])),z=w/C.length,one=new Set(C.map(x=>x[1])).size<2,kc=k=>'k-'+(k==='off'?'of':k);
+ const H=one?`<g class="${kc(C[0][1])}">${nwHouse(t,w,C[0][1])}</g>`:C.map(([,k],m)=>{const c='nwC'+(++nwId);return`<clipPath id="${c}"><rect x="${m?z*m:-8}" y="-150" width="${z+(m&&m<C.length-1?0:8)}" height="150"/></clipPath><g class="${kc(k)}" clip-path="url(#${c})">${nwHouse(t,w,k)}</g>`}).join('');
+ return `<span class="nwh${me?' me':''}" role="button" tabindex="0" data-qgo="${i+1}" aria-label="${esc(`Черга ${i+1}${me?', ваша':''}. Світло: `+Q.map(g=>`${g.ids.join(', ')}: ${g.h}${g.s?', '+g.s.replace(/<span[^>]*>/g,', ').replace(/<[^>]+>/g,''):''}`).join('. '))}"><span class="nwp"><svg viewBox="-5 ${-t.h-12} ${w+10} ${t.h+15}" aria-hidden="true">${H}</svg><b>${i+1}</b>${me?'<small>ваша</small>':''}</span><span class="nwq">${Q.map(g=>`<span class="nwg ${g.c}${g.my?' mys':''}"><span class="nwt"><b data-ids="${g.ids}">${g.ids.length===C.length&&C.length>2?g.ids[0]+'–'+g.ids[g.ids.length-1]:g.ids.join(', ')}</b> <span class="nwx">${g.h}</span></span>${g.s?`<span class="nwk">${g.s}</span>`:''}</span>`).join('')}</span></span>`};
+const NWD='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="nwGl"><stop offset="0" stop-color="#ffc64a" stop-opacity=".46"/><stop offset="1" stop-color="#ffb83a" stop-opacity="0"/></radialGradient><linearGradient id="nwLi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ffc03c"/></linearGradient><linearGradient id="nwLm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#f07a1c"/></linearGradient></defs></svg>';
 /* the evening street at the bottom of the page (31.12, the owner: «там де домики — красоту»): invented houses by the water, as many as the screen needs.
    A picture, not data: no numbers. While the whole city is dark its windows are dark too */
 const FSP=[['#7d7058','#655a49','#4a4238'],['#5b678c','#48537a','#333c60'],['#54628f','#424e7c','#2c3664'],['#7b5063','#623d50','#452a3b'],['#6f6078','#584b66','#3f354e'],['#4b7472','#395c5a','#264444'],['#8a6c4a','#6f563c','#3d5a52'],['#86525a','#6c4049','#4a3038']];
@@ -3428,19 +3408,14 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const NBMIN=5,R=repSubs(),offQ=new Set(S.filter(([,t])=>t.off&&!t.part).map(([n])=>String(n)));
     const offSubs=new Set(S.filter(([,t])=>t.off&&t.part).flatMap(([,t])=>String(t.w||'').match(/\d+\.\d+/g)||[]));
     window.ANN_OFF={q:offQ,s:offSubs};
-    /* the neighbours' word, not a fact: the house keeps its schedule state, only «!» on its number and one line under the times */
+    /* the neighbours' word, not a fact: said on the tile of its підчерга, the windows are grey */
     const hot=window.nbHot();
     const nbs=Object.entries(R).filter(([sb,x])=>!offQ.has(sb.split('.')[0])&&!offSubs.has(sb)&&(x.off||0)>=NBMIN&&(x.off||0)>2*(x.on||0)).sort((a,b)=>b[1].off-a[1].off).slice(0,18).sort((a,b)=>a[0].localeCompare(b[0]));
     const pn=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='power'&&(p.d||kyivDay())===kyivDay()&&!window.pwOver(p)).map(p=>{const m=String(p.at||'').match(/(\d{1,2}):(\d{2})/);return {p,t:m?+m[1]*60+ +m[2]:-1}})
       .filter(x=>x.t>=0&&now%1440>=x.t&&now%1440<x.t+300).sort((a,b)=>b.t-a.t)[0];
     const pnT=pn?safePower(String(pn.p.text).split(/(?<=[.!?])\s/)[0],140).t:'';
-    /* everything that is NOT by the schedule — one box, one wording, once: the city's post (if any), then all the підчерги the neighbours
-       write about (2+ reports, nbHot, or 5+, nbs). «!» on the house says where to look */
-    const wIds=[...new Set([...nbs.map(([x])=>x),...hot])].sort((x,y)=>x.localeCompare(y)),late=nbs.filter(([,x])=>x.after);
-    const nbH=wIds.length||pn?`<span class="cr nb" data-nb="warn"><span class="crt">⚠️ ${pn?'Немає не за графіком':'Сусіди: немає світла'}</span>`+
-      (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+(pn&&wIds.length?'<span class="nwk">Сусіди: немає світла</span>':'')+
-      (wIds.length?`<span class="cps" style="--k:${wIds.length<=5?wIds.length:Math.max(3,Math.ceil(wIds.length/Math.ceil(wIds.length/5)))}">${wIds.map(x=>`<b>${esc(x)}</b>`).join('')}</span>`:'')+
-      late.map(([x,v])=>`<span class="nbs">${esc(x)} — не повернули після ${esc(v.after)}</span>`).join('')+`</span>`:'';
+    /* the city's post about an accident: a box of its own; the neighbours' words stand by the number they are about */
+    const nbH=pn?`<span class="cr nb" data-nb="warn"><span class="crt">⚠️ Немає не за графіком</span><span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span></span>`:'';
     /* the whole city is dark by accident: the schedule is not in force, so the houses show the neighbours' words of the last hour */
     const city=document.documentElement.classList.contains('citydark');
     /* every підчерга by itself: st = off | on | un; tx = the phrase, g = its group of lines under the street */
@@ -3450,28 +3425,22 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       if(t.mUntil)return{st:'may',g:'now',m:t.mUntil,to:1,tx:'можуть вимкнути зараз, до '};   /* the schedule's hours run now, but ХМВА announced nothing: it may go off any time until then */
       return Number.isFinite(t.from)&&t.from>now&&t.from-now<1440?{st:'on',g:t.news||!t.maybe&&annDay()?'sure':'may',m:t.from,tx:t.news?'вимкнуть ':'можуть вимкнути '}:{st:'on',g:'on'}};
     const wto=m=>m%1440?fmt(m%1440)+(m>1440?' завтра':''):'опівночі';
-    const G={},lab=(q,ids)=>ids.length===q.subs.length?String(q.q):ids.join(', ');
-    const houses=D.queues.map(q=>{const by={};q.subs.forEach(({id})=>{const o=one(q,id);(by[o.st]=by[o.st]||[]).push([id,o]);
-        const w=Number.isFinite(o.m)?o.m:-1,l=G[o.g]=G[o.g]||{};((l[w]=l[w]||new Map()).get(q)||l[w].set(q,[]).get(q)).push(id)});
-      return Object.entries(by).sort((a,b)=>a[1][0][0].localeCompare(b[1][0][0])).map(([st,l])=>{const ids=l.map(x=>x[0]),L=lab(q,ids),o=l[0][1];
-        return{k:st,l:L,ids,mid:ids.includes(myS)?myS:'',hots:city?[]:ids.filter(i=>hot.includes(i)),r:L.includes('.')?'':`${ids[0]}–${ids[ids.length-1]}`,me:isMe(q.q,ids),hot:!city&&ids.some(i=>hot.includes(i)),a:`${L.includes('.')?'Підчерга':'Черга'} ${L}: ${st==='off'?'світла немає':st==='on'||st==='may'?'світло є':'мало повідомлень'}${o.tx&&l.every(x=>x[1].m===o.m&&x[1].g===o.g)?', '+o.tx+(o.to?wto(o.m):when(o.m)):''}`}})});
-    const allOn=!city&&!G.off&&!nbH&&Object.keys(G).length===1,by=nbH&&!city?'За графіком світло\u00a0є':allOn?'Світло є в усіх чергах':'Світло\u00a0є';
-    /* the lines under the street (31.12, the owner: «красивее, понятнее, ровно и с большой буквы»): a box for each state, in it a plate for each moment —
-       «Вимкнуть о 21:00» — and under it the numbers, all of one size and in the middle; a whole черга is written as under its house, 3.1–3.3 */
-    const any=G.off||G.on||G.mix,cap=t=>t[0].toUpperCase()+t.slice(1),chips=l=>{let u=0,one=0;for(const [q,ids] of l)ids.length===q.subs.length?u+=2:(u+=ids.length,one+=ids.length);   /* even rows: 5 in a row at most, 6 are 3 and 3, not 5 and 1 */
-      const per=u<=5?u:one?Math.max(3,Math.ceil(u/Math.ceil(u/5))):4;return`<span class="cps" style="--k:${per}">${[...l].map(([q,ids])=>ids.length===q.subs.length?`<b class="w" data-ids="${ids}">${ids[0]}–${ids[ids.length-1]}</b>`:ids.map(z=>`<b data-ids="${z}">${z}</b>`).join('')).join('')}</span>`};
-    const onK=['sure','may','on'].filter(k=>G[k]),PH={off:'Увімкнуть ',sure:'Вимкнуть ',may:'Можуть вимкнути ',now:'До ',mix:'Пишуть по-різному',few:'Мало повідомлень',on:onK.length>1?'Решта черг':''};
-    const rows=k=>Object.entries(G[k]).sort((a,b)=>a[0]-b[0]).map(([m,l])=>{const h=k==='mix'||k==='few'?PH[k]:+m<0?k==='on'?PH.on:'':`${PH[k]}<b class="nwo">${k==='now'?wto(+m):when(+m)}</b>`;return`<span class="nwl">${h?`<span class="nwk">${h}</span>`:''}${chips(l)}</span>`}).join('');
-    const box=(c,h,b)=>`<span class="nwg ${c}"><span class="nwt">${h}</span>${b}</span>`;
-    const lines=(G.off?box('off','Світла немає',rows('off')):'')+(G.now?box('may','Можуть вимкнути зараз',rows('now')):'')+
-      (onK.length?box('on',by,onK.map(rows).join('')):'')+
-      (any&&(G.mix||G.few)?box('un','Точно невідомо',['mix','few'].filter(k=>G[k]).map(rows).join('')):'');
+    /* the neighbours against the schedule: «немає» as in nbHot (2+ and more than «є») or nbs; «є» while it should be off — 3+ and twice as many */
+    const nOff=id=>hot.includes(id)||nbs.some(([x])=>x===id),nOn=(id,n)=>{const x=R[id]||{};return(x.on||0)>=n&&(x.on||0)>2*(x.off||0)},tm=(p,m,to)=>`${p} <b>${to?wto(m):when(m)}</b>`.replace(m-now<1440?/завтра | завтра/g:/$^/,'');
+    /* short words, so that all six черги fit one phone screen; «лише до» only for an announced outage, «до …» is the end of the schedule's window */
+    const till=T=>T!=null?tm('до',T,1):'';
+    const say=(q,id)=>{const o=one(q,id),T=Number.isFinite(o.m)?o.m:null;
+      if(city)return o.st==='un'?{k:'un',c:'un',h:'неясно',s:o.g==='mix'?'пишуть різне':'мало вістей'}:o.st==='on'?{k:'on',c:'on two',h:'сусіди: є',s:''}:offQ.has(id.split('.')[0])||offSubs.has(id)?{k:'off',c:'off',h:'немає',s:''}:{k:'off',c:'nbw',h:'сусіди: немає',s:''};
+      if(o.st==='off')return nOn(id,3)?{k:'un',c:'nbw',h:'сусіди: є',s:'графік: немає'}:{k:'off',c:'off',h:'немає',s:till(T)};
+      if(o.st==='may')return nOff(id)?{k:'un',c:'nbw',h:'сусіди: немає',s:'графік: може'}:nOn(id,3)?{k:'may',c:'may',h:'сусіди: є',s:'може зникнути'}:{k:'may',c:'may',h:'може не\u00a0бути',s:till(T)};
+      return nOff(id)?{k:'un',c:'nbw',h:'сусіди: немає',s:'має\u00a0бути'}:{k:'on',c:'on',h:'є',s:o.g==='sure'&&T!=null?tm('лише до',T,1):till(T)}};
+    const cards=D.queues.slice(0,6).map((q,i)=>{const L=[];for(const {id} of q.subs){L.push({...say(q,id),ids:[id],my:id===myS})}return nwCard(L,i,isMe(q.q,q.subs.map(z=>z.id)))}).join('');
+    const any=!city||Object.keys(R).length||offQ.size||offSubs.size;
     const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);window.nwSky&&nwSky();   /* snow on the roofs: December–February */
-    const cq=D.queues.find(q=>isMe(q.q,q.subs.map(z=>z.id)))||D.queues[1],sq=houses[D.queues.indexOf(cq)].length>1?cq:D.queues.find((q,i)=>houses[i].length>1),nwCap=sq?`Під номером ${sq.q} три віконця:<br>${sq.subs.slice(0,-1).map(z=>z.id).join(', ')} і ${sq.subs[sq.subs.length-1].id}, зліва направо.`:`Будинок ${cq.q} — це підчерги ${cq.subs.slice(0,-1).map(z=>z.id).join(', ')} і ${cq.subs[cq.subs.length-1].id}.`;
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
       (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз не діє.${any?(Object.keys(R).length?' Ось що пишуть сусіди:':' Без світла за оголошенням ХМВА:'):' Світла може не бути в жодній черзі.'}</span>`:'')+
-      nwStreet(houses)+lines+(city?'':nbH)+
-      `<span class="cnf">${nwCap}<br>Натисніть на будинок — побачите ${city?'вулиці':'години'}</span>`;
+      (city?'':nbH)+NWD+`<span class="nwa6w"><span class="nwa6">${cards}</span></span>`+
+      `<span class="cnf">Натисніть на будинок — побачите ${city?'вулиці':'години'}</span>`;
     cn.querySelectorAll('.nwh').forEach(b=>b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}});
     cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=qcard(b.dataset.qgo);if(!el)return;
       el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')});
