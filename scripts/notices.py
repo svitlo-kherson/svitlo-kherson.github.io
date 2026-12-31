@@ -157,7 +157,7 @@ def _answer(st, h, chat, w, text):
         return
     try:
         _say(bot._dec(e["c"]), f"📬 <b>Відповідь на ваше оголошення</b>\n<i>{html.escape(e['t'][:80])}</i>\n\n{html.escape(text[:800])}\n\n"
-             "⚠️ Не платіть наперед і нікому не кажіть код із SMS.", [B("🗑 Уже не актуально, прибрати", f"og:del:{w['i']}")])
+             "⚠️ Не платіть наперед і нікому не кажіть код із SMS.", [B("🗑 Уже неактуально, прибрати", f"og:del:{w['i']}")])
     except Exception as ex:  # noqa: BLE001
         if bot.stopped(ex):                        # the author is not here any more: nobody would answer
             a["ads"].pop(w["i"], None)
