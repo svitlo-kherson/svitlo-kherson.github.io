@@ -2,6 +2,11 @@
 of the menu, the styles and the small scripts. The words and the data are in city_pages.py and misto.py.
 
 Rules: no toy pictures (the owner, 31.12): one realistic skyline and line icons; night in the dark theme and day in the light one. Everything opens and reads without JavaScript: controls that need it are `hidden` until the script runs."""
+import html
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 PAGES = [("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення")]
 ICONS = {
@@ -147,8 +152,42 @@ button.box,button.chip{cursor:pointer}.chips{display:flex;flex-wrap:wrap;justify
 """
 
 # the picture stands still when it is off the screen
+OLD_CSS = """.old-k{margin-top:44px;padding-top:4px;border-top:2px solid var(--line)}.old-k .pic{position:relative;overflow:hidden;border-radius:16px;border:2px solid var(--line);aspect-ratio:960/614;background:#2b2620}
+.old-k .pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.3,.7,.2,1)}.old-k .name{font-weight:700;color:var(--ink);font-size:22px}.old-k .when{margin:10px 0 0;color:var(--mute)}.old-k .say2{min-height:4.6em;margin:8px 0 0}
+.old-k .zs,.old-k .qs{display:grid;gap:10px;margin-top:12px}.old-k .zs{grid-template-columns:repeat(3,minmax(0,1fr))}.old-k [hidden]{display:none!important}
+.old-k .zs button,.old-k .qs button,.old-k .nx{min-height:52px;padding:8px 4px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:17px;cursor:pointer;width:100%}
+.old-k .zs button[aria-pressed=true]{background:#8a5a22;border-color:#8a5a22;color:#fff}.old-k .card2{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 16px;margin-top:20px}.old-k .card2 h3{margin:0}
+.old-k .qs button{background:var(--bg)}.old-k .qs .ok{background:#1f7a4d;border-color:#1f7a4d;color:#fff}.old-k .qs .no{opacity:.55}.old-k .fact{margin:14px 0 0}.old-k .nx{background:#8a5a22;border-color:#8a5a22;color:#fff;margin-top:20px;font-size:19px}.old-k .src{font-size:15px;color:var(--mute);margin:12px 0 0}
+@media(max-width:350px){.old-k .zs{grid-template-columns:1fr}}@media(max-width:699px){.big .old-k .zs{grid-template-columns:1fr}}@media(min-width:700px){.old-k .qs{grid-template-columns:repeat(3,minmax(0,1fr))}.old-k .pic,.old-k .zs{max-width:720px;margin-inline:auto}}@media (prefers-reduced-motion:reduce){.old-k .pic img{transition:none}}
+"""
+CSS += OLD_CSS
 BASE_JS = """(function(){var h=document.querySelector('header');if(h&&'IntersectionObserver'in window)new IntersectionObserver(function(e){h.classList.toggle('off',!e[0].isIntersecting)}).observe(h);
 document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});
 var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e&&e.tagName=='DETAILS'){e.open=true;e.scrollIntoView()}};addEventListener('hashchange',o);o()})();"""
 
 CALL = '<i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS["telefony"] + "</svg></i>"
+
+# ---------- «Херсон, яким він був»: an old postcard at the bottom of every page: look closer, guess, the next one ----------
+OLD_JS = """(function(){var s=document.getElementById('old-k');if(!s)return;var $=function(q){return s.querySelector(q)},P=JSON.parse($('script').textContent),n=0,L=null;
+function z(i){var b=s.querySelectorAll('.zs button'),on=i>=0&&b[i].getAttribute('aria-pressed')!='true',d=P.z[i],im=$('.pic img');b.forEach(function(e,j){e.setAttribute('aria-pressed',on&&j==i)});
+if(!on){im.style.transform='';$('.say2').textContent=P.hint;return}var k=d.s,l=function(v){return Math.min(0,Math.max(100-100*k,50-v*k))};im.style.transformOrigin='0 0';im.style.transform='translate('+l(d.x)+'%,'+l(d.y)+'%) scale('+k+')';$('.say2').textContent=d.t}
+function q(i){s.querySelectorAll('.qs button').forEach(function(e,j){e.className=j==P.ok?'ok':'no';e.disabled=true});$('.fact').textContent=(i==P.ok?'Правильно! ':'Не вгадали, але тепер знатимете. ')+P.fact;$('.fact').hidden=false}
+function draw(){var im=$('.pic img');im.style.transition='none';im.style.transform='';im.src='img/old/'+P.f+'.jpg';im.alt=P.t+'. '+P.when;im.offsetWidth;im.style.transition='';$('.name').textContent=P.t;$('.when').textContent=P.when;$('.say2').textContent=P.hint;$('.card2 h3').textContent=P.q;$('.fact').hidden=true;
+$('.src').innerHTML='';[[P.page,'Звідки листівка'],[P.src,'Звідки факт']].forEach(function(x,i){if(i)$('.src').append(' · ');var a=document.createElement('a');a.href=x[0];a.textContent=x[1];$('.src').append(a)});bt()}
+function bt(){[['.zs',P.z.map(function(x){return x.b}),z],['.qs',P.a,q]].forEach(function(g){var h=$(g[0]);h.textContent='';g[1].forEach(function(t,i){var b=document.createElement('button');b.type='button';b.textContent=t;if(g[0]=='.zs')b.setAttribute('aria-pressed','false');b.onclick=function(){g[2](i)};h.append(b)})})}
+bt();$('.fact').hidden=true;$('.nx').onclick=function(){var go=function(){n=(n+1)%L.length;var h=P.hint;P=L[n];P.hint=h;draw();s.scrollIntoView({behavior:'smooth'})};if(L)return go();fetch('old-places.json').then(function(r){return r.json()}).then(function(a){L=a;n=a.findIndex(function(x){return x.k==P.k});go()}).catch(function(){$('.nx').textContent='Немає інтернету, спробуйте ще раз'})}})();"""
+
+
+def old_kherson(key, chat):
+    p = next(x for x in json.loads((ROOT / "old-places.json").read_text(encoding="utf-8")) if x["k"] == key)
+    e = html.escape
+    p["hint"] = "Натисніть кнопку нижче, і листівка наблизиться."
+    return f"""<section class="old-k" id="old-k"><h2>Херсон, яким він був</h2><p class="name">{e(p["t"])}</p>
+<div class="pic"><img src="img/old/{p["f"]}.jpg" alt="{e(p["t"])}. {e(p["when"])}" width="960" height="614" loading="lazy"></div>
+<p class="when">{e(p["when"])}</p><p class="say2" aria-live="polite" data-js hidden>{e(p["hint"])}</p>
+<div class="zs" data-js hidden></div>
+<div class="card2"><h3>{e(p["q"])}</h3><div class="qs" data-js hidden></div><p class="fact" aria-live="polite">{e(p["fact"])}</p></div>
+<button class="nx" type="button" data-js hidden>Показати іншу листівку</button>
+<p>А що пам’ятаєте ви? <a href="{e(chat)}">Розкажіть у чаті сусідів</a></p>
+<p class="src"><a href="{e(p["page"])}">Звідки листівка</a> · <a href="{e(p["src"])}">Звідки факт</a></p>
+<script type="application/json">{json.dumps(p, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script></section>"""

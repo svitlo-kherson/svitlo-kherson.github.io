@@ -27,6 +27,14 @@ for k, t in P.items():
     assert t.count("<h1>") == 1 and 'href="./"' in t and len(re.search(r'name="description" content="([^"]+)"', t)[1]) <= 170, k
     assert not re.search(r"(?:вул|просп)\. |укритт|пункт\w* незламності", re.sub(r"<style>.*?</style>", "", t, flags=re.S), re.I), k      # no addresses, no gathering places
 
+# the old postcard at the bottom: one for every page, a real picture, three places to look at, a guess with a source
+OP = json.loads((ROOT / "old-places.json").read_text(encoding="utf-8"))
+assert {x["k"] for x in OP} == set(P) | {"misto"} and len({x["f"] for x in OP}) == len(OP)
+for x in OP:
+    assert (ROOT / f"img/old/{x['f']}.jpg").exists() and len(x["z"]) == 3 and 0 <= x["ok"] < len(x["a"]) == 3 and x["src"].startswith("https://") and x["page"].startswith("https://commons.wikimedia.org/"), x["k"]
+    assert all(len(z["b"]) <= 11 and 0 <= z["x"] <= 100 and 0 <= z["y"] <= 100 and 1 < z["s"] <= 4 for z in x["z"]), x["k"]
+assert all(t.count('id="old-k"') == 1 for t in P.values())
+
 # water: «немає» only when the news of today is there; no strikes; an old day is named
 assert "Повідомлень про перебої немає" in P["voda"] and "Повідомлень про перебої немає" not in c.build(dict(NJ, date=Y), T)["voda"]
 w = {"id": 5, "url": "https://t.me/x/5", "at": "10:05", "d": T, "kind": "water", "text": "Внаслідок обстрілу пошкоджено насосну. Без води Таврійський мікрорайон."}
