@@ -37,4 +37,10 @@ assert not bot.ann_wait(now) and "Зараз світла немає" in bot.sta
 nj = {"date": "2027-01-01", "posts": []}
 assert not bot.ann_wait(now)
 assert news.ann_last({"date": "2026-12-31", "posts": [post]}) == "2026-12-31" and news.ann_last(None) == "" and news.ann_last({"date": "x", "posts": [], "ann_d": "2026-12-30"}) == "2026-12-30"
+# «Хто зараз без світла»: the schedule alone never says «без світла»
+nj = {"date": "2027-01-01", "ann_d": "2026-12-31", "posts": []}
+z = bot.now_text(now)
+assert "Зараз без світла" not in z and "може не бути: <b>1 черга</b> до 03:00" in z and "не оголошувала" in z, z
+nj = {"date": "2027-01-01", "posts": [{"at": "00:20", "items": [{"subs": ["1.1"], "from": "00:00", "to": "03:00"}]}]}
+assert "Зараз без світла" in bot.now_text(now)
 print("annwait: all OK")

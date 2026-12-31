@@ -47,6 +47,18 @@ bot.handle_private(st, pm(f"/pidpys {S}"))
 kb = [k for m, k in sent if m == "sendMessage"][0]["reply_markup"]
 if not any(b.get("callback_data") == "st_open" for r in kb["inline_keyboard"] for b in r):
     bad.append(("no settings button after subscribing", kb))
+# «відписатися» in any words opens the same panel; other words do not
+for t in ("відписатися", "Стоп", "отписаться", "вимкнути сповіщення", "Не пишіть мені більше", "как отключить уведомления?"):
+    sent.clear()
+    bot.handle_private(st, pm(t))
+    if "Ваші сповіщення" not in str(sent):
+        bad.append(("unsubscribe", t, sent[:1]))
+    sent.clear()
+    bot.handle_private({"sb": {}, "reports": []}, pm(t))
+    if "у вас вимкнені" not in str(sent):
+        bad.append(("unsubscribe, not subscribed", t, sent[:1]))
+if any(bot.UNSUB_RE.fullmatch(t) for t in ("вимкнули світло", "відключити світло", "стоп це аварія", "не пишуть", "3.1 відключили")):
+    bad.append("unsubscribe: too wide")
 # not subscribed: a hint, no panel
 sent.clear()
 bot.handle_private({"sb": {}, "reports": []}, {**pm("/nalashtuvannia"), "from": {"id": 1}, "chat": {"id": 1, "type": "private"}})

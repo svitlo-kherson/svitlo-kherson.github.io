@@ -1060,11 +1060,14 @@ def now_text(now=None):
                 for s_ in it.get("subs") or []:
                     off_ann[s_] = it["to"]
     off_q = [(str(q["q"]), b) for q in _queues() for a, b in q.get("times") or [] if _in(nm, a, b)]
-    lines = [f"🔌 <b>Зараз без світла</b> — {now:%H:%M}"]
+    # the schedule alone never says «немає» (01.01): «без світла» stands only over an announcement
+    lines = [f"🔌 <b>Зараз без світла</b> — {now:%H:%M}" if off_ann else f"⚡ <b>Світло зараз</b> — {now:%H:%M}"]
+    if off_q and not off_ann:
+        lines.append("\nХМВА на цей час відключень не оголошувала.")
     if off_ann:
         lines.append("\n📢 За оголошеннями ХМВА:\n" + "\n".join(f"• <b>{k}</b> — до {v}" for k, v in sorted(off_ann.items())))
     if off_q:
-        lines.append("\n🗓 За графіком: " + ", ".join(f"<b>{k} черга</b> до {'24:00' if b == '00:00' else b}" for k, b in off_q))
+        lines.append("\n🗓 За графіком світла може не бути: " + ", ".join(f"<b>{k} черга</b> до {'24:00' if b == '00:00' else b}" for k, b in off_q))
     if not off_ann and not off_q:
         lines.append("\nЗа графіком і оголошеннями зараз відключень немає 💡")
     lines.append("\nСвою підчергу дізнаєтесь за адресою: напишіть її, наприклад «Перекопська 146».")
@@ -1105,7 +1108,7 @@ PHONES = ("☎️ <b>Корисні телефони Херсона</b>\n\n"
           "⚡ Лінія «Струм» (світло й енергетика, цілодобово): <b>1549</b>\n"
           "🛗 Херсонліфт: (0552) 41-49-77\n"
           "🏛 Херсонська ОВА: 0 800 101 102\n\n"
-          "Більше телефонів (банки, пошта, зв’язок, інтернет) — на сайті внизу сторінки.")
+          "Більше телефонів (банки, пошта, зв’язок, інтернет) — за кнопкою нижче.")
 
 HELP = ("ℹ️ <b>Як користуватися ботом</b>\n\n"
         "1️⃣ <b>Напишіть свою адресу</b>, наприклад «Перекопська 146» — скажу вашу підчергу й коли не буде світла.\n\n"
@@ -2170,6 +2173,11 @@ MENU = {"keyboard": [[{"text": "🗓 Мій графік"}, {"text": "🔔 Сп�
         "resize_keyboard": True, "is_persistent": True, "input_field_placeholder": "Напишіть адресу: Перекопська 146"}
 MENU_CMD = {"🗓 Мій графік": "/mij", "📅 Мій графік": "/mij", "🔔 Сповіщення": "/pidpys", "🔌 Немає світла": "/nemae", "🕯 Немає світла": "/nemae",   # the old button on phones that still show the previous menu
             "⚡ Хто зараз без світла": "/zaraz", "🏙️ Місто": "/misto", "📞 Телефони": "/telefony", "✍️ Адміністратору": "/lyst", "❤️ Підтримати": "/donate", "💛 Підтримати": "/donate"}
+
+
+UNSUB_RE = re.compile(r"(?:стоп|stop|(?:хочу\s+|як\s+|как\s+)?(?:відписа(?:тися|тись|ти)|отписаться|отписать|відпишіть|отпишите)(?:\s+мене|\s+меня)?|"
+                      r"(?:хочу\s+|як\s+|как\s+)?(?:вимкн(?:ути|іть|и)|відключ(?:ити|іть|и)|прибра?ти|выключить|отключить|отключите)\s+(?:всі\s+|все\s+|ці\s+)?(?:сповіщення|повідомлення|уведомления|сообщения|розсилку|рассылку)|"
+                      r"(?:більше\s+|больше\s+)?не\s+(?:пишіть|пиши|пишите|надсилайте|надсилай|присылайте)\s+(?:мені|мне)(?:\s+більше|\s+больше)?)[\s.!?]*", re.I)
 
 
 def add_report(st, uid, sub, off):
@@ -3770,6 +3778,13 @@ def handle_private(st, msg):
         return
     text = (msg.get("text") or (msg.get("caption") if (msg.get("from") or {}).get("id") not in admins() else "") or "").strip()
     text = MENU_CMD.get(text, text)
+    if UNSUB_RE.fullmatch(text):                   # «відписатися», «стоп»: the panel where everything is switched off
+        if ((st.get("sb") or {}).get(who((msg.get("from") or {}).get("id"))) or {}).get("s"):
+            text = "/nalashtuvannia"
+        else:
+            api("sendMessage", chat_id=chat, text="🔕 Сповіщення про світло у вас вимкнені: сам я вам про нього не пишу.", reply_markup={"inline_keyboard": [
+                [{"text": "🏙️ Повідомлення про місто", "callback_data": "ci_n_top"}]]})
+            return
     if re.search(r"[A-Za-z]{4}", text) and not text.startswith("/"):
         try:                                       # «Perekopska 146», «Gthtrjgcmrf 146» — the same as «Перекопська 146»
             import addr
@@ -3939,7 +3954,7 @@ def handle_private(st, msg):
         api("sendMessage", chat_id=chat, text=news_text())
         return
     if cmd == "telefony" or re.fullmatch(r"телефони\??", text, re.I):
-        api("sendMessage", chat_id=chat, text=PHONES, reply_markup={"inline_keyboard": [[{"text": "☎️ Усі телефони на сайті", "url": SITE}]]})
+        api("sendMessage", chat_id=chat, text=PHONES, reply_markup={"inline_keyboard": [[{"text": "☎️ Усі телефони на сайті", "url": SITE + "telefony.html"}]]})
         return
     if cmd == "misto" or re.fullmatch(r"(?:місто|меню міста)", text, re.I):
         citymenu.show(st, uid, chat)
