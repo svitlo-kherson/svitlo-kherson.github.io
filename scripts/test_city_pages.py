@@ -7,6 +7,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import city_pages as c  # noqa: E402
+import misto  # noqa: E402
 import news  # noqa: E402
 import seo_day  # noqa: E402
 
@@ -34,6 +35,13 @@ for f in ROOT.glob("*.html"):
     h = f.read_text(encoding="utf-8")
     assert 'content="notranslate"' in h, f.name
     assert 'id="bar"' in h or f.name in ("index.html", "404.html", "privacy.html"), f.name
+CITY = json.loads((ROOT / "scripts/rubrics.json").read_text(encoding="utf-8"))["city"]
+for day in (datetime.date(2026, 12, 31), datetime.date(2028, 6, 1)):
+    st, pages = misto.stories({"city": CITY}, day), misto.build(day)
+    assert len(st) > 20 and len({x[0] for x in st}) == len(st) == len({x[2] for x in st}) + 0, [x[2] for x in st]
+    for href, pic, *_ in st:
+        pg, an = href.split("?")[0].split("#")[0], href.split("#")[1]
+        assert (ROOT / "img/old" / f"{pic}.jpg").exists() and f'id="{an}"' in pages[pg != "misto.html"], href
 assert len(OP) % 2, "the button goes by eight, an even number of records would hide some"
 for x in OP:
     assert (ROOT / f"img/old/{x['f']}.jpg").exists() and len(x["z"]) == 3 and 0 <= x["ok"] < len(x["a"]) == 3 and x["src"].startswith("https://") and x["page"].startswith("https://commons.wikimedia.org/"), x["k"]
