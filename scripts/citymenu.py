@@ -61,6 +61,7 @@ def home(st, h):
                                  [B("🩺 Лікарі й аптеки", "hp_g_health")],
                                  [B("💼 Робота", "ci_jobs"), B("📞 Телефони", "ci_tel")],
                                  [{"text": "📌 Оголошення сусідів", "url": bot.SITE + "oholoshennia.html"}],
+                                 [{"text": "🍲 Рецепти наших бабусь", "url": bot.SITE + "retsepty.html"}],
                                  [B("🔔 Писати мені про місто", "ci_top")],
                                  [{"text": "🏛 Історії, загадки, поради", "url": bot.SITE + "misto.html"}]]})
 
