@@ -3439,7 +3439,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const wIds=[...new Set([...nbs.map(([x])=>x),...hot])].sort((x,y)=>x.localeCompare(y)),late=nbs.filter(([,x])=>x.after);
     const nbH=wIds.length||pn?`<span class="cr nb" data-nb="warn"><span class="crt">⚠️ ${pn?'Немає не за графіком':'Сусіди: немає світла'}</span>`+
       (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+(pn&&wIds.length?'<span class="nwk">Сусіди: немає світла</span>':'')+
-      (wIds.length?`<span class="cps">${wIds.map(x=>`<b>${esc(x)}</b>`).join('')}</span>`:'')+
+      (wIds.length?`<span class="cps" style="--k:${wIds.length<=5?wIds.length:Math.max(3,Math.ceil(wIds.length/Math.ceil(wIds.length/5)))}">${wIds.map(x=>`<b>${esc(x)}</b>`).join('')}</span>`:'')+
       late.map(([x,v])=>`<span class="nbs">${esc(x)} — не повернули після ${esc(v.after)}</span>`).join('')+`</span>`:'';
     /* the whole city is dark by accident: the schedule is not in force, so the houses show the neighbours' words of the last hour */
     const city=document.documentElement.classList.contains('citydark');
