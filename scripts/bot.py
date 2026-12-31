@@ -1426,7 +1426,9 @@ def recent_rows(st, sub, now, web=True):
 
 def split_sub(st, sub, now=None):
     """(people with light, people without) when one підчерга is really divided (28.12: half of 2.1 had light, half had not), else None.
-    Their words must cross in time: two «є» after the first «немає» and two «немає» after the first «є». When everybody wrote «немає»
+    Their words must cross in time: two «є» after the first «немає» and two «немає» after the first «є» (the first quarter of
+    each side does not set the beginning), and the smaller side must not be a stray voice. 31.12, 01:00: one «є», 33 «немає», then
+    «5.3 дали» — light had just come back, and the bot said «світло не в усіх». When everybody wrote «немає»
     and then everybody «є», light simply came back; the other way round, it went off again."""
     last = {}
     for r in recent_rows(st, sub, now or time.time()):
@@ -1434,7 +1436,8 @@ def split_sub(st, sub, now=None):
             last[r["u"]] = r                                    # what each person said last
     ons = sorted(r["t"] for r in last.values() if not r["off"])
     offs = sorted(r["t"] for r in last.values() if r["off"])
-    if not ons or not offs or sum(t > offs[0] for t in ons) < 2 or sum(t > ons[0] for t in offs) < 2:
+    if (not ons or not offs or sum(t > offs[len(offs) // 4] for t in ons) < 2 or sum(t > ons[len(ons) // 4] for t in offs) < 2
+            or min(len(ons), len(offs)) * 6 < max(len(ons), len(offs))):
         return None
     return len(ons), len(offs)
 
@@ -1448,10 +1451,13 @@ def split_line(st, sub):
 
 def web_rows(st):
     """Taps on the site («💡 Світло є / 🔌 Світла немає», no Telegram) as report rows: each tap is one pseudo-neighbour
-    (st["web"] holds counts per 10-minute slot read from GoatCounter by web_reports; one phone taps a підчерга at most once in 30 min)."""
-    out = []
+    (st["web"] holds the new taps of every reading of GoatCounter by web_reports; one phone taps a підчерга at most once in 30 min)."""
+    out, had = [], {}
     for e in st.get("web") or []:
-        for i in range(min(int(e.get("n") or 0), WEB_CAP)):
+        k = (e["s"], bool(e["off"]), e.get("h", e["t"]))              # WEB_CAP is for the whole hour, not for each reading
+        n = min(int(e.get("n") or 0), WEB_CAP - had.get(k, 0))
+        had[k] = had.get(k, 0) + max(n, 0)
+        for i in range(n):
             out.append({"u": f"w{e['t']}{int(e['off'])}{e['s']}{i}", "s": e["s"], "off": bool(e["off"]), "t": int(e["t"]), "w": 1})
     return out
 
@@ -1533,8 +1539,9 @@ def gc_hits(ids, start, tok, fetch=None):
 
 def web_reports(st, now=None, fetch=None):
     """Read the site's taps from GoatCounter every ~2 minutes: events «rep/off/5.3» / «rep/on/5.3» (kind and підчерга — nothing
-    about the person), counted per hour of Kyiv time («hourly»). Taps of this hour and of the previous one become report rows
-    (live_users keeps them for an hour). Needs GOATCOUNTER_TOKEN; without it the site taps simply do not count.
+    about the person), counted per hour of Kyiv time («hourly»). Only the sum of the hour is known, so what was added since the last
+    reading gets the time between the two readings, and that time never changes. 31.12, 09:30: the taps used to stand «in the middle
+    of the hour so far» and moved on with the clock: two «є» of 09:03 became «є» of 09:15, after the light had been switched off. Needs GOATCOUNTER_TOKEN; without it the site taps simply do not count.
     fetch(kind, query) — for tests: kind is "paths" or "hits"."""
     now = now or time.time()
     tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
@@ -1552,21 +1559,25 @@ def web_reports(st, now=None, fetch=None):
         err = str(getattr(e, "code", "") or "") + " " + str(e)[:80]
         print("bot: site taps not read", err.replace(tok, "***") if tok else err)
         return
-    rows = []
+    seen, h1 = st.get("web_l", 0), h0 - datetime.timedelta(hours=1)
+    rows = [e for e in st.get("web") or [] if e.get("h", 0) >= h1.timestamp()]
     for x in hits:
         m = re.fullmatch(r"rep/(off|on)/([1-6]\.[1-3])", str(x.get("path") or ids.get(x.get("path_id"), "")))
         if not m:
             continue
         by_day = {d.get("day"): d.get("hourly") or [] for d in x.get("stats") or []}
-        for hs, t in ((h0, h0.timestamp() + (now - h0.timestamp()) / 2),                     # this hour: in its middle so far
-                      (h0 - datetime.timedelta(hours=1), h0.timestamp() - 15 * 60)):          # the previous hour: its last quarter
+        for hs in (h1, h0):
             hr = by_day.get(hs.date().isoformat()) or []
-            n = int(hr[hs.hour]) if len(hr) > hs.hour else 0
-            if n > 0 and now - t < WINDOW:
-                rows.append({"s": m.group(2), "off": m.group(1) == "off", "t": int(t), "n": n})
+            a = hs.timestamp()
+            n = (int(hr[hs.hour]) if len(hr) > hs.hour else 0) - sum(e["n"] for e in rows if (e["s"], e["off"], e["h"]) == (m.group(2), m.group(1) == "off", a))
+            if n > 0:
+                t = (min(max(a, seen), a + 3540) + min(now, a + 3599)) / 2
+                rows.append({"s": m.group(2), "off": m.group(1) == "off", "t": int(t), "n": n, "h": int(a)})
+    st["web_l"] = int(now)
     st["web"] = rows
     if rows:
         st["lb_dirty"] = 1
+    rows = [r for r in rows if now - r["t"] < WINDOW]
     print(f"bot: site taps — {sum(r['n'] for r in rows)} in {len(rows)} groups")
 
 
@@ -1905,17 +1916,16 @@ def count_off(st, sub):
     return len(live_users(st, sub)[0])
 
 
-def back_early(st, sub, start, now=None):
-    """How many different neighbours said «світло є» after this outage began (it is still on by the time) — light came back early.
-    0 unless at least two say so and more than say «немає» after them."""
-    now = now or datetime.datetime.now(KYIV)
-    h, m = map(int, start.split(":"))
-    t0 = now.replace(hour=h, minute=m, second=0, microsecond=0).timestamp()
-    if t0 > now.timestamp():
-        t0 -= 86400                       # began yesterday evening
-    off_u, _ = live_users(st, sub, now.timestamp())
-    on_u = {r["u"] for r in st.get("reports", []) if r["s"] == sub and not r["off"] and r["t"] >= t0 and now.timestamp() - r["t"] < WINDOW}
-    return len(on_u) if len(on_u) >= 2 and len(on_u) > len(off_u - on_u) else 0
+def early_on(st, sub, k, now):
+    """How many neighbours say «світло є» although the outage k (sched_now) should be on, 0 when that is not sure. The board and the
+    post in the chat use the same rule. 30.12, 21:00: 11 «є» written before 21:00 became «відключення закінчилось раніше» the minute
+    it began. Only «є» written 15+ minutes after the start counts, and nothing is said in the first half an hour: light is often
+    switched off a little late."""
+    off, _ = live_users(st, sub, now.timestamp())
+    ran = (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440
+    t0 = now.replace(second=0, microsecond=0).timestamp() - ran * 60
+    on = {x["u"] for x in recent_rows(st, sub, now.timestamp()) if not x["off"] and x["t"] >= t0 + 15 * 60}
+    return 0 if ran < 30 or len(on) < (BACK_MIN if TRUTH else 2) or len(on) <= len(off - on) else len(on)
 
 
 def neighbours_back(sub):
@@ -4812,6 +4822,7 @@ def light_state(text, in_light):
     return off, on
 
 
+SAME_HERE = re.compile(r"^\W*(?:(?:і|и|а|у|в|на|нас|черг\w*|підчерг\w*|очеред\w*)\W+)*[1-6][.,][1-3]\W+(?:(?:так\s*(?:же|само|ж)|теж|тоже|також|также|аналогічно|аналогично)(?!\w)\W*)+$", re.I)
 WHOSE = re.compile(r"(?<!\w)[ву]\s+(?:вас|тебе|тебя|кого|яких|каких)(?!\w)[^?]*\?|(?:світло|свет)\s+(?:или|чи|або)\s+(?:нет|ні|нема)|"
                    r"^\W*(?:давно|довго|тоже|теж|также|також)\s+(?:нема\w*|нет)\W*\?|[ву]\s+(?:каких|яких)\s+(?:черг|очеред)", re.I)
 WHERE_Q = re.compile(r"\?|(?<!\w)(?:де|где|коли|когда|чому|почему|чи\s+буде|чекати|ждать|дайте|включите|увімкніть|ввімкніть)(?!\w)", re.I)
@@ -4934,6 +4945,9 @@ def light_reply(st, msg, tp):
     # «6.2 немає», «5.3 дали» in the general talk mean light too; in the other topics (water, ads…) only plain words about light count
     near = in_light or bool(named) and thread in (None, tp.get("general"), tp.get("talk"), tp.get("news"))
     off, on = light_state(text, near)
+    if near and len(named) == 1 and not off and not on and SAME_HERE.match(light_norm(text)):
+        # «6.3 без світла з 16:20» — «3,3 так же»: the same as in the words it answers
+        off, on = light_state(((msg.get("reply_to_message") or {}).get("text") or "")[:300], True)
     pending_key = f"{thread}:{who(uid)}"
     pending = (st.get("gpend") or {}).get(pending_key)
     pending_used = False
@@ -5550,25 +5564,21 @@ def early_back(st, now=None):
         k = sched_now(sub, now)
         if k[0] not in ("ann", "sched"):
             continue
-        off, _ = live_users(st, sub, now.timestamp())
-        # 30.12, 21:00: 11 «є» written before 21:00 became «відключення закінчилось раніше» the minute it began. Only «є» written 15+ minutes
-        # after the start counts, and nothing is said in the first half an hour: light is often switched off a little late
-        ran = (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440
-        t0 = now.replace(second=0, microsecond=0).timestamp() - ran * 60
-        on = {x["u"] for x in recent_rows(st, sub, now.timestamp()) if not x["off"] and x["t"] >= t0 + 15 * 60}
-        if ran < 30 or len(on) < (BACK_MIN if TRUTH else 2) or len(on) <= len(off - on):
+        on = early_on(st, sub, k, now)
+        if not on:
             continue
         key = f"{sub}|{k[1]}|{now.date().isoformat()}"
         if key in seen:
             continue
         seen[key] = 1
-        text = (f"💡 <b>{sub}</b>: сусіди повідомляють, що світло <b>вже є</b> ({len(on)}) — відключення, схоже, закінчилось "
-                f"раніше, ніж за графіком (до {k[2]}).")
+        # not «закінчилось раніше»: 31.12 nobody in 4.3 had written «немає» at all, perhaps the light was never switched off
+        text = (f"💡 <b>{sub}</b>: сусіди пишуть, що світло <b>є</b> ({on}), хоча "
+                f"{'ХМВА оголосила відключення' if k[0] == 'ann' else 'за графіком мало б бути відключення'} до {k[2]}.")
         try:
             api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, disable_notification=True)
         except Exception as e:  # noqa: BLE001
             print("bot: early back failed", e)
-        if len(on) >= 3:
+        if on >= 3:
             tell_subs(st, sub, text)
         st["lb_dirty"] = 1
     for k_ in list(seen)[:-80]:
@@ -5709,11 +5719,11 @@ def light_board_text(st, now=None):
     for sb in subs():
         k = sched_now(sb, now)
         n = count_off(st, sb)
-        early = back_early(st, sb, k[1], now) if k[0] in ("ann", "sched") else 0
+        early = early_on(st, sb, k, now) if k[0] in ("ann", "sched") else 0
         if split_sub(st, sb, now.timestamp()):
             key = "⚠️ світло не в усіх: одні сусіди пишуть «є», інші «немає»"
         elif early:
-            key = f"💡 світло вже дали — пишуть сусіди ({early}) · мали дати о {k[2]}"
+            key = f"💡 є — пишуть сусіди ({early}), хоча відключення мало бути до {k[2]}"
         elif k[0] == "ann":
             key = f"🔌 немає до {k[2]} (ХМВА)"
         elif k[0] == "sched":
