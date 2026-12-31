@@ -36,6 +36,7 @@ import letters  # noqa: E402
 import ads  # noqa: E402
 import notices  # noqa: E402
 import columns  # noqa: E402
+import finds  # noqa: E402
 import safety  # noqa: E402
 import mova  # noqa: E402
 import phonefix  # noqa: E402
@@ -4080,6 +4081,9 @@ def handle_callback(st, cb):
     if data.startswith("cl:"):
         columns.tap(st, cb)                     # the channel's columns
         return
+    if data.startswith("fd:"):
+        finds.tap(st, cb)                       # «Знахідка дня»
+        return
     if data.startswith("pr_"):
         lively.tap(st, cb)                      # «Порада тижня»
         return
@@ -6717,16 +6721,16 @@ def vb_pic(st, now=None, online=None):
 
 
 # ---------- the picture of the day (scripts/card.py) sent as a photo ----------
-def send_photo(chat, png, caption="", reply_markup=None, name="svitlo.png"):
+def send_photo(chat, png, caption="", reply_markup=None, name="svitlo.png", thread=None):
     """sendPhoto with the PNG bytes (multipart/form-data)."""
     import uuid
     b = uuid.uuid4().hex
 
     def build(kb):
         fields = {"chat_id": str(chat), "caption": tel_fix(caption) if caption else "", "parse_mode": "HTML", "disable_notification": "true",
-                  "reply_markup": json.dumps(kb, ensure_ascii=False) if kb else ""}
+                  "reply_markup": json.dumps(kb, ensure_ascii=False) if kb else "", "message_thread_id": str(thread or "")}
         parts = [f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items() if v != ""]
-        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="{name}"\r\nContent-Type: image/png\r\n\r\n'.encode() + png + b"\r\n")
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="{name}"\r\nContent-Type: image/{'jpeg' if name.endswith('.jpg') else 'png'}\r\n\r\n'.encode() + png + b"\r\n")
         parts.append(f"--{b}--\r\n".encode())
         return urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/sendPhoto", data=b"".join(parts),
                                       headers={"Content-Type": f"multipart/form-data; boundary={b}"})
@@ -9010,7 +9014,7 @@ def wait(seconds):
         midnight_post(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
+            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
