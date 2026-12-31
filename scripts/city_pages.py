@@ -49,7 +49,7 @@ CSS_OF = {
 .more{width:100%;min-height:54px}""",
     "telefony": """.sos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.sos a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:18px;color:#fff;text-decoration:none;text-align:center;line-height:1.2;font-size:17px;white-space:normal!important}.sos a:first-child{grid-column:1/-1}.sos .e{font-size:32px;line-height:1}.big .sos a{gap:0 6px;padding:12px 8px}.big .sos .e{font-size:26px}.sos .dim{opacity:.35}.sos a>span{text-wrap:balance}.sos b{display:block;font-size:30px;line-height:1}.sos small{font-size:15px;opacity:.95}
 .s112{background:linear-gradient(135deg,#2c4fb8,#5c80e8)}.s101{background:linear-gradient(135deg,#a83a1c,#cf5a2c)}.s102{background:linear-gradient(135deg,#1d4f8f,#2f78c4)}.s103{background:linear-gradient(135deg,#a82f4c,#cc4c69)}.s104{background:linear-gradient(135deg,#0d6d76,#1a8d95)}@media(min-width:620px){.sos{grid-template-columns:repeat(4,1fr)}}""",
-    "vyplaty": "", "oholoshennia": """.note{position:relative;margin:22px 0 14px;padding-top:24px}.note::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 3px,var(--c2) 4px);box-shadow:0 3px 4px #0005}.stepn{counter-reset:n}.stepn .box::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;font-weight:700;font-size:21px}.stepn .box{font-size:16px;padding:12px 6px}""",
+    "vyplaty": """.chg .box{justify-content:space-between}.chg .box span,.chg .box small{text-wrap:balance}.chg .box b{font-size:24px;color:var(--link);white-space:nowrap}.chl ul{list-style:none;margin:6px 0 14px!important;padding:0}.chl ul+h3{margin-top:22px}.chl li{padding:3px 0;text-wrap:balance}""", "oholoshennia": """.note{position:relative;margin:22px 0 14px;padding-top:24px}.note::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 3px,var(--c2) 4px);box-shadow:0 3px 4px #0005}.stepn{counter-reset:n}.stepn .box::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;font-weight:700;font-size:21px}.stepn .box{font-size:16px;padding:12px 6px}""",
 }
 JS_OF = {
     "voda": """(function(){var p=2,d=3,B='<svg viewBox="0 0 30 58"><path d="M11 9h8v5c5 2 8 5 8 10v28a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V24c0-5 3-8 8-10z" fill="#4aa3e8" fill-opacity=".55" stroke="#4aa3e8" stroke-width="2"/><path d="M4 28h22v23a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d8fe0"/><rect x="9" y="3" width="12" height="6" rx="2" fill="#1f6fb8"/></svg>',$=function(i){return document.getElementById(i)},w=function(n,a,b,c){var x=n%100,y=n%10;return x>10&&x<20?c:y==1?a:y>1&&y<5?b:c};
@@ -298,6 +298,17 @@ def telefony(nj, today, ph):
 WHO = {"pens": ("👵", "Пенсія"), "kids": ("👶", "Діти"), "komun": ("🏠", "Комуналка"), "vpo": ("🧳", "Переїзд, ВПО"), "war": ("🧱", "Постраждали"), "doc": ("🪪", "Документи")}
 
 
+def changes(n, today):
+    """The block «Що змінилося»: big numbers that open the payment below, then what stayed and what is not decided yet."""
+    if not n or n["until"] < today:
+        return ""
+    nb = lambda v: re.sub(r"(?<=\d) (?=\d{3}|₴)", "\u00a0", v)  # noqa: E731
+    up = "".join(f'<a class="box" href="#{i}"><span>{E(t)}</span><b>{E(nb(v))}</b><small>{E(nb(w))}</small></a>' for t, v, w, i in n["up"])
+    ul = lambda h, xs: f'<h3>{h}</h3><ul>' + "".join(f"<li>{E(nb(x))}</li>" for x in xs) + "</ul>"  # noqa: E731
+    return (f'<section id="zminy"><h2>{E(n["h"])}</h2><p>{E(n["p"])}</p><div class="g2 chg">{up}</div>'
+            f'<article class="chl">{ul("Без змін", n["same"])}{ul("Ще не вирішено", n["wait"])}<p class="when">Перевірено {day(n["checked"])} {n["checked"][:4]}</p></article></section>')
+
+
 def vyplaty(nj, today, ph):
     d = json.loads((Path(__file__).parent / "city_aid.json").read_text(encoding="utf-8"))
     out, seen = "", set()
@@ -306,10 +317,10 @@ def vyplaty(nj, today, ph):
         for x in s["items"]:
             if x.get("until", "9999") < today:                 # a term that has passed is not shown any more
                 continue
-            pts = "".join(f"<li>{E(p)}</li>" for p in x["points"])
+            nb = lambda v: re.sub(r"(?<=\d) (?=\d{3}|₴)", "\u00a0", v)  # noqa: E731  «50 000 ₴» stays on one line
+            pts = "".join(f"<li>{E(nb(p))}</li>" for p in x["points"])
             calls = "".join(tel(*c) for c in x.get("tel", []))
             src = " · ".join(f'<a href="{E(u)}" target="_blank" rel="noopener">{E(n)}</a>' for n, u in x["src"])
-            nb = lambda v: re.sub(r"(?<=\d) (?=\d{3}|₴)", "\u00a0", v)  # noqa: E731  «50 000 ₴» stays on one line
             seen |= set(x.get("who", []))
             tag = f'<span class="tag{" no" if x.get("closed") else ""}">{E(nb(x["sum"]))}</span>' if x.get("sum") else ""
             body += (f'<details class="fold" id="{x["id"]}" data-for="{" ".join(x.get("who", []))}"><summary><span class="ico">{x.get("ic", "📄")}</span><span>{E(nb(x["t"]))}{tag}</span></summary><div class="in">' + (f"<p>{E(x['b'])}</p>" if x.get("b") else "") + f"<ul>{pts}</ul>{calls}"
@@ -317,7 +328,7 @@ def vyplaty(nj, today, ph):
         if body:
             out += f'<section class="gr0"><h2 id="{s["id"]}">{E(s["h"])}</h2><p>{E(s["p"])}</p>{body}</section>'
     who = "".join(f'<button type="button" class="box" data-w="{k}" aria-pressed="false"><span class="ico">{i}</span><b>{n}</b></button>' for k, (i, n) in WHO.items() if k in seen)
-    return (f'<h2>Що вас стосується?</h2><p>Натисніть, і лишиться тільки потрібне.</p><div class="g3" data-js hidden>{who}</div>' + out +
+    return (changes(d.get("news"), today) + f'<h2>Що вас стосується?</h2><p>Натисніть, і лишиться тільки потрібне.</p><div class="g3" data-js hidden>{who}</div>' + out +
             '<article class="lead bad"><span class="ico">🛑</span><b class="big">Обережно, шахраї</b><p>Держава не просить переказати гроші, щоб отримати виплату. Нікому не кажіть код із SMS, CVV і PIN картки. '
             "Не заходьте в банк чи Дію за посиланням із повідомлення.</p></article>" +
             f'<h2>Не знаєте, куди звернутися?</h2><p>Порадять безкоштовно.</p><article>{rows(ph["pg1"], "Урядова", "Пенсійний", "ЦНАП")}{rows(ph["pg2"], "Правова")}</article>')
