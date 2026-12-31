@@ -73,6 +73,14 @@ def body(today, d=None):
             f'<p class="when">Станом на {tariffs.day(d["d"])}<br><a href="{URL}" target="_blank" rel="noopener">Мінфін, за даними групи «А-95»</a></p></article>')
 
 
+def card(today, d=None):
+    """The wide tile at the top of the page, next to the other prices"""
+    d = load() if d is None else d
+    if not body(today, d) or "a95" not in d["v"]:
+        return ""
+    return f'<a class="box t-fuel" href="#palne"><span class="ico">⛽</span><b>Пальне</b><strong>{tariffs.f(d["v"]["a95"])}\u00a0₴</strong><small>А-95 за літр, дизель і газ нижче</small></a>'
+
+
 def main():
     today = datetime.datetime.now(tariffs.KYIV).date().isoformat()
     old = load()
