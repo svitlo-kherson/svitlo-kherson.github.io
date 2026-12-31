@@ -50,7 +50,7 @@ CSS_OF = {
 .more{width:100%;min-height:54px}""",
     "telefony": """.sos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.sos a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:18px;color:#fff;text-decoration:none;text-align:center;line-height:1.2;font-size:17px;white-space:normal!important}.sos a:first-child{grid-column:1/-1}.sos .e{font-size:32px;line-height:1}.big .sos a{gap:0 6px;padding:12px 8px}.big .sos .e{font-size:26px}.sos .dim{opacity:.35}.sos a>span{text-wrap:balance}.sos b{display:block;font-size:30px;line-height:1}.sos small{font-size:15px;opacity:.95}
 .s112{background:linear-gradient(135deg,#2c4fb8,#5c80e8)}.s101{background:linear-gradient(135deg,#a83a1c,#cf5a2c)}.s102{background:linear-gradient(135deg,#1d4f8f,#2f78c4)}.s103{background:linear-gradient(135deg,#a82f4c,#cc4c69)}.s104{background:linear-gradient(135deg,#0d6d76,#1a8d95)}@media(min-width:620px){.sos{grid-template-columns:repeat(4,1fr)}}""",
-    "vyplaty": "", "oholoshennia": """.note{position:relative;margin:22px 0 14px;padding-top:24px}.note::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 3px,var(--c2) 4px);box-shadow:0 3px 4px #0005}.stepn{counter-reset:n}.stepn .box::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;font-weight:700;font-size:21px}.stepn .box{font-size:16px;padding:12px 6px}""",
+    "vyplaty": """.chg .box{justify-content:space-between}.chg .box span,.chg .box small{text-wrap:balance}.chg .box b{font-size:24px;color:var(--link);white-space:nowrap}.chl ul{list-style:none;margin:6px 0 14px!important;padding:0}.chl ul+h3{margin-top:22px}.chl li{padding:3px 0;text-wrap:balance}""", "oholoshennia": """.note{position:relative;margin:22px 0 14px;padding-top:24px}.note::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 3px,var(--c2) 4px);box-shadow:0 3px 4px #0005}.stepn{counter-reset:n}.stepn .box::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;font-weight:700;font-size:21px}.stepn .box{font-size:16px;padding:12px 6px}""",
 }
 JS_OF = {
     "voda": """(function(){var p=2,d=3,B='<svg viewBox="0 0 30 58"><path d="M11 9h8v5c5 2 8 5 8 10v28a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V24c0-5 3-8 8-10z" fill="#4aa3e8" fill-opacity=".55" stroke="#4aa3e8" stroke-width="2"/><path d="M4 28h22v23a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d8fe0"/><rect x="9" y="3" width="12" height="6" rx="2" fill="#1f6fb8"/></svg>',$=function(i){return document.getElementById(i)},w=function(n,a,b,c){var x=n%100,y=n%10;return x>10&&x<20?c:y==1?a:y>1&&y<5?b:c};
@@ -222,9 +222,9 @@ def transport(nj, today, ph):
     else:
         out += '<article class="lead"><b class="big">Маршрути з’являться зранку</b><p>ХМВА оголошує їх щодня, зазвичай близько 8:30.</p></article>'
     return out + f"""
-<h2 id="taksi">Соціальне таксі</h2><p>Безплатно для літніх і маломобільних людей.</p>
+<h2 id="taksi">Соціальне таксі</h2><p>Безкоштовно для літніх і маломобільних людей.</p>
 <article>{rows(ph["pg2"], "Соціальне таксі")}</article>
-<h2 id="vyizd">Виїхати з міста</h2><p>Поїзди й безплатна евакуація.</p>
+<h2 id="vyizd">Виїхати з міста</h2><p>Поїзди й безкоштовна евакуація.</p>
 <article>{rows(ph["pg3"], "Укрзалізниця")}{rows(ph["pg2"], "Евакуація")}</article>
 <article><h3>Коли рух змінюється</h3><p>Тролейбуси зупиняються, якщо немає струму в контактній мережі. Тоді їдьте автобусом. Зміни протягом дня з’являються на цій сторінці вгорі.</p></article>
 """
@@ -300,6 +300,17 @@ def telefony(nj, today, ph):
 WHO = {"pens": ("👵", "Пенсія"), "kids": ("👶", "Діти"), "komun": ("🏠", "Комуналка"), "vpo": ("🧳", "Переїзд, ВПО"), "war": ("🧱", "Постраждали"), "doc": ("🪪", "Документи")}
 
 
+def changes(n, today):
+    """The block «Що змінилося»: big numbers that open the payment below, then what stayed and what is not decided yet."""
+    if not n or n["until"] < today:
+        return ""
+    nb = lambda v: re.sub(r"(?<=\d) (?=\d{3}|₴)", "\u00a0", v)  # noqa: E731
+    up = "".join(f'<a class="box" href="#{i}"><span>{E(t)}</span><b>{E(nb(v))}</b><small>{E(nb(w))}</small></a>' for t, v, w, i in n["up"])
+    ul = lambda h, xs: f'<h3>{h}</h3><ul>' + "".join(f"<li>{E(nb(x))}</li>" for x in xs) + "</ul>"  # noqa: E731
+    return (f'<section id="zminy"><h2>{E(n["h"])}</h2><p>{E(n["p"])}</p><div class="g2 chg">{up}</div>'
+            f'<article class="chl">{ul("Без змін", n["same"])}{ul("Ще не вирішено", n["wait"])}<p class="when">Перевірено {day(n["checked"])} {n["checked"][:4]}</p></article></section>')
+
+
 def vyplaty(nj, today, ph):
     d = json.loads((Path(__file__).parent / "city_aid.json").read_text(encoding="utf-8"))
     out, seen = "", set()
@@ -308,10 +319,10 @@ def vyplaty(nj, today, ph):
         for x in s["items"]:
             if x.get("until", "9999") < today:                 # a term that has passed is not shown any more
                 continue
-            pts = "".join(f"<li>{E(p)}</li>" for p in x["points"])
+            nb = lambda v: re.sub(r"(?<=\d) (?=\d{3}|₴)", "\u00a0", v)  # noqa: E731  «50 000 ₴» stays on one line
+            pts = "".join(f"<li>{E(nb(p))}</li>" for p in x["points"])
             calls = "".join(tel(*c) for c in x.get("tel", []))
             src = " · ".join(f'<a href="{E(u)}" target="_blank" rel="noopener">{E(n)}</a>' for n, u in x["src"])
-            nb = lambda v: re.sub(r"(?<=\d) (?=\d{3}|₴)", "\u00a0", v)  # noqa: E731  «50 000 ₴» stays on one line
             seen |= set(x.get("who", []))
             tag = f'<span class="tag{" no" if x.get("closed") else ""}">{E(nb(x["sum"]))}</span>' if x.get("sum") else ""
             body += (f'<details class="fold" id="{x["id"]}" data-for="{" ".join(x.get("who", []))}"><summary><span class="ico">{x.get("ic", "📄")}</span><span>{E(nb(x["t"]))}{tag}</span></summary><div class="in">' + (f"<p>{E(x['b'])}</p>" if x.get("b") else "") + f"<ul>{pts}</ul>{calls}"
@@ -319,17 +330,17 @@ def vyplaty(nj, today, ph):
         if body:
             out += f'<section class="gr0"><h2 id="{s["id"]}">{E(s["h"])}</h2><p>{E(s["p"])}</p>{body}</section>'
     who = "".join(f'<button type="button" class="box" data-w="{k}" aria-pressed="false"><span class="ico">{i}</span><b>{n}</b></button>' for k, (i, n) in WHO.items() if k in seen)
-    return (f'<h2>Що вас стосується?</h2><p>Натисніть, і лишиться тільки потрібне.</p><div class="g3" data-js hidden>{who}</div>' + out +
+    return (changes(d.get("news"), today) + f'<h2>Що вас стосується?</h2><p>Натисніть, і лишиться тільки потрібне.</p><div class="g3" data-js hidden>{who}</div>' + out +
             '<article class="lead bad"><span class="ico">🛑</span><b class="big">Обережно, шахраї</b><p>Держава не просить переказати гроші, щоб отримати виплату. Нікому не кажіть код із SMS, CVV і PIN картки. '
             "Не заходьте в банк чи Дію за посиланням із повідомлення.</p></article>" +
-            f'<h2>Не знаєте, куди звернутися?</h2><p>Порадять безплатно.</p><article>{rows(ph["pg1"], "Урядова", "Пенсійний", "ЦНАП")}{rows(ph["pg2"], "Правова")}</article>')
+            f'<h2>Не знаєте, куди звернутися?</h2><p>Порадять безкоштовно.</p><article>{rows(ph["pg1"], "Урядова", "Пенсійний", "ЦНАП")}{rows(ph["pg2"], "Правова")}</article>')
 
 
 def oholoshennia(nj, today, ph):
     import notices
     f = ROOT / "notices.json"
     xs = [x for x in (json.loads(f.read_text(encoding="utf-8")).get("items") or [] if f.exists() else []) if x.get("k") in notices.KINDS]
-    add = (f'<article class="lead"><span class="ico">📌</span><b class="big">Подати оголошення</b><p>Безплатно, через нашого бота в Telegram. Без адреси й телефону: люди відповідають через бота, їхні повідомлення бачите тільки ви.</p>'
+    add = (f'<article class="lead"><span class="ico">📌</span><b class="big">Подати оголошення</b><p>Безкоштовно, через нашого бота в Telegram. Без адреси й телефону: люди відповідають через бота, їхні повідомлення бачите тільки ви.</p>'
            f'<p><a class="btn" href="{BOT}ogo" target="_blank" rel="noopener">Подати оголошення</a></p></article>')
     if not xs:
         return (add + "<h2>Оголошень поки немає</h2><p>Будьте першими.</p>" + tiles([(i, n, KIND_NOTE[k]) for k, (i, n) in notices.KINDS.items()], "g3") + HOW + RULES)
@@ -345,9 +356,9 @@ def oholoshennia(nj, today, ph):
 
 
 BOT = "https://t.me/svitlokherson_bot?start="
-KIND_NOTE = {"sell": "речі, техніку, меблі", "give": "безплатно сусідам", "master": "ремонт, допомога"}
+KIND_NOTE = {"sell": "речі, техніку, меблі", "give": "безкоштовно сусідам", "master": "ремонт, допомога"}
 HOW = """
-<h2>Як це працює</h2><p>Усе безплатно.</p>
+<h2>Як це працює</h2><p>Усе безкоштовно.</p>
 <div class="g3 stepn"><div class="box">Напишіть боту</div><div class="box">Ми перевіримо</div><div class="box">Відповіді бачите тільки ви</div></div>"""
 RULES = """
 <h2>Щоб усе було безпечно</h2><p>Кожне оголошення перевіряємо перед публікацією.</p>
@@ -367,8 +378,8 @@ HEAD = {
                 "Які виплати можна отримати в Херсоні, хто має право, куди подати заяву, телефони. Субсидія, ВПО, єВідновлення, поранені, пенсія. Офіційні джерела.",
                 "Хто має право, куди подати заяву, куди дзвонити. Лише з офіційних джерел."),
     "oholoshennia": ("Оголошення Херсона: продам, віддам, шукаю майстра", "Оголошення сусідів",
-                     "Безплатні оголошення Херсона: продам, віддам, шукаю майстра. Кожне перевіряємо перед публікацією, без адрес і телефонів у відкритому доступі.",
-                     "Продам, віддам, шукаю майстра. Безплатно й після перевірки."),
+                     "Безкоштовні оголошення Херсона: продам, віддам, шукаю майстра. Кожне перевіряємо перед публікацією, без адрес і телефонів у відкритому доступі.",
+                     "Продам, віддам, шукаю майстра. Безкоштовно й після перевірки."),
     "telefony": ("Телефони Херсона: водоканал, обленерго, газ, лікарні, ЦНАП", "Корисні телефони Херсона",
                  "Телефони служб Херсона: аварійна світла, водоканал, тепло, газ, ліфти, лікарні, ЦНАП, пенсійний фонд, соціальне таксі, банки, інтернет.",
                  "Аварійні служби, лікарні, документи, пошта, банки."),

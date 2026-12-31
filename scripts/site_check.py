@@ -248,6 +248,23 @@ def sky_check(pw, url):
         pg.goto(url.split("?")[0].rsplit("/", 1)[0] + "/" + u)
         if pg.evaluate("document.querySelector('.skl').getBoundingClientRect().width") < 1300:
             bad(f"місто в шапці {u}: не на всю ширину")
+    pg = b.new_page(viewport={"width": 384, "height": 800})
+    pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(800)
+    pg.evaluate("document.getElementById('fsc').scrollIntoView()")
+    pg.wait_for_timeout(600)
+    pos = "[...document.querySelectorAll('#fsc .fm')].map(e=>e.getBoundingClientRect().x)"
+    x0 = pg.evaluate(pos)
+    pg.wait_for_timeout(700)
+    x1 = pg.evaluate(pos)
+    if len(x0) < 8 or any(p == q for p, q in zip(x0, x1)):
+        bad("вулиця внизу: щось не рухається")
+    for k in ("ship", "boat", "rak", "trol", "bus", "old", "fish"):
+        before = pg.inner_text("#fsay")
+        pg.evaluate(f"document.querySelector('#fsc [data-f={k}]').click()")
+        if pg.inner_text("#fsay") == before:
+            bad(f"вулиця внизу: дотик «{k}» нічого не каже")
     b.close()
     ok("місто в шапці: малюнок є на кожному екрані, удень і вночі, в аварію темний")
 
