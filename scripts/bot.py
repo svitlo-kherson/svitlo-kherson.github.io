@@ -633,6 +633,38 @@ def after_end(sub, now=None, within=3 * 3600):
     return datetime.datetime.fromtimestamp(max(ends), KYIV).strftime("%H:%M").replace("00:00", "24:00") if ends else ""
 
 
+def why_dark(sub, now=None, st=None):
+    """«Немає» while sched_now says «on» / «maybe»: is it really unexplained? ('early', «15:00», by) — switched off a little before the next
+    outage (31.12, 14:47: 6.2, announced from 15:00, was called an accident); ('late', «21:00», "") — the outage has just ended;
+    ('after', «21:00», "") — it ended up to 3 hours ago and light was not given back; ("", "", "") — nothing explains it.
+    st — the reports: two neighbours who wrote «є» after the end mean light did come back, and this is something new."""
+    now = now or datetime.datetime.now(KYIV)
+    k = sched_now(sub, now)
+    if k[0] not in ("on", "maybe"):
+        return "", "", ""
+    late = ended_recently(sub, now)
+    if late:
+        return "late", late, ""
+    if k[0] == "on" and near_off(k, now):
+        return "early", k[1], k[2]
+    af = after_end(sub, now.timestamp())
+    if af and st is not None:
+        t = now.timestamp()
+        end = max((b for _, b in ann_ended(sub, t)), default=t)
+        if len({r["u"] for r in st.get("reports") or [] if r["s"] == sub and not r["off"] and end <= r["t"] <= t}) >= 2:
+            af = ""
+    return ("after", af, "") if af else ("", "", "")
+
+
+def why_text(w):
+    """The same reason in words, for the answers in the chat and in private («» when there is none)."""
+    return {"early": f"{'ХМВА оголосила відключення' if w[2] == 'ann' else 'за графіком відключення можливе'} з <b>{w[1]}</b> — схоже, вимкнули трохи раніше.",
+            "late": f"відключення закінчилося о <b>{w[1]}</b>. Часто вмикають із затримкою 15–40 хвилин. Не буде й за годину — "
+                    "залиште заявку: <b>1549</b> або <b>(0552) 48-06-20</b>.",
+            "after": f"світло мали дати о <b>{w[1]}</b>, але його досі не повернули.\n"
+                     "📞 Залиште заявку: <b>1549</b> або <b>(0552) 48-06-20</b> — що більше заявок, то швидше бачать масштаб."}.get(w[0], "")
+
+
 def ann_day(now=None):
     """ХМВА is announcing outages today — then they, not the bare schedule, say who is really without light."""
     now = now or datetime.datetime.now(KYIV)
@@ -794,7 +826,7 @@ def status_text(sub, now=None):
             "💡 <b>Світло, найімовірніше, є</b>", "💡 <b>За графіком світло, найімовірніше, є</b>", 1)
         lines.insert(2, (f"⚠️ <b>Але після {aft} світло, схоже, не повернули:</b> {neigh(no)} з {sub} написали, що світла немає"
                          if aft else f"⚠️ <b>Але {neigh(no)} з {sub} за останню годину написали, що світла немає</b>") +
-                        f"{f' (востаннє о {last})' if last else ''}{'' if aft else ' — схоже на аварію'}.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
+                        f"{f' (востаннє о {last})' if last else ''}{'' if aft or why_dark(sub, now)[0] == 'early' else ' — схоже на аварію'}.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
     nb = neighbours_back(sub) if lines[1].startswith("🔌") else 0
     if nb:
         lines.insert(2, f"👥 Сусіди повідомляють, що світло <b>вже є</b> ({nb}) — можливо, відключення закінчилось раніше.")
@@ -1891,12 +1923,16 @@ def big_acc_channel(st, now=None, send=None, photo=None):
             except Exception as e:  # noqa: BLE001
                 print("bot: big accident edit failed", str(e)[:80])
         elif len(gone) == len(cur["items"]):
-            cur["closed"] = f"{now:%H:%M}"
+            sure = not TRUTH or all(back_sure(st, x[0], now, cur["t"]) for x in cur["items"])
+            ons = [last_words(st, x[0], cur["t"], t, web=False)[1] for x in cur["items"]]
+            if not sure and any(o and t - min(o.values()) < BACK_HOLD + 120 for o in ons):
+                return              # 31.12, 18:43: «нових повідомлень майже немає» two minutes after the first «є»: ten minutes more and it is known
+            cur["closed"] = max(back_time(st, x[0], now, cur["t"]) for x in cur["items"]) if TRUTH and sure else f"{now:%H:%M}"
             lc = b.setdefault("last_closed", {})
             for x in cur["items"]:
                 lc[x[0]] = int(t)
             try:
-                red_edit(send, name, cur["mid"], big_text(cur["items"], cur["closed"], not TRUTH or all(back_sure(st, x[0], now, cur["t"]) for x in cur["items"])), cur.get("pic"))
+                red_edit(send, name, cur["mid"], big_text(cur["items"], cur["closed"], sure), cur.get("pic"))
                 if not TRUTH and not vb_red_drop(st, "subs"):
                     vb(f"✅ {cur['closed']} — сусіди пишуть, що світло повернули: {', '.join(x[0] for x in cur['items'])}.", st)
             except Exception as e:  # noqa: BLE001
@@ -1965,7 +2001,9 @@ def after_report(sub, off, st=None, invite=True):
         head = f"✅ <b>Дякуємо! Записали:</b> у підчерзі <b>{sub}</b> немає світла 🔌"
         try:
             k = sched_now(sub)
-            head += ("\n\n📢 " + f"ХМВА оголосила відключення з {k[1]} до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
+            known = why_text(why_dark(sub, st=st))
+            head += ("\n\n🗓 " + known[0].upper() + known[1:] if known else
+                     "\n\n📢 " + f"ХМВА оголосила відключення з {k[1]} до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
                      f"\n\n🗓 Зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
                      f"\n\n⚠️ ХМВА не оголошувала відключення для {sub} (за графіком воно можливе до <b>{k[2]}</b>) — "
                      "схоже на відключення без оголошення або аварію. Аварійна: <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
@@ -3112,7 +3150,11 @@ def auto_reply(st, msg, chat, uid, text):
         parts = []
         for sb in mine:
             k = sched_now(sb)
-            if kind == "when_on":
+            w = why_dark(sb, st=st)
+            if kind == "when_on" and (w[0] == "late" or w[0] == "after" and count_off(st, sb) >= 2):
+                t_ = why_text(w)
+                parts.append(f"💡 <b>Підчерга {sb}</b>: {t_}")
+            elif kind == "when_on":
                 parts.append(f"💡 <b>Підчерга {sb}</b>: " + (
                     f"ХМВА оголосила відключення до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
                     f"зараз відключення за графіком — світло має бути о <b>{k[2]}</b>." if k[0] == "sched" else
@@ -3243,7 +3285,8 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
         add_report(st, uid, sb, True)
         k = sched_now(sb)
         n = count_off(st, sb)
-        late = ended_recently(sb) if k[0] in ("on", "maybe") else ""
+        w = why_dark(sb, st=st)
+        late = w[1] if w[0] == "late" else ""
         if k[0] == "ann":
             why = f"ХМВА оголосила відключення з {k[1]} до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>."
         elif k[0] == "sched":
@@ -3252,6 +3295,9 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
             ended = late
             why = (f"Відключення закінчилося о <b>{late}</b>. Світло часто вмикають із затримкою 15–40 хвилин — зачекайте трохи. "
                    "Якщо світла не буде й через годину — телефонуйте в аварійну.")
+        elif w[0]:
+            why = why_text(w)
+            why = why[0].upper() + why[1:]
         elif k[0] == "maybe":
             off_sched = True
             why = (f"ХМВА не оголошувала відключення для {sb}, хоча за графіком воно можливе до <b>{k[2]}</b> — "
@@ -3262,7 +3308,7 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
         few = "людини" if 2 <= ACC_MIN <= 4 else "людей"
         out.append(f"🔌 <b>Підчерга {sb}</b>: записали, що немає світла. Дякуємо — це бачать сусіди на сайті й у боті.\n{why}" +
                    (f"\n👥 За останню годину так повідомили: <b>{n}</b>." if n > 1 else
-                    (f"\n👥 Поки що ви перший. Розкажіть сусідам: коли повідомлять {ACC_MIN} {few}, ми покажемо, що це аварія." if k[0] in ("on", "maybe") and not late else "")))
+                    (f"\n👥 Поки що ви перший. Розкажіть сусідам: коли повідомлять {ACC_MIN} {few}, ми покажемо, що це аварія." if k[0] in ("on", "maybe") and not w[0] else "")))
     out += [x for x in (split_line(st, sb) for sb in use) if x]
     tail = (LONG_OFF_TXT if LONG_OFF.search(text or "") else
             "\n\n📞 Аварійна служба Херсонобленерго: <b>(0552) 48-06-20</b> — повідомте їм, якщо світла немає не за графіком."
@@ -4469,13 +4515,35 @@ def hide_pinned(st, chat, mid):
     st["svc"] = (st.get("svc") or [])[-20:] + [[chat, mid + i, int(time.time()) + 60] for i in (1, 2, 3)]
 
 
+def fix_sub(st, msg, tp):
+    """The person corrected the підчерга in a message about light: the report moves, the bot's answer about the wrong one goes away."""
+    old = (st.get("lrm") or {}).get(str(msg.get("message_id")))
+    new = subs_in(light_norm(msg.get("text") or ""))
+    if not old or len(new) != 1 or new[0] == old or time.time() - msg.get("date", 0) > 15 * 60:
+        return
+    h = who(msg["from"]["id"])
+    st["reports"] = [x for x in st["reports"] if not (x["u"] == h and x["s"] == old and x["t"] >= msg.get("date", 0))]
+    (st.get("cs") or {}).get(h, {}).pop(old, None)
+    if (st.get("cs") or {}).get(h) == {}:
+        st["cs"].pop(h)
+    b = (st.get("lrb") or {}).get(old) or {}
+    if b.get("src") == msg["message_id"]:
+        try_delete(msg["chat"]["id"], b["mid"])
+        st["lrb"].pop(old)
+    (st.get("grp") or {}).get(h, {}).pop("lr", None)
+    light_reply(st, msg, tp)
+
+
 def handle_edit(msg, st):
-    """A message changed after it was sent («привіт» → an address): the same safety check. Nothing else — no answers, reports or strikes."""
+    """A message changed after it was sent («привіт» → an address): the same safety check. The only other
+    thing: a corrected підчерга (31.12: «5.3 вимкнули» → «5.2», the report and the bot's answer stayed about 5.3). No other answers, reports or strikes."""
     chat, uid = msg["chat"]["id"], (msg.get("from") or {}).get("id")
     if not uid or (msg.get("sender_chat") or {}).get("id") == chat:
         return
     tp = topics()
     danger = war_kind(msg, tp) or ("photo" if photo_off(msg, tp) else None)
+    if not danger and not is_admin(chat, uid):
+        fix_sub(st, msg, tp)
     if not danger or is_admin(chat, uid):
         return
     try_delete(chat, msg["message_id"])
@@ -4609,7 +4677,7 @@ STATE_WORDS = re.compile(r"[\s,.!;:-]+(?:немає|нема|нет|не\s*ма[
 
 
 SUB_RE = re.compile(r"(?<![\d.,:])([1-6])\s*[.,_:]\s*([1-3])(?![\d.,:]?\d)")          # «5.2зникло», «5_2», «3:3», «4,3»
-SUB_SP = re.compile(r"(?:^|\b(?:під)?черг[аиі]?\s*)([1-6])\s+([1-3])(?=\s*(?:$|[^\d\s.,:]))", re.I)  # «6 2 світла немає», «підчерга 6 2»
+SUB_SP = re.compile(r"(?:^|\b(?:під)?черг[аиі]?\s*)([1-6])\s+([1-3])(?=\s*(?:$|[^\d\s.,:]|[.,:]\s*[^\W\d]))", re.I)  # «6 2 світла немає», «підчерга 6 2», «Підчерга 6 3,світла немає»
 
 
 def subs_in(text):
@@ -4758,10 +4826,18 @@ GLUED = re.compile(r"(?<![\d.,:])([1-6]\s*[.,_:]\s*[1-3])(?=[^\W\d_])")         
 GLUED_B = re.compile(r"(?<=[а-яіїєґ])(?=[1-6][.,_:][1-3](?![\d.,:]?\d))", re.I)               # «інформаціі4.3», «света2.2»
 
 
+# 31.12: «Слов нет. Праздник» was read as no light in a street «Слов»
+NO_WORDS = re.compile(r"(?<!\w)(?:(?:слов|слів|сил|терпінн?я|терпения|совісті|совести|нерв[іо]в)\s+(?:вже\s+|уже\s+|просто\s+)?(?:нема\w*|нету|нет|не\s*ма[єе])|"
+                      r"(?:нема\w*|нету|нет|не\s*ма[єе])\s+(?:вже\s+|уже\s+|просто\s+)?(?:слов|слів|сил|терпінн?я|терпения|совісті|совести|нерв[іо]в))(?!\w)", re.I)
+# «3.3 света нет, сегодня включили в 8 00»: no light now, the second half is about the morning; not «немає з ночі, сьогодні дали»
+TOLD = re.compile(r"(?:світл|свет)\w*\s+(?:нема\w*|нету|нет|не\s*ма[єе])\s*[,.;!]+\s*(?:сьогодні|сегодня|вчора|вчера|зранку|вранці|утром)\s+(?:\w+\s+){0,2}?"
+                  r"(?:включил|увімкнул|ввімкнул|дали)\w*\s+(?:лише\s+|тільки\s+|только\s+|аж\s+)?(?:в|о|об|у)\s*\d", re.I)
+
+
 def light_norm(text):
     """The same words in one spelling: glued підчерги apart, 💡 = світло, «виключили / вырубили / рубанули / откл» = відключили."""
     t = GLUED_B.sub(" ", GLUED.sub(r"\1 ", text or ""))
-    t = re.sub(r"💡+", " світло ", t)
+    t = NO_WORDS.sub(" ", re.sub(r"💡+", " світло ", t))
     t = re.sub(r"^(\W*[1-6]\s*[.,_:]\s*[1-3])\W+(?:[еeэ]|[єе]{2,})(?!\w)(\W*)$", r"\1 є\2", t, flags=re.I)      # 30.12: «2.2 е», «4.3 єєєє»
     t = re.sub(r"((?<!\w)(?:світло|свет)\s+)далі(\W*)$", r"\1дали\2", t, flags=re.I)                      # «5,2 світло далі...»
     t = re.sub(r"(?<!\w)(?:виключ|вируб|выруб)(?=[иі]л)|(?<!\w)рубан(?=ул)", "відключ", t, flags=re.I)
@@ -4797,7 +4873,7 @@ def light_state(text, in_light):
     named = bool(subs_in(text))
     if in_light and MINUS.match(text) or named and BUT_US.search(text) and EV_ON.search(text):
         return True, False
-    if still_off(text):
+    if still_off(text) or TOLD.search(text):
         return True, False
     off, on = bool(NOLIGHT.search(text)), bool(LIGHT_ON.search(text))
     ons = [m.start() for m in EV_ON.finditer(text) if not re.match(r"\s*(?:вод|газ|тепл|граф)", text[m.end():], re.I)
@@ -4866,13 +4942,19 @@ def sub_line(st, sb, text=""):
     if split_sub(st, sb):
         return sched_line(sb)                       # the caller adds split_line
     n, there = len(live_users(st, sb)[0]), len(live_users(st, sb)[1])
+    w = why_dark(sb, st=st)
+    if w[0] == "early" and (n > there or re.search(r"раніше|раньше", text, re.I)):
+        return why_text(w).rstrip(".")
+    if n >= 2 and n > there and w[0] in ("late", "after"):       # 31.12, 21:08: «схоже на аварію» eight minutes after the end
+        return (f"відключення мало закінчитися о <b>{w[1]}</b>, але <b>{neigh(n)}</b> написали, що світла ще немає. "
+                + ("Часто вмикають із затримкою 15–40 хвилин. Не буде й за годину — телефонуйте <b>1549</b>" if w[0] == "late" else
+                   "Коли дадуть, знає лише Херсонобленерго: <b>1549</b> або <b>(0552) 48-06-20</b>"))
     if n >= 2 and n > there:
         return (f"за графіком світло мало б бути, але за годину <b>{neigh(n)}</b> написали, що його немає — схоже на аварію. "
                 "Коли дадуть, знає лише Херсонобленерго: <b>1549</b> або <b>(0552) 48-06-20</b>")
     if WHERE_Q.search(text):
-        late = ended_recently(sb)
-        if late:
-            return f"відключення закінчилося о <b>{late}</b>. Часто вмикають із затримкою 15–40 хвилин. Не буде й за годину — телефонуйте <b>1549</b>"
+        if w[0] == "late":
+            return f"відключення закінчилося о <b>{w[1]}</b>. Часто вмикають із затримкою 15–40 хвилин. Не буде й за годину — телефонуйте <b>1549</b>"
         return (sched_line(sb) + f". Немає? Напишіть «{sb} немає» — побачать сусіди й сайт. Аварійна: <b>1549</b>")
     return sched_line(sb)
 
@@ -5044,14 +5126,13 @@ def light_reply(st, msg, tp):
             k = sched_now(sb)
             n = count_off(st, sb)
             head = "" if r else f"<b>Підчерга {sb}</b>: "
-            late = ended_recently(sb) if off and k[0] in ("on", "maybe") else ""      # as in the private chat: not an accident yet
+            known = why_text(why_dark(sb, st=st)) if off else ""      # switched off early, or not given back yet: not an accident
             if off:
-                why = (f"ХМВА оголосила відключення до <b>{k[2]}</b>." if k[0] == "ann" else
+                why = (known if known else
+                       f"ХМВА оголосила відключення до <b>{k[2]}</b>." if k[0] == "ann" else
                        f"зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
                        f"😔 ХМВА не оголошувала відключення (за графіком можливе до <b>{k[2]}</b>) — схоже на відключення без оголошення "
-                       "або аварію. 📞 <b>1549</b> або <b>(0552) 48-06-20</b>." if k[0] == "maybe" and not late else
-                       f"відключення закінчилося о <b>{late}</b>. Часто вмикають із затримкою 15–40 хвилин. Не буде й за годину — "
-                       "залиште заявку: <b>1549</b> або <b>(0552) 48-06-20</b>." if late else
+                       "або аварію. 📞 <b>1549</b> або <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
                        "😔 світла немає, хоча за графіком мало б бути — схоже на <b>аварійне відключення</b>.\n"
                        "📞 Залиште заявку: <b>1549</b> або <b>(0552) 48-06-20</b> — що більше заявок, то швидше бачать масштаб.")
                 lines.append(f"🔌 {head}{why}" + (f"\n👥 Без світла в {sb} повідомили: <b>{n}</b>" if n > 1 else ""))
@@ -5120,7 +5201,7 @@ def light_reply(st, msg, tp):
             gpend[pending_key] = {"t": t_now, "off": bool(off)}
         if use and len(use) == 1 and not r and isinstance(r_, dict) and r_.get("message_id") and (off or on):
             lrb = st.setdefault("lrb", {})
-            lrb[use[0]] = {"mid": r_["message_id"], "t": int(time.time()), "off": bool(off), "th": thread, "kb": kb}
+            lrb[use[0]] = {"mid": r_["message_id"], "t": int(time.time()), "off": bool(off), "th": thread, "kb": kb, "src": msg["message_id"]}
             for k_ in [k_ for k_, v in lrb.items() if time.time() - v.get("t", 0) > 7200]:
                 lrb.pop(k_, None)
         lrm = st.setdefault("lrm", {})
@@ -5445,6 +5526,19 @@ def tell_subs(st, sub, text, joy=False):
                     pass
 
 
+def many_text(ss, af):
+    """One post in the chat about several підчерги; af: {підчерга: «18:00»} for those whose announced outage ended and light did not come back."""
+    late, acc = {}, [x for x in ss if not af.get(x)]
+    for x in ss:
+        if af.get(x):
+            late.setdefault(af[x], []).append(x)
+    out = [f"⚠️ <b>Світло не повернули після {t}: {', '.join(l)}</b> — так пишуть сусіди." for t, l in sorted(late.items())]
+    if acc:
+        out.append(f"⚠️ <b>Схоже на аварію{' одразу в кількох підчергах' if len(acc) > 1 else ''}: {', '.join(acc)}</b>\nСусіди повідомили, що світла немає, "
+                   "хоча ХМВА відключення не оголошувала.")
+    return "\n".join(out) + "\n\n📞 Аварійна Херсонобленерго: (0552) 48-06-20"
+
+
 def accidents(st, now=None):
     """Many neighbours of one підчерга report no light while the schedule says there should be: say it once in the
     «Світло» topic (and quietly to that підчерга's subscribers); when they report light again — say that too."""
@@ -5466,24 +5560,27 @@ def accidents(st, now=None):
         early_maybe = k[0] == "maybe" and (now.hour * 60 + now.minute - _iv(k[1], k[2])[0]) % 1440 < 30
         quiet = AB_NOW.get("why") == "official" or not 7 <= now.hour < 22   # 27.12: the city is dark anyway / night — no «схоже на аварію»
         if not quiet and not (a and a.get("mid")) and n >= ACC_MIN and len(off_since(st, sub, now)) >= ACC_MIN and (not TRUTH or off_fresh(st, sub, now)) and k[0] in ("on", "maybe") and not late and not early_maybe and not near_off(k, now):
-            if k[0] == "maybe":
+            af = why_dark(sub, now, st)[1]            # 31.12: «ХМВА відключення не оголошувала» about 1.3, announced until 21:00 and not given back
+            if af:
+                text = f"⚠️ <b>{sub}: світло не повернули після {af}</b> — так написали {neigh(n)}.\n\n"
+            elif k[0] == "maybe":
                 text = (f"⚠️ <b>{sub}: світла немає</b> — {neigh(n)} повідомили. За графіком відключення можливе до {k[2]}, "
                         "але ХМВА його не оголошувала. Можливо, оголосять пізніше або це аварія.\n\n")
             else:
                 text = f"⚠️ <b>{sub}: схоже на аварію</b> — {neigh(n)} повідомили, що світла немає, хоча ХМВА відключення не оголошувала.\n\n"
             text += "📞 Аварійна Херсонобленерго: (0552) 48-06-20"
             a = acc.setdefault(sub, {"t": int(t)})
-            a.update(t=int(t), n=n, at=f"{now:%H:%M}")
+            a.update(t=int(t), n=n, at=f"{now:%H:%M}", af=af)
             bump(st, "acc")
             st.setdefault("fx", {}).setdefault("acc", []).append([now.date().isoformat(), sub])
             one = st.get("accm") or {}
             if one.get("mid") and k[0] == "on" and t - one["t"] < 1800 and sub not in one["s"]:
                 # 30.12: ten posts in three minutes when the whole city went dark — one post now, with every підчерга in it
                 one["s"], one["t"] = sorted(one["s"] + [sub]), int(t)
+                one["af"] = {**(one.get("af") or {}), **({sub: af} if af else {})}
                 try:
                     api("editMessageText", chat_id=chat, message_id=one["mid"],
-                        text=f"⚠️ <b>Схоже на аварію одразу в кількох підчергах: {', '.join(one['s'])}</b>\nСусіди повідомили, що світла немає, "
-                             "хоча ХМВА відключення не оголошувала.\n\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
+                        text=many_text(one["s"], one["af"]))
                     a["mid"] = one["mid"]
                     (st.get("lrm") or {}).pop(str(one["mid"]), None)          # a reply to it is about no single підчерга
                 except Exception as e:  # noqa: BLE001
@@ -5496,7 +5593,7 @@ def accidents(st, now=None):
                     bump(st, "ap_acc")
                     st.setdefault("lrm", {})[str(a["mid"])] = sub
                     if k[0] == "on":
-                        st["accm"] = {"mid": a["mid"], "t": int(t), "s": [sub]}
+                        st["accm"] = {"mid": a["mid"], "t": int(t), "s": [sub], "af": {sub: af} if af else {}}
                 except Exception as e:  # noqa: BLE001
                     print("bot: accident post failed", e)
             for h, e in list((st.get("sb") or {}).items()):
@@ -5505,7 +5602,8 @@ def accidents(st, now=None):
                     if uid:
                         try:
                             mass_send(st, h, e.get("c", ""), disable_notification=True,
-                                text=f"⚠️ <b>У вашій підчерзі {named(st, h, sub)} схоже на аварію</b>: {neigh(n)} повідомили, що світла немає не за графіком.\n\n"
+                                text=(f"⚠️ <b>У вашій підчерзі {named(st, h, sub)} світло не повернули після {af}</b>: так написали {neigh(n)}.\n\n" if af else
+                                      f"⚠️ <b>У вашій підчерзі {named(st, h, sub)} схоже на аварію</b>: {neigh(n)} повідомили, що світла немає не за графіком.\n\n") +
                                      "📞 Аварійна Херсонобленерго: (0552) 48-06-20",
                                 reply_markup={"inline_keyboard": [[{"text": "💡 Світло є", "callback_data": f"on_{sub}"},
                                                                    {"text": "🔌 Теж немає", "callback_data": f"off_{sub}"}]]})
@@ -5548,7 +5646,7 @@ def accidents(st, now=None):
                               joy=True)        # the moment of relief: one tap, the sum is filled in
                 day = st.get("day") or {}
                 if day.get("d") == now.date().isoformat():
-                    day.setdefault("acc", []).append([sub, a.get("at", ""), a["end"] if ons else "", a.get("n", 0)])      # "": it only went quiet
+                    day.setdefault("acc", []).append([sub, a.get("at", ""), a["end"] if ons else "", a.get("n", 0), a.get("af", "")])      # "": it only went quiet
                 st["lb_dirty"] = 1
 
 
@@ -5685,11 +5783,17 @@ def evening_summary(st, now=None):
     accs = day.get("acc") or []
     for sb, a in (st.get("acc") or {}).items():
         if a.get("mid") and not a.get("end"):
-            accs.append([sb, a.get("at", ""), "досі", a.get("n", 0)])
+            accs.append([sb, a.get("at", ""), "досі", a.get("n", 0), a.get("af", "")])
+    late = [x for x in accs if len(x) > 4 and x[4]]          # announced, but light came back later than promised: not an accident «з 18:40»
+    accs = [x[:4] for x in accs if x not in late]
+    if late:
+        lines.append("⏳ <b>Світло не повернули вчасно (пишуть сусіди):</b>")
+        lines += [f"• <b>{sb}</b> — мали дати о {af}, " + ("досі немає" if e == "досі" else f"дали о {e}" if e else "коли дали — не писали") +
+                  (f" ({neigh(n)})" if n else "") for sb, _, e, n, af in late]
     if accs:
         lines.append("⚠️ <b>Аварії за повідомленнями сусідів:</b>")
         lines += [f"• <b>{sb}</b> — з {f}" + ("" if e else ",") + " " + ("і досі" if e == "досі" else f"до {e}" if e else "далі нових повідомлень не було") + (f" ({neigh(n)})" if n else "") for sb, f, e, n in accs]
-    else:
+    elif not late:
         lines.append("✅ Аварій не за графіком сусіди сьогодні не помічали.")
     nj = _news()
     tomorrow = []
@@ -5729,7 +5833,12 @@ def light_board_text(st, now=None):
         elif k[0] == "sched":
             key = f"🔌 немає до {k[2]} (графік)"
         else:
-            if n >= ACC_MIN and n > len(live_users(st, sb)[1]):     # 29.12: «1.1 — є» above «1.1: 4 сусіди без світла»
+            w, there = why_dark(sb, now, st), len(live_users(st, sb)[1])
+            if w[0] == "late" and there < 2:          # 31.12, 21:05: «є» about 4.3 while light was not back yet
+                key = f"⏳ відключення закінчилося о {w[1]}, світло вмикають (буває із затримкою 15–40 хвилин)"
+            elif w[0] == "after" and n >= ACC_MIN and n > there:
+                key = f"⚠️ сусіди пишуть, що світло не повернули після {w[1]}"
+            elif n >= ACC_MIN and n > there:     # 29.12: «1.1 — є» above «1.1: 4 сусіди без світла»
                 key = "⚠️ сусіди пишуть, що немає · " + (f"ХМВА не оголошувала (за графіком можливе до {k[2]})" if k[0] == "maybe"
                                                         else "за графіком мало б бути")
             elif k[0] == "maybe":
@@ -5741,7 +5850,9 @@ def light_board_text(st, now=None):
             else:
                 key = "💡 є" + (f" · можливе відключення о {k[1]} (графік)" if k[1] else "")
             if n and not split_sub(st, sb, now.timestamp()):
-                warn.append(f"⚠️ <b>{sb}</b> — відключення не оголошували, але {n} {'сусід повідомив' if n == 1 else 'сусіди повідомили'}, що світла немає")
+                warn.append(f"⚠️ <b>{sb}</b> — " + (f"вимкнути мали о {w[1]}, але " if w[0] == "early" else f"світло мали дати о {w[1]}, але " if w[0] else
+                                                    "відключення не оголошували, але ") +
+                            f"{neigh(n)} {'повідомив' if n % 10 == 1 and n % 100 != 11 else 'повідомили'}, що світла {'вже' if w[0] == 'early' else 'ще' if w[0] else ''} немає".replace("  ", " "))
         groups.setdefault(key, []).append(sb)
     rows = sorted(groups.items(), key=lambda kv: (not kv[0].startswith("🔌"), kv[1][0]))
     lines = [f"💡 <b>Світло зараз у Херсоні</b> · станом на {now:%H:%M}", ""]
@@ -8068,7 +8179,8 @@ def write_out(st, me):
         ab = None
     out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"acc": ab} if ab else {}), "subs": {
         k: {"off": len(v["off"]), "on": len(v["on"]),
-            "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {})}
+            "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {}),
+            **({"soon": w_[1]} if (w_ := why_dark(k, st=st))[0] == "early" else {})}
         for k, v in sorted(by.items())}}
     old = None
     try:

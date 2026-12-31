@@ -27,7 +27,7 @@ def api(m, **k):
 
 bot.api = api
 bot.forward_to_admins = lambda *a, **k: None
-bot.sched_now = lambda sb: ("on", "19:00", "sched")
+bot.sched_now = lambda sb, now=None: ("on", "19:00", "sched")
 bot.count_off = lambda st, sb: 3
 st = {"sb": {}, "reports": [], "grp": {}}
 tp = {"light": 8}
