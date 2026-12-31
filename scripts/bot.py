@@ -723,6 +723,8 @@ def ended_recently(sub, now=None, mins=GRACE):
     nm = now.hour * 60 + now.minute
     q = next((x for x in _queues() if str(x.get("q")) == sub.split(".")[0]), None)
     wins = list(announced(sub)) + ([] if ann_day(now) else [tuple(t) for t in (q or {}).get("times") or []])
+    if ann_wait(now):       # 01.01, 00:33: «відключення закінчилося о 24:00» about 2.3, which ХМВА had left out in the evening; ann_ended below knows
+        wins = [w for w in wins if _iv(*w)[1] % 1440]
     for a, b in wins:
         end = _iv(a, b)[1] % 1440
         if 0 <= (nm - end) % 1440 < mins:
