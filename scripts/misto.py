@@ -206,10 +206,10 @@ def archive(d, today):
 </style>
 </head>
 <body class="k-misto">
-<header><div><a class="back" href="misto.html">← Наш Херсон</a>
+<header><div>{look.HOME}
 <h1>Раніше на сайті</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
 <main>
-<nav aria-label="Розділи">{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
+<nav aria-label="Розділи"><a href="misto.html">Нові історії</a>{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
 </main>
 {look.BAR}
@@ -244,7 +244,7 @@ def page(d, links, today):
 {CSS}{CSS_M}</style>
 </head>
 <body class="k-misto">
-<header><div><a class="back" href="./">← На головну: графік світла</a>
+<header><div>{look.HOME}
 <h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.SKYLINE}</header>
 <main>
 {look.nav()}

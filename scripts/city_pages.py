@@ -419,7 +419,7 @@ def page(key, nj, today, ph, links):
 {CSS}{CSS_OF[key]}</style>
 </head>
 <body class="k-{key}"{live}>
-<header><div><a class="back" href="./">← На головну: графік світла</a>
+<header><div>{look.HOME}
 <h1>{E(h1)}</h1><p>{E(sub)}</p></div>{look.SKYLINE}</header>
 <main>
 {look.nav(key)}
