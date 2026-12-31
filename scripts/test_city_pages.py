@@ -37,7 +37,7 @@ assert {x["k"] for x in OP} >= set(P) | {"misto"} and len({x["k"] for x in OP}) 
 for f in ROOT.glob("*.html"):
     h = f.read_text(encoding="utf-8")
     assert 'content="notranslate"' in h, f.name
-    assert 'id="bar"' in h or f.name in ("index.html", "404.html", "privacy.html"), f.name
+    assert 'id="bar"' in h or f.name in ("index.html", "404.html"), f.name
 CITY = json.loads((ROOT / "scripts/rubrics.json").read_text(encoding="utf-8"))["city"]
 for day in (datetime.date(2026, 12, 31), datetime.date(2028, 6, 1)):
     st, pages = misto.stories({"city": CITY}, day), misto.build(day)
@@ -61,6 +61,11 @@ assert all(t.count('id="old-k"') == 1 for t in P.values())
 LIVE = (ROOT / "city-live.js").read_text(encoding="utf-8")
 assert (ROOT / "scripts/live_scenes.js").read_text(encoding="utf-8") in LIVE, "node scripts/live.js"
 assert all(f"LS.{k} = " in LIVE and f"LSAY.{k} = " in LIVE for k in [*P, "misto"]) and all(f'data-s="{k}"' in t and "city-live.js" in t for k, t in P.items())
+# the living Kherson above and below on every page, each its own scene (31.12, the owner)
+_S = {f.name: re.findall(r'id="fsc" data-s="(\w+)"', f.read_text(encoding="utf-8")) for f in ROOT.glob("*.html") if f.name != "index.html"}
+assert all(len(s) == 1 for s in _S.values()) and len({s[0] for s in _S.values()}) == len(_S), _S
+assert all(f"LS.{s[0]} = " in LIVE and f"LSAY.{s[0]} = " in LIVE for s in _S.values()) and all('class="skl"' in (ROOT / f).read_text(encoding="utf-8") for f in _S)
+assert all(re.search(rf"^    {re.search(r'<body class="k-(\w+)', (ROOT / f).read_text(encoding='utf-8'))[1]}: \(N, C", LIVE, re.M) for f in _S), "a passer-by of its own: CAST in live_head.js"
 _i = (ROOT / "index.html").read_text(encoding="utf-8")
 assert all(_i[_i.index(a):_i.index("\n", _i.index(a))] in LIVE for a in ("const NWT=[", "const fsRak=", "const fsBus=", "const FSC=[")), "node scripts/live.js"
 
