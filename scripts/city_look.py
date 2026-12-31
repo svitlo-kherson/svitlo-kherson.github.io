@@ -191,3 +191,8 @@ def old_kherson(key, chat):
 <p>А що пам’ятаєте ви? <a href="{e(chat)}">Розкажіть у чаті сусідів</a></p>
 <p class="src"><a href="{e(p["page"])}">Звідки листівка</a> · <a href="{e(p["src"])}">Звідки факт</a></p>
 <script type="application/json">{json.dumps(p, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script></section>"""
+
+
+def live(key):
+    """The living picture at the very bottom, its own for each page (scripts/live_scenes.js); without JavaScript there is nothing"""
+    return f'<p class="fsay" id="fsay" aria-live="polite"></p><div class="fsc" id="fsc" data-s="{key}" aria-hidden="true"></div><script src="city-live.js" defer></script>'
