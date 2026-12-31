@@ -41,16 +41,19 @@ t = c.build(dict(NJ, city=u), T)["transport"]; assert "<p>Відновлено �
 # the picture and the tiles say no more than the news: a trolleybus that stands is grey and is not in the picture, the tap runs only without reports
 tr = lambda *x: c.build(dict(NJ, city=[dict(u[0], at=a, text=b) for a, b in x]), T)["transport"]  # noqa: E731
 STAND = "Тимчасово призупинено рух електротранспорту. Про відновлення роботи тролейбусів повідомимо додатково."
-assert 'class="rs stop"' in tr(("09:56", STAND)) and "Рух призупинено, повідомлення ХМВА" in tr(("09:56", STAND)) and "#23966a" not in tr(("09:56", STAND))
+assert 'class="r t off"' in tr(("09:56", STAND)) and "Рух призупинено, повідомлення ХМВА" in tr(("09:56", STAND)) and "#23966a" not in tr(("09:56", STAND))
 for x in (tr(("09:56", STAND), ("11:00", "Рух тролейбусів відновлено.")), tr(("08:00", STAND)), tr(("09:00", "Автобус №3 їде в об’їзд.")), P["transport"]):
-    assert 'class="rs stop"' not in x and "#23966a" in x
+    assert 'class="r t off"' not in x and "#23966a" in x
+# «Відновлено на 9-му та 12-му»: the others stay grey, «4 одиниці» is not route 4
+b = c.build(dict(NJ, transport=dict(TR, trol=["4", "9", "11", "12"]), city=[dict(u[0], at="13:33", text="Відновлено рух тролейбусів на 9-му та 12-му маршрутах. В роботі 4 одиниці.")]), T)["transport"]
+assert re.findall(r'class="r t( off)?" data-r="t(\d+)"', b) == [(" off", "4"), ("", "9"), (" off", "11"), ("", "12")] and "їздять №9, №12" in b
 assert 'class="run"' in P["voda"] and all('class="run"' not in x for x in (c.build(dict(NJ, city=[w]), T)["voda"], c.build(dict(NJ, date=Y), T)["voda"]))
 kinds = {"водій автотранспортних засобів": "drive", "eлектромонтер": "tech", "лікар ветеринарної медицини": "med", "інспектор відділу лікувально-профілактичної допомоги": "office", "швачка": "make", "рятувальник": "help", "астроном": "other"}
 assert {k: c.job_kind(k) for k in kinds} == kinds and [c.pay_max({"pay": x}) for x in ("28 000 – 32 000 грн", "15642 -31284 грн", "", "22 000 грн + надбавки")] == [32000, 31284, 0, 22000]
 assert "з’являться зранку" in c.build(dict(NJ, transport=None), T)["transport"]
 assert "водій <b>" not in P["robota"] and "Швачка" in P["robota"] and "Рекрутинг" in P["robota"] and "Вакансії в Telegram" in c.build(dict(NJ, jobs=[]), T)["robota"]
 # phones come from index.html
-ph = c.phones(); assert [len(ph[f"pg{i}"]) for i in range(1, 7)] == [9, 11, 3, 6, 3, 7] and len(ph["city"]) == 6, {k: len(v) for k, v in ph.items()}
+ph = c.phones(); assert [len(ph[f"pg{i}"]) for i in range(1, 7)] == [13, 15, 3, 10, 3, 7] and len(ph["city"]) == 6, {k: len(v) for k, v in ph.items()}
 assert all(re.sub(r"\D", "", v)[-6:] == re.sub(r"\D", "", n)[-6:] for k in ph for _, _, n, v in ph[k])
 idx = (ROOT / "index.html").read_text(encoding="utf-8"); assert all(x[2] in idx for k in ("sos", "power") for x in ph[k])
 for k in ("voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia"):
