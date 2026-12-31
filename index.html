@@ -3208,9 +3208,9 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const one=(q,id)=>{if(city){if(annDay()&&(offQ.has(id.split('.')[0])||offSubs.has(id)))return{st:'off',g:'off'};const x=R[id]||{},n=x.off||0,y=x.on||0;
         return n>=NBMIN&&n>2*y?{st:'off',g:'off'}:y>=NBMIN&&y>2*n?{st:'on',g:'on'}:{st:'un',g:n+y>=NBMIN?'mix':'few'}}
       const t=statusN(q,id,now);if(t.off)return{st:'off',g:'off',m:t.until,tx:'увімкнуть '};
-      if(t.mUntil)return{st:'on',g:'may',m:t.mUntil,to:1,tx:'можуть вимкнути до '};   /* the schedule's hours run now, but ХМВА announced nothing: it may go off any time until then */
+      if(t.mUntil)return{st:'on',g:'may',m:t.mUntil,to:1,tx:'можуть вимкнути зараз, до '};   /* the schedule's hours run now, but ХМВА announced nothing: it may go off any time until then */
       return Number.isFinite(t.from)&&t.from>now&&t.from-now<1440?{st:'on',g:t.news||!t.maybe&&annDay()?'sure':'may',m:t.from,tx:t.news?'вимкнуть ':'можуть вимкнути '}:{st:'on',g:'on'}};
-    const wto=m=>m%1440?(m>1440?'завтра до ':'')+fmt(m):'опівночі';
+    const wto=m=>m%1440?fmt(m%1440)+(m>1440?' завтра':''):'опівночі';
     const G={},lab=(q,ids)=>ids.length===q.subs.length?String(q.q):ids.join(', ');
     const houses=D.queues.map(q=>{const by={};q.subs.forEach(({id})=>{const o=one(q,id);(by[o.st]=by[o.st]||[]).push([id,o]);
         const w=Number.isFinite(o.m)?o.m-(o.to?.5:0):-1,l=G[o.g]=G[o.g]||{};((l[w]=l[w]||new Map()).get(q)||l[w].set(q,[]).get(q)).push(id)});
@@ -3219,7 +3219,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const allOn=!city&&!G.off&&!nbH&&Object.keys(G).length===1,by=nbH&&!city?'За графіком світло\u00a0є':allOn?'Світло є в усіх чергах':'Світло\u00a0є';
     const HD={off:city?'Світла немає':'Світла немає, увімкнуть:',sure:'вимкнуть:',may:'можуть вимкнути:'};
     const any=G.off||G.on||G.mix,rows=k=>Object.entries(G[k]).sort((a,b)=>a[0]-b[0]).map(([m,l])=>{
-      const n=`<b>${[...l].map(([q,ids])=>lab(q,ids)).join(', ')}</b>`;return k==='mix'||k==='few'?`<span class="nwl s">${n}<i></i><span>${k==='mix'?'пишуть по-різному':'мало повідомлень'}</span></span>`:+m<0?`<span class="nwl c">${n}</span>`:`<span class="nwl">${n}<i></i><span>${m%1?'до '+wto(+m+.5):when(+m)}</span></span>`}).join('');
+      const n=`<b>${[...l].map(([q,ids])=>lab(q,ids)).join(', ')}</b>`;return k==='mix'||k==='few'?`<span class="nwl s">${n}<i></i><span>${k==='mix'?'пишуть по-різному':'мало повідомлень'}</span></span>`:+m<0?`<span class="nwl c">${n}</span>`:`<span class="nwl">${n}<i></i><span>${m%1?'зараз, до '+wto(+m+.5):when(+m)}</span></span>`}).join('');
     /* one box for each state; two kinds of «off later» (announced / by the schedule) are two small headings inside it */
     const onK=['sure','may','on'].filter(k=>G[k]),two=onK.length>1,box=(c,h,b)=>`<span class="nwg ${c}"><span class="nwt${h.length>28?' lg':''}">${h}</span>${b}</span>`;
     const lines=(G.off?box('off',HD.off,rows('off')):'')+
