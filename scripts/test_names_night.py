@@ -30,12 +30,22 @@ def check(name, ok, *more):
 tap("st_nm")
 check("which підчерга", {b["callback_data"] for r in sent[-1][1]["reply_markup"]["inline_keyboard"] for b in r} == {f"st_nm_{A}", f"st_nm_{B}", "st_view"}, sent[-1])
 tap(f"st_nm_{A}")
-check("six names", sum(b["callback_data"].startswith(f"st_nm_{A}_") for r in sent[-1][1]["reply_markup"]["inline_keyboard"] for b in r) == 6)
+check("all the ready names", sum(b["callback_data"].startswith(f"st_nm_{A}_") for r in sent[-1][1]["reply_markup"]["inline_keyboard"] for b in r) == len(bot.NAMES) == 12)
 tap(f"st_nm_{A}_1")
 check("named in settings", f"{A} · 👵 Мама, {B}" in sent[-1][1]["text"], sent[-1][1]["text"])
 tap("st_nm_9.9_1")
-tap(f"st_nm_{A}_9")
+tap(f"st_nm_{A}_12")
 check("foreign підчерга / wrong number ignored", st["nm"] == {H: {A: 1}}, st["nm"])
+tap(f"st_nm_{B}_11")
+check("a two-digit name", bot.label(st, H, B) == "📍 Інша адреса", st["nm"])
+sent.clear()
+bot.ask_report_sub(st, UID, UID, [A, B], off=True)
+check("names on the report buttons", [r[0]["text"] for r in sent[-1][1]["reply_markup"]["inline_keyboard"]] == [f"🔌 Немає світла — {A} · 👵 Мама", f"🔌 Немає світла — {B} · 📍 Інша адреса"], sent[-1])
+tap(f"st_nm_{B}_x")
+s6 = {"sb": {}}
+for x in bot.subs()[:7]:
+    bot.subscribe(s6, UID, x)
+check("six підчерги, the oldest goes", s6["sb"][H]["s"] == bot.subs()[1:7], s6)
 check("names are encrypted in bot.json", "nm" not in bot.seal(st) and "held" in bot.PRIVATE and "unkq" in bot.PRIVATE)
 day = lambda d: datetime.date(2026, 12, d)  # noqa: E731
 ann = lambda d, a, b: [("q", day(d), {"items": [{"subs": [A], "from": a, "to": b}]}, None)]  # noqa: E731
