@@ -293,7 +293,7 @@ def run(st, now=None, send=None):
     day, chan = now.date(), bot.channel_name()
     if day.weekday() != 6 or not FROM <= now.hour < TILL or not chan or not ON or day.day == 1 or (day.month, day.day) in rubric.GREETING:
         return
-    if day.isoformat() in bot.HOLIDAYS:                     # the holiday post is today's one; this kind keeps its turn for the next Sunday
+    if day.isoformat() in bot.HOLIDAYS or rubric.ON and rubric.greeting(day):                     # the holiday post is today's one; this kind keeps its turn for the next Sunday
         return
     r = st.setdefault("sun", {})
     if r.get("d") == day.isoformat() or st.get("auto_off") or bot.AB_NOW.get("why") or st.get("vb_pic"):

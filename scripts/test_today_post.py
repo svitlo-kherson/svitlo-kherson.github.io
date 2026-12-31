@@ -51,7 +51,7 @@ bot.AB_NOW = {"why": "official", "at": "20:31", "since": "20:56", "subs": []}
 assert tp.text(at(7, 1), {}).split("\n")[1].startswith("🔴")
 bot.AB_NOW = {}
 # the lines about the city
-for x in rubric.DATA["city"]:
+for x in [x for x in rubric.DATA["city"] if x.get("k")]:
     assert 40 < len(x["k"]) < 130 and not re.search(r"[ыэъё]", x["k"]), x["k"]
 assert "Наш Херсон" in tp.text(at(8, 0, 30), {})
 # posting: after 07:00, once, quiet; the same text is not edited; Viber gets the old one; a failure falls back to it

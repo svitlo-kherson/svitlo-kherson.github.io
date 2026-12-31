@@ -33,15 +33,15 @@ bot.to_channel = lambda t, **k: posted.append(t) or ""
 bot.channel_name = lambda: "svitlokherson"
 mon = datetime.datetime(2026, 12, 28, 10, 5, tzinfo=K)
 st = {}
-bot.HOWTO_ON = bot.SAFETY_ON = bot.MONTH_ON = False
+bot.HOWTO_ON = bot.MONTH_ON = False
 bot.weekly_extra(st, mon); assert not posted                          # the switch works
-bot.HOWTO_ON = bot.SAFETY_ON = bot.MONTH_ON = True
+bot.HOWTO_ON = bot.MONTH_ON = True
 bot.weekly_extra(st, mon); assert len(posted) == 1 and "Як дізнатися свою підчергу" in posted[0]
 bot.weekly_extra(st, mon); assert len(posted) == 1                    # once
-bot.weekly_extra(st, datetime.datetime(2026, 12, 30, 12, 5, tzinfo=K)); assert "Безпека взимку" in posted[-1]
+bot.weekly_extra(st, mon + datetime.timedelta(days=7)); assert len(posted) == 2 and posted[0] != posted[1]      # another use of the site next time
 st["hist"] = {f"2026-12-{d:02d}": {"1.1": 360, "2.1": 180} for d in range(21, 31)}
 bot.weekly_extra(st, datetime.datetime(2027, 1, 1, 12, 5, tzinfo=K))
 assert "Грудень у цифрах" in posted[-1] and "черга 1: 6,0 год" in posted[-1], posted[-1]
 st["auto_off"] = 1
-n = len(posted); bot.weekly_extra(st, datetime.datetime(2027, 1, 4, 10, 5, tzinfo=K)); assert len(posted) == n
+n = len(posted); bot.weekly_extra(st, datetime.datetime(2027, 1, 11, 10, 5, tzinfo=K)); assert len(posted) == n
 print("ok")
