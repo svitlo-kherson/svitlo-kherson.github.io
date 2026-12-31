@@ -27,6 +27,7 @@ if [ "${1:-}" = "light" ]; then
   exit 1
 fi
 python3 scripts/misto.py || echo "сторінка «Наш Херсон» не оновилась"      # a new text every day (rubric.py)
+python3 scripts/finds.py || { echo "«Знахідка дня» не оновилась"; git checkout -q -- scripts/finds.json; }      # the photo of the day (from 11.01.2027)
 MSG="Перевірено $NOW"
 if ! git diff --quiet -- data.json index.html || [ -n "$(git status --porcelain -- next.json)" ]; then
   MSG="ГПВ: оновлено графік $NOW"
@@ -55,7 +56,8 @@ PY
     esac
   fi
 fi
-git add data.json index.html checked.json misto.html misto-arkhiv.html $PAGES
+git add data.json index.html checked.json misto.html misto-arkhiv.html scripts/finds.json $PAGES
+[ -f img/find.jpg ] && git add img/find.jpg
 [ -f sitemap.xml ] && git add sitemap.xml
 [ -f rates.json ] && git add rates.json
 [ -f tg.json ] && git add tg.json
