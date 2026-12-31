@@ -66,10 +66,10 @@ bs.forEach(function(b){b.onclick=function(){v=b.dataset.r;try{localStorage.setIt
     "robota": """(function(){var N=8,c='',s='d',all=0,L=document.getElementById('jobs'),A=[].slice.call(L.children),M=document.getElementById('more'),q=function(x){return[].slice.call(document.querySelectorAll(x))};
 function r(){var n=0,X=A.slice().sort(function(a,b){return s=='p'?b.dataset.p-a.dataset.p||a.dataset.i-b.dataset.i:a.dataset.i-b.dataset.i});X.forEach(function(e){L.append(e);var ok=!c||e.dataset.c==c;e.hidden=!ok||(!all&&n>=N);if(ok)n++});M.hidden=all||n<=N;M.textContent='Показати ще '+(n-N);
 q('[data-f]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.f==c)});q('[data-s]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.s==s)})}
-q('[data-f]').forEach(function(b){b.onclick=function(){c=b.dataset.f;all=0;r()}});q('[data-s]').forEach(function(b){b.onclick=function(){s=b.dataset.s;all=0;r()}});M.onclick=function(){all=1;r()};r()})();""",
+q('[data-f]').forEach(function(b){b.onclick=function(){c=b.dataset.f;all=0;r()}});q('[data-s]').forEach(function(b){b.onclick=function(){s=b.dataset.s;all=0;r()}});M.onclick=function(){all=1;r()};var h=function(){var m=/^#k-(\\w+)$/.exec(location.hash),b=m&&document.querySelector('[data-f="'+m[1]+'"]');if(b){b.click();b.scrollIntoView({block:'center'})}};addEventListener('hashchange',h);r();h()})();""",
     "vyplaty": """(function(){var B=[].slice.call(document.querySelectorAll('[data-w]')),C=[].slice.call(document.querySelectorAll('.fold[data-for]')),G=[].slice.call(document.querySelectorAll('.gr0'));
 function r(w){B.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.w==w)});C.forEach(function(e){e.hidden=!!w&&(' '+e.dataset.for+' ').indexOf(' '+w+' ')<0});G.forEach(function(g){g.hidden=!g.querySelector('.fold:not([hidden])')})}
-B.forEach(function(b){b.onclick=function(){r(b.getAttribute('aria-pressed')=='true'?'':b.dataset.w)}});addEventListener('hashchange',function(){r('')});r('')})();""",
+B.forEach(function(b){b.onclick=function(){r(b.getAttribute('aria-pressed')=='true'?'':b.dataset.w)}});var h=function(){var m=/^#w-(\\w+)$/.exec(location.hash),b=m&&document.querySelector('[data-w="'+m[1]+'"]');r(b?m[1]:'');if(b)b.scrollIntoView({block:'center'})};addEventListener('hashchange',h);h()})();""",
     "telefony": """(function(){var f=document.getElementById('find'),D=[].slice.call(document.querySelectorAll('.fold')),n=document.getElementById('none'),z=function(t){return t.toLowerCase().replace(/[’'ʼ]/g,'').replace(/ё/g,'е')},
 S={'газ':'104','полиц':'поліц','скорая':'швидка','пожар':'пожеж','больниц':'лікарн','врач':'лікар','свет':'обленерго','світло':'обленерго','вода':'водоканал','отоплен':'тепло','опален':'тепло','лифт':'ліфт','почта':'пошт','банк':'банки','интернет':'інтернет','поезд':'поїзд','пенси':'пенсі','субсиди':'субсиді','такси':'таксі','налог':'податк','паспорт':'паспорт'};
 f.oninput=function(){var q=z(f.value.trim()),d=q.replace(/\\D/g,''),k=q.length>2?Object.keys(S).filter(function(x){return x.indexOf(q)==0||q.indexOf(x)==0}).map(function(x){return S[x]}):[],any=0,
@@ -156,14 +156,14 @@ def voda(nj, today, ph):
     return top + f"""
 <h2>Куди дзвонити</h2><p>Натисніть на номер, і телефон сам його набере.</p>
 <article>{rows(ph["city"], "Водоканал", "Тепло")}{"".join(tel(n, "показники й рахунки, щодня 8:00–17:00", t, v) for n, _, t, v in ph["pg1"] if n.startswith("Водоканал"))}</article>
-<h2>Скільки води запасти?</h2><p>3 літри питної води на людину на день.</p>
+<h2 id="zapas">Скільки води запасти?</h2><p>3 літри питної води на людину на день.</p>
 <article><div id="calc" data-js hidden><div class="stp"><span>Людей</span><button type="button" data-k="p" data-n="-1" aria-label="Менше людей">−</button><output id="wp">2</output><button type="button" data-k="p" data-n="1" aria-label="Більше людей">+</button></div>
 <div class="stp"><span>Днів</span><button type="button" data-k="d" data-n="-1" aria-label="Менше днів">−</button><output id="wd">3</output><button type="button" data-k="d" data-n="1" aria-label="Більше днів">+</button></div>
 <p class="sum" aria-live="polite">Потрібно <b id="wl">18 літрів</b><br><span id="wn">3 бутлі по 6 літрів</span></p><div class="btl" id="wb" aria-hidden="true"></div></div>
 <noscript><p>На двох людей на три дні: 18 літрів, це 3 бутлі по 6 літрів.</p></noscript></article>
-<h2>Коли води немає</h2><p>Чотири прості речі.</p>
+<h2 id="nema">Коли води немає</h2><p>Чотири прості речі.</p>
 {tiles([("🚰", "Закрийте крани", "щоб не залити сусідів, коли воду дадуть"), ("🔌", "Вимкніть бойлер", "і пральну машину"), ("🟤", "Злийте першу воду", "вона буває каламутна"), ("♨️", "Кип’ятіть", "воду для пиття і їжі")], "g2 w4")}
-<h2>Показники лічильника</h2><p>Передавайте щомісяця, навіть якщо водою тимчасово не користуєтеся.</p>
+<h2 id="pokaznyky">Показники лічильника</h2><p>Передавайте щомісяця, навіть якщо водою тимчасово не користуєтеся.</p>
 <div class="g3"><a class="box" href="https://water.kherson.ua/new_cabinet/" target="_blank" rel="noopener"><span class="ico">💻</span><b>Кабінет</b><small>на сайті водоканалу</small></a>
 <a class="box" href="https://t.me/GKH_IN_UA_BOT" target="_blank" rel="noopener"><span class="ico">✈️</span><b>Бот</b><small>у Telegram</small></a>
 <a class="box" href="tel:+380956400907"><span class="ico">📞</span><b>Телефон</b><small>або Viber</small></a></div>
@@ -207,9 +207,9 @@ def transport(nj, today, ph):
     else:
         out += '<article class="lead"><b class="big">Маршрути з’являться зранку</b><p>ХМВА оголошує їх щодня, зазвичай близько 8:30.</p></article>'
     return out + f"""
-<h2>Соціальне таксі</h2><p>Безплатно для літніх і маломобільних людей.</p>
+<h2 id="taksi">Соціальне таксі</h2><p>Безплатно для літніх і маломобільних людей.</p>
 <article>{rows(ph["pg2"], "Соціальне таксі")}</article>
-<h2>Виїхати з міста</h2><p>Поїзди й безплатна евакуація.</p>
+<h2 id="vyizd">Виїхати з міста</h2><p>Поїзди й безплатна евакуація.</p>
 <article>{rows(ph["pg3"], "Укрзалізниця")}{rows(ph["pg2"], "Евакуація")}</article>
 <article><h3>Коли рух змінюється</h3><p>Тролейбуси зупиняються, якщо немає струму в контактній мережі. Тоді їдьте автобусом. Зміни протягом дня з’являються на цій сторінці вгорі.</p></article>
 """

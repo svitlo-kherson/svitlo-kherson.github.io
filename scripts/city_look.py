@@ -119,19 +119,8 @@ def s_misto():
 <g><circle cx="312" cy="92" r="27" fill="#2c8a4f"/><path d="M296 71c-7 12-7 30 0 42M312 65v54M328 71c7 12 7 30 0 42" fill="none" stroke="#1a5f35" stroke-width="5" stroke-linecap="round"/><path d="M312 65c0-6 4-9 9-9" fill="none" stroke="#7d8b4a" stroke-width="3.500" stroke-linecap="round"/><path d="M330 119a31 31 0 0 0 44-30z" fill="#2c8a4f"/><path d="M332.500 115.500a27 27 0 0 0 37-23.500z" fill="#fff"/><path d="M335 112.500a24 24 0 0 0 32-19z" fill="#e8505b"/><path d="M345 111l1.500 1.500M353 106l1.500 1.500M359 101l1 1.500" stroke="#3a1015" stroke-width="2.500" stroke-linecap="round"/></g>""")
 
 
-CSS = """
-/* 31.12: сторінки міста з малюнком (scripts/city_look.py) */
-:root{--c:#3a5cc7;--c2:#5c80e8;--sk1:#cbe6f9;--sk2:#eef7fd;--hi:#14233a;--far:#b9d2e6;--gr:#8fa5ba;--ge:#dfeaf4;--road:#5b6679;--soft:#eef3f9}
-:root[data-theme=dark]{--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--soft:#222c3b}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--soft:#222c3b}}
-.k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-misto{--c:#6b4a9e;--c2:#9a72cc}
-header{position:relative;overflow:hidden;background:linear-gradient(var(--sk1),var(--sk2) 75%);color:var(--hi);padding:14px 16px 0}
-header h1{margin:12px 0 4px}header a.back{border-color:var(--hi);color:var(--hi);padding:7px 16px;font-size:16px}
-.sc{display:block;width:calc(100% + 32px);max-width:600px;margin:6px -16px 0;overflow:visible;position:relative}@media(min-width:568px){.sc{width:100%;margin:10px auto 0}}
-.far{fill:var(--far)}.gr{fill:var(--gr)}.ge{fill:var(--ge)}.road{fill:var(--road)}.riv{fill:#2c74b8}.st{fill:#fff}.moon{fill:#ffe9b0}.sun{fill:#ffcf4a}.win,.wn{fill:#dff1ff}.sc text{font-family:inherit}.beam{opacity:0}
-:root[data-theme=dark] .sun{display:none}:root[data-theme=light] :is(.st,.moon){display:none}:root[data-theme=dark] .riv{fill:#173a70}:root[data-theme=dark] :is(.win,.wn){fill:#ffd977}:root[data-theme=dark] .beam{opacity:.16}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sun{display:none}:root:not([data-theme=light]) .riv{fill:#173a70}:root:not([data-theme=light]) :is(.win,.wn){fill:#ffd977}:root:not([data-theme=light]) .beam{opacity:.16}}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) :is(.st,.moon){display:none}}
+# colours and movement of the pictures: for the pages here and for the main page (misto_scenes.js)
+SCENE_CSS = """.far{fill:var(--far)}.gr{fill:var(--gr)}.ge{fill:var(--ge)}.road{fill:var(--road)}.riv{fill:var(--riv)}.st{fill:#fff;opacity:var(--night)}.moon{fill:#ffe9b0;opacity:var(--night)}.sun{fill:#ffcf4a;opacity:var(--day)}.win,.wn{fill:var(--win)}.sc text{font-family:inherit}.beam{opacity:var(--beam)}
 @media (prefers-reduced-motion:no-preference){.sc *{transform-box:fill-box}
 .run{animation:run .5s linear infinite}@keyframes run{to{stroke-dashoffset:-16}}.rip{transform-origin:center;animation:rip 1.2s ease-in-out infinite alternate}@keyframes rip{to{transform:scaleX(.86)}}
 .drip{animation:drip 3s ease-in infinite}@keyframes drip{0%,30%{transform:none;opacity:1}70%{transform:translateY(28px);opacity:1}71%,100%{transform:translateY(28px);opacity:0}}
@@ -143,7 +132,17 @@ header h1{margin:12px 0 4px}header a.back{border-color:var(--hi);color:var(--hi)
 .sw{transform-origin:50% 6%;animation:sw 3s ease-in-out infinite alternate}.s2{animation-duration:3.700s;animation-delay:-1s}.s3{animation-duration:3.300s;animation-delay:-2s}@keyframes sw{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 .wave{animation:dash 5s linear infinite}.wave.w2{animation-duration:8s}.boat{transform-origin:50% 90%;animation:boat 3.500s ease-in-out infinite alternate}@keyframes boat{from{transform:rotate(-2.500deg)}to{transform:rotate(2.500deg) translateY(2px)}}
 .off .sc *{animation-play-state:paused}.off::after{animation-play-state:paused!important}}
-nav.city,nav.city:not(.x){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 16px}nav.city a{flex-direction:column;justify-content:center;gap:5px;min-height:78px;padding:9px 2px 8px;font-size:15.500px;line-height:1.2;border-radius:16px}
+"""
+CSS = """
+/* 31.12: сторінки міста з малюнком (scripts/city_look.py) */
+:root{--c:#3a5cc7;--c2:#5c80e8;--sk1:#cbe6f9;--sk2:#eef7fd;--hi:#14233a;--far:#b9d2e6;--gr:#8fa5ba;--ge:#dfeaf4;--road:#5b6679;--day:1;--night:0;--beam:0;--riv:#2c74b8;--win:#dff1ff}
+:root[data-theme=dark]{--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}}
+.k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-misto{--c:#6b4a9e;--c2:#9a72cc}
+header{position:relative;overflow:hidden;background:linear-gradient(var(--sk1),var(--sk2) 75%);color:var(--hi);padding:14px 16px 0}
+header h1{margin:12px 0 4px}header a.back{border-color:var(--hi);color:var(--hi);padding:7px 16px;font-size:16px}
+.sc{display:block;width:calc(100% + 32px);max-width:600px;margin:6px -16px 0;overflow:visible;position:relative}@media(min-width:568px){.sc{width:100%;margin:10px auto 0}}
+""" + SCENE_CSS + """nav.city,nav.city:not(.x){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 16px}nav.city a{flex-direction:column;justify-content:center;gap:5px;min-height:78px;padding:9px 2px 8px;font-size:15.500px;line-height:1.2;border-radius:16px}
 nav.city i,.ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c2),var(--c));flex:none;font-style:normal;font-size:21px;line-height:1}
 .ic{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav a[aria-current]{background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;border-color:transparent}nav.city a[aria-current] i{background:#ffffff33}
@@ -179,3 +178,16 @@ document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});
 var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e&&e.tagName=='DETAILS'){e.open=true;e.scrollIntoView()}};addEventListener('hashchange',o);o()})();"""
 
 CALL = '<i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS["telefony"] + "</svg></i>"
+
+
+def main_js():
+    """misto_scenes.js: the same pictures for the opened rows of «Місто» on the main page, loaded after the page itself. «%1» is the place of a route number."""
+    import json
+    d = {"css": SCENE_CSS, "voda": s_voda(), "voda0": s_voda(False), "transport": s_transport("%1", "%2"), "transport0": s_transport("%1", "", "%3"), "robota": s_robota(), "vyplaty": s_vyplaty(),
+         "telefony": s_telefony(), "oholoshennia": s_oholoshennia()}
+    return "/* made by scripts/city_look.py, not by hand */\nwindow.MSC=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n"
+
+
+if __name__ == "__main__":      # after a change of a picture: python scripts/city_look.py
+    import pathlib
+    (pathlib.Path(__file__).resolve().parent.parent / "misto_scenes.js").write_text(main_js(), encoding="utf-8", newline="\n")

@@ -17,6 +17,8 @@ JOB = {"org": "КП «Парки»", "title": "водій <b>", "pay": "20 000 �
 NJ = {"date": T, "city": [], "transport": TR, "jobs": [JOB, dict(JOB, id=2, src="rk", title="швачка")]}
 P = c.build(NJ, T)
 assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia"}
+import city_look  # noqa: E402
+assert (ROOT / "misto_scenes.js").read_text(encoding="utf-8") == city_look.main_js(), "python scripts/city_look.py"
 sm, sw, save = seo_day.sitemap(datetime.date(2026, 12, 30)), (ROOT / "sw.js").read_text(encoding="utf-8"), (ROOT / "scripts/save.sh").read_text(encoding="utf-8")
 for k, t in P.items():
     assert f"/{k}.html</loc>" in sm and k in re.search(r"\(privacy\|[^)]*\)", sw)[0] and f"{k}.html" in save and (ROOT / f"{k}.html").exists(), k
@@ -87,4 +89,8 @@ def boom(url):
 news.fetch = boom
 o = [dict(JOB, id=9, src="rk", title="швачка"), dict(JOB, id=8, src="rk", title="пекар", d="2026-12-01"), JOB]
 assert [x["id"] for x in news.rk_jobs(now, [JOB], o)] == [9]
+# the tiles of «Місто» on the main page lead to places that exist
+for u, h in re.findall(r"['\"](voda|transport|robota|vyplaty|oholoshennia)\.html#([\w-]+)", idx):
+    b = {"k": f'data-f="{h[2:]}"', "w": f'data-w="{h[2:]}"'}.get(h[0]) if h[1] == "-" else f'id="{h}"'
+    assert b in P[u] or (h[:2] == "k-" and h[2:] in c.JOBS), (u, h)
 print("city pages: all OK")
