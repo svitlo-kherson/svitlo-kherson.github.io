@@ -464,7 +464,8 @@ def month_text(st, now):
     return (f"📊 <b>{MONTHS_NOM[last.month - 1].capitalize()} у цифрах</b> (за оголошеннями ХМВА, {len(days)} днів)\n\n"
             "Скільки в середньому не було світла:\n" + "\n".join(rows) +
             f"\n\nНайважчий день — {int(worst[0][8:])}.{worst[0][5:7]}." +
-            f"\n\nСайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: <a href=\"{JAR}\">підтримати</a> 💛")
+            ("" if (now.month, now.day) == (1, 1) else          # the New Year posts have just asked
+             f"\n\nСайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: <a href=\"{JAR}\">підтримати</a> 💛"))
 
 
 def vb_ann(st, now=None):
@@ -6450,6 +6451,37 @@ def newyear_post(st, now=None, send=None, photo=None):
             print("bot: new year post in the chat failed", e)
 
 
+MID_ON = True                              # the owner approved MID_TEXT and MID_ASK on 31.12.2026
+MID_TEXT = ("✨ <b>Новий рік уже на порозі!</b>\n\n"
+            "Херсонці, дякуємо, що цей рік ми пройшли разом. Нехай у новому буде світло в кожній оселі, тиша за вікном і рідні поруч.\n\n"
+            "З Новим роком, сусіди! 🎄")
+MID_ASK = "\n\n💛 Якщо хочете, зробіть «Світлу Херсон» перший подарунок у новому році, хоч 20 ₴."
+
+
+def midnight_post(st, now=None, send=None):
+    """31 December from 23:59, not later than 00:10: wishes in the channel and the neighbours' chat, without sound. Asked for at every turn of
+    the loop (run_jobs is too rare for a minute). During an accident — the wishes alone, no money. Not to Viber: a post there rings at night."""
+    now = now or datetime.datetime.now(KYIV)
+    if (now.month, now.day, now.hour) == (12, 31, 23) and now.minute == 59:
+        key = f"mid{now.year}"
+    elif (now.month, now.day, now.hour) == (1, 1, 0) and now.minute < 10:
+        key = f"mid{now.year - 1}"
+    else:
+        return
+    name = channel_name()
+    if not MID_ON or not name or st.get("auto_off") or st.get(key):
+        return
+    st[key] = 1
+    extra = {} if ab_line() else {"reply_markup": {"inline_keyboard": [dn_amounts(DN_HOL), [{"text": "💛 Інша сума", "url": JAR}]]}}
+    for chat in ["@" + name] + ([_chat()] if _chat() else []):
+        try:
+            r = (send or api)("sendMessage", chat_id=chat, text=MID_TEXT + (MID_ASK if extra else ""), disable_notification=True, **extra)
+            if chat == "@" + name and isinstance(r, dict) and r.get("message_id"):
+                POSTS.append(r["message_id"])
+        except Exception as e:  # noqa: BLE001
+            print("bot: midnight post failed", chat, e)
+
+
 HOL_ON = True                              # the owner approved these four texts on 29.12.2026
 HOLIDAYS = {                               # date → text; no posts asking for money on memorial days (24.02 etc.)
     "2027-02-14": ("💛 <b>З Днем закоханих, херсонці!</b>\n\n"
@@ -8960,6 +8992,7 @@ def wait(seconds):
             continue
         if st.get("greet"):
             greet_new(st)
+        midnight_post(st)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
             ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, columns.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups

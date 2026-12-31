@@ -111,5 +111,20 @@ for dt in (datetime.datetime(2026, 12, 24, 10, 5, tzinfo=K), datetime.datetime(2
     bot.xmas_post(st, now=dt, send=lambda m, **k: calls.append(k) or {"message_id": 1})
 if len(calls) != 1 or not calls[0]["disable_notification"] or "Різдвом" not in calls[0]["text"]:
     bad.append(("christmas post", len(calls)))
+# midnight: once, from 23:59 to 00:10, channel and chat, quiet; during an accident without money; never hours late
+real_ab, real_mid, bot.MID_ON = bot.ab_line, bot.MID_ON, True
+for ab in ("", "🔴"):
+    bot.ab_line = lambda *a, **k: ab
+    got, sm = [], {}
+    for t_ in ((2026, 12, 31, 23, 58), (2027, 1, 1, 0, 10), (2027, 1, 1, 9, 0), (2026, 12, 30, 23, 59)):
+        bot.midnight_post(sm, now=datetime.datetime(*t_, tzinfo=K), send=lambda m, **k: got.append(k) or {"message_id": 1})
+    if got or sm:
+        bad.append(("midnight post at a wrong time", got))
+    for t_ in ((2026, 12, 31, 23, 59), (2027, 1, 1, 0, 1), (2027, 1, 1, 0, 9)):
+        bot.midnight_post(sm, now=datetime.datetime(*t_, tzinfo=K), send=lambda m, **k: got.append(k) or {"message_id": 1})
+    if [k["chat_id"] for k in got] != ["@svitlokherson", "@chat"] or not all(k["disable_notification"] for k in got) \
+            or any(("reply_markup" in k) != (not ab) or ("20 ₴" in k["text"]) != (not ab) for k in got):
+        bad.append(("midnight post", ab, got))
+bot.ab_line, bot.MID_ON = real_ab, real_mid
 print("\n".join(map(str, bad)) if bad else "donate: all OK")
 sys.exit(1 if bad else 0)
