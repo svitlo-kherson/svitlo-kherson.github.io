@@ -15,6 +15,8 @@ import re
 import time
 import urllib.request
 
+import mova
+
 ON = True             # the owner saw the texts and said yes on 26.12.2026 at 14:12
 API = "https://chatapi.viber.com/pa/"
 SITE = "https://svitlo-kherson.github.io/"
@@ -49,7 +51,7 @@ def plain(html_text):
     t = re.sub(r"<br\s*/?>", "\n", t)
     t = re.sub(r"<[^>]+>", "", t)
     t = html.unescape(t)
-    return re.sub(r"\n{3,}", "\n\n", t).strip()
+    return mova.ob(re.sub(r"\n{3,}", "\n\n", t).strip())
 
 
 _FROM = {}            # token → the super admin's id, in memory only: bot.json is public, the id must never get there

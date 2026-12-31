@@ -224,41 +224,32 @@ def midnight_check(pw, url):
 
 
 def sky_check(pw, url):
-    """Header picture: houses of 6 черги on any screen; a tap on a house switches its lights and says which черга."""
+    """Header skyline (31.12, instead of the old drawing with clickable houses): the picture of the theme loads, stands under the buttons, goes dark in a city accident."""
     b = pw.chromium.launch()
-    for w in (320, 360, 393, 1366, 1920):
-        c = b.new_context(viewport={"width": w, "height": 800})
-        pg = c.new_page()
-        pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
-        pg.goto(url, wait_until="load")
-        pg.wait_for_timeout(900)
-        n = pg.evaluate("[...document.querySelectorAll('.sky .hz')].filter(g=>g.querySelector('.bd').getAttribute('d')).length")
-        if n != 6:
-            bad(f"картинка з будинками ({w}px): груп будинків {n} замість 6"); c.close(); continue
-        seen = pg.evaluate("[...document.querySelectorAll('.sky .hzn')].filter(g=>{const r=g.getBoundingClientRect();return r.width&&r.left>=0&&r.right<=innerWidth}).length")
-        if w >= 360 and seen != 6:
-            bad(f"картинка з будинками ({w}px): на екрані видно {seen} цифр черг замість 6")
-        mism = pg.evaluate("""(()=>{const q=[...document.querySelectorAll('.qc')].map(c=>c.classList.contains('off'));
-          return [...document.querySelectorAll('.sky .hz')].filter((g,i)=>i<q.length&&g.classList.contains('off')!==q[i]).map(g=>g.dataset.g)})()""")
-        # the red «аварійні відключення» bar darkens houses on purpose: those черги are not a mismatch
-        mism = [g for g in mism if not pg.evaluate(f"!!(window.accOff&&window.accOff('{g}'))")]
-        if mism and not pg.evaluate("!!window.ALERT"):
-            bad(f"картинка з будинками ({w}px): темні будинки не збігаються з чергами без світла ({', '.join(mism)})")
-        r = pg.evaluate("""(()=>{const s=document.querySelector('.sky').getBoundingClientRect();
-          for(let x=s.left+5;x<s.right;x+=7){const e=document.elementFromPoint(x,s.bottom-14);const h=e&&e.closest&&e.closest('.hz');if(h)return[x,s.bottom-14,h.dataset.g,h.classList.contains('off')]}return null})()""")
-        if not r:
-            bad(f"картинка з будинками ({w}px): немає будинку, на який можна натиснути"); c.close(); continue
-        pg.mouse.click(r[0], r[1]); pg.wait_for_timeout(1000)
-        # a tap blinks the windows and then shows the черга's REAL state, with a line in words
-        now = pg.evaluate(f"document.querySelector('.sky .hz[data-g=\"{r[2]}\"]').classList.contains('off')")
-        tip = pg.text_content(".skytip") or ""
-        acc = pg.evaluate(f"!!(window.accOff&&window.accOff('{r[2]}'))")
-        q_off = pg.evaluate(f"!!(window.SKYQ&&window.SKYQ('{r[2]}')||{{}}).off||!!window.ALERT") or acc
-        if f"Черга {r[2]}" not in tip or now != q_off or (("🔌" in tip) != now and not (acc and "аварійні" in tip)):
-            bad(f"картинка з будинками ({w}px): натискання на будинок не показує стан черги ({tip!r})")
-        c.close()
+    for w in (320, 393, 1366, 1920):
+        for th, want in (("dark", "skyline-n"), ("light", "skyline-d")):
+            c = b.new_context(viewport={"width": w, "height": 800})
+            pg = c.new_page()
+            pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+            pg.add_init_script(f"localStorage.setItem('gpv-theme','{th}')")
+            pg.goto(url, wait_until="load")
+            pg.wait_for_timeout(500)
+            get = """async()=>{const e=document.querySelector('.top .skl'),r=e.getBoundingClientRect(),u=getComputedStyle(e).backgroundImage.slice(5,-2),i=new Image();i.src=u;
+              await i.decode().catch(()=>0);const h=Math.max(...[...document.querySelectorAll('.top .hchips a')].map(a=>a.getBoundingClientRect().bottom));return [u,i.naturalWidth,r.width,r.height,r.top-h]}"""
+            u, iw, rw, rh, gap = pg.evaluate(get)
+            if want not in u and not pg.evaluate("document.documentElement.classList.contains('citydark')") or iw < 500 or rw < w - 20 or rh < 90 or gap < -1:
+                bad(f"місто в шапці ({w}px, {th}): {u}, ширина {iw}, місце {rw}x{rh}, відступ від кнопок {gap}")
+            pg.evaluate("document.documentElement.classList.add('citydark')")
+            if th == "dark" and "skyline-x" not in pg.evaluate(get)[0]:
+                bad(f"місто в шапці ({w}px): під час аварії вікна світяться")
+            c.close()
+    pg = b.new_page(viewport={"width": 1366, "height": 800})
+    for u in ("voda.html", "misto.html"):
+        pg.goto(url.split("?")[0].rsplit("/", 1)[0] + "/" + u)
+        if pg.evaluate("document.querySelector('.skl').getBoundingClientRect().width") < 1300:
+            bad(f"місто в шапці {u}: не на всю ширину")
     b.close()
-    ok("картинка з будинками: на кожному екрані 6 черг, будинки клацаються")
+    ok("місто в шапці: малюнок є на кожному екрані, удень і вночі, в аварію темний")
 
 
 def overflow_check(pw, url):
@@ -277,7 +268,7 @@ def overflow_check(pw, url):
             pg.evaluate("document.querySelectorAll('details.more').forEach(d=>d.open=true)")
             pg.evaluate("(()=>{const q=document.getElementById('qall');if(q&&!q.hidden)q.click();const m=document.getElementById('moreb');if(m&&m.offsetParent)m.click();const a=document.getElementById('msta');if(a)a.open=true})()")
             pg.wait_for_timeout(200)       # the short phone view: all queue cards and «Ще корисне» opened, so every card is measured
-            found = pg.evaluate("""[...document.querySelectorAll('.bks a,.qc>summary,.sos a,.nzl,.svc a,.calls a')].filter(a=>{const r=a.getBoundingClientRect();if(!r.width)return false;
+            found = pg.evaluate("""[...document.querySelectorAll('.bks a,.qc>summary,.sos a,.nzl,.svc a,.pls a,.pht a,.calls a')].filter(a=>{const r=a.getBoundingClientRect();if(!r.width)return false;
               return [...a.querySelectorAll('*')].some(e=>{const q=e.getBoundingClientRect();return q.width&&(q.right>r.right+1||q.left<r.left-1)})}).map(a=>a.textContent.trim().slice(0,24))""")
             for t in found:
                 probs.append(f"{w}px{' (більший шрифт)' if big else ''}: «{t}»")

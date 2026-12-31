@@ -17,6 +17,8 @@ JOB = {"org": "КП «Парки»", "title": "водій <b>", "pay": "20 000 �
 NJ = {"date": T, "city": [], "transport": TR, "jobs": [JOB, dict(JOB, id=2, src="rk", title="швачка")]}
 P = c.build(NJ, T)
 assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia"}
+import city_look  # noqa: E402
+assert all((ROOT / f"img/skyline-{x}.svg").exists() for x in "ndx") and all(city_look.SKYLINE in t for t in P.values()), "node scripts/skyline.js"
 sm, sw, save = seo_day.sitemap(datetime.date(2026, 12, 30)), (ROOT / "sw.js").read_text(encoding="utf-8"), (ROOT / "scripts/save.sh").read_text(encoding="utf-8")
 for k, t in P.items():
     assert f"/{k}.html</loc>" in sm and k in re.search(r"\(privacy\|[^)]*\)", sw)[0] and f"{k}.html" in save and (ROOT / f"{k}.html").exists(), k
@@ -24,6 +26,14 @@ for k, t in P.items():
     assert len(ids) == len(set(ids)) and all(h in ids for h in re.findall(r'href="#([^"]+)"', t)), k
     assert t.count("<h1>") == 1 and 'href="./"' in t and len(re.search(r'name="description" content="([^"]+)"', t)[1]) <= 170, k
     assert not re.search(r"(?:вул|просп)\. |укритт|пункт\w* незламності", re.sub(r"<style>.*?</style>", "", t, flags=re.S), re.I), k      # no addresses, no gathering places
+
+# the old postcard at the bottom: one for every page, a real picture, three places to look at, a guess with a source
+OP = json.loads((ROOT / "old-places.json").read_text(encoding="utf-8"))
+assert {x["k"] for x in OP} == set(P) | {"misto"} and len({x["f"] for x in OP}) == len(OP)
+for x in OP:
+    assert (ROOT / f"img/old/{x['f']}.jpg").exists() and len(x["z"]) == 3 and 0 <= x["ok"] < len(x["a"]) == 3 and x["src"].startswith("https://") and x["page"].startswith("https://commons.wikimedia.org/"), x["k"]
+    assert all(len(z["b"]) <= 11 and 0 <= z["x"] <= 100 and 0 <= z["y"] <= 100 and 1 < z["s"] <= 4 for z in x["z"]), x["k"]
+assert all(t.count('id="old-k"') == 1 for t in P.values())
 
 # water: «немає» only when the news of today is there; no strikes; an old day is named
 assert "Повідомлень про перебої немає" in P["voda"] and "Повідомлень про перебої немає" not in c.build(dict(NJ, date=Y), T)["voda"]
@@ -35,11 +45,22 @@ assert "Маршрути на 30 грудня" in P["transport"]
 t = c.build(dict(NJ, transport=dict(TR, d=Y)), T)["transport"]
 assert "Маршрути за 29 грудня" in t and "Маршрути на" not in t
 u = [{"id": i, "url": "https://t.me/x/7", "at": at, "d": T, "kind": "transport", "text": tx} for i, at, tx in ((7, "09:09", "Рух призупинено."), (8, "09:37", "UPD: 🚎Відновлено рух №9."))]
-t = c.build(dict(NJ, city=u), T)["transport"]; assert "<p>Відновлено рух №9.</p>" in t and "призупинено" not in t
+t = c.build(dict(NJ, city=u), T)["transport"]; assert "<p>Відновлено рух №9.</p>" in t and "призупинено" not in re.sub(r"<script>.*?</script>", "", t, flags=re.S)
+# the picture and the tiles say no more than the news: a trolleybus that stands is grey
+tr = lambda *x: c.build(dict(NJ, city=[dict(u[0], at=a, text=b) for a, b in x]), T)["transport"]  # noqa: E731
+STAND = "Тимчасово призупинено рух електротранспорту. Про відновлення роботи тролейбусів повідомимо додатково."
+assert 'class="r t off"' in tr(("09:56", STAND)) and "Рух призупинено, повідомлення ХМВА" in tr(("09:56", STAND))
+for x in (tr(("09:56", STAND), ("11:00", "Рух тролейбусів відновлено.")), tr(("08:00", STAND)), tr(("09:00", "Автобус №3 їде в об’їзд.")), P["transport"]):
+    assert 'class="r t off"' not in x
+# «Відновлено на 9-му та 12-му»: the others stay grey, «4 одиниці» is not route 4
+b = c.build(dict(NJ, transport=dict(TR, trol=["4", "9", "11", "12"]), city=[dict(u[0], at="13:33", text="Відновлено рух тролейбусів на 9-му та 12-му маршрутах. В роботі 4 одиниці.")]), T)["transport"]
+assert re.findall(r'class="r t( off)?" data-r="t(\d+)"', b) == [(" off", "4"), ("", "9"), (" off", "11"), ("", "12")] and "їздять №9, №12" in b
+kinds = {"водій автотранспортних засобів": "drive", "eлектромонтер": "tech", "лікар ветеринарної медицини": "med", "інспектор відділу лікувально-профілактичної допомоги": "office", "швачка": "make", "рятувальник": "help", "астроном": "other"}
+assert {k: c.job_kind(k) for k in kinds} == kinds and [c.pay_max({"pay": x}) for x in ("28 000 – 32 000 грн", "15642 -31284 грн", "", "22 000 грн + надбавки")] == [32000, 31284, 0, 22000]
 assert "з’являться зранку" in c.build(dict(NJ, transport=None), T)["transport"]
 assert "водій <b>" not in P["robota"] and "Швачка" in P["robota"] and "Рекрутинг" in P["robota"] and "Вакансії в Telegram" in c.build(dict(NJ, jobs=[]), T)["robota"]
 # phones come from index.html
-ph = c.phones(); assert [len(ph[f"pg{i}"]) for i in range(1, 7)] == [9, 11, 3, 6, 3, 7] and len(ph["city"]) == 6, {k: len(v) for k, v in ph.items()}
+ph = c.phones(); assert [len(ph[f"pg{i}"]) for i in range(1, 7)] == [13, 15, 3, 10, 3, 7] and len(ph["city"]) == 6, {k: len(v) for k, v in ph.items()}
 assert all(re.sub(r"\D", "", v)[-6:] == re.sub(r"\D", "", n)[-6:] for k in ph for _, _, n, v in ph[k])
 idx = (ROOT / "index.html").read_text(encoding="utf-8"); assert all(x[2] in idx for k in ("sos", "power") for x in ph[k])
 for k in ("voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia"):
@@ -49,8 +70,9 @@ aid = json.loads((ROOT / "scripts/city_aid.json").read_text(encoding="utf-8"))
 OFF = re.compile(r"https://(?:[\w-]+\.)*(?:gov\.ua)/")
 for s in aid["sections"]:
     for x in s["items"]:
+        assert x["ic"] and x["who"] and set(x["who"]) <= set(c.WHO), x["id"]
         assert x["src"] and all(OFF.match(u) for _, u in x["src"]) and datetime.date.fromisoformat(x["checked"]), x["id"]
-        assert x["t"] not in ("",) and (x["t"].replace("’", "’") in P["vyplaty"]), x["id"]
+        assert x["t"] not in ("",) and (x["t"] in P["vyplaty"].replace("\u00a0", " ")), x["id"]
 assert "Зимова доплата" not in c.build(NJ, "2027-03-05")["vyplaty"]
 
 # the recruiters' channel: only Kherson itself, no villages, no Odesa, no defence work, no names of private people
@@ -77,4 +99,8 @@ def boom(url):
 news.fetch = boom
 o = [dict(JOB, id=9, src="rk", title="швачка"), dict(JOB, id=8, src="rk", title="пекар", d="2026-12-01"), JOB]
 assert [x["id"] for x in news.rk_jobs(now, [JOB], o)] == [9]
+# the tiles of «Місто» on the main page lead to places that exist
+for u, h in re.findall(r"['\"](voda|transport|robota|vyplaty|oholoshennia)\.html#([\w-]+)", idx):
+    b = {"k": f'data-f="{h[2:]}"', "w": f'data-w="{h[2:]}"'}.get(h[0]) if h[1] == "-" else f'id="{h}"'
+    assert b in P[u] or (h[:2] == "k-" and h[2:] in c.JOBS), (u, h)
 print("city pages: all OK")

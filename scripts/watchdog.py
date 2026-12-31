@@ -208,11 +208,11 @@ def say(text):
     if not tok:
         print("no TELEGRAM_TOKEN")
         return
-    try:
-        ids = [x.split("#")[0].strip() for x in (ROOT / "scripts" / "admins.txt").read_text().split()]
-    except Exception:  # noqa: BLE001
-        ids = []
-    for i in filter(str.isdigit, ids):
+    import adminids
+    ids = adminids.ids(tok)
+    if not ids:
+        print("say: no administrator can be read from admins.txt")
+    for i in ids:
         data = urllib.parse.urlencode({"chat_id": i, "text": text[:4000], "disable_web_page_preview": "true"}).encode()
         for _ in range(3):
             try:

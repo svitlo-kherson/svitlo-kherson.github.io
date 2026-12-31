@@ -238,7 +238,7 @@ def _phone(st, h, chat, uid, w, contact, text):
     ms = a.setdefault("m", {})
     if any(e["p"] == p and e["s"] != "draft" for e in ms.values()):
         a["w"].pop(h)
-        bot.api("sendMessage", chat_id=chat, text="Цей номер уже є у списку. Якщо це помилка, напишіть боту, адміністратор побачить.", reply_markup=bot.MENU)
+        bot.api("sendMessage", chat_id=chat, text="Цей номер уже є у списку. Якщо це помилка, напишіть адміністратору: /lyst", reply_markup=bot.MENU)
         return
     a["w"].pop(h)
     for x in [x for x, e in ms.items() if e["a"] == h and e["s"] == "draft"]:
@@ -427,7 +427,7 @@ def _owner(st, chat, act, i, e):
         _drop(a, i)
         if act == "ban":
             a["ban"] = (a.get("ban", []) + [e["a"]])[-200:]
-        said, tell, rows, own = "Добре, у списку його немає.", "Вашої картки у списку майстрів немає: її не прийнято або знято. Питання? Напишіть боту, адміністратор побачить.", [], []
+        said, tell, rows, own = "Добре, у списку його немає.", "Вашої картки у списку майстрів немає: її не прийнято або знято. Питання? Напишіть адміністратору: /lyst", [], []
     _say(chat, said, *own)
     try:
         _say(to, tell, *rows)

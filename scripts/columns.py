@@ -1,7 +1,9 @@
-"""Three columns of the Telegram channel (30.12.2026, the owner chose them by the samples). Nothing goes out without the owner's button:
-- «Коротко про місто»: 17:00, not every day — up to three calm news items from the city and regional administrations' channels;
-- «Старий Херсон»: every second Sunday, a picture over a hundred years old (scripts/old_kherson.json);
-- «Людина міста»: a person answers five questions in the bot (t.me/BOT?start=lyudyna), sees the text, agrees, then the owner decides.
+"""Three columns of the Telegram channel (30.12.2026, the owner chose them by the samples).
+The first two go out by themselves (the owner's choice, 31.12.2026); the owner gets a silent copy with «Прибрати з каналу»:
+- «Коротко про місто»: 17:00, not every day — up to three calm news items from the city and regional administrations' channels. What the filter
+  is not sure about is left out: brief_line takes only the kinds of KIND and drops a post for one word of STOP anywhere in it;
+- «Старий Херсон»: every second Sunday, a picture over a hundred years old (scripts/old_kherson.json, looked through beforehand);
+- «Людина міста»: a person answers five questions in the bot (t.me/BOT?start=lyudyna), sees the text, agrees, then the owner decides: the button stays.
 bot.json → "col" (encrypted, bot.PRIVATE): {"n", "it": {id: {"k": brief|old|man, …}}, "w": {person: {"a": answers, "c", "at"}}, "seen", "bd", "od", "oi"}.
 Buttons «cl:ACTION:ID[:N]» — see tap()."""
 import datetime
@@ -229,7 +231,7 @@ def offer(st, i):
 
 
 def run(st, now=None, fetch=news.fetch):
-    """Every cycle: prepares the evening news and the Sunday picture for the owner."""
+    """Every cycle: the evening news and the Sunday picture."""
     import bot
     now = now or datetime.datetime.now(bot.KYIV)
     c, day = st.get("col") or {}, now.date().isoformat()
@@ -247,7 +249,7 @@ def run(st, now=None, fetch=news.fetch):
         rows = collect(set(c.get("seen") or []), now, fetch)
         if len(rows) > 1:                      # one news item is not a post
             c["seen"] = ((c.get("seen") or []) + [r["u"] for r in rows])[-60:]
-            offer(st, _new(st, {"k": "brief", "s": "owner", "r": rows, "at": int(now.timestamp())}))
+            auto(st, {"k": "brief", "r": rows})
     d = now.date()
     if now.hour == 11 and d >= OLD_FROM and (d - OLD_FROM).days % 14 == 0 and c.get("od", "") < day:
         c = _col(st)
@@ -257,7 +259,36 @@ def run(st, now=None, fetch=news.fetch):
         if n < len(pics):                      # a picture is never repeated
             c["oi"] = n + 1
             p = pics[n]
-            offer(st, _new(st, {"k": "old", "s": "owner", "p": bot.SITE + p["file"], "t": old_text(p), "at": int(now.timestamp())}))
+            auto(st, {"k": "old", "p": bot.SITE + p["file"], "t": old_text(p)})
+
+
+def _post(name, e):
+    """The post itself, silent. → Telegram's message."""
+    import bot
+    if e["k"] == "old":
+        return bot.api("sendPhoto", chat_id="@" + name, photo=e["p"], caption=e["t"], disable_notification=True)
+    more = [[{"text": "👤 Розповісти про себе", "url": "https://t.me/svitlokherson_bot?start=lyudyna"}]] if e["k"] == "man" else None
+    return _say("@" + name, brief_text(e["r"]) if e["k"] == "brief" else e["t"], more, disable_notification=True, link_preview_options={"is_disabled": True})
+
+
+def auto(st, e):
+    """Out without a button; one try. The owner sees it at once and can take it off with one tap."""
+    import bot
+    name = bot.channel_name()
+    if not name:
+        return
+    try:
+        mid = _post(name, e)["message_id"]
+    except Exception as ex:  # noqa: BLE001
+        print("bot: column post failed", str(ex)[:80])
+        return
+    bot.bump(st, "col_" + e["k"])
+    what = "Коротко про місто" if e["k"] == "brief" else "Старий Херсон"
+    for o in bot.admins():
+        try:
+            _say(o, f"✅ «{what}» вийшло в каналі: https://t.me/{name}/{mid}", [[B("🗑 Прибрати з каналу", f"cl:d:{mid}")]], disable_notification=True)
+        except Exception as ex:  # noqa: BLE001
+            print("bot: column to the owner failed", str(ex)[:80])
 
 
 def old_text(p):
@@ -291,6 +322,14 @@ def tap(st, cb):
             e["s"], e["at"] = "owner", int(time.time())
             _say(chat, "Дякуємо! 💛 Перевіримо й напишемо вам, коли розповідь вийде.")
             offer(st, i)
+    elif act == "d" and uid in bot.admins() and i.isdigit():
+        try:
+            bot.api("deleteMessage", chat_id="@" + bot.channel_name(), message_id=int(i))
+            bot.answer_cb(cb)
+            _say(chat, "🗑 Прибрано з каналу.")
+        except Exception as ex:  # noqa: BLE001
+            print("bot: column delete failed", str(ex)[:80])
+            bot.answer_cb(cb, text="Не вдалося: бот може прибрати пост лише протягом 48 годин.")
     elif uid not in bot.admins() or not e or e["s"] != "owner":
         bot.answer_cb(cb, text="Уже вирішено або застаріло.")
     elif act == "x" and e["k"] == "brief" and n.isdigit() and int(n) < len(e["r"]) > 1:
@@ -323,12 +362,8 @@ def _publish(st, cb, i, e, chat):
         bot.answer_cb(cb, text="Немає каналу.")
         return
     e["s"] = "sent"                            # before sending: a second tap never posts twice
-    more = [[{"text": "👤 Розповісти про себе", "url": "https://t.me/svitlokherson_bot?start=lyudyna"}]] if e["k"] == "man" else None
     try:
-        if e["k"] == "old":
-            r = bot.api("sendPhoto", chat_id="@" + name, photo=e["p"], caption=e["t"], disable_notification=True)
-        else:
-            r = _say("@" + name, brief_text(e["r"]) if e["k"] == "brief" else e["t"], more, disable_notification=True, link_preview_options={"is_disabled": True})
+        r = _post(name, e)
     except Exception as ex:  # noqa: BLE001
         e["s"] = "owner"
         bot.answer_cb(cb, text="Не вийшло, спробуйте ще раз.")

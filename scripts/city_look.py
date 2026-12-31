@@ -1,0 +1,193 @@
+"""The look of the city pages (voda, transport, robota, vyplaty, telefony, oholoshennia, misto): the skyline in the header, the six tiles
+of the menu, the styles and the small scripts. The words and the data are in city_pages.py and misto.py.
+
+Rules: no toy pictures (the owner, 31.12): one realistic skyline and line icons; night in the dark theme and day in the light one. Everything opens and reads without JavaScript: controls that need it are `hidden` until the script runs."""
+import html
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+PAGES = [("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення")]
+ICONS = {
+    "voda": '<path d="M12 3s6.5 6.8 6.5 11.3a6.5 6.5 0 0 1-13 0C5.500 9.800 12 3 12 3z" fill="#fff" fill-opacity=".25"/><path d="M9 14.500a3 3 0 0 0 3 3"/>',
+    "transport": '<rect x="4" y="4" width="16" height="13" rx="3" fill="#fff" fill-opacity=".25"/><path d="M4 11h16M12 4v7M7 17v2.500M17 17v2.500M7.500 14h.01M16.500 14h.01"/>',
+    "robota": '<rect x="3" y="8" width="18" height="12" rx="2.500" fill="#fff" fill-opacity=".25"/><path d="M8.500 8V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M3 13h18M12 12v2.500"/>',
+    "vyplaty": '<rect x="2.500" y="6" width="19" height="12" rx="2.500" fill="#fff" fill-opacity=".25"/><circle cx="12" cy="12" r="2.800"/><path d="M6 12h.01M18 12h.01"/>',
+    "telefony": '<path d="M7.200 3.500 9.800 8 7.700 10.200a13 13 0 0 0 6.100 6.100L16 14.200l4.500 2.600c-.2 2.300-1.700 3.900-4 3.700C9.600 19.900 4.100 14.400 3.500 7.500c-.2-2.300 1.400-3.800 3.700-4z" fill="#fff" fill-opacity=".25"/>',
+    "oholoshennia": '<path d="M8.500 3h7l-1 6 3.500 4.500H6L9.500 9z" fill="#fff" fill-opacity=".25"/><path d="M12 13.500V21"/>',
+}
+
+
+LINE = {
+    "⚡": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>",
+    "🚑": "<path d=\"M10 10H6\"/><path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14\"/><path d=\"M8 8v4\"/><path d=\"M9 18h6\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>",
+    "💧": "<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/>",
+    "♨": "<path d=\"M11 8c2-3-2-3 0-6\"/><path d=\"M15.5 8c2-3-2-3 0-6\"/><path d=\"M6 10h.01\"/><path d=\"M6 14h.01\"/><path d=\"M10 16v-4\"/><path d=\"M14 16v-4\"/><path d=\"M18 16v-4\"/><path d=\"M20 6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3\"/><path d=\"M5 20v2\"/><path d=\"M19 20v2\"/>",
+    "🆘": "<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\"/><path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\"/><path d=\"M21 12h1\"/><path d=\"M18.5 4.5 18 5\"/><path d=\"M2 12h1\"/><path d=\"M12 2v1\"/><path d=\"m4.929 4.929.707.707\"/><path d=\"M12 12v6\"/>",
+    "🚒": "<path d=\"M15 6.5V3a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3.5\"/><path d=\"M9 18h8\"/><path d=\"M18 3h-3\"/><path d=\"M11 3a6 6 0 0 0-6 6v11\"/><path d=\"M5 13h4\"/><path d=\"M17 10a4 4 0 0 0-8 0v10a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2Z\"/>",
+    "🚓": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>",
+    "👃": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
+    "🔥": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
+    "🛗": "<path d=\"m21 16-4 4-4-4\"/><path d=\"M17 20V4\"/><path d=\"m3 8 4-4 4 4\"/><path d=\"M7 4v16\"/>",
+    "🔌": "<path d=\"M12 22v-5\"/><path d=\"M15 8V2\"/><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\"/><path d=\"M9 8V2\"/>",
+    "🏛": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>",
+    "🔢": "<path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>",
+    "🫙": "<path d=\"M8 2h8\"/><path d=\"M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2\"/><path d=\"M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0\"/>",
+    "🚱": "<path d=\"M18.715 13.186C18.29 11.858 17.384 10.607 16 9.5c-2-1.6-3.5-4-4-6.5a10.7 10.7 0 0 1-.884 2.586\"/><path d=\"m2 2 20 20\"/><path d=\"M8.795 8.797A11 11 0 0 1 8 9.5C6 11.1 5 13 5 15a7 7 0 0 0 13.222 3.208\"/>",
+    "🚕": "<path d=\"M10 2h4\"/><path d=\"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8\"/><path d=\"M7 14h.01\"/><path d=\"M17 14h.01\"/><rect width=\"18\" height=\"8\" x=\"3\" y=\"10\" rx=\"2\"/><path d=\"M5 18v2\"/><path d=\"M19 18v2\"/>",
+    "🚆": "<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>",
+    "🔧": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>",
+    "🚚": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>",
+    "💼": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>",
+    "🩺": "<path d=\"M11 2v2\"/><path d=\"M5 2v2\"/><path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/><path d=\"M8 15a6 6 0 0 0 12 0v-3\"/><circle cx=\"20\" cy=\"10\" r=\"2\"/>",
+    "🧵": "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>",
+    "🛟": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.93 4.93 4.24 4.24\"/><path d=\"m14.83 9.17 4.24-4.24\"/><path d=\"m14.83 14.83 4.24 4.24\"/><path d=\"m9.17 14.83-4.24 4.24\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>",
+    "📋": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>",
+    "👵": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>",
+    "👶": "<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/><path d=\"M15 12h.01\"/><path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/><path d=\"M9 12h.01\"/>",
+    "🏠": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>",
+    "🧳": "<path d=\"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2\"/><path d=\"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14\"/><path d=\"M10 20h4\"/><circle cx=\"16\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>",
+    "🧱": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M12 9v6\"/><path d=\"M16 15v6\"/><path d=\"M16 3v6\"/><path d=\"M3 15h18\"/><path d=\"M3 9h18\"/><path d=\"M8 15v6\"/><path d=\"M8 3v6\"/>",
+    "🪪": "<path d=\"M13 19a4 4 0 0 0-8 0\"/><path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><circle cx=\"9\" cy=\"12\" r=\"3\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>",
+    "📌": "<path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>",
+    "✍": "<path d=\"M13 21h8\"/><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>",
+    "🌤": "<path d=\"M12 2v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"M20 12h2\"/><path d=\"m19.07 4.93-1.41 1.41\"/><path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6\"/>",
+    "💵": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>",
+    "📦": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>",
+    "🔋": "<path d=\"m11 7-3 5h4l-3 5\"/><path d=\"M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935\"/><path d=\"M22 14v-4\"/><path d=\"M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936\"/>",
+    "🧊": "<path d=\"M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z\"/><path d=\"M5 10h14\"/><path d=\"M15 7v6\"/>",
+    "🔦": "<path d=\"M12 13v1\"/><path d=\"M17 2a1 1 0 0 1 1 1v4a3 3 0 0 1-.6 1.8l-.6.8A4 4 0 0 0 16 12v8a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8a4 4 0 0 0-.8-2.4l-.6-.8A3 3 0 0 1 6 7V3a1 1 0 0 1 1-1z\"/><path d=\"M6 6h12\"/>",
+    "⛽": "<path d=\"M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5\"/><path d=\"M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16\"/><path d=\"M2 21h13\"/><path d=\"M3 9h11\"/>",
+    "💡": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>",
+    "🚰": "<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05\"/><path d=\"M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\"/>",
+    "🟤": "<path d=\"M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z\"/><path d=\"M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0\"/>",
+    "💻": "<path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"/><path d=\"M20.054 15.987H3.946\"/>",
+    "✈": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/><path d=\"M20.7 3.3 9.34 14.66\"/>",
+    "📞": "<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"/>",
+    "❤‍🩹": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/><path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>",
+    "🤝": "<path d=\"m11 17 2 2a1 1 0 1 0 3-3\"/><path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\"/><path d=\"m21 3 1 11h-2\"/><path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\"/><path d=\"M3 4h8\"/>",
+    "🧣": "<path d=\"m10 20-1.25-2.5L6 18\"/><path d=\"M10 4 8.75 6.5 6 6\"/><path d=\"M10.585 15H10\"/><path d=\"M2 12h6.5L10 9\"/><path d=\"M20 14.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z\"/><path d=\"m4 10 1.5 2L4 14\"/><path d=\"m7 21 3-6-1.5-3\"/><path d=\"m7 3 3 6h2\"/>",
+    "📄": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>",
+    "🏥": "<path d=\"M12 7v4\"/><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/><path d=\"M14 9h-4\"/><path d=\"M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2\"/><path d=\"M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16\"/>",
+    "💳": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/><path d=\"M6 14h2\"/>",
+    "📱": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>",
+    "🌐": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>",
+    "🛠": "<path d=\"m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9\"/><path d=\"m18 15 4-4\"/><path d=\"m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5\"/>",
+    "🎁": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>",
+    "🛒": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\"/><path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\"/><circle cx=\"18\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>",
+    "💸": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>",
+    "🔐": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>",
+    "🚩": "<path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/>",
+    "🧩": "<path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/>",
+    "🎲": "<rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\"/><path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\"/><path d=\"M6 18h.01\"/><path d=\"M10 14h.01\"/><path d=\"M15 6h.01\"/><path d=\"M18 9h.01\"/>",
+    "📖": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>",
+    "🛑": "<path d=\"M12 16h.01\"/><path d=\"M12 8v4\"/><path d=\"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z\"/>",
+    "⚠": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>"
+    }
+
+
+def line(page):
+    """Line icons (Lucide, ISC license) instead of the coloured emoji in the tiles of a finished page."""
+    import re
+    svg = lambda m: m.group(1) + (f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{LINE[k]}</svg>' if (k := m.group(2).replace("\ufe0f", "")) in LINE else m.group(2)) + "</span>"  # noqa: E731
+    return re.sub(r'(<span class="(?:ico|e)">)([^<]+)</span>', svg, page)
+
+
+def icon(k):
+    return f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{ICONS[k]}</svg>'
+
+
+def nav(cur=""):
+    return '<nav class="city" aria-label="Місто">' + "".join(
+        f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f"><i>{icon(k)}</i>{n}</a>" for k, n in PAGES) + "</nav>"
+
+
+# the header of every page: img/skyline-{n,d}.svg (scripts/skyline.js), the same houses as on the main page
+SKYLINE = '<div class="skl" aria-hidden="true"></div>'
+
+CSS = """
+/* 31.12: сторінки міста з малюнком (scripts/city_look.py) */
+:root{--c:#3a5cc7;--c2:#5c80e8;--sk1:#cbe6f9;--sk2:#eef7fd;--hi:#14233a;--far:#b9d2e6;--gr:#8fa5ba;--ge:#dfeaf4;--road:#5b6679;--day:1;--night:0;--beam:0;--riv:#2c74b8;--win:#dff1ff}
+:root[data-theme=dark]{--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}}
+.k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-misto{--c:#6b4a9e;--c2:#9a72cc}
+header{position:relative;overflow:hidden;background:linear-gradient(var(--sk1),var(--sk2) 75%);color:var(--hi);padding:14px 16px 0}
+header h1{margin:12px 0 4px}header a.back{border-color:var(--hi);color:var(--hi);padding:7px 16px;font-size:16px}
+@media (prefers-reduced-motion:no-preference){.off::after{animation-play-state:paused!important}}
+nav.city,nav.city:not(.x){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 16px}nav.city a{flex-direction:column;justify-content:center;gap:5px;min-height:78px;padding:9px 2px 8px;font-size:15.500px;line-height:1.2;border-radius:16px}
+nav.city i,.ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c2),var(--c));flex:none;font-style:normal;font-size:21px;line-height:1}
+.ic{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;border-color:transparent}nav.city a[aria-current] i{background:#ffffff33}
+@media(min-width:620px){nav.city,nav.city:not(.x){grid-template-columns:repeat(6,minmax(0,1fr))}}
+.lead{position:relative;overflow:hidden;border:0;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;padding:18px 16px}.lead a:not(.btn){color:#fff}.lead .when{color:#fff}
+.k-voda .lead,.k-transport .lead,.k-robota .lead,.k-vyplaty .lead,.k-oholoshennia .lead{background:linear-gradient(135deg,var(--c) 45%,var(--c2))}
+.lead::after{content:"";position:absolute;right:-50px;top:-60px;width:170px;height:170px;border-radius:50%;box-shadow:0 0 0 18px #ffffff12,0 0 0 40px #ffffff0d;pointer-events:none}
+.lead.bad{background:#fff1e2!important;color:#3a2106;border:2px solid #d9822b}.lead.bad .when,.lead.bad a:not(.btn){color:inherit}:root[data-theme=dark] .lead.bad{background:#3a2412!important;color:#ffe9d2}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lead.bad{background:#3a2412!important;color:#ffe9d2}}
+.lead .big{position:relative}.lead .ico{margin:0 auto 8px;background:#ffffff2e;width:46px;height:46px;font-size:26px}.lead.bad .ico{background:#d9822b}
+/* рядок телефону: кругла кнопка, назва, номер */
+.tl,article>.tl:first-child,article>.tl:last-child{display:flex;align-items:center;gap:14px;padding:12px 2px;text-align:left;min-height:64px}.tl>span{flex:1;min-width:0}.tl b,.tl small{text-wrap:wrap}.tl b{font-size:19px}
+.tl strong{display:block;margin:2px 0 0;min-height:0;border:0;background:none;text-align:left;font-size:21px;max-width:none}.tl strong::before{content:none}
+.tl i{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#2fb573,#1a7f50)}.tl:active i{transform:scale(.93)}article>ul+.tl{padding-top:14px}
+/* плитки, фільтри, лічильники */
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}@media(min-width:620px){.g2.w4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:17px;line-height:1.3;text-decoration:none;text-align:center;overflow-wrap:break-word}.box b{font-size:18px;line-height:1.2}.g3 .box b{font-size:15px}.g3 .box{padding-inline:4px}.box[href]{white-space:normal!important}.big nav.city a{font-size:13.500px!important}.big .g3 .box{font-size:14.500px;padding-inline:2px}.big .g3 .box b{font-size:12.800px}.big .fold>summary{gap:8px}@media(max-width:360px){.g3 .box b{font-size:14px}}.box small{display:block;font-size:15px;color:var(--mute);line-height:1.3}.box .ico{width:46px;height:46px;font-size:25px}
+button.box,button.chip{cursor:pointer}.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}.chips[hidden],.g2[hidden],.g3[hidden]{display:none}
+.chip{min-height:46px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:17px;font-weight:600;line-height:1.2}.chip small{font-size:15px;opacity:.75}
+[aria-pressed=true].chip,[aria-pressed=true].box{background:linear-gradient(135deg,var(--c),var(--c2));border-color:transparent;color:#fff}[aria-pressed=true].box small{color:#fff}
+.fold{background:var(--card);border:2px solid var(--line);border-radius:18px;margin:10px 0;padding:0 14px;scroll-margin-top:12px}.fold>summary{display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 0;color:var(--ink);list-style:none;text-align:left}.fold>summary::-webkit-details-marker{display:none}
+.fold>summary>span:not(.ico){flex:1;min-width:0;line-height:1.25;font-size:19px}.fold>summary small{display:block;font-size:16px;font-weight:400;color:var(--mute);margin-top:2px}.fold>summary::after{content:"";flex:none;width:11px;height:11px;margin:0 6px 6px 0;border:solid var(--mute);border-width:0 3px 3px 0;transform:rotate(45deg);transition:transform .2s}.fold[open]>summary::after{transform:rotate(-135deg);margin:6px 6px 0 0}
+.fold[open]{border-color:var(--c2)}.fold[open]>summary{border-bottom:1px solid var(--line)}.fold:target{outline:4px solid #ffd21f}.fold>.in{padding:12px 0 14px}.fold>.in>.tl:first-child{border-top:0}.fold>.in>p{margin:0}.fold ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.fold li{padding:10px 12px;border-radius:12px;background:var(--bg);line-height:1.4}.fold ul+.tl{margin-top:8px;border-top:0}
+.fold .tag{display:table;margin-top:5px;padding:2px 10px;border-radius:999px;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;font-size:16px;font-weight:700}.fold .tag.no{background:var(--line);color:var(--ink)}
+.find{width:100%;min-height:56px;padding:8px 18px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:center}.find::placeholder{color:var(--mute);opacity:1}.none{margin:16px 0;color:var(--mute)}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}@media (prefers-reduced-motion:no-preference){.fold[open]>.in,.pop{animation:up .25s ease-out}}
+.k-oholoshennia :is(.moon,.sun){display:none!important}.lead p+p{margin-top:12px}
+.skl{height:100px;margin:12px -16px 0;background:url(img/skyline-d.svg) 50% 100%/auto 100px repeat-x}:root[data-theme=dark] .skl{background-image:url(img/skyline-n.svg)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .skl{background-image:url(img/skyline-n.svg)}}header>.skl{max-width:none;margin-inline:-16px}@media(min-width:700px){.skl{height:132px;background-size:auto 132px}}.ico .ic{width:24px;height:24px}.lead .ico .ic{width:28px;height:28px}.sos .e .ic{width:34px;height:34px}
+/* 31.12, власник: «строго отцентровано». Кружок ліворуч, така сама порожня ширина праворуч, підпис рівно посередині */
+.tl,article>.tl:first-child,article>.tl:last-child{text-align:center;gap:8px}.tl strong{text-align:center}.tl :is(b,small){text-wrap:balance}.tl::after{content:"";flex:none;width:50px}
+.big .tl{flex-direction:column}.big .tl::after{display:none}.big .tl>span{flex:none}
+.fold>summary{text-align:center}.fold>summary>span:not(.ico){text-wrap:balance}.fold>summary::after,.fold[open]>summary::after{margin-left:13px;margin-right:14px}@media(max-width:370px){.big .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.big .g2 .box{padding-inline:3px;font-size:15px}.big .g2 .box small{font-size:13px;overflow-wrap:anywhere}}@media(max-width:420px){.big .g3 .box small{font-size:12.5px}}.fold .tag{margin-inline:auto;border-radius:14px;text-wrap:balance}
+.big .fold>summary::after,.big .fold[open]>summary::after{margin-left:6px;margin-right:6px}
+[hidden]{display:none!important}
+"""
+
+# the picture stands still when it is off the screen
+OLD_CSS = """.old-k{margin-top:44px;padding-top:4px;border-top:2px solid var(--line)}.old-k .pic{position:relative;overflow:hidden;border-radius:16px;border:2px solid var(--line);aspect-ratio:960/614;background:#2b2620}
+.old-k .pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.3,.7,.2,1)}.old-k .name{font-weight:700;color:var(--ink);font-size:22px}.old-k .when{margin:10px 0 0;color:var(--mute)}.old-k .say2{min-height:4.6em;margin:8px 0 0}
+.old-k .zs,.old-k .qs{display:grid;gap:10px;margin-top:12px}.old-k .zs{grid-template-columns:repeat(3,minmax(0,1fr))}.old-k [hidden]{display:none!important}
+.old-k .zs button,.old-k .qs button,.old-k .nx{min-height:52px;padding:8px 4px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:17px;cursor:pointer;width:100%}
+.old-k .zs button[aria-pressed=true]{background:#8a5a22;border-color:#8a5a22;color:#fff}.old-k .card2{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 16px;margin-top:20px}.old-k .card2 h3{margin:0}
+.old-k .qs button{background:var(--bg)}.old-k .qs .ok{background:#1f7a4d;border-color:#1f7a4d;color:#fff}.old-k .qs .no{opacity:.55}.old-k .fact{margin:14px 0 0}.old-k .nx{background:#8a5a22;border-color:#8a5a22;color:#fff;margin-top:20px;font-size:19px}.old-k .src{font-size:15px;color:var(--mute);margin:12px 0 0}
+@media(max-width:350px){.old-k .zs{grid-template-columns:1fr}}@media(max-width:699px){.big .old-k .zs{grid-template-columns:1fr}}@media(min-width:700px){.old-k .qs{grid-template-columns:repeat(3,minmax(0,1fr))}.old-k .pic,.old-k .zs{max-width:720px;margin-inline:auto}}@media (prefers-reduced-motion:reduce){.old-k .pic img{transition:none}}
+"""
+CSS += OLD_CSS
+BASE_JS = """(function(){var h=document.querySelector('header');if(h&&'IntersectionObserver'in window)new IntersectionObserver(function(e){h.classList.toggle('off',!e[0].isIntersecting)}).observe(h);
+document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});
+var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e&&e.tagName=='DETAILS'){e.open=true;e.scrollIntoView()}};addEventListener('hashchange',o);o()})();"""
+
+CALL = '<i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS["telefony"] + "</svg></i>"
+
+# ---------- «Херсон, яким він був»: an old postcard at the bottom of every page: look closer, guess, the next one ----------
+OLD_JS = """(function(){var s=document.getElementById('old-k');if(!s)return;var $=function(q){return s.querySelector(q)},P=JSON.parse($('script').textContent),n=0,L=null;
+function z(i){var b=s.querySelectorAll('.zs button'),on=i>=0&&b[i].getAttribute('aria-pressed')!='true',d=P.z[i],im=$('.pic img');b.forEach(function(e,j){e.setAttribute('aria-pressed',on&&j==i)});
+if(!on){im.style.transform='';$('.say2').textContent=P.hint;return}var k=d.s,l=function(v){return Math.min(0,Math.max(100-100*k,50-v*k))};im.style.transformOrigin='0 0';im.style.transform='translate('+l(d.x)+'%,'+l(d.y)+'%) scale('+k+')';$('.say2').textContent=d.t}
+function q(i){s.querySelectorAll('.qs button').forEach(function(e,j){e.className=j==P.ok?'ok':'no';e.disabled=true});$('.fact').textContent=(i==P.ok?'Правильно! ':'Не вгадали, але тепер знатимете. ')+P.fact;$('.fact').hidden=false}
+function draw(){var im=$('.pic img');im.style.transition='none';im.style.transform='';im.src='img/old/'+P.f+'.jpg';im.alt=P.t+'. '+P.when;im.offsetWidth;im.style.transition='';$('.name').textContent=P.t;$('.when').textContent=P.when;$('.say2').textContent=P.hint;$('.card2 h3').textContent=P.q;$('.fact').hidden=true;
+$('.src').innerHTML='';[[P.page,'Звідки листівка'],[P.src,'Звідки факт']].forEach(function(x,i){if(i)$('.src').append(' · ');var a=document.createElement('a');a.href=x[0];a.textContent=x[1];$('.src').append(a)});bt()}
+function bt(){[['.zs',P.z.map(function(x){return x.b}),z],['.qs',P.a,q]].forEach(function(g){var h=$(g[0]);h.textContent='';g[1].forEach(function(t,i){var b=document.createElement('button');b.type='button';b.textContent=t;if(g[0]=='.zs')b.setAttribute('aria-pressed','false');b.onclick=function(){g[2](i)};h.append(b)})})}
+bt();$('.fact').hidden=true;$('.nx').onclick=function(){var go=function(){n=(n+1)%L.length;var h=P.hint;P=L[n];P.hint=h;draw();s.scrollIntoView({behavior:'smooth'})};if(L)return go();fetch('old-places.json').then(function(r){return r.json()}).then(function(a){L=a;n=a.findIndex(function(x){return x.k==P.k});go()}).catch(function(){$('.nx').textContent='Немає інтернету, спробуйте ще раз'})}})();"""
+
+
+def old_kherson(key, chat):
+    p = next(x for x in json.loads((ROOT / "old-places.json").read_text(encoding="utf-8")) if x["k"] == key)
+    e = html.escape
+    p["hint"] = "Натисніть кнопку нижче, і листівка наблизиться."
+    return f"""<section class="old-k" id="old-k"><h2>Херсон, яким він був</h2><p class="name">{e(p["t"])}</p>
+<div class="pic"><img src="img/old/{p["f"]}.jpg" alt="{e(p["t"])}. {e(p["when"])}" width="960" height="614" loading="lazy"></div>
+<p class="when">{e(p["when"])}</p><p class="say2" aria-live="polite" data-js hidden>{e(p["hint"])}</p>
+<div class="zs" data-js hidden></div>
+<div class="card2"><h3>{e(p["q"])}</h3><div class="qs" data-js hidden></div><p class="fact" aria-live="polite">{e(p["fact"])}</p></div>
+<button class="nx" type="button" data-js hidden>Показати іншу листівку</button>
+<p>А що пам’ятаєте ви? <a href="{e(chat)}">Розкажіть у чаті сусідів</a></p>
+<p class="src"><a href="{e(p["page"])}">Звідки листівка</a> · <a href="{e(p["src"])}">Звідки факт</a></p>
+<script type="application/json">{json.dumps(p, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script></section>"""

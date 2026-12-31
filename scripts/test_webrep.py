@@ -33,6 +33,20 @@ asked.clear(); st["web_t"] = 0
 bot.web_reports(st, now=T2 + 300, fetch=fetch)
 assert [k for k, _ in asked] == ["hits"], asked                      # the list of paths is kept for 30 minutes
 
+# 31.12, 09:30: a tap keeps the time it was made (between two readings); it does not move on with the clock, and is counted once
+at = lambda h, m: datetime.datetime(2026, 12, 31, h, m, tzinfo=K).timestamp()
+seq = lambda n9, n10=0: lambda k, q: paths if k == "paths" else {"hits": [{"path_id": 2, "path": "rep/on/2.1", "stats": [{"day": "2026-12-31", "hourly": hourly({9: n9, 10: n10})}]}], "more": False}
+s3 = {"reports": []}
+for m, n in ((0, 0), (2, 0), (4, 2), (30, 2), (32, 3)):
+    bot.web_reports(s3, now=at(9, m), fetch=seq(n))
+assert [(r["n"], r["t"]) for r in s3["web"]] == [(2, at(9, 3)), (1, at(9, 31))], s3["web"]
+bot.web_reports(s3, now=at(10, 1), fetch=seq(4, 1))
+assert [(r["n"], r["h"]) for r in s3["web"]][2:] == [(1, at(9, 0)), (1, at(10, 0))] and s3["web"][2]["t"] < at(10, 0) <= s3["web"][3]["t"], s3["web"]
+assert len(bot.live_users(s3, "2.1", at(10, 2))[1]) == 5 and len(bot.live_users(s3, "2.1", at(10, 20))[1]) == 3
+bot.web_reports(s3, now=at(10, 5), fetch=seq(0, 0))                        # an incomplete answer takes nothing away and adds nothing later
+bot.web_reports(s3, now=at(10, 9), fetch=seq(4, 1))
+assert sum(r["n"] for r in s3["web"]) == 5, s3["web"]
+
 # 30.12: the list of paths comes incomplete — what was known stays; the taps' own ids are written in the code and do not need the list
 s2 = {"gcp": {"t": 0, "p": {"miss/вазоваа": 4, "fix/a/Б": 7}}}
 assert bot.gc_paths(s2, "", fetch=lambda q: {"paths": [{"id": 9, "path": "miss/нова", "event": True}], "more": False}) == {"miss/вазоваа": 4, "fix/a/Б": 7, "miss/нова": 9}

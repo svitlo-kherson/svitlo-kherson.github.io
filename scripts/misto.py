@@ -1,11 +1,20 @@
-"""misto.html — the page about the city: stories, home tips, riddles, games. Made from rubrics.json, the same texts as the posts.
+"""misto.html — the page about the city: today's text, stories, words, home tips, riddles, games. Made from rubrics.json, the same texts as
+the posts and on the same days (rubric.item). save.sh runs it, so the page gets a new text every day by itself; what is not yet due is not shown.
+The newest SHOW texts of a kind are here, the older ones in misto-arkhiv.html; the main page gets a line «Сьогодні: …» (<!--DAY-->).
 
-  python scripts/misto.py      after every change of rubrics.json (test_rubric.py checks that the page is fresh)
+  python scripts/misto.py [2027-06-15]      after every change of rubrics.json or of the look
 Plain HTML: opens on an old phone, readable without JavaScript, found by search engines. Every card has a link of its own to forward."""
+import datetime
 import html
 import json
 import pathlib
+import re
+import sys
 import urllib.parse
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import city_look as look  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "https://svitlo-kherson.github.io/"
@@ -48,6 +57,7 @@ details{margin-top:8px}summary{cursor:pointer;font-weight:700;color:var(--link);
 a{color:var(--link)}:focus-visible{outline:3px solid #ffd21f;outline-offset:3px}
 /* the look of the main page: everything in the middle, bordered cards, points as even boxes, every action a button */
 header,main{text-align:center}h1,h2,h3,p,li,.job b,.tl b,.tl small{text-wrap:balance}header p{margin-inline:auto}
+.old{margin:14px 0 0!important}
 header a.back{padding:10px 18px;border:2px solid #ffd21f;border-radius:14px;text-decoration:none;font-weight:700;font-size:17px;line-height:1.3}
 nav:not(.city){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav:not(.city) a{justify-content:center;padding:8px;font-size:17px;line-height:1.25;background:none}
 nav a:last-child:nth-child(odd){grid-column:1/-1}@media(min-width:620px){nav:not(.city){display:flex;justify-content:center}nav:not(.city) a{padding:8px 18px}}
@@ -63,15 +73,25 @@ article>ul+.tl{border-top:0;padding-top:16px}article .big+h3,article .big+p+h3{m
 .xmas header,.xmas .xh{position:relative;overflow:hidden;--fl:#ffffffc9}.xmas header{padding-top:34px}.xmas header>div{position:relative;z-index:1}
 .xmas header::before,.xmas .xh::before{content:"";position:absolute;left:0;right:0;top:0;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22104%22 height=%2220%22 viewBox=%220 0 104 20%22%3E%3Cpath d=%22M0 1Q13 13 26 1Q39 13 52 1Q65 13 78 1Q91 13 104 1%22 fill=%22none%22 stroke=%22%237a8291%22 stroke-width=%221.3%22/%3E%3Ccircle cx=%2213%22 cy=%2212.5%22 r=%227%22 fill=%22%234aa8ff%22 opacity=%22.22%22/%3E%3Crect x=%2211.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2213%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%234aa8ff%22/%3E%3Ccircle cx=%2239%22 cy=%2212.5%22 r=%227%22 fill=%22%2335c98a%22 opacity=%22.22%22/%3E%3Crect x=%2237.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2239%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%2335c98a%22/%3E%3Ccircle cx=%2265%22 cy=%2212.5%22 r=%227%22 fill=%22%23ff7ab8%22 opacity=%22.22%22/%3E%3Crect x=%2263.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2265%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%23ff7ab8%22/%3E%3Ccircle cx=%2291%22 cy=%2212.5%22 r=%227%22 fill=%22%23a78bfa%22 opacity=%22.22%22/%3E%3Crect x=%2289.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2291%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%23a78bfa%22/%3E%3C/svg%3E") 50% 0/104px 20px repeat-x}
 .xmas header::after,.xmas .xh::after{content:"";position:absolute;left:0;right:0;bottom:0;top:-270px;pointer-events:none;background-image:radial-gradient(circle at 64px 159px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 188px 206px,var(--fl) 2.8px,#0000 3.6px),radial-gradient(circle at 43px 50px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 9px 209px,var(--fl) 2.4px,#0000 3.2px),radial-gradient(circle at 208px 34px,var(--fl) 2px,#0000 2.8px),radial-gradient(circle at 137px 188px,var(--fl) 2.4px,#0000 3.2px),radial-gradient(circle at 203px 92px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 71px 113px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 216px 137px,var(--fl) 2.4px,#0000 3.2px),radial-gradient(circle at 133px 131px,var(--fl) 2px,#0000 2.8px),radial-gradient(circle at 67px 246px,var(--fl) 2.4px,#0000 3.2px);background-size:240px 270px;animation:xsn 17s linear infinite}
-@keyframes xsn{to{transform:translate3d(0,270px,0)}}@media(prefers-reduced-motion:reduce){.xmas header::after,.xmas .xh::after{display:none}}"""
+@keyframes xsn{to{transform:translate3d(0,270px,0)}}@media(prefers-reduced-motion:reduce){.xmas header::after,.xmas .xh::after{display:none}}""" + look.CSS
 
 
+CSS_M = """nav.tabs:not(.city){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}nav.n4.tabs:not(.city),nav.n2.tabs:not(.city){grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs:not(.city) a{flex-direction:column;gap:5px;padding:12px 4px;background:var(--card);border-radius:16px;min-height:96px}nav.tabs a[aria-current]{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff}nav.tabs a[aria-current] small{color:#fff}
+.tab article,#day-1{position:relative;padding-top:18px;border-top:5px solid var(--c2)}details[open] p{animation:up .3s ease-out}
+"""
+# one section at a time; a link to a card or a section opens the section it is in
+TABS = """(function(){var T=[].slice.call(document.querySelectorAll('.tab')),L=[].slice.call(document.querySelectorAll('.tabs a')),
+S=function(t){T.forEach(function(x){x.hidden=x!=t});L.forEach(function(a){if(a.hash=='#'+t.querySelector('h2').id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')})},
+G=function(go){var e=location.hash.length>1&&document.getElementById(location.hash.slice(1)),t=e&&e.closest('.tab');if(t){S(t);if(go)e.scrollIntoView()}else if(go!==2)S(T[0])};
+if(T.length){L.forEach(function(a){a.addEventListener('click',function(ev){ev.preventDefault();history.replaceState(null,'',a.hash);S(document.getElementById(a.hash.slice(1)).closest('.tab'))})});G(1);addEventListener('hashchange',function(){G(2)})}})();"""
 JS = """document.querySelectorAll('[data-sh]').forEach(function(b){b.onclick=function(){
  var a=document.getElementById(b.dataset.sh),u=location.origin+location.pathname+'#'+b.dataset.sh,h=a.querySelector('h3'),t=h?h.textContent:a.querySelector('p').textContent;
  if(navigator.share){navigator.share({title:t,text:t,url:u}).catch(function(){});return}
  var done=function(){var o=b.textContent;b.textContent='Посилання скопійовано';setTimeout(function(){b.textContent=o},2500)};
  if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(done,function(){prompt('Скопіюйте посилання:',u)});else prompt('Скопіюйте посилання:',u)}});
-document.querySelectorAll('[data-sh]').forEach(function(b){b.hidden=false})"""
+document.querySelectorAll('[data-sh]').forEach(function(b){b.hidden=false});
+/* a link to a text that has since moved to the older ones */
+if(/^#[a-z]+-\\d+$/.test(location.hash)&&!document.getElementById(location.hash.slice(1)))location.replace('misto-arkhiv.html'+location.hash)"""
 
 
 def card(aid, x):
@@ -82,15 +102,108 @@ def card(aid, x):
             f'<div class="row"><button type="button" data-sh="{aid}" hidden>Переслати</button>{src}</div></article>')
 
 
-def page(d, links):
-    parts = [("istorii", "🏛 Херсон, який ми любимо", "Короткі історії про місто й край.", "city", "Історії"),
-             ("dim", "🏠 Дім і гаманець", "Як не попастися шахраям і менше платити.", "home", "Дім"),
-             ("zagadky", "🧩 Загадки", "Для дітей і дорослих. Спершу подумайте, потім відкрийте відповідь.", "riddle", "Загадки"),
-             ("razom", "🎲 Разом, без екранів", "Ігри, для яких не потрібні ні світло, ні інтернет.", "family", "Ігри")]
-    nav = "".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, _, n in parts)
-    body = "\n".join(f'<h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") + "\n".join(card(f"{k}-{n}", x) for n, x in enumerate(d[k], 1)) for i, h, p, k, _ in parts)
+PARTS = [("istorii", "🏛 Херсон, який ми любимо", "Короткі історії про місто й край.", "city", "Історії"),
+         ("slova", "📖 Слово тижня", "Гарні українські слова й вислови.", "word", "Слова"),
+         ("dim", "🏠 Дім і гаманець", "Як не попастися шахраям, менше платити й полегшити собі побут.", "home", "Дім"),
+         ("bezpeka", "🛟 Бережіть себе", "Прості поради про безпеку й здоров’я.", "safe", "Безпека"),
+         ("zagadky", "🧩 Загадки", "Для дітей і дорослих. Спершу подумайте, потім відкрийте відповідь.", "riddle", "Загадки"),
+         ("razom", "🎲 Разом, без екранів", "Ігри, для яких не потрібні ні світло, ні інтернет.", "family", "Ігри")]
+FIRST = {"city": 12, "home": 10, "riddle": 12, "family": 8, "word": 0, "safe": 0}      # were on the page from the start (29.12.2026)
+SHOW = 8
+
+
+def out_by(today):
+    """{kind: [numbers of the texts that are out by this day, the newest first]}; the last two years are enough, they hold every text."""
+    import rubric
+    last = {}
+    for n in range(rubric.DAYS2):
+        d = today - datetime.timedelta(days=n)
+        it = rubric.item(d)
+        if it:
+            last.setdefault(it[:2], n)
+    got = {k: [i for (kk, i), n in sorted(last.items(), key=lambda e: e[1]) if kk == k] for k in FIRST}
+    return {k: v + [i for i in range(FIRST[k]) if i not in v] for k, v in got.items()}
+
+
+def today_item(today):
+    """(kind, number or None, text) for the top of the page: the holiday, the text of the day, or None."""
+    import rubric
+    g = rubric.greeting(today) if today >= rubric.START else None
+    return ("greet", None, g) if g else rubric.item(today)
+
+
+def day_words(d):
+    import rubric
+    return f"{d.day} {rubric.MONTHS[d.month - 1]}"
+
+
+def today_block(today):
+    it = today_item(today)
+    if not it:
+        return ""
+    kind, i, x = it
+    what = {p[3]: p[1] for p in PARTS}.get(kind, "")
+    body = card("day-1", x)
+    return f'<h2 id="sohodni">Сьогодні, {day_words(today)}</h2><p>{E(what) or "💛 Свято"}</p>\n{body}\n'
+
+
+def day_line(today):
+    """The line on the main page: one tap to today's text."""
+    it = today_item(today)
+    if not it:
+        return ""
+    kind, _, x = it
+    t = {"riddle": "загадка: відгадаєте?", "greet": x.get("t"), "word": "слово тижня: " + x.get("t", "").lower()}.get(kind) or x["t"]
+    return f'<a class="dayl" href="misto.html#sohodni" data-gc="city-day"><small>Цікаве сьогодні</small><b>{E(t[:1].upper() + t[1:])}</b></a>'
+
+
+def archive(d, today):
+    """All the older texts, light: no buttons."""
+    out = out_by(today)
+    rows = []
+    for i, h, _, k, _ in PARTS:
+        old = out[k][SHOW:]
+        if old:
+            rows.append(f'<h2 id="{i}">{h}</h2>\n' + "\n".join(
+                f'<article id="{k}-{n + 1}">' + (f"<h3>{E(d[k][n]['t'])}</h3>" if d[k][n].get("t") else "") + f"<p>{E(d[k][n]['b'])}</p>" +
+                (f"<details><summary>Показати відповідь</summary><p>{E(d[k][n]['a'][:1].upper() + d[k][n]['a'][1:])}</p></details>" if "a" in d[k][n] else "") + "</article>" for n in old))
+    desc = "Усі історії про Херсон, слова, поради, загадки й ігри, які вже виходили."
+    return look.line(f"""<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Херсон: усі історії, загадки й поради | Світло Херсон</title>
+<meta name="description" content="{E(desc)}">
+<link rel="canonical" href="{SITE}misto-arkhiv.html">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+{THEME}
+<style>
+{CSS}
+</style>
+</head>
+<body class="k-misto">
+<header><div><a class="back" href="misto.html">← Наш Херсон</a>
+<h1>Раніше на сайті</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
+<main>
+<nav aria-label="Розділи">{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
+{chr(10).join(rows)}
+</main>
+<script>{look.BASE_JS}</script>
+</body>
+</html>
+""")
+
+
+def page(d, links, today):
+    out = out_by(today)
+    parts = [p for p in PARTS if out[p[3]]]
+    nav = "".join(f'<a class="box" href="#{i}"><span class="ico">{h.split(" ")[0]}</span><b>{E(n)}</b><small>{len(out[k])}</small></a>' for i, h, _, k, n in parts)
+    more = lambda i, k: f'<p class="old"><a class="btn" href="misto-arkhiv.html#{i}">Показати старіші</a></p>\n' if len(out[k]) > SHOW else ""  # noqa: E731
+    body = today_block(today) + f'<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") +
+                                          "\n".join(card(f"{k}-{n + 1}", d[k][n]) for n in out[k][:SHOW]) + "\n" + more(i, k) + "</section>" for i, h, p, k, _ in parts)
     desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
-    return f"""<!DOCTYPE html>
+    return look.line(f"""<!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
@@ -103,33 +216,47 @@ def page(d, links):
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 {THEME}
 <style>
-{CSS}
-</style>
+{CSS}{CSS_M}</style>
 </head>
-<body>
+<body class="k-misto">
 <header><div><a class="back" href="./">← Графік світла за адресою</a>
-<h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div></header>
+<h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.SKYLINE}</header>
 <main>
-<nav class="city" aria-label="Місто"><a href="voda.html">💧 Вода</a><a href="transport.html">🚌 Транспорт</a><a href="robota.html">💼 Робота</a><a href="vyplaty.html">📄 Виплати</a><a href="telefony.html">📞 Телефони</a><a href="oholoshennia.html">📌 Оголошення</a></nav>
-<nav aria-label="Розділи">{nav}</nav>
+{look.nav()}
 {body}
+{look.old_kherson("misto", links['chat'])}
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
 <div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
 <p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
 <p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p></section>
 </main>
 <script>
+{look.BASE_JS}
+{look.OLD_JS}
+{TABS}
 {JS}
 </script>
 </body>
 </html>
-"""
+""")
 
 
-def build():
+def build(today):
     here = pathlib.Path(__file__).parent
-    return page(json.loads((here / "rubrics.json").read_text(encoding="utf-8")), json.loads((here / "links.json").read_text(encoding="utf-8")))
+    d = json.loads((here / "rubrics.json").read_text(encoding="utf-8"))
+    return page(d, json.loads((here / "links.json").read_text(encoding="utf-8")), today), archive(d, today)
+
+
+def main(today=None):
+    today = today or datetime.datetime.now(ZoneInfo("Europe/Kyiv")).date()
+    new = dict(zip(("misto.html", "misto-arkhiv.html"), build(today)))
+    index = (ROOT / "index.html").read_text(encoding="utf-8")
+    new["index.html"] = re.sub(r"<!--DAY-->.*?<!--/DAY-->", lambda m: f"<!--DAY-->{day_line(today)}<!--/DAY-->", index, count=1, flags=re.S)
+    for f, t in new.items():
+        p = ROOT / f
+        if not p.exists() or p.read_text(encoding="utf-8") != t:
+            p.write_text(t, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
-    (ROOT / "misto.html").write_text(build(), encoding="utf-8", newline="\n")
+    main(datetime.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else None)

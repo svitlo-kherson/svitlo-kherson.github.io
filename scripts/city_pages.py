@@ -16,28 +16,70 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import city_look as look  # noqa: E402
 import misto  # noqa: E402
 import seo_day  # noqa: E402
+import mova  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 KYIV = ZoneInfo("Europe/Kyiv")
 E = html.escape
-PAGES = [("voda", "💧", "Вода"), ("transport", "🚌", "Транспорт"), ("robota", "💼", "Робота"), ("vyplaty", "📄", "Виплати"), ("telefony", "📞", "Телефони"), ("oholoshennia", "📌", "Оголошення")]
+PAGES = look.PAGES
 RK = "https://t.me/rekruterkherson"
 
 CSS = misto.CSS + """
-.lead{border:2px solid var(--line)}.lead.bad{border-color:#d9822b}.lead b.big{display:block;font-size:24px;line-height:1.25;margin-bottom:6px}
+.lead b.big{display:block;font-size:24px;line-height:1.25;margin-bottom:6px}
 .when{color:var(--mute);font-size:17px;margin-top:8px!important}
-.tl{display:block;padding:14px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit;white-space:normal!important}article>.tl:first-child{border-top:0;padding-top:0}article>.tl:last-child{padding-bottom:0}
-.tl b,.tl small{display:block;line-height:1.3}.tl small{font-size:16px;color:var(--mute)}
-.tl strong{display:flex;align-items:center;justify-content:center;gap:8px;max-width:340px;min-height:48px;margin:8px auto 0;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--link);font-size:21px;white-space:nowrap}.tl strong::before{content:"📞";font-size:18px}
-.ns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0 4px;padding:0;list-style:none}.ns li{padding:6px 14px;border-radius:10px;background:#141519;color:#ffd21f;font-size:22px;font-weight:800;line-height:1.3}
-nav a[aria-current]{background:#ffd21f;color:#141519;border-color:#ffd21f}
-article .ns+h3{margin-top:14px}article h3+p+p,article p+p{margin-top:8px}
-.job{display:block;text-decoration:none;color:inherit}.job b{display:block;font-size:20px;line-height:1.3}.job span{display:block;font-size:17px;color:var(--mute)}.job strong{display:table;margin:8px auto;padding:3px 14px;border-radius:999px;background:#ffd21f;color:#141519}
-.job em{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:8px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-style:normal;font-weight:700;color:var(--link)}
+.tl{border-top:1px solid var(--line);text-decoration:none;color:inherit;white-space:normal!important}article>.tl:first-child{border-top:0}
+.tl b,.tl small{display:block;line-height:1.3}.tl small{font-size:16px;color:var(--mute)}.tl strong{color:var(--link);white-space:nowrap}
 .old{background:#ffd21f;color:#141519;border-radius:14px;padding:12px 16px;margin:12px 0}
 """
+CSS_OF = {
+    "voda": """.btl{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:5px;min-height:62px;margin:12px 0 4px}.btl svg{width:30px;height:58px}.btl .t{align-self:center;font-weight:700}
+.stp{display:grid;grid-template-columns:54px 64px 54px;justify-content:center;align-items:center;gap:6px 14px;margin-top:12px;font-weight:600}.stp>span{grid-column:1/-1}.stp button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--link);font:inherit;font-size:28px;font-weight:700;line-height:1;cursor:pointer}.stp output{font-size:26px;font-weight:700}
+.sum{font-size:21px;margin-top:10px!important}.sum b{font-size:30px;color:var(--link)}""",
+    "transport": """.st2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.st2>div{padding:12px 6px;border-radius:14px;background:#ffffff24;line-height:1.25}.st2 b{display:block;font-size:36px;line-height:1.1}
+.rs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:10px 0 4px}.rs .r{width:calc(25% - 7.5px)}@media(min-width:620px){.rs .r{width:calc(12.5% - 8.8px)}}
+.r{height:52px;padding:0;border:0;border-radius:13px;background:#2a76bd;color:#fff;font:inherit;font-size:24px;font-weight:700;cursor:pointer}.r.t{background:#1f8a5e}
+.r[aria-pressed=true]{outline:4px solid #ffd21f;outline-offset:2px}.r.off{filter:grayscale(.85);opacity:.65}.warn{padding:8px 12px;border-radius:12px;border:2px solid #d9822b;margin:8px 0!important}
+#mine{padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);margin:14px 0}#mine b{font-size:21px}#mine button{display:block;margin:6px auto 0;min-height:44px;background:none;border:0;color:var(--link);font:inherit;font-size:17px;text-decoration:underline;cursor:pointer}article h3{margin-top:16px}""",
+    "robota": """.job{display:block;padding:14px;color:inherit;text-decoration:none}.job .top{display:flex;flex-direction:column;align-items:center;gap:8px}.big .job .ico{width:32px;height:32px;font-size:18px}.job b{overflow-wrap:anywhere;display:block;font-size:19px;line-height:1.3;text-wrap:balance}.job small{display:block;font-size:16px;line-height:1.3;color:var(--mute);margin-top:3px}article.j{padding:0}
+.pay{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:12px;font-size:16px;color:var(--mute)}.pay>span{white-space:nowrap}.pay strong{font-size:23px;color:var(--ink);line-height:1.2}.bar{display:block;height:10px;margin-top:6px;border-radius:9px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--c),var(--c2))}
+.job em{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-style:normal;font-weight:700;color:var(--link);font-size:18px}.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.st3>div{padding:10px 4px;border-radius:14px;background:#ffffff24;font-size:16px;line-height:1.25}.st3 b{display:block;font-size:24px}
+.more{width:100%;min-height:54px}""",
+    "telefony": """.sos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.sos a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:18px;color:#fff;text-decoration:none;text-align:center;line-height:1.2;font-size:17px;white-space:normal!important}.sos a:first-child{grid-column:1/-1}.sos .e{font-size:32px;line-height:1}.big .sos a{gap:0 6px;padding:12px 8px}.big .sos .e{font-size:26px}.sos .dim{opacity:.35}.sos a>span{text-wrap:balance}.sos b{display:block;font-size:30px;line-height:1}.sos small{font-size:15px;opacity:.95}
+.s112{background:linear-gradient(135deg,#2c4fb8,#5c80e8)}.s101{background:linear-gradient(135deg,#a83a1c,#cf5a2c)}.s102{background:linear-gradient(135deg,#1d4f8f,#2f78c4)}.s103{background:linear-gradient(135deg,#a82f4c,#cc4c69)}.s104{background:linear-gradient(135deg,#0d6d76,#1a8d95)}@media(min-width:620px){.sos{grid-template-columns:repeat(4,1fr)}}""",
+    "vyplaty": "", "oholoshennia": """.note{position:relative;margin:22px 0 14px;padding-top:24px}.note::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 3px,var(--c2) 4px);box-shadow:0 3px 4px #0005}.stepn{counter-reset:n}.stepn .box::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;font-weight:700;font-size:21px}.stepn .box{font-size:16px;padding:12px 6px}""",
+}
+JS_OF = {
+    "voda": """(function(){var p=2,d=3,B='<svg viewBox="0 0 30 58"><path d="M11 9h8v5c5 2 8 5 8 10v28a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V24c0-5 3-8 8-10z" fill="#4aa3e8" fill-opacity=".55" stroke="#4aa3e8" stroke-width="2"/><path d="M4 28h22v23a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d8fe0"/><rect x="9" y="3" width="12" height="6" rx="2" fill="#1f6fb8"/></svg>',$=function(i){return document.getElementById(i)},w=function(n,a,b,c){var x=n%100,y=n%10;return x>10&&x<20?c:y==1?a:y>1&&y<5?b:c};
+function r(){var l=p*d*3,n=Math.ceil(l/6);$('wp').textContent=p;$('wd').textContent=d;$('wl').textContent=l+' '+w(l,'літр','літри','літрів');$('wn').textContent=n+' '+w(n,'бутель','бутлі','бутлів')+' по 6 літрів';$('wb').innerHTML=B.repeat(Math.min(n,14))+(n>14?'<span class="t">і ще '+(n-14)+'</span>':'')}
+$('calc').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var k=+b.dataset.n;if(b.dataset.k=='p')p=Math.max(1,Math.min(8,p+k));else d=Math.max(1,Math.min(7,d+k));r()});r()})();""",
+    "transport": """(function(){var K='gpv-route',m=document.getElementById('mine'),D=m.dataset,bs=[].slice.call(document.querySelectorAll('.r')),F=function(){return D.back&&bs.some(function(b){return b.dataset.r==v&&b.classList.contains('off')})},nm=function(v){return(v[0]=='t'?'Тролейбус':'Автобус')+' №'+v.slice(1)},v='';
+try{v=localStorage.getItem(K)||''}catch(e){}if(!/^[bt]\\d{1,3}[а-яіa-z]?$/i.test(v))v='';
+function r(p){var on=bs.some(function(b){var t=b.dataset.r==v;b.setAttribute('aria-pressed',t);return t})||bs.some(function(b){return b.dataset.r==v}),h=document.createElement('b'),s=document.createElement('div');bs.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.r==v)});m.textContent='';
+if(!v){h.textContent='Натисніть свій маршрут';s.textContent='Запам’ятаємо його й покажемо відповідь одразу.'}else{h.textContent='⭐ '+nm(v)+': '+(!on?'немає у списку':v[0]=='t'&&D.stop?'рух призупинено':F()?'ще не повідомляли, що їздить':'є у списку');
+s.textContent=!on?'У повідомленні ХМВА за '+D.day+' його немає.':v[0]=='t'&&D.stop?'Повідомлення ХМВА о '+D.stop+'. Їдьте автобусом.':F()?'Повідомлення ХМВА о '+D.back+'.':'За повідомленням ХМВА на '+D.day+'.'}
+m.append(h,s);if(v){var c=document.createElement('button');c.type='button';c.textContent='Забути маршрут';c.onclick=function(){v='';try{localStorage.removeItem(K)}catch(e){}r()};m.append(c)}
+if(p){m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}}
+bs.forEach(function(b){b.onclick=function(){v=b.dataset.r;try{localStorage.setItem(K,v)}catch(e){}r(1)}});r()})();""",
+    "robota": """(function(){var N=8,c='',s='d',all=0,L=document.getElementById('jobs'),A=[].slice.call(L.children),M=document.getElementById('more'),q=function(x){return[].slice.call(document.querySelectorAll(x))};
+function r(){var n=0,X=A.slice().sort(function(a,b){return s=='p'?b.dataset.p-a.dataset.p||a.dataset.i-b.dataset.i:a.dataset.i-b.dataset.i});X.forEach(function(e){L.append(e);var ok=!c||e.dataset.c==c;e.hidden=!ok||(!all&&n>=N);if(ok)n++});M.hidden=all||n<=N;M.textContent='Показати ще '+(n-N);
+q('[data-f]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.f==c)});q('[data-s]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.s==s)})}
+q('[data-f]').forEach(function(b){b.onclick=function(){c=b.dataset.f;all=0;r()}});q('[data-s]').forEach(function(b){b.onclick=function(){s=b.dataset.s;all=0;r()}});M.onclick=function(){all=1;r()};var h=function(){var m=/^#k-(\\w+)$/.exec(location.hash),b=m&&document.querySelector('[data-f="'+m[1]+'"]');if(b){b.click();b.scrollIntoView({block:'center'})}};addEventListener('hashchange',h);r();h()})();""",
+    "vyplaty": """(function(){var B=[].slice.call(document.querySelectorAll('[data-w]')),C=[].slice.call(document.querySelectorAll('.fold[data-for]')),G=[].slice.call(document.querySelectorAll('.gr0'));
+function r(w){B.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.w==w)});C.forEach(function(e){e.hidden=!!w&&(' '+e.dataset.for+' ').indexOf(' '+w+' ')<0});G.forEach(function(g){g.hidden=!g.querySelector('.fold:not([hidden])')})}
+B.forEach(function(b){b.onclick=function(){r(b.getAttribute('aria-pressed')=='true'?'':b.dataset.w)}});var h=function(){var m=/^#w-(\\w+)$/.exec(location.hash),b=m&&document.querySelector('[data-w="'+m[1]+'"]');r(b?m[1]:'');if(b)b.scrollIntoView({block:'center'})};addEventListener('hashchange',h);h()})();""",
+    "telefony": """(function(){var f=document.getElementById('find'),D=[].slice.call(document.querySelectorAll('.fold')),n=document.getElementById('none'),z=function(t){return t.toLowerCase().replace(/[’'ʼ]/g,'').replace(/ё/g,'е')},
+S={'газ':'104','полиц':'поліц','скорая':'швидка','пожар':'пожеж','больниц':'лікарн','врач':'лікар','свет':'обленерго','світло':'обленерго','вода':'водоканал','отоплен':'тепло','опален':'тепло','лифт':'ліфт','почта':'пошт','банк':'банки','интернет':'інтернет','поезд':'поїзд','пенси':'пенсі','субсиди':'субсиді','такси':'таксі','налог':'податк','паспорт':'паспорт'};
+f.oninput=function(){var q=z(f.value.trim()),d=q.replace(/\\D/g,''),k=q.length>2?Object.keys(S).filter(function(x){return x.indexOf(q)==0||q.indexOf(x)==0}).map(function(x){return S[x]}):[],any=0,
+H=function(t,a){return t.indexOf(q)>=0||(d.length>2&&a.getAttribute('href').replace(/\\D/g,'').indexOf(d)>=0)||k.some(function(x){return t.indexOf(x)>=0})},E=[].slice.call(document.querySelectorAll('.sos a')),
+e=E.filter(function(a){return q&&H(z(a.textContent),a)});E.forEach(function(a){a.classList.toggle('dim',!!e.length&&e.indexOf(a)<0)});any=e.length;
+D.forEach(function(s){var h=z(s.querySelector('summary').textContent),A=[].slice.call(s.querySelectorAll('.tl')),y=A.filter(function(a){return!q||H(z(a.textContent),a)});
+if(!y.length&&(h.indexOf(q)>=0||k.some(function(x){return h.indexOf(x)>=0})))y=A;A.forEach(function(a){a.hidden=y.indexOf(a)<0});s.hidden=!y.length;s.open=!!q&&!!y.length;any+=y.length});n.hidden=!!any};
+if(f.value)f.oninput()})();""",
+    "oholoshennia": """(function(){var B=[].slice.call(document.querySelectorAll('[data-k]')),G=[].slice.call(document.querySelectorAll('[data-g]')),k='';B.forEach(function(b){b.onclick=function(){k=k==b.dataset.k?'':b.dataset.k;B.forEach(function(x){x.setAttribute('aria-pressed',x.dataset.k==k)});G.forEach(function(g){g.hidden=!!k&&g.dataset.g!=k})}})})();""",
+}
 # the only script: a page opened from memory says so, and a page left open is loaded again when the person comes back to it
 JS = """(function(){var d=document.body.dataset.day,t=Date.now(),k=function(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv'}).format(new Date())};
 try{if(d&&d<k())document.getElementById('old').hidden=false}catch(e){}
@@ -49,7 +91,11 @@ def day(iso):
 
 
 def tel(name, note, num, shown):
-    return f'<a class="tl" href="tel:{E(num)}"><span><b>{E(name)}</b><small>{E(note)}</small></span><strong>{E(shown)}</strong></a>'
+    return f'<a class="tl" href="tel:{E(num)}">{look.CALL}<span><b>{E(name)}</b><small>{E(note).replace('ID-', 'ID‑')}</small><strong>{E(shown)}</strong></span></a>'
+
+
+def tiles(xs, cls="g2"):
+    return f'<div class="{cls}">' + "".join(f'<div class="box"><span class="ico">{i}</span><span><b>{E(b)}</b>{" " if t else ""}<small>{E(t)}</small></span></div>' for i, b, t in xs) + "</div>"
 
 
 def phones():
@@ -82,6 +128,7 @@ def post_text(p, n=600):
     import news
     t = re.sub(r"\s+", " ", re.sub(r"#[^\W\d]\w*", " ", bot.city_text(p, n + 200)))
     t = re.sub(r"^[^\w«\"(]+", "", re.sub(r"^\W*UPD\s*:\s*", "", t, flags=re.I)).strip()
+    t = re.sub(r"^До уваги,? (?:херсонців|пасажирів|мешканців)[^.!]{0,20}[!.]\s*|\s*(?:Стежте|Слід\w+) за (?:нашими )?(?:оновленнями|новинами)\.?$", "", t.strip(), flags=re.I)      # words that say nothing
     return news.cut(t, n), bool(news.DANGER.search(p.get("text") or ""))
 
 
@@ -93,7 +140,7 @@ def latest(nj, kind):
 def post_card(p, head):
     t, war = post_text(p)
     link = "" if war else f' · <a href="{E(p.get("url") or "")}" target="_blank" rel="noopener">у Telegram</a>'
-    return f'<article class="lead bad"><b class="big">{E(head)}</b><p>{E(t)}</p><p class="when">ХМВА, {day(p["d"])} о {E(p.get("at") or "")}{link}</p></article>'
+    return f'<article class="lead bad"><span class="ico">⚠️</span><b class="big">{E(head)}</b><p>{E(t)}</p><p class="when">ХМВА, {day(p["d"])} {mova.ob("о " + E(p.get("at") or ""))}{link}</p></article>'
 
 
 def voda(nj, today, ph):
@@ -101,7 +148,7 @@ def voda(nj, today, ph):
     if p:
         top = post_card(p, "Новина про воду")
     elif nj.get("date") == today:
-        top = (f'<article class="lead"><b class="big">Повідомлень про перебої немає</b><p>Станом на {day(today)} ХМВА не повідомляла про перебої з водою в Херсоні. '
+        top = (f'<article class="lead"><span class="ico">💧</span><b class="big">Повідомлень про перебої немає</b><p>Станом на {day(today)} ХМВА не повідомляла про перебої з водою в Херсоні. '
                "Якщо води немає саме у вас, телефонуйте у водоканал.</p></article>")
     else:
         top = '<article class="lead"><b class="big">Немає води?</b><p>Телефонуйте у водоканал: там знають, що сталося і коли дадуть воду.</p></article>'
@@ -109,14 +156,42 @@ def voda(nj, today, ph):
     return top + f"""
 <h2>Куди дзвонити</h2><p>Натисніть на номер, і телефон сам його набере.</p>
 <article>{rows(ph["city"], "Водоканал", "Тепло")}{"".join(tel(n, "показники й рахунки, щодня 8:00–17:00", t, v) for n, _, t, v in ph["pg1"] if n.startswith("Водоканал"))}</article>
-<h2>Показники лічильника</h2><p>Передавайте щомісяця, навіть якщо водою тимчасово не користуєтеся.</p>
-<article><ul><li>Кабінет: <a href="https://water.kherson.ua/new_cabinet/" target="_blank" rel="noopener">water.kherson.ua/new_cabinet</a></li>
-<li>Бот у Telegram: <a href="https://t.me/GKH_IN_UA_BOT" target="_blank" rel="noopener">@GKH_IN_UA_BOT</a></li>
-<li>Телефон або Viber: <a href="tel:+380956400907">095 640 09 07</a>, щодня 8:00–17:00</li></ul></article>
-<h2>Коли води немає</h2><p>Кілька простих порад.</p>
-<article><ul><li>Закрийте крани, щоб не залити сусідів, коли воду дадуть.</li><li>Вимкніть бойлер і пральну машину.</li>
-<li>Коли вода піде, злийте першу, каламутну. Для пиття і їжі кип’ятіть.</li><li>Тримайте вдома запас: 3 літри питної води на людину на день.</li></ul></article>
+<h2 id="zapas">Скільки води запасти?</h2><p>3 літри питної води на людину на день.</p>
+<article><div id="calc" data-js hidden><div class="stp"><span>Людей</span><button type="button" data-k="p" data-n="-1" aria-label="Менше людей">−</button><output id="wp">2</output><button type="button" data-k="p" data-n="1" aria-label="Більше людей">+</button></div>
+<div class="stp"><span>Днів</span><button type="button" data-k="d" data-n="-1" aria-label="Менше днів">−</button><output id="wd">3</output><button type="button" data-k="d" data-n="1" aria-label="Більше днів">+</button></div>
+<p class="sum" aria-live="polite">Потрібно <b id="wl">18 літрів</b><br><span id="wn">3 бутлі по 6 літрів</span></p><div class="btl" id="wb" aria-hidden="true"></div></div>
+<noscript><p>На двох людей на три дні: 18 літрів, це 3 бутлі по 6 літрів.</p></noscript></article>
+<h2 id="nema">Коли води немає</h2><p>Чотири прості речі.</p>
+{tiles([("🚰", "Закрийте крани", "щоб не залити сусідів, коли воду дадуть"), ("🔌", "Вимкніть бойлер", "і пральну машину"), ("🟤", "Злийте першу воду", "вона буває каламутна"), ("♨️", "Кип’ятіть", "воду для пиття і їжі")], "g2 w4")}
+<h2 id="pokaznyky">Показники лічильника</h2><p>Передавайте щомісяця, навіть якщо водою тимчасово не користуєтеся.</p>
+<div class="g3"><a class="box" href="https://water.kherson.ua/new_cabinet/" target="_blank" rel="noopener"><span class="ico">💻</span><b>Кабінет</b><small>на сайті водоканалу</small></a>
+<a class="box" href="https://t.me/GKH_IN_UA_BOT" target="_blank" rel="noopener"><span class="ico">✈️</span><b>Бот</b><small>у Telegram</small></a>
+<a class="box" href="tel:+380956400907"><span class="ico">📞</span><b>Телефон</b><small>або Viber</small></a></div>
 """ + (("<h2>Опалення</h2><p>Остання офіційна новина.</p>" + post_card(heat, "Новина про тепло")) if heat else "")
+
+
+def trol_stop(nj, today):
+    """The time of today's last word about the trolleybuses, if it says that they stand; "" if they go or nothing was said."""
+    ps = [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today and re.search(r"тролейбус|електротранспорт|🚎", p.get("text") or "", re.I)]
+    if not ps:
+        return ""
+    p = max(ps, key=lambda p: p.get("at") or "")
+    t = nj.get("transport") or {}
+    if t.get("d") == today and (t.get("at") or "") > (p.get("at") or ""):
+        return ""
+    x = p["text"].lower()
+    return (p.get("at") or "") if re.search(r"призупин|зупинен|не курсу", x) and not re.search(r"відновлено|відновив|відновили|частково|(?<!не )курсують", x) else ""
+
+
+def trol_back(nj, today):
+    """(time, routes) when today's last word about the trolleybuses says that only some routes go again; else ("", [])."""
+    ps = [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today and re.search(r"тролейбус|електротранспорт|🚎", p.get("text") or "", re.I)]
+    p, t = max(ps, key=lambda p: p.get("at") or "", default=None), nj.get("transport") or {}
+    if not p or (t.get("d") == today and (t.get("at") or "") > (p.get("at") or "")) or not re.search(r"відновлено|відновив|відновили", p["text"], re.I):
+        return "", []
+    said = set(re.findall(r"\d{1,3}", re.sub(r"\d{1,2}:\d{2}|\d+\s*(?:одиниц|тролейбус|машин|вагон)\w*", " ", p["text"], flags=re.I)))      # «4 одиниці» is not route 4
+    on = [x for x in t.get("trol") or [] if x in said]
+    return (p.get("at") or "", on) if 0 < len(on) < len(t.get("trol") or []) else ("", [])
 
 
 def transport(nj, today, ph):
@@ -127,45 +202,77 @@ def transport(nj, today, ph):
         out += post_card(ups[-1], "Зміни в русі сьогодні" if len(ups) == 1 else "Остання зміна в русі")
     if t.get("d") and (t.get("bus") or t.get("trol")):
         now_ = t["d"] == today
-        nums = lambda xs: '<ul class="ns">' + "".join(f"<li>{E(x)}</li>" for x in xs) + "</ul>"  # noqa: E731
+        stop = trol_stop(nj, today) if now_ else ""
+        back, on = trol_back(nj, today) if now_ else ("", [])
+        no = lambda k, x: k == "t" and (stop or back and x not in on)  # noqa: E731
+        nums = lambda xs, k: '<div class="rs">' + "".join(f'<button type="button" class="r {k}{" off" if no(k, x) else ""}" data-r="{k}{E(x)}" aria-label="{"Тролейбус" if k == "t" else "Автобус"} {E(x)}">{E(x)}</button>' for x in xs) + "</div>"  # noqa: E731
         head = f"Маршрути на {day(t['d'])}" if now_ else f"Маршрути за {day(t['d'])}"
+        st = "".join(f"<div><b>{t[n]}</b>{w}</div>" for n, w in (("nb", mova.plural(t.get("nb") or 0, "автобус", "автобуси", "автобусів")), ("nt", mova.plural(t.get("nt") or 0, "тролейбус", "тролейбуси", "тролейбусів"))) if t.get(n))
         out += f'<article class="lead"><b class="big">{head}</b>' + ("" if now_ else "<p>Сьогоднішні з’являться тут, щойно їх оголосить ХМВА, зазвичай близько 8:30.</p>")
+        out += (f'<div class="st2">{st}</div>' if st else "") + (f"<p>❗ {E(t['note'])}</p>" if t.get("note") else "")
+        out += f'<p class="when">ХМВА, {day(t["d"])} {mova.ob("о " + E(t.get("at") or ""))} · <a href="{E(t.get("url") or "")}" target="_blank" rel="noopener">у Telegram</a></p></article>'
+        out += f'<div id="mine" data-js data-day="{day(t["d"])}" data-stop="{E(stop)}" data-back="{E(back)}" aria-live="polite" hidden></div><article>'
         if t.get("bus"):
-            out += "<h3>Автобуси" + (f" · {t['nb']} на лінії" if t.get("nb") else "") + "</h3>" + nums(t["bus"])
+            out += "<h3>🚌 Автобуси</h3>" + nums(t["bus"], "b")
         if t.get("trol"):
-            out += "<h3>Тролейбуси" + (f" · {t['nt']} на лінії" if t.get("nt") else "") + "</h3>" + nums(t["trol"])
-        if t.get("note"):
-            out += f"<p>❗ {E(t['note'])}</p>"
-        out += (f'<p class="when">ХМВА, {day(t["d"])} о {E(t.get("at") or "")} · <a href="{E(t.get("url") or "")}" target="_blank" rel="noopener">у Telegram</a></p></article>')
+            out += "<h3>🚎 Тролейбуси</h3>" + (f'<p class="warn">Рух призупинено, повідомлення ХМВА {mova.ob("о " + E(stop))}</p>' if stop else "") + nums(t["trol"], "t") + (f'<p class="when">{mova.ob("О " + E(back))} повідомили, що їздять {", ".join("№" + E(x) for x in on)}. Про інші ще не повідомляли.</p>' if back else "")
+        out += "</article>"
     else:
         out += '<article class="lead"><b class="big">Маршрути з’являться зранку</b><p>ХМВА оголошує їх щодня, зазвичай близько 8:30.</p></article>'
     return out + f"""
-<h2>Соціальне таксі</h2><p>Безплатно для літніх і маломобільних людей.</p>
+<h2 id="taksi">Соціальне таксі</h2><p>Безплатно для літніх і маломобільних людей.</p>
 <article>{rows(ph["pg2"], "Соціальне таксі")}</article>
-<h2>Виїхати з міста</h2><p>Поїзди й безплатна евакуація.</p>
+<h2 id="vyizd">Виїхати з міста</h2><p>Поїзди й безплатна евакуація.</p>
 <article>{rows(ph["pg3"], "Укрзалізниця")}{rows(ph["pg2"], "Евакуація")}</article>
-<article><h3>Коли рух змінюється</h3><p>Тролейбуси зупиняються, якщо немає струму в контактній мережі. Тоді зважайте на автобуси. Зміни протягом дня з’являються на цій сторінці вгорі.</p></article>
+<article><h3>Коли рух змінюється</h3><p>Тролейбуси зупиняються, якщо немає струму в контактній мережі. Тоді їдьте автобусом. Зміни протягом дня з’являються на цій сторінці вгорі.</p></article>
 """
+
+
+JOBS = {"tech": ("🔧", "Ремонт і техніка"), "drive": ("🚚", "Водії й машиністи"), "office": ("💼", "Офіс"), "med": ("🩺", "Медицина"), "make": ("🧵", "Виробництво"), "help": ("🛟", "Допомога людям"), "other": ("📋", "Інше")}
+JOB_RE = [("drive", r"водій|машиніст|тракторист|кермувальник"), ("office", r"спеціаліст|інспектор|економіст|бухгалтер|юрист|юрисконсульт|адміністратор|експерт|касир|діловод|секретар|оператор|менеджер|начальник|архіваріус"),
+          ("med", r"лікар|медичн|медсестр|фельдшер|санітар|фармац|акушер|лаборант"), ("help", r"рятувальник|психолог|соціальн\w* (?:робітник|працівник)|вихователь|вчитель|пожежн"),
+          ("tech", r"електро|зварн|слюсар|монтер|монтаж|інженер|енергет|токар|механік|технік|столяр|сантехн|маляр|муляр|покрівельник"), ("make", r"швач|розкрій|технолог|продав|кухар|пекар|прибираль|двірник|озелен|вантажник|комірник|різнороб|сторож")]
+
+
+def job_kind(title):
+    return next((k for k, r in JOB_RE if re.search(r, title.lower().replace("e", "е"))), "other")
+
+
+def pay_max(j):
+    return max([int(x) for x in re.findall(r"\d{4,6}", re.sub(r"(?<=\d)[ \u00a0](?=\d{3})", "", j.get("pay") or ""))] or [0])
 
 
 def robota(nj, today, ph):
     cap = lambda x: x[:1].upper() + x[1:]  # noqa: E731
     js = nj.get("jobs") or []
 
-    def one(j):
+    top = max([pay_max(j) for j in js] or [0])
+
+    def one(i, j):
         org = re.sub(r"^МКП «Виробниче управління водопровідно.*$", "Херсонський водоканал", j.get("org") or "")
+        org = re.sub(r"^Комунальне підприємство\b", "КП", org)
         title = re.sub(r"(?<=\d)-(?=\d)", "\u2011", j.get("title") or "")
         title = re.sub(r"(?<=[а-яіїєґ]) ?- ?(?=[а-яіїєґ])", "-", title)   # «екскаватора - навантажувача»
         title = re.sub(r"^[Ee](?=[а-яіїєґ])", "е", title)
-        return (f'<article><a class="job" href="{E(j["url"])}" target="_blank" rel="noopener"><b>{E(cap(title))}</b><span>{E(org)}</span>' +
-                (f"<strong>{E(re.sub(r'(?<!\d)(\d{2})(\d{3})(?!\d)', r'\1 \2', re.sub(r'\s*[-–]\s*', ' – ', j['pay'])))}</strong>" if j.get("pay") else "") + f'<span>{day(j["d"])} <em>Опис і як подати резюме</em></span></a></article>')
-    a, b = [j for j in js if j.get("src") != "rk"], [j for j in js if j.get("src") == "rk"]
-    out = f'<article class="lead"><b class="big">Вакансій: {len(js)}</b><p>Лише місто Херсон, за останні два тижні. Натисніть на вакансію, щоб побачити опис і контакти.</p></article>' if js else ""
-    if a:
-        out += '<h2>Від громади</h2><p>Комунальні підприємства й установи. Джерело: <a href="https://t.me/robotaKS" target="_blank" rel="noopener">канал Херсонської громади</a>.</p>' + "".join(map(one, a))
-    if b:
-        out += f'<h2>Інші вакансії</h2><p>Джерело: канал <a href="{RK}" target="_blank" rel="noopener">«Рекрутинг Херсон та область»</a>. Умови уточнюйте в роботодавця.</p>' + "".join(map(one, b))
-    if not js:
+        c, m, new = job_kind(title), pay_max(j), " · нова сьогодні" if j["d"] == today else ""
+        pay = re.sub(r"(?<!\d)(\d{2})(\d{3})(?!\d)", r"\1 \2", re.sub(r"\s*[-–]\s*", " – ", j.get("pay") or ""))
+        money = f'<span class="pay"><strong>{E(pay)}</strong><span>{"нова сьогодні" if j["d"] == today else day(j["d"])}</span></span>' + (f'<span class="bar" aria-hidden="true"><i style="width:{round(100 * m / top)}%"></i></span>' if m and top else "") if pay else ""
+        return (f'<article class="j" data-i="{i}" data-c="{c}" data-p="{m}"><a class="job" href="{E(j["url"])}" target="_blank" rel="noopener"><span class="top"><span class="ico">{JOBS[c][0]}</span>'
+                f'<span><b>{E(cap(title))}</b><small>{E(org)}{"" if pay else " · " + day(j["d"]) + new}</small></span></span>{money}<em>Опис і контакти</em></a></article>')
+    js = sorted(js, key=lambda j: j["d"], reverse=True)
+    out = ""
+    if js:
+        ms, n = [m for m in map(pay_max, js) if m], sum(j["d"] == today for j in js)
+        num = lambda x: f"{x:,}".replace(",", " ")  # noqa: E731
+        box = [(len(js), mova.plural(len(js), "вакансія", "вакансії", "вакансій"))] + ([(n, mova.plural(n, "нова", "нові", "нових") + " сьогодні")] if n else []) + ([(num(max(ms)), "грн, найбільша")] if ms else [])
+        have = [(k, sum(job_kind(j.get("title") or "") == k for j in js)) for k in JOBS]
+        out = ('<article class="lead"><b class="big">Лише місто Херсон</b><p>Свіжі вакансії за два тижні.</p><div class="st3">' + "".join(f"<div><b>{a}</b>{b}</div>" for a, b in box) + "</div></article>"
+               f'<h2>Що шукаєте?</h2><div class="chips" data-js hidden><button type="button" class="chip" data-f="" aria-pressed="true">Усі <small>{len(js)}</small></button>' +
+               "".join(f'<button type="button" class="chip" data-f="{k}" aria-pressed="false">{JOBS[k][0]} {JOBS[k][1]} <small>{v}</small></button>' for k, v in have if v) + "</div>"
+               '<div class="g2" data-js hidden><button type="button" class="chip" data-s="d" aria-pressed="true">Спершу нові</button><button type="button" class="chip" data-s="p" aria-pressed="false">Більша зарплата</button></div>'
+               f'<div id="jobs">{"".join(one(i, j) for i, j in enumerate(js))}</div><button type="button" class="btn more" id="more" hidden></button>'
+               f'<p class="when">Джерела: <a href="https://t.me/robotaKS" target="_blank" rel="noopener">канал Херсонської громади</a> і <a href="{RK}" target="_blank" rel="noopener">«Рекрутинг Херсон та область»</a><br>Умови уточнюйте в роботодавця.</p>')
+    else:
         out += f'<article class="lead"><b class="big">Вакансії в Telegram</b><p><a href="https://t.me/robotaKS">Канал громади</a> · <a href="{RK}">Рекрутинг Херсон</a></p></article>'
     return out + f"""
 <h2>Центр зайнятості</h2><p>Підбір роботи, навчання, допомога по безробіттю.</p>
@@ -179,14 +286,21 @@ def telefony(nj, today, ph):
            ("Документи, пенсія, податки", "Держпослуги й районні адміністрації.", "pg1"), ("Лікарні й допомога", "Лікар, соціальне таксі, евакуація, юрист, психолог.", "pg2"),
            ("Пошта й поїзди", "Посилки, пенсія на пошті, квитки.", "pg3"), ("Банки", "Загубили картку або не проходить оплата.", "pg4"),
            ("Мобільний зв’язок", "Баланс, тариф, немає зв’язку.", "pg5"), ("Домашній інтернет", "Ремонт, тариф, немає зв’язку.", "pg6")]
-    nav = "".join(f'<a href="#t{i}">{E(h)}</a>' for i, (h, _, _) in enumerate(sec, 1))
-    return ("<p>Натисніть на номер, і телефон сам його набере.</p>" + f'<nav aria-label="Розділи телефонів">{nav}</nav>' +
-            "".join(f'<h2 id="t{i}">{E(h)}</h2><p>{E(s)}</p><article>{rows(ph[k])}</article>' for i, (h, s, k) in enumerate(sec, 1)))
+    ic = {"power": "⚡", "city": "🛠️", "pg1": "📄", "pg2": "🏥", "pg3": "📦", "pg4": "💳", "pg5": "📱", "pg6": "🌐"}
+    em = {"112": "🆘", "101": "🚒", "102": "🚓", "103": "🚑", "104": "🔥"}
+    sos = "".join(f'<a class="s{E(t)}" href="tel:{E(t)}"><span class="e">{em[t]}</span><span><b>{E(v)}</b>{E(n)}{f" <small>· {E(x)}</small>" if t == "112" else ""}</span></a>' for n, x, t, v in ph["sos"])
+    return (f'<h2 id="t1">Екстрені, цілодобово</h2><p>Натисніть, і телефон сам набере номер.</p><div class="sos">{sos}</div>'
+            '<h2>Кому подзвонити?</h2><p>Виберіть розділ або напишіть, що шукаєте.</p><div data-js hidden><input class="find" id="find" type="search" placeholder="🔎 Лікарня, газ, банк…" aria-label="Пошук телефону" autocomplete="off"></div>' +
+            "".join(f'<details class="fold" id="t{i}"><summary><span class="ico">{ic[k]}</span><span>{E(h)}<small>{E(s)}</small></span></summary><div class="in">{rows(ph[k])}</div></details>' for i, (h, s, k) in enumerate(sec, 1) if k != "sos") +
+            '<p class="none" id="none" hidden>Такого номера в нас немає. Спробуйте інше слово або зателефонуйте 112, якщо потрібна термінова допомога.</p>')
+
+
+WHO = {"pens": ("👵", "Пенсія"), "kids": ("👶", "Діти"), "komun": ("🏠", "Комуналка"), "vpo": ("🧳", "Переїзд, ВПО"), "war": ("🧱", "Постраждали"), "doc": ("🪪", "Документи")}
 
 
 def vyplaty(nj, today, ph):
     d = json.loads((Path(__file__).parent / "city_aid.json").read_text(encoding="utf-8"))
-    out, nav = "", ""
+    out, seen = "", set()
     for s in d["sections"]:
         body = ""
         for x in s["items"]:
@@ -195,13 +309,17 @@ def vyplaty(nj, today, ph):
             pts = "".join(f"<li>{E(p)}</li>" for p in x["points"])
             calls = "".join(tel(*c) for c in x.get("tel", []))
             src = " · ".join(f'<a href="{E(u)}" target="_blank" rel="noopener">{E(n)}</a>' for n, u in x["src"])
-            body += (f'<article id="{x["id"]}"><h3>{E(x["t"])}</h3>' + (f"<p>{E(x['b'])}</p>" if x.get("b") else "") + f"<ul>{pts}</ul>{calls}"
-                     f'<p class="when">Перевірено {day(x["checked"])} {x["checked"][:4]} · {src}</p></article>')
+            nb = lambda v: re.sub(r"(?<=\d) (?=\d{3}|₴)", "\u00a0", v)  # noqa: E731  «50 000 ₴» stays on one line
+            seen |= set(x.get("who", []))
+            tag = f'<span class="tag{" no" if x.get("closed") else ""}">{E(nb(x["sum"]))}</span>' if x.get("sum") else ""
+            body += (f'<details class="fold" id="{x["id"]}" data-for="{" ".join(x.get("who", []))}"><summary><span class="ico">{x.get("ic", "📄")}</span><span>{E(nb(x["t"]))}{tag}</span></summary><div class="in">' + (f"<p>{E(x['b'])}</p>" if x.get("b") else "") + f"<ul>{pts}</ul>{calls}"
+                     f'<p class="when">Перевірено {day(x["checked"])} {x["checked"][:4]} · {src}</p></div></details>')
         if body:
-            nav += f'<a href="#{s["id"]}">{E(s["n"])}</a>'
-            out += f'<h2 id="{s["id"]}">{E(s["h"])}</h2><p>{E(s["p"])}</p>{body}'
-    return (f'<nav aria-label="Розділи">{nav}</nav><article><h3>Обережно, шахраї</h3><p>Держава не просить переказати гроші, щоб отримати виплату. Нікому не кажіть код із SMS, CVV і PIN картки. '
-            "Не заходьте в банк чи Дію за посиланням із повідомлення.</p></article>" + out +
+            out += f'<section class="gr0"><h2 id="{s["id"]}">{E(s["h"])}</h2><p>{E(s["p"])}</p>{body}</section>'
+    who = "".join(f'<button type="button" class="box" data-w="{k}" aria-pressed="false"><span class="ico">{i}</span><b>{n}</b></button>' for k, (i, n) in WHO.items() if k in seen)
+    return (f'<h2>Що вас стосується?</h2><p>Натисніть, і лишиться тільки потрібне.</p><div class="g3" data-js hidden>{who}</div>' + out +
+            '<article class="lead bad"><span class="ico">🛑</span><b class="big">Обережно, шахраї</b><p>Держава не просить переказати гроші, щоб отримати виплату. Нікому не кажіть код із SMS, CVV і PIN картки. '
+            "Не заходьте в банк чи Дію за посиланням із повідомлення.</p></article>" +
             f'<h2>Не знаєте, куди звернутися?</h2><p>Порадять безплатно.</p><article>{rows(ph["pg1"], "Урядова", "Пенсійний", "ЦНАП")}{rows(ph["pg2"], "Правова")}</article>')
 
 
@@ -209,26 +327,29 @@ def oholoshennia(nj, today, ph):
     import notices
     f = ROOT / "notices.json"
     xs = [x for x in (json.loads(f.read_text(encoding="utf-8")).get("items") or [] if f.exists() else []) if x.get("k") in notices.KINDS]
-    add = (f'<article class="lead"><b class="big">Подати оголошення</b><p>Безплатно, через нашого бота в Telegram. Без адреси й телефону: люди відповідають через бота, їхні повідомлення бачите тільки ви.</p>'
+    add = (f'<article class="lead"><span class="ico">📌</span><b class="big">Подати оголошення</b><p>Безплатно, через нашого бота в Telegram. Без адреси й телефону: люди відповідають через бота, їхні повідомлення бачите тільки ви.</p>'
            f'<p><a class="btn" href="{BOT}ogo" target="_blank" rel="noopener">Подати оголошення</a></p></article>')
     if not xs:
-        return (add + "<h2>Оголошень поки немає</h2><p>Будьте першими: продайте, віддайте або знайдіть майстра.</p>" + RULES)
-    out = add
+        return (add + "<h2>Оголошень поки немає</h2><p>Будьте першими.</p>" + tiles([(i, n, KIND_NOTE[k]) for k, (i, n) in notices.KINDS.items()], "g3") + HOW + RULES)
+    ks = [(k, sum(x["k"] == k for x in xs)) for k in notices.KINDS]
+    out = add + (f'<div class="g{sum(n > 0 for _, n in ks)}" data-js hidden>' + "".join(f'<button type="button" class="box" data-k="{k}" aria-pressed="false"><span class="ico">{notices.KINDS[k][0]}</span><b>{E(notices.KINDS[k][1])}</b><small>{n}</small></button>' for k, n in ks if n) + "</div>" if sum(n > 0 for _, n in ks) > 1 else "")
     for k, (ic, n) in notices.KINDS.items():
         mine = [x for x in xs if x["k"] == k]
         if mine:
-            out += f'<h2>{ic} {E(n)}</h2><p>{len(mine)} на сайті.</p>' + "".join(
-                f'<article id="o{int(x["id"])}"><p>{E(x["t"])}</p><p class="when">{day(x["d"])}</p>'
-                f'<div class="row"><a href="{BOT}og_{int(x["id"])}" target="_blank" rel="noopener">Відповісти через бота</a></div></article>' for x in mine)
-    return out + RULES
+            out += f'<section data-g="{k}"><h2>{ic} {E(n)}</h2><p>{len(mine)} на сайті.</p>' + "".join(
+                f'<article class="note" id="o{int(x["id"])}"><p>{E(x["t"])}</p><p class="when">{day(x["d"])}</p>'
+                f'<div class="row"><a href="{BOT}og_{int(x["id"])}" target="_blank" rel="noopener">Відповісти через бота</a></div></article>' for x in mine) + "</section>"
+    return out + HOW + RULES
 
 
 BOT = "https://t.me/svitlokherson_bot?start="
+KIND_NOTE = {"sell": "речі, техніку, меблі", "give": "безплатно сусідам", "master": "ремонт, допомога"}
+HOW = """
+<h2>Як це працює</h2><p>Усе безплатно.</p>
+<div class="g3 stepn"><div class="box">Напишіть боту</div><div class="box">Ми перевіримо</div><div class="box">Відповіді бачите тільки ви</div></div>"""
 RULES = """
 <h2>Щоб усе було безпечно</h2><p>Кожне оголошення перевіряємо перед публікацією.</p>
-<article><ul><li>Не платіть наперед незнайомим людям.</li><li>Нікому не кажіть код із SMS, CVV і PIN картки.</li><li>Адресу називайте лише людині, з якою домовилися.</li>
-<li>Щось не так? Натисніть «Відповісти через бота», там є кнопка «Поскаржитися».</li></ul></article>
-"""
+""" + tiles([("💸", "Не платіть наперед", "незнайомим людям"), ("🔐", "Коди нікому", "код із SMS, CVV і PIN картки"), ("🏠", "Адресу не пишіть", "називайте лише тому, з ким домовилися"), ("🚩", "Щось не так?", "Натисніть «Відповісти через бота», там є «Поскаржитися»")], "g2 w4")
 
 HEAD = {
     "voda": ("Вода в Херсоні сьогодні: перебої, телефони водоканалу", "Вода в Херсоні",
@@ -255,10 +376,10 @@ HEAD = {
 def page(key, nj, today, ph, links):
     title, h1, desc, sub = HEAD[key]
     url = f"{misto.SITE}{key}.html"
-    nav = "".join(f'<a href="{k}.html"' + (' aria-current="page"' if k == key else "") + f">{i} {n}</a>" for k, i, n in PAGES)
+    body = globals()[key](nj, today, ph)
     live = f' data-day="{today}"' if key in ("voda", "transport", "robota") else ""
     old = f'<p class="old" id="old" hidden>Це дані за {day(today)}. <a href="{key}.html" style="color:inherit">Оновити</a></p>' if live else ""
-    return f"""<!DOCTYPE html>
+    return look.line(f"""<!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
@@ -271,30 +392,31 @@ def page(key, nj, today, ph, links):
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 {misto.THEME}
 <style>
-{CSS}</style>
+{CSS}{CSS_OF[key]}</style>
 </head>
-<body{live}>
+<body class="k-{key}"{live}>
 <header><div><a class="back" href="./">← Чи є світло за вашою адресою</a>
-<h1>{E(h1)}</h1><p>{E(sub)}</p></div></header>
+<h1>{E(h1)}</h1><p>{E(sub)}</p></div>{look.SKYLINE}</header>
 <main>
-<nav class="city" aria-label="Місто">{nav}</nav>
+{look.nav(key)}
 {old}
-{globals()[key](nj, today, ph)}
+{body}
+{look.old_kherson(key, links['chat'])}
 <section class="end"><h2>Новини міста щодня</h2><p>Зранку світло, вода, транспорт і погода одним повідомленням.</p>
 <div class="btns"><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="misto.html">Історії Херсона</a></div>
 <p>Помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>. Сайт неофіційний, безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p></section>
 </main>
-{"<script>" + JS + "</script>" if live else ""}
+<script>{look.BASE_JS}{look.OLD_JS}{JS_OF[key] if key != "transport" or 'id="mine"' in body else ""}{JS if live else ""}</script>
 </body>
 </html>
-"""
+""")
 
 
 def build(nj=None, today=None):
     today = today or datetime.datetime.now(KYIV).date().isoformat()
     nj = json.loads((ROOT / "news.json").read_text(encoding="utf-8")) if nj is None else nj
     links, ph = json.loads((Path(__file__).parent / "links.json").read_text(encoding="utf-8")), phones()
-    return {k: page(k, nj, today, ph, links) for k, _, _ in PAGES}
+    return {k: page(k, nj, today, ph, links) for k, _ in PAGES}
 
 
 def main():

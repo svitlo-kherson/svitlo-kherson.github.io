@@ -127,7 +127,7 @@ def after():
             print(k, "службовий рядок", i)
             call("deleteMessage", chat_id="@" + name, message_id=i)
     bot.TOKEN = TOK
-    owner = next(int(x.split("#")[0]) for x in (Path(__file__).resolve().parent / "admins.txt").read_text().split() if x.split("#")[0].isdigit())
+    owner = next(iter(bot.admins()))
     bot.greet(owner)
     m = bot.api("sendMessage", chat_id=owner, text="🎨 Перевірка кольорів кнопок: синя, червона й зелена.", reply_markup={"inline_keyboard": [
         [{"text": "🗓 Мій графік", "callback_data": "g_1.1"}], [{"text": "❤️ Підтримати", "url": bot.JAR}]]})

@@ -33,7 +33,7 @@ if not t or "0 800 503 753" not in t[0] or "Моя субсидія" not in t[0]
     bad.append(("docs pension", t))
 sent.clear()
 bot.docs_tip(st, msg("Треба зробити ID-картку і довідку", 50), TP)
-if not texts() or "063 267 95 26" not in texts()[0]:
+if not texts() or "050 315 75 98" not in texts()[0]:
     bad.append(("docs id", texts()))
 sent.clear()
 if bot.docs_tip(st, msg("Де оформити субсидію? І пенсію чомусь не принесли", 50), TP) or texts():

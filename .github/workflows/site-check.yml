@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     # Кожен крок має свій ліміт, а разом вони менші за ліміт усього запуску. Це важливо: крок, що не вклався у час, — це «failure»,
     # і повідомлення надсилається; а коли обривається весь запуск, GitHub вважає його «cancelled» і «Повідомити про проблему» пропускає.
-    # Додаєте крок чи збільшуєте ліміт — збільшіть і цей. Звичайний запуск — близько 10 хв.
-    timeout-minutes: 37
+    # Додаєте крок чи збільшуєте ліміт — збільшіть і цей. Звичайний запуск — близько 13 хв.
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -44,11 +44,16 @@ jobs:
       - name: Встановити браузер
         id: setup
         timeout-minutes: 5
-        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || (sleep 30 && python -m playwright install --with-deps chromium))
+        # 31.12: сервер пакетів Ubuntu віддавав шрифти 5 хвилин, і перевірка впала через нього. Системні бібліотеки для Chromium на
+        # машинах GitHub уже є, тож пакети (шрифти) — скільки встигне за 90 с, а сам браузер ставиться завжди
+        run: |
+          pip install playwright==1.63.0
+          timeout 90 python -m playwright install-deps chromium || echo "системні пакети не встигли, йдемо далі"
+          python -m playwright install chromium || (sleep 30 && python -m playwright install chromium)
       # touch *.done — крок дійшов до кінця (навіть із помилкою); немає файлу — його обірвано, про це буде рядок у повідомленні
       - name: Перевірити сторінку
         id: site
-        timeout-minutes: 10
+        timeout-minutes: 18     # 31.12: сторінка виросла, крок триває 8,5 хв (зранку — 7); з 10 хв повільна машина обривала б його даремно
         run: |
           rc=0; python scripts/site_check.py || rc=$?
           touch site.done; exit $rc

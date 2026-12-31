@@ -46,7 +46,7 @@ NUMBERS = [
     ("Немає води", "066 040 01 32", "Водоканал. Назвіть адресу й скажіть, відколи немає води."),
     ("Холодні батареї", "067 174 88 42", "Тепло й гаряча вода. Спершу спитайте сусідів: якщо холодно в усіх — так і скажіть."),
     ("Пенсія й субсидія", "0 800 503 753", "Пенсійний фонд. Підготуйте паспорт і податковий номер — можуть спитати."),
-    ("Паспорт і довідки", "063 267 95 26", "ЦНАП Херсон: паспорт, ID-картка, реєстрація місця проживання. Спершу уточніть, які документи взяти."),
+    ("Паспорт і довідки", "050 315 75 98", "ЦНАП Херсон: паспорт, ID-картка, реєстрація місця проживання. Спершу уточніть, які документи взяти."),
     ("Юрист безплатно", "0 800 213 103", "Безоплатна правова допомога: спадщина, житло, документи, виплати."),
     ("Шукаю роботу", "0 800 219 730", "Центр зайнятості: вакансії, навчання, допомога по безробіттю."),
 ]
@@ -293,7 +293,7 @@ def run(st, now=None, send=None):
     day, chan = now.date(), bot.channel_name()
     if day.weekday() != 6 or not FROM <= now.hour < TILL or not chan or not ON or day.day == 1 or (day.month, day.day) in rubric.GREETING:
         return
-    if day.isoformat() in bot.HOLIDAYS:                     # the holiday post is today's one; this kind keeps its turn for the next Sunday
+    if day.isoformat() in bot.HOLIDAYS or rubric.ON and rubric.greeting(day):                     # the holiday post is today's one; this kind keeps its turn for the next Sunday
         return
     r = st.setdefault("sun", {})
     if r.get("d") == day.isoformat() or st.get("auto_off") or bot.AB_NOW.get("why") or st.get("vb_pic"):

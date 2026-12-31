@@ -67,7 +67,7 @@ check("with a підчерга it is a report", "1.1" in chat("1.1 немає с
 # «where is there light» is answered in the general talk too, once in half an hour
 for t in ("Хоть где есть свет", "Где свет есть"):
     for th in (None, 8):
-        check("where", "по місту" in chat(t, th), t, th)
+        check("where", "в місті" in chat(t, th), t, th)
 st = {"reports": [], "grp": {}}
 chat("Где свет есть", None, st)
 check("once", chat("Хоть где есть свет", None, st) == "")

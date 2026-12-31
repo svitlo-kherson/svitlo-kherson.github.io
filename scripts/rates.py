@@ -4,6 +4,8 @@
   usd, eur, usd_prev, eur_prev, date  - official NBU rate (and the day before)
   banks.privat.usd = [buy, sell]      - PrivatBank, cash in branches
   banks.mono.usd   = [buy, sell]      - monobank, card
+  banks_d.<bank>             - the day the bank last answered (an old answer is not shown as today's)
+  hist = {days: ["01.12", ...], usd: [...], eur: [...]} - the NBU rate for the last 30 days, for the small chart
   "buy" is what the bank pays you for 1 USD, "sell" is what you pay the bank.
 
 Every source is optional: if one fails, the others (or the old values) stay.
@@ -57,6 +59,19 @@ def mono():
     return out
 
 
+def history(old, day, now, days=30):
+    """The last 30 days: what is already saved stays, only the missing days are asked for. A failure keeps the old chart."""
+    have = {d: (u, e) for d, u, e in zip(old.get("iso") or [], old.get("usd") or [], old.get("eur") or [])}
+    have[day.isoformat()] = (round(now["USD"], 4), round(now["EUR"], 4))
+    want = [day - datetime.timedelta(days=i) for i in range(days - 1, -1, -1)]
+    for d in want:
+        if d.isoformat() not in have:
+            _, v = nbu(d)
+            have[d.isoformat()] = (round(v["USD"], 4), round(v["EUR"], 4))
+    return {"iso": [d.isoformat() for d in want], "days": [f"{d:%d.%m}" for d in want],
+            "usd": [have[d.isoformat()][0] for d in want], "eur": [have[d.isoformat()][1] for d in want]}
+
+
 def main():
     try:
         old = json.loads(OUT.read_text(encoding="utf-8"))
@@ -70,16 +85,23 @@ def main():
         data.update({"date": day,
                      "usd": round(now["USD"], 4), "usd_prev": round(prev["USD"], 4),
                      "eur": round(now["EUR"], 4), "eur_prev": round(prev["EUR"], 4)})
+        try:
+            data["hist"] = history(old.get("hist") or {}, d, now)
+        except Exception as e:  # noqa: BLE001
+            print(f"NBU history: skipped ({e})")
     except Exception as e:  # noqa: BLE001
         print(f"NBU: skipped ({e})")
-    banks = dict(old.get("banks") or {})
+    banks, seen = dict(old.get("banks") or {}), dict(old.get("banks_d") or {})
     for name, fn in (("privat", privat), ("mono", mono)):
         try:
             banks[name] = fn()
+            seen[name] = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
         except Exception as e:  # noqa: BLE001
             print(f"{name}: skipped ({e})")
     if banks:
         data["banks"] = banks
+    if seen:
+        data["banks_d"] = seen
     if data == old:
         print("rates: no change")
         return 0

@@ -72,7 +72,7 @@ def parse(text):
     if MEET.search(both):
         return None, "Не кличемо людей в одне місце: без «приходьте», відкриттів, ярмарків і роздач. Напишіть, як замовити чи зателефонувати."
     if bot.war_kind({"text": both}, bot.topics()):
-        return None, "У тексті є те, чого не публікуємо з безпеки. Напишіть інакше."
+        return None, "У тексті є те, чого не публікуємо з міркувань безпеки. Напишіть інакше."
     return {"n": n, "t": t, "c": c}, ""
 
 
@@ -102,7 +102,7 @@ def live(st, place, day):
     r, d = st.get("rk") or {}, day.isoformat()
     if not ON or r.get("off"):
         return []
-    return [(i, e) for i, e in sorted((r.get("ads") or {}).items(), key=lambda x: int(x[0])) if e["s"] == "on" and place in e["p"] and e["d0"] <= d <= e["d1"]]
+    return [(i, e) for i, e in sorted((r.get("ads") or {}).items(), key=lambda x: int(x[0])) if e["s"] == "on" and not e.get("try") and place in e["p"] and e["d0"] <= d <= e["d1"]]
 
 
 def quiet(st, day):
@@ -150,6 +150,9 @@ def run(st, now=None):
     for h in [h for h, w in (r.get("w") or {}).items() if t - w["at"] > WAIT]:
         r["w"].pop(h)
     ads = r.get("ads") or {}
+    if not ON:
+        for e in ads.values():
+            e["try"] = 1                          # put while it is switched off: a trial, it must not come out by itself later
     for i in [i for i, e in ads.items() if e["s"] == "draft" and t - e["at"] > 86400 or e["s"] == "on" and e["d1"] < (day - datetime.timedelta(days=60)).isoformat()]:
         ads.pop(i)
     publish(st, now)
@@ -290,7 +293,7 @@ def tap(st, cb):
         if not e["p"] or full:
             _say(chat, "Оберіть хоча б одне місце." if not e["p"] else f"Уже {SAME} рекламодавці: {', '.join(full)}. Приберіть одного або зніміть позначку.")
             return
-        e.update(s="on", d0=day.isoformat(), d1=d1)
+        e.update(s="on", d0=day.isoformat(), d1=d1, **({} if ON else {"try": 1}))
         publish(st)
         _say(chat, f"✅ Стоїть до {_d(d1)}." if ON else "✅ Збережено як пробу. 🔒 Показ вимкнено, тому люди цього не бачать.", [B("🗑 Прибрати", f"rk:del:{i}")])
     elif act == "del":

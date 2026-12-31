@@ -13,8 +13,8 @@ python3 scripts/city_pages.py || git checkout -q -- $PAGES
 # "light": only today's announcements were checked — commit only if they changed,
 # so the site isn't rebuilt every 5 minutes for nothing
 if [ "${1:-}" = "light" ]; then
-  [ -n "$(git status --porcelain -- news.json tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json notices.json ads.json ics img/vb $PAGES)" ] || exit 0
-  git add news.json $PAGES; for f in tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json notices.json; do [ -f "$f" ] && git add "$f"; done
+  [ -n "$(git status --porcelain -- news.json tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json notices.json ads.json scripts/admins.txt ics img/vb $PAGES)" ] || exit 0
+  git add news.json $PAGES; for f in tg.json reports.json bot.json alert.json owner.json mode.json misses.json learned.json queries.json notices.json scripts/admins.txt; do [ -f "$f" ] && git add "$f"; done
   [ -d ics ] && git add -A ics
   git add -A -- ads.json 2>/dev/null || true      # comes and goes with the advertising (ads.py)
   [ -d img/vb ] && git add -A img/vb
@@ -26,6 +26,7 @@ if [ "${1:-}" = "light" ]; then
   done
   exit 1
 fi
+python3 scripts/misto.py || echo "сторінка «Наш Херсон» не оновилась"      # a new text every day (rubric.py)
 MSG="Перевірено $NOW"
 if ! git diff --quiet -- data.json index.html || [ -n "$(git status --porcelain -- next.json)" ]; then
   MSG="ГПВ: оновлено графік $NOW"
@@ -54,7 +55,7 @@ PY
     esac
   fi
 fi
-git add data.json index.html checked.json $PAGES
+git add data.json index.html checked.json misto.html misto-arkhiv.html $PAGES
 [ -f sitemap.xml ] && git add sitemap.xml
 [ -f rates.json ] && git add rates.json
 [ -f tg.json ] && git add tg.json
