@@ -13,6 +13,9 @@ import sys
 import urllib.parse
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import city_look as look  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "https://svitlo-kherson.github.io/"
 PAGE = SITE + "misto.html"
@@ -70,9 +73,17 @@ article>ul+.tl{border-top:0;padding-top:16px}article .big+h3,article .big+p+h3{m
 .xmas header,.xmas .xh{position:relative;overflow:hidden;--fl:#ffffffc9}.xmas header{padding-top:34px}.xmas header>div{position:relative;z-index:1}
 .xmas header::before,.xmas .xh::before{content:"";position:absolute;left:0;right:0;top:0;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22104%22 height=%2220%22 viewBox=%220 0 104 20%22%3E%3Cpath d=%22M0 1Q13 13 26 1Q39 13 52 1Q65 13 78 1Q91 13 104 1%22 fill=%22none%22 stroke=%22%237a8291%22 stroke-width=%221.3%22/%3E%3Ccircle cx=%2213%22 cy=%2212.5%22 r=%227%22 fill=%22%234aa8ff%22 opacity=%22.22%22/%3E%3Crect x=%2211.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2213%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%234aa8ff%22/%3E%3Ccircle cx=%2239%22 cy=%2212.5%22 r=%227%22 fill=%22%2335c98a%22 opacity=%22.22%22/%3E%3Crect x=%2237.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2239%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%2335c98a%22/%3E%3Ccircle cx=%2265%22 cy=%2212.5%22 r=%227%22 fill=%22%23ff7ab8%22 opacity=%22.22%22/%3E%3Crect x=%2263.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2265%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%23ff7ab8%22/%3E%3Ccircle cx=%2291%22 cy=%2212.5%22 r=%227%22 fill=%22%23a78bfa%22 opacity=%22.22%22/%3E%3Crect x=%2289.4%22 y=%226.6%22 width=%223.2%22 height=%223%22 fill=%22%2359616f%22/%3E%3Cellipse cx=%2291%22 cy=%2212.8%22 rx=%223.1%22 ry=%224.2%22 fill=%22%23a78bfa%22/%3E%3C/svg%3E") 50% 0/104px 20px repeat-x}
 .xmas header::after,.xmas .xh::after{content:"";position:absolute;left:0;right:0;bottom:0;top:-270px;pointer-events:none;background-image:radial-gradient(circle at 64px 159px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 188px 206px,var(--fl) 2.8px,#0000 3.6px),radial-gradient(circle at 43px 50px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 9px 209px,var(--fl) 2.4px,#0000 3.2px),radial-gradient(circle at 208px 34px,var(--fl) 2px,#0000 2.8px),radial-gradient(circle at 137px 188px,var(--fl) 2.4px,#0000 3.2px),radial-gradient(circle at 203px 92px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 71px 113px,var(--fl) 1.7px,#0000 2.5px),radial-gradient(circle at 216px 137px,var(--fl) 2.4px,#0000 3.2px),radial-gradient(circle at 133px 131px,var(--fl) 2px,#0000 2.8px),radial-gradient(circle at 67px 246px,var(--fl) 2.4px,#0000 3.2px);background-size:240px 270px;animation:xsn 17s linear infinite}
-@keyframes xsn{to{transform:translate3d(0,270px,0)}}@media(prefers-reduced-motion:reduce){.xmas header::after,.xmas .xh::after{display:none}}"""
+@keyframes xsn{to{transform:translate3d(0,270px,0)}}@media(prefers-reduced-motion:reduce){.xmas header::after,.xmas .xh::after{display:none}}""" + look.CSS
 
 
+CSS_M = """nav.tabs:not(.city){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}nav.n4.tabs:not(.city),nav.n2.tabs:not(.city){grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs:not(.city) a{flex-direction:column;gap:5px;padding:12px 4px;background:var(--card);border-radius:16px;min-height:96px}nav.tabs a[aria-current]{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff}nav.tabs a[aria-current] small{color:#fff}
+.tab article,#day-1{position:relative;padding-top:18px;border-top:5px solid var(--c2)}details[open] p{animation:up .3s ease-out}
+"""
+# one section at a time; a link to a card or a section opens the section it is in
+TABS = """(function(){var T=[].slice.call(document.querySelectorAll('.tab')),L=[].slice.call(document.querySelectorAll('.tabs a')),
+S=function(t){T.forEach(function(x){x.hidden=x!=t});L.forEach(function(a){if(a.hash=='#'+t.querySelector('h2').id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')})},
+G=function(go){var e=location.hash.length>1&&document.getElementById(location.hash.slice(1)),t=e&&e.closest('.tab');if(t){S(t);if(go)e.scrollIntoView()}else if(go!==2)S(T[0])};
+if(T.length){L.forEach(function(a){a.addEventListener('click',function(ev){ev.preventDefault();history.replaceState(null,'',a.hash);S(document.getElementById(a.hash.slice(1)).closest('.tab'))})});G(1);addEventListener('hashchange',function(){G(2)})}})();"""
 JS = """document.querySelectorAll('[data-sh]').forEach(function(b){b.onclick=function(){
  var a=document.getElementById(b.dataset.sh),u=location.origin+location.pathname+'#'+b.dataset.sh,h=a.querySelector('h3'),t=h?h.textContent:a.querySelector('p').textContent;
  if(navigator.share){navigator.share({title:t,text:t,url:u}).catch(function(){});return}
@@ -171,13 +182,14 @@ def archive(d, today):
 {CSS}
 </style>
 </head>
-<body>
+<body class="k-misto">
 <header><div><a class="back" href="misto.html">← Наш Херсон</a>
-<h1>Раніше на сайті</h1><p>{E(desc)}</p></div></header>
+<h1>Раніше на сайті</h1><p>{E(desc)}</p></div>{look.s_misto()}</header>
 <main>
 <nav aria-label="Розділи">{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
 </main>
+<script>{look.BASE_JS}</script>
 </body>
 </html>
 """
@@ -186,10 +198,10 @@ def archive(d, today):
 def page(d, links, today):
     out = out_by(today)
     parts = [p for p in PARTS if out[p[3]]]
-    nav = "".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, _, n in parts)
+    nav = "".join(f'<a class="box" href="#{i}"><span class="ico">{h.split(" ")[0]}</span><b>{E(n)}</b><small>{len(out[k])}</small></a>' for i, h, _, k, n in parts)
     more = lambda i, k: f'<p class="old"><a class="btn" href="misto-arkhiv.html#{i}">Показати старіші</a></p>\n' if len(out[k]) > SHOW else ""  # noqa: E731
-    body = today_block(today) + "\n".join(f'<h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") +
-                                          "\n".join(card(f"{k}-{n + 1}", d[k][n]) for n in out[k][:SHOW]) + "\n" + more(i, k) for i, h, p, k, _ in parts)
+    body = today_block(today) + f'<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") +
+                                          "\n".join(card(f"{k}-{n + 1}", d[k][n]) for n in out[k][:SHOW]) + "\n" + more(i, k) + "</section>" for i, h, p, k, _ in parts)
     desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
     return f"""<!DOCTYPE html>
 <html lang="uk">
@@ -204,15 +216,13 @@ def page(d, links, today):
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 {THEME}
 <style>
-{CSS}
-</style>
+{CSS}{CSS_M}</style>
 </head>
-<body>
+<body class="k-misto">
 <header><div><a class="back" href="./">← Графік світла за адресою</a>
-<h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div></header>
+<h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.s_misto()}</header>
 <main>
-<nav class="city" aria-label="Місто"><a href="voda.html">💧 Вода</a><a href="transport.html">🚌 Транспорт</a><a href="robota.html">💼 Робота</a><a href="vyplaty.html">📄 Виплати</a><a href="telefony.html">📞 Телефони</a><a href="oholoshennia.html">📌 Оголошення</a></nav>
-<nav aria-label="Розділи">{nav}</nav>
+{look.nav()}
 {body}
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
 <div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
@@ -220,6 +230,8 @@ def page(d, links, today):
 <p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p></section>
 </main>
 <script>
+{look.BASE_JS}
+{TABS}
 {JS}
 </script>
 </body>

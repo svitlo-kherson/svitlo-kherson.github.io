@@ -7,3 +7,9 @@ _OB = re.compile(r"(?<![\w'’])([оО])(?=[ \u00a0](?:<b>)?11:\d\d)")
 
 def ob(t):
     return _OB.sub(r"\1б", t or "")
+
+
+def plural(n, one, few, many):
+    """1 тролейбус, 2 тролейбуси, 5 тролейбусів — the word alone."""
+    a, b = n % 100, n % 10
+    return many if 10 < a < 20 or b in (0, 5, 6, 7, 8, 9) else one if b == 1 else few
