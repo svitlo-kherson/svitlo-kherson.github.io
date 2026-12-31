@@ -168,7 +168,7 @@ def archive(d, today):
                 f'<article id="{k}-{n + 1}">' + (f"<h3>{E(d[k][n]['t'])}</h3>" if d[k][n].get("t") else "") + f"<p>{E(d[k][n]['b'])}</p>" +
                 (f"<details><summary>Показати відповідь</summary><p>{E(d[k][n]['a'][:1].upper() + d[k][n]['a'][1:])}</p></details>" if "a" in d[k][n] else "") + "</article>" for n in old))
     desc = "Усі історії про Херсон, слова, поради, загадки й ігри, які вже виходили."
-    return f"""<!DOCTYPE html>
+    return look.line(f"""<!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
@@ -184,7 +184,7 @@ def archive(d, today):
 </head>
 <body class="k-misto">
 <header><div><a class="back" href="misto.html">← Наш Херсон</a>
-<h1>Раніше на сайті</h1><p>{E(desc)}</p></div>{look.s_misto()}</header>
+<h1>Раніше на сайті</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
 <main>
 <nav aria-label="Розділи">{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
@@ -192,7 +192,7 @@ def archive(d, today):
 <script>{look.BASE_JS}</script>
 </body>
 </html>
-"""
+""")
 
 
 def page(d, links, today):
@@ -203,7 +203,7 @@ def page(d, links, today):
     body = today_block(today) + f'<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") +
                                           "\n".join(card(f"{k}-{n + 1}", d[k][n]) for n in out[k][:SHOW]) + "\n" + more(i, k) + "</section>" for i, h, p, k, _ in parts)
     desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
-    return f"""<!DOCTYPE html>
+    return look.line(f"""<!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="utf-8">
@@ -220,7 +220,7 @@ def page(d, links, today):
 </head>
 <body class="k-misto">
 <header><div><a class="back" href="./">← Графік світла за адресою</a>
-<h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.s_misto()}</header>
+<h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.SKYLINE}</header>
 <main>
 {look.nav()}
 {body}
@@ -236,7 +236,7 @@ def page(d, links, today):
 </script>
 </body>
 </html>
-"""
+""")
 
 
 def build(today):
