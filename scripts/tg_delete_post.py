@@ -7,6 +7,9 @@ The chat copies the bot remembers (bot.json → cfw) are deleted by their number
 import json, os, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import adminids  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 TOK = os.environ.get("TELEGRAM_TOKEN", "").strip()
 
@@ -29,7 +32,7 @@ def main():
     links = json.loads((ROOT / "scripts" / "links.json").read_text())
     ch = links["channel"].rstrip("/").split("/")[-1]
     chat = "@" + links["chat"].rstrip("/").split("/")[-1]
-    admin = next(int(x.split("#")[0]) for x in (ROOT / "scripts" / "admins.txt").read_text().split() if x.split("#")[0].isdigit())
+    admin = next(iter(adminids.ids(TOK)))
     for m in sorted(want):
         r = call("deleteMessage", chat_id="@" + ch, message_id=m)
         print(f"канал #{m}:", "видалено" if r.get("ok") else r.get("description"))

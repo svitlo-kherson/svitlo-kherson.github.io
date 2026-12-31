@@ -1,0 +1,126 @@
+"""«✍️ Адміністратору»: one text goes to the administrator, the answer comes back from the bot; limits, blocking; encrypted ids in admins.txt.
+Run: python scripts/test_letters.py"""
+import json
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import adminids  # noqa: E402
+import bot  # noqa: E402
+
+OWN, ANN, BOB = 111222333, 700800900, 700800901
+sent, bad = [], []
+
+
+def api(method, **k):
+    sent.append((method, k))
+    return {"message_id": 100 + len(sent)}
+
+
+bot.greet = lambda chat, *a, **k: api("sendMessage", chat_id=chat, text="hello")
+bot.api, bot.admins, bot._news = api, lambda: {OWN}, lambda: {}
+st = {"reports": [], "sb": {}}
+to = lambda c: " ".join(k.get("text") or "" for _, k in sent if k.get("chat_id") == c)  # noqa: E731
+
+
+def ok(name, cond):
+    if not cond:
+        bad.append(f"{name}: {sent}"[:600])
+
+
+def say(uid, text="", **more):
+    sent.clear()
+    m = {"chat": {"id": uid, "type": "private"}, "from": {"id": uid, "first_name": "Ганна"}, "message_id": 5, **more}
+    bot.handle_private(st, {**m, "text": text} if text else m)
+
+
+def press(uid, data, mid=6):
+    sent.clear()
+    bot.handle_callback(st, {"id": "q", "from": {"id": uid}, "data": data, "message": {"chat": {"id": uid, "type": "private"}, "message_id": mid}})
+
+
+def letter(uid, text="У мене неправильна черга: на сайті 2.3, а вимикають як 4.1"):
+    say(uid, "/start lyst")
+    say(uid, text)
+
+
+# ---- there
+say(ANN, "✍️ Адміністратору")
+ok("the bot asks for the text", "Напишіть адміністратору" in to(ANN) and not to(OWN))
+say(ANN, "У мене неправильна черга: на сайті 2.3, а вимикають як 4.1 <b>")
+ok("the letter comes whole, the bot does not answer it itself", "неправильна черга" in to(OWN) and "&lt;b&gt;" in to(OWN) and "Ганна" in to(OWN) and "Передали" in to(ANN) and len(sent) == 2)
+kb = [b for _, k in sent if k["chat_id"] == OWN for b in k["reply_markup"]["inline_keyboard"][0]]
+ok("callback data fits 64 bytes and has no open id", all(len(b["callback_data"].encode()) <= 64 and str(ANN) not in b["callback_data"] for b in kb))
+reply, ban = (b["callback_data"] for b in kb)
+say(ANN, "Перекопська 146")
+ok("the next text is not a letter", not to(OWN))
+
+# ---- and back
+press(OWN, reply)
+ok("the answer is asked for", sent[-1][1]["reply_markup"].get("force_reply"))
+rt = {"message_id": 100 + len(sent), "text": "↩️ Напишіть відповідь."}
+say(OWN, "Дякую, виправимо", reply_to_message=rt)
+ok("the answer comes from the bot", "Дякую, виправимо" in to(ANN) and str(OWN) not in json.dumps([k for _, k in sent if k["chat_id"] == ANN]) and "Надіслано" in to(OWN))
+for k in ("voice", "document", "contact", "video_note"):
+    say(OWN, reply_to_message=rt, **{k: {"file_id": "F"}})
+    ok(f"{k} is not sent", not to(ANN) and not any(m == "copyMessage" for m, _ in sent) and "Не надіслано" in to(OWN))
+say(OWN, reply_to_message=rt, photo=[{"file_id": "F"}])
+ok("a photo is", any(m == "copyMessage" and k["chat_id"] == ANN for m, k in sent))
+press(ANN, "lt:w")
+say(ANN, "Дякую вам велике, чекаю")
+ok("the person answers by the button", "чекаю" in to(OWN))
+
+# ---- what is not a letter
+say(BOB, "/lyst")
+press(BOB, "lt:x")
+say(BOB, "Скільки коштує хліб на ринку сьогодні")
+ok("cancelled", "Лист" not in to(OWN))
+for t in ("немає світла", "Перекопська 146", "/zaraz", "🗓 Мій графік"):
+    say(BOB, "/lyst")
+    say(BOB, t)
+    ok(f"«{t}» is answered by the bot", "Лист" not in to(OWN) and to(BOB))
+    ok("and the waiting is over", not st["lt"]["w"])
+say(BOB, "/lyst")
+press(BOB, "ci_n_home")
+ok("another button ends the waiting", not st["lt"]["w"])
+say(BOB, "/lyst")
+st["lt"]["w"][bot.who(BOB)] = time.time() - 3600
+say(BOB, "Добрий вечір, маю питання щодо сайту")
+ok("too late", "Лист" not in to(OWN))
+for t, k in (("Дивіться https://x.ru тут", {}), ("щ" * 1600, {}), ("", {"voice": {"file_id": "F"}}), ("чуже повідомлення з каналу", {"forward_origin": {"type": "user"}})):
+    say(BOB, "/lyst")
+    say(BOB, t, **k)
+    ok(f"not passed on: {t[:20]} {k}", not to(OWN) and to(BOB))
+
+# ---- limit, blocking
+for _ in range(5):
+    letter(BOB)
+say(BOB, "/lyst")
+ok("five a day", "завтра" in to(BOB) and not to(OWN) and st["lt"]["n"][bot.who(BOB)][1] == 5)
+press(BOB, ban)
+ok("only the administrator blocks", not st["lt"].get("ban"))
+press(OWN, ban)
+say(ANN, "/lyst")
+ok("blocked", not to(OWN) and "не передаємо" in to(ANN))
+say(ANN, "Скільки коштує хліб на ринку сьогодні")
+ok("blocked: other messages are not passed on either", not to(OWN))
+press(OWN, ban.replace("lt:b", "lt:u"))
+letter(ANN)
+ok("unblocked", "Лист" in to(OWN))
+ok("nothing about it is open in bot.json", "lt" not in bot.seal(st) and str(OWN) not in json.dumps(bot.seal(st)))
+
+# ---- old records and admins.txt
+bot.STATE = Path(tempfile.mkdtemp()) / "bot.json"
+bot.STATE.write_text(json.dumps({"fw": {f"{OWN}:42": bot._enc(ANN)}}))
+s2 = bot.load()
+ok("old keys are replaced and still work", s2["fw"].keys() == {bot.fw_key(OWN, 42)})
+f = bot.STATE.with_name("admins.txt")
+f.write_text(f"# note\n{OWN}\n")
+ok("no token: left as it is", not adminids.seal("", f) and adminids.ids("", f) == {OWN})
+ok("sealed", adminids.seal("1:TOK", f) and str(OWN) not in f.read_text() and "# note" in f.read_text())
+ok("read back, once", adminids.ids("1:TOK", f) == {OWN} and not adminids.seal("1:TOK", f) and adminids.ids("2:OTHER", f) == set())
+
+print("\n".join(bad) if bad else "letters: all OK")
+sys.exit(bool(bad))

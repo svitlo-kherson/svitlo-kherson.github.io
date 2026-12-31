@@ -22,6 +22,7 @@ def main():
     bot.LEARNED = addr.LEARNED = tmp / "learned.json"
     bot.MISSES = tmp / "misses.json"
     sent = []
+    bot.admins = lambda: {1}
     bot.api = lambda m, **p: (sent.append((m, p)) or {"message_id": len(sent)})
     st = {"reports": [], "users": {}}
 
@@ -55,8 +56,7 @@ def main():
     out = bot.misses_out(st)
     check("misses.json says what happened", {x["q"]: x["status"] for x in out["streets"]}.get("перекопьскка") == "learned")
     # 4) an old (renamed) name does not look like the new one: it is learned only from RENAME_MIN different people, all going to one street
-    owner = next(iter(bot.admins()), None)
-    check("the owner's id is known (scripts/admins.txt)", owner is not None)
+    owner = 1
     for i, uid in enumerate((5101, 5102)):
         say(f"Гнилоплюйська {5 + i}", uid)
         say(f"Перекопська {146 + 4 * i}", uid)
