@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from PIL import Image, ImageDraw, ImageFont
 
 import brand
+import mova
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = Path(__file__).resolve().parent / "fonts"
@@ -116,7 +117,7 @@ def render(sub, now=None, data=None, news=None, address=""):
         d.text((W / 2, 592), "сьогодні більше відключень не видно", font=_font(36), fill=GREY, anchor="mm")
     if nxt is not None:
         word = "увімкнуть орієнтовно о " if off_now else ("наступне можливе — о " if state(nxt) == "mb" else "вимкнуть о ")
-        d.text((W / 2, 592), word + _T(nxt * 30), font=_font(36), fill="#f2efe4" if off_now else GREY, anchor="mm")
+        d.text((W / 2, 592), mova.ob(word + _T(nxt * 30)), font=_font(36), fill="#f2efe4" if off_now else GREY, anchor="mm")
     d.text((W / 2, 684), "Години сьогодні", font=_font(38, True), fill=INK, anchor="mm")
     cw, ch = (W - 128 - 11 * 10) / 12, 92
     col = {"off": INK, "mb": ORG, "on": YEL}
@@ -289,7 +290,7 @@ def render_announce_tall(items, day, at=""):
     d.text((W / 2, 190), "ХМВА оголосила", font=_font(66, True), fill=INK, anchor="mm")
     d.text((W / 2, 262), "відключення", font=_font(66, True), fill=INK, anchor="mm")
     y = 336
-    d.text((W / 2, y), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (f" · о {at}" if at else ""), font=_font(36), fill=GREY, anchor="mm")
+    d.text((W / 2, y), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (mova.ob(f" · о {at}") if at else ""), font=_font(36), fill=GREY, anchor="mm")
     y += 44
     for t, qs in rows:
         d.rounded_rectangle((36, y, W - 36, y + 120), 24, fill=INK)
@@ -324,7 +325,7 @@ def render_announce(items, day, at=""):
     d = ImageDraw.Draw(img)
     brand.top(img, 110)
     d.text((W / 2, 168), "ХМВА оголосила відключення", font=_font(58, True), fill=INK, anchor="mm")
-    d.text((W / 2, 228), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (f" · оголошення о {at}" if at else ""), font=_font(34), fill=GREY, anchor="mm")
+    d.text((W / 2, 228), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (mova.ob(f" · оголошення о {at}") if at else ""), font=_font(34), fill=GREY, anchor="mm")
     y = 276
     for t, qs in rows:
         d.rounded_rectangle((40, y, W - 40, y + 84), 20, fill=INK)

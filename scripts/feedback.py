@@ -5,7 +5,7 @@ Nothing under the answers about danger, violence, health troubles and death: nob
 Buttons: fb_y_TOPIC, fb_n_TOPIC; fb_ok — the «thank you» that replaces them. The totals go to the owner in «Тиждень у цифрах»."""
 import re
 
-NAMES = {"addr": "Адреса й графік", "when_on": "Коли дадуть світло", "schedule": "Графік", "imp": "Що зі світлом у підчерзі", "city": "Світло по місту",
+NAMES = {"addr": "Адреса й графік", "when_on": "Коли дадуть світло", "schedule": "Графік", "imp": "Що зі світлом у підчерзі", "city": "Світло в місті",
          "transport": "Транспорт", "water": "Вода", "heat": "Опалення", "gas": "Газ", "wx": "Погода", "rate": "Курс", "busy": "Не додзвонитися", "market": "Оренда, куплю"}
 SILENT = {"smert", "poraneni", "invalidnist"}
 _done = []                                             # (chat, message) of the last taps, in memory only: a double tap counts once

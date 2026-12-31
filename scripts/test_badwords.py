@@ -36,7 +36,7 @@ def say(uid, text, thread=8, reply=None):
 
 st = {"reports": [], "sb": {}, "grp": {}}
 calls, s1 = say(5, "бля, знову нема світла")
-if "deleteMessage" not in calls or "restrictChatMember" in calls or not any("без матів" in k.get("text", "") for m, k in s1):
+if "deleteMessage" not in calls or "restrictChatMember" in calls or not any("без лайки" in k.get("text", "") for m, k in s1):
     bad.append(("swearing: delete + note", calls))
 say(5, "пиздець")
 calls, _ = say(5, "заєбали")

@@ -17,6 +17,8 @@ import datetime, json, os, sys, urllib.parse, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import mova
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA, STATE = ROOT / "data.json", ROOT / "tg.json"
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -85,7 +87,7 @@ def qlist(qs):
 
 
 def hhmm(t):
-    return "опівночі (00:00)" if (t.hour, t.minute) == (0, 0) else f"о {t:%H:%M}"
+    return "опівночі (00:00)" if (t.hour, t.minute) == (0, 0) else mova.ob(f"о {t:%H:%M}")
 
 
 def state():

@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import misto  # noqa: E402
 import seo_day  # noqa: E402
+import mova  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -93,7 +94,7 @@ def latest(nj, kind):
 def post_card(p, head):
     t, war = post_text(p)
     link = "" if war else f' · <a href="{E(p.get("url") or "")}" target="_blank" rel="noopener">у Telegram</a>'
-    return f'<article class="lead bad"><b class="big">{E(head)}</b><p>{E(t)}</p><p class="when">ХМВА, {day(p["d"])} о {E(p.get("at") or "")}{link}</p></article>'
+    return f'<article class="lead bad"><b class="big">{E(head)}</b><p>{E(t)}</p><p class="when">ХМВА, {day(p["d"])} {mova.ob("о " + E(p.get("at") or ""))}{link}</p></article>'
 
 
 def voda(nj, today, ph):
@@ -136,7 +137,7 @@ def transport(nj, today, ph):
             out += "<h3>Тролейбуси" + (f" · {t['nt']} на лінії" if t.get("nt") else "") + "</h3>" + nums(t["trol"])
         if t.get("note"):
             out += f"<p>❗ {E(t['note'])}</p>"
-        out += (f'<p class="when">ХМВА, {day(t["d"])} о {E(t.get("at") or "")} · <a href="{E(t.get("url") or "")}" target="_blank" rel="noopener">у Telegram</a></p></article>')
+        out += (f'<p class="when">ХМВА, {day(t["d"])} {mova.ob("о " + E(t.get("at") or ""))} · <a href="{E(t.get("url") or "")}" target="_blank" rel="noopener">у Telegram</a></p></article>')
     else:
         out += '<article class="lead"><b class="big">Маршрути з’являться зранку</b><p>ХМВА оголошує їх щодня, зазвичай близько 8:30.</p></article>'
     return out + f"""
@@ -144,7 +145,7 @@ def transport(nj, today, ph):
 <article>{rows(ph["pg2"], "Соціальне таксі")}</article>
 <h2>Виїхати з міста</h2><p>Поїзди й безплатна евакуація.</p>
 <article>{rows(ph["pg3"], "Укрзалізниця")}{rows(ph["pg2"], "Евакуація")}</article>
-<article><h3>Коли рух змінюється</h3><p>Тролейбуси зупиняються, якщо немає струму в контактній мережі. Тоді зважайте на автобуси. Зміни протягом дня з’являються на цій сторінці вгорі.</p></article>
+<article><h3>Коли рух змінюється</h3><p>Тролейбуси зупиняються, якщо немає струму в контактній мережі. Тоді їдьте автобусом. Зміни протягом дня з’являються на цій сторінці вгорі.</p></article>
 """
 
 
