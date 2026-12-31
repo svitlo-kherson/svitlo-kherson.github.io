@@ -42,4 +42,16 @@ cw.run(st, D); cw.run(st, D)
 assert len(sent) == 1 and sent[0][1]["disable_notification"] and "share/url" in str(sent[0][1]["reply_markup"])
 b = bot.board_kb()["inline_keyboard"][-1][0]
 assert "Поділитися" in b["text"] and b["url"].startswith("https://t.me/share/url?url=https%3A%2F%2Ft.me%2F"), b
+
+# 2.01.2027, 18:30: one invitation in the chat, only after the weekly post itself
+bot._chat = lambda: "@chat"
+at = lambda h, m, d=2: datetime.datetime(2027, 1, d, h, m, tzinfo=bot.KYIV)  # noqa: E731
+sent.clear()
+cw.chat_invite({"cw": {"d": "2026-12-26", "mid": 5}}, at(18, 40))
+s2 = {"cw": {"d": "2027-01-02", "mid": 120}}
+cw.chat_invite(s2, at(18, 20)); cw.chat_invite(s2, at(21, 0)); cw.chat_invite(s2, at(18, 40, 9))
+bot.AB_NOW["why"] = "official"; cw.chat_invite(s2, at(18, 40)); bot.AB_NOW.clear()
+assert not sent, sent
+cw.chat_invite(s2, at(18, 40)); cw.chat_invite(s2, at(18, 42))
+assert len(sent) == 1 and sent[0][1]["chat_id"] == "@chat" and sent[0][1]["disable_notification"] and "/120" in str(sent[0][1]["reply_markup"]), sent
 print("city week: all OK")

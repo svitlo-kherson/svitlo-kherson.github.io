@@ -104,7 +104,29 @@ def run(st, now=None):
     t = text(st, now)
     s["d"] = day                              # before sending: never twice
     if t:
-        bot.api("sendMessage", chat_id="@" + name, text=t, disable_notification=True, reply_markup={"inline_keyboard": [[bot.share_button()]]})
+        m = bot.api("sendMessage", chat_id="@" + name, text=t, disable_notification=True, reply_markup={"inline_keyboard": [[bot.share_button()]]})
+        s["mid"] = (m or {}).get("message_id") if isinstance(m, dict) else None
+
+
+# ---------- one time, 2.01.2027 18:30: the neighbours' chat is told about the channel (the owner approved the text and the time on 31.12) ----------
+CHAT_DAY, CHAT_FROM, CHAT_TILL = "2027-01-02", (18, 30), 21
+CHAT_TEXT = ("🏙️ <b>Сьогодні в каналі вийшов перший «Тиждень у Херсоні»</b>\n\n"
+             "Коротко про місто: транспорт, нові вакансії й погода на наступні дні. Щосуботи о 18:00.\n\n"
+             "📷 А з 10 січня там з’являтимуться світлини старого Херсона, яким понад сто років.\n\n"
+             "У чаті цих дописів немає. Приходять без звуку.")
+
+
+def chat_invite(st, now=None):
+    """Only when the weekly post really went out: the button opens it."""
+    import bot
+    now = now or datetime.datetime.now(bot.KYIV)
+    s, day, chat, name = st.get("cw") or {}, now.date().isoformat(), bot._chat(), bot.channel_name()
+    if day != CHAT_DAY or (now.hour, now.minute) < CHAT_FROM or now.hour >= CHAT_TILL or s.get("ci") or s.get("d") != day or not s.get("mid") \
+            or st.get("auto_off") or bot.AB_NOW or not chat or not name:
+        return
+    s["ci"] = day                             # before sending: never twice
+    bot.api("sendMessage", chat_id=chat, text=CHAT_TEXT, disable_notification=True,
+            reply_markup={"inline_keyboard": [[{"text": "📣 Подивитися в каналі", "url": f"https://t.me/{name}/{s['mid']}"}]]})
 
 
 if __name__ == "__main__":
