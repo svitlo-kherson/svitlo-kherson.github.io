@@ -1842,7 +1842,7 @@ html[data-theme=dark] body{background:#0c1018}
 html body .citynow{background:light-dark(#fff,#151b26)!important;border:0!important;box-shadow:inset 0 0 0 1.5px light-dark(#cfd5de,#364154),0 6px 18px light-dark(#0001,#0000)!important}
 /* «Світло зараз» — вулиця з шести будинків (30.12, обрав власник) */
 html body .citynow{padding:14px 0!important;gap:12px;overflow:hidden;--n-s1:light-dark(#cfe3f7,#0d1330);--n-s2:light-dark(#e6f0fa,#222a5c);--n-s3:light-dark(#fdf1df,#4b4376);--n-k1:light-dark(#c3d5e8,#1c2450);--n-k2:light-dark(#b1c6dd,#18204a);--n-gr:light-dark(#f3f7fb,#2b3566);--n-gr2:light-dark(#dde6f0,#141a38);--n-sn:light-dark(#fff,#c9d6f5);--n-tr:light-dark(#7f9c98,#16204a);--n-w0:light-dark(#f7efe2,#46538a);--n-w1:light-dark(#e9dcc8,#36427a);--n-r:light-dark(#8a6f66,#252e5e);--n-fr:light-dark(#b98a3a,#5a4a3a);--n-dr:light-dark(#a5714b,#27305f);--n-ow0:light-dark(#8995a8,#202950);--n-ow1:light-dark(#768397,#1a2144);--n-or:light-dark(#5d697c,#141a37);--n-ob:light-dark(#2d3646,#0a0e20);--n-ofr:light-dark(#a3aebf,#2e396b);--n-uw:light-dark(#c5ccd6,#3a4470);--n-ub:light-dark(#e2e7ee,#59648f);--n-go:.46}
-.citynow .nwb{color-scheme:dark}.citynow.day .nwb{color-scheme:light}html body .citynow.day{--n-go:.2}.citynow.day .nt{display:none}:root[data-theme=dark] .citynow.day .nws{filter:brightness(.88)}.citynow.nosnow .snow{display:none}
+.citynow .nwb{color-scheme:dark}.citynow.day .nwb{color-scheme:light}html body .citynow.day{--n-go:.2}.citynow.day .nt,.citynow.wgry .nt,.citynow .nsu,.citynow .ncl{display:none}.citynow.day.wclr .nsu,.citynow.wcld .ncl{display:block}html body .citynow{--n-cl:light-dark(#ffffffd9,#8e9cc466)}html body .citynow.day.wclr{--n-s1:#3f8dd2;--n-s2:#86bfec;--n-s3:#dceefb;--n-k1:#a4cbe9;--n-k2:#8dbade}html body .citynow.day.wgry{--n-s1:#9fb3c8;--n-s2:#c0cfdd;--n-s3:#e3e9ef;--n-k1:#aebfd0;--n-k2:#9db0c3}:root[data-theme=dark] .citynow.day .nws{filter:brightness(.94)}.citynow.nosnow .snow{display:none}
 html body .citynow .cnh{padding:0 12px}
 .citynow .nws{display:block;width:100%;height:auto}.citynow .nwb{display:block;position:relative}.citynow .nwb+.nwb{margin-top:-12px}
 .citynow .nwh{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}.citynow .nwh:focus-visible>rect{stroke:#1e6fff;stroke-width:3}
@@ -2217,12 +2217,15 @@ function wxScene(c,ph,cold){const N=ph==='n',D=ph==='d',grey=c>=3,fog=c>=45&&c<=
   f+=`<g class="${snow?'ws':'wr'}" ${snow?'fill="#fff" opacity=".9"':'stroke="#cfe6ff" stroke-width="1.6" stroke-linecap="round" opacity=".6"'}>${k}</g>`}
  if(c>=95)f+='<path class="wb" d="M66 60l-13 24h11l-6 21 20-29h-12l8-16z" fill="#fff6c9"/>';
  return `<svg class="wxs" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="wxS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".55" stop-color="${sky[1]}"/><stop offset=".85" stop-color="${sky[2]}"/></linearGradient><radialGradient id="wxF"><stop offset="0" stop-color="${N?'#b9c4dd':'#fff'}" stop-opacity="${N?.5:.78}"/><stop offset="1" stop-color="${N?'#b9c4dd':'#fff'}" stop-opacity="0"/></radialGradient></defs><rect y="-200" width="360" height="201" fill="${sky[0]}"/><rect width="360" height="200" fill="url(#wxS)"/>${q}${hills}${f}</svg>`}
+/* the weather of the last 3 hours or null; the street's sky follows the sun and this weather: blue with the sun, or grey; the moon only in a clear night */
+function wxFresh(){const x=window.WXNOW,m=kyivMin();return x&&x.time.slice(0,10)===kyivDay()&&Math.abs(m-(+x.time.slice(11,13)*60+ +x.time.slice(14,16)))<180?x:null}
+window.nwSky=()=>{const cn=document.getElementById('citynow');if(!cn)return;const n=wxFresh(),L=cn.classList;L.toggle('day',window.themeSun()==='light');L.toggle('wclr',!!n&&n.c<3);L.toggle('wgry',!!n&&n.c>=3);L.toggle('wcld',!!n&&n.c>=1)};
 window.wxWeek=()=>{const p=document.getElementById('mstp'),b=document.querySelector('#mstt [data-to=wxw]');if(p&&p.dataset.s==='wxw')p.scrollIntoView({behavior:'smooth',block:'nearest'});else if(b)b.click()};
 function drawWx(){const el=document.getElementById('wxwarn');if(!el)return;const t=kyivDay(),m=kyivMin(),h=Math.floor(m/60);
  const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);const tm=d.toISOString().slice(0,10);
  /* «вночі та вранці» is over at 11, «у першій половині дня» — at 13 */
  const ws=(window.WXW||[]).filter(w=>w&&w.text&&w.day&&(w.day===t&&!(w.am&&h>=(/першій половин/i.test(w.text)?13:11))||w.day===tm&&h>=12)).slice(0,2);
- const x=window.WXNOW,n=x&&x.time.slice(0,10)===t&&Math.abs(m-(+x.time.slice(11,13)*60+ +x.time.slice(14,16)))<180?x:null;   /* not older than 3 hours */
+ const n=wxFresh();try{nwSky()}catch(e){}
  if(!ws.length&&!n){el.hidden=true;el.innerHTML='';el._h='';return}
  const low=x=>x.length>1&&x[1]!==x[1].toUpperCase()?x[0].toLowerCase()+x.slice(1):x;
  /* a short heading with what and when, the details on one line; a long or unusual text stays whole under «Синоптики попереджають» */
@@ -3168,7 +3171,7 @@ const nwRow=(hs,low2)=>{const ws=hs.map(([q,i])=>q.length>1?42*q.length:NWT[i].w
  const tree=(x,h)=>`<path d="M${x} ${-h}l${h*.2} ${h*.38}h-${h*.08}l${h*.17} ${h*.34}h-${h*.08}l${h*.14} ${h*.28}h-${h*.7}l${h*.14} -${h*.28}h-${h*.08}l${h*.17} -${h*.34}h-${h*.08}z" fill="var(--n-tr)"/>`;
  const top=low2?132:146,bg=V>360?` transform="scale(${V/360} 1)"`:'';
  return `<span class="nwb"><svg class="nws" viewBox="0 ${-top} ${V} ${top+low}" role="group" aria-label="Вулиця: кожен будинок — черга, світяться вікна там, де є світло"><defs><linearGradient id="nwSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--n-s1)"/><stop offset=".62" stop-color="var(--n-s2)"/><stop offset="1" stop-color="var(--n-s3)"/></linearGradient><radialGradient id="nwGl"><stop offset="0" stop-color="#ffc64a" stop-opacity="var(--n-go)"/><stop offset="1" stop-color="#ffb83a" stop-opacity="0"/></radialGradient><linearGradient id="nwLi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ffc03c"/></linearGradient></defs>
- <g${bg}><rect x="0" y="${-top}" width="360" height="${top+2}" fill="url(#nwSk)"/>${low2?'':`<g class="nt" fill="#fff"><circle cx="24" cy="-128" r="1"/><circle cx="70" cy="-120" r=".8"/><circle cx="118" cy="-134" r="1.1"/><circle cx="196" cy="-126" r=".9"/><circle cx="236" cy="-137" r="1"/><circle cx="300" cy="-131" r=".8"/><circle cx="346" cy="-110" r="1"/><path d="M326 -136a11 11 0 1 0 9 17a9.5 9.5 0 0 1 -9 -17z" fill="#fff3cf"/></g>`}${sky}</g>
+ <g${bg}><rect x="0" y="${-top}" width="360" height="${top+2}" fill="url(#nwSk)"/>${low2?'':`<g class="nt" fill="#fff"><circle cx="24" cy="-128" r="1"/><circle cx="70" cy="-120" r=".8"/><circle cx="118" cy="-134" r="1.1"/><circle cx="196" cy="-126" r=".9"/><circle cx="236" cy="-137" r="1"/><circle cx="300" cy="-131" r=".8"/><circle cx="346" cy="-110" r="1"/><path d="M326 -136a11 11 0 1 0 9 17a9.5 9.5 0 0 1 -9 -17z" fill="#fff3cf"/></g><g class="nsu"><circle cx="330" cy="-120" r="24" fill="#fff" opacity=".2"/><circle cx="330" cy="-120" r="12" fill="#ffe58a"/></g><g class="ncl" fill="var(--n-cl)"><path transform="translate(18 -138) scale(.62)" d="M14 34h52a13 13 0 0 0 1-26 18 18 0 0 0-34-5A14 14 0 0 0 14 34z"/><path transform="translate(232 -141) scale(.5)" d="M14 34h52a13 13 0 0 0 1-26 18 18 0 0 0-34-5A14 14 0 0 0 14 34z"/></g>`}${sky}</g>
  ${tree(5,46)}${tree(V-4,50)}<g${bg}><rect x="0" y="-1" width="360" height="68" fill="var(--n-gr2)"/><path d="M0 -2Q90 -6 180 -2T360 -2V7H0Z" fill="var(--n-gr)"/></g>${H}<g pointer-events="none">${G}</g></svg>${window.XMAS?`<span class="xsn" style="height:${(top/(top+low)*100).toFixed(1)}%" aria-hidden="true"><i></i><i></i></span>`:''}</span>`};
 const nwStreet=a=>{const h=a.map((q,i)=>[q,i]);return h.reduce((x,[q,i])=>x+(q.length>1?42*q.length:NWT[i%6].w)+5,0)>400||h.length>6?nwRow(h.slice(0,3))+nwRow(h.slice(3,6),1):nwRow(h)};
 window.drawAllX=()=>drawAll();   /* for the code in other scopes (reports.json loader): one way to redraw the queues */
@@ -3222,7 +3225,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const lines=(G.off?box('off',HD.off,rows('off')):'')+
       (onK.length?box('on',two||!HD[onK[0]]?by:`${nbH&&!city?'За графіком\u00a0є':by},${allOn?'<br>':' '}${HD[onK[0]]}`,onK.map(k=>(two&&HD[k]?`<span class="nwk">${HD[k]}</span>`:'')+rows(k)).join('')):'')+
       (any&&(G.mix||G.few)?box('un','Точно невідомо',['mix','few'].filter(k=>G[k]).map(rows).join('')):'');
-    const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);cn.classList.toggle('day',window.themeSun()==='light');   /* snow on the roofs: December–February */
+    const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);window.nwSky&&nwSky();   /* snow on the roofs: December–February */
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
       (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз не діє.${any?(Object.keys(R).length?' Ось що пишуть сусіди:':' Без світла за оголошенням ХМВА:'):' Світла може не бути в жодній черзі.'}</span>`:'')+
       nwStreet(houses)+lines+(city?'':nbH)+
@@ -3955,8 +3958,10 @@ function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'')
  const thx=document.querySelector('main>.thx');if(thx&&'IntersectionObserver' in window)new IntersectionObserver(es=>{near=es[0].isIntersecting;upd()}).observe(thx);
  const big=()=>{try{return localStorage.getItem('gpv-big')==='1'}catch(e){return false}};
  let ly=scrollY,away=false;
+ /* on a phone never over «Світло зараз» or the weather picture with its button */
+ const over=()=>innerWidth<1000&&['citynow','wxwarn'].some(i=>{const e=document.getElementById(i),b=e&&e.getBoundingClientRect();return b&&b.height&&b.bottom>innerHeight-100&&b.top<innerHeight});
  const upd=()=>{const y=scrollY,dy=y-ly;if(Math.abs(dy)>6){away=dy>0&&innerHeight+y<document.documentElement.scrollHeight-80;ly=y}   /* reading down: out of the way; a little up or the end of the page: back */
-  const show=y>1100&&!near&&!big();   /* big font (often older people): no bar over the text */f.hidden=!show;f.classList.toggle('away',show&&away);document.body.classList.toggle('has-fab',show&&!away)};
+  const show=y>1100&&!near&&!big();   /* big font (often older people): no bar over the text */f.hidden=!show;const aw=away||over();f.classList.toggle('away',show&&aw);document.body.classList.toggle('has-fab',show&&!aw)};
  addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
  f.querySelector('.fx').onclick=()=>{f.hidden=true;document.body.classList.remove('has-fab');try{localStorage.setItem('gpv-fab-off',Date.now()+3*864e5)}catch(e){};try{window.gcEvent&&gcEvent('fab-close')}catch(e){}};
  f.querySelector('.fc1').addEventListener('click',()=>{try{window.gcEvent&&gcEvent('fab-chat')}catch(e){}});
