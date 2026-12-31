@@ -299,8 +299,6 @@ def private(st, msg, chat, text):
     if not key:
         return False
     show(st, chat, key)
-    if len(text) > 160 and not CASES[key].get("hot") and (msg.get("from") or {}).get("id") not in bot.admins():
-        bot.forward_to_admins(msg, st, "довге повідомлення: показав, куди звернутися")      # there may be more in it than the bot has understood
     return True
 
 

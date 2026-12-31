@@ -56,6 +56,10 @@ ok("callback data fits 64 bytes and has no open id", all(len(b["callback_data"].
 reply, ban = (b["callback_data"] for b in kb)
 say(ANN, "Перекопська 146")
 ok("the next text is not a letter", not to(OWN))
+say(BOB, "Розкажіть щось про рибалку на вихідних")
+ok("not understood: said so, a button to write, nothing to the owner", "не зрозумів" in to(BOB) and "lt:w" in str(sent) and not to(OWN) and "Розкажіть" in str(st["unkq"]))
+say(BOB, "Добрий день, у вас на сайті помилка")
+ok("a complaint: no promise, a button to write", "адміністратора" not in to(BOB) and "lt:w" in str(sent) and not to(OWN))
 
 # ---- and back
 press(OWN, reply)

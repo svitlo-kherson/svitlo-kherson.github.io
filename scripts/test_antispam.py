@@ -39,15 +39,17 @@ out = priv(text="Перекопська 146", forward_origin={"type": "channel",
 if to_owner(out):
     bad.append("a forward from a channel must not reach the owner")
 
-# the owner: links never, and no more than 5 a day from one person
+# links are not logged, and no more than 5 a day from one person; a private message is never sent to the owner by itself
 msg = {"chat": {"id": 7}, "from": {"id": 7, "first_name": "A"}, "text": "незрозуміле питання"}
 if bot.forward_to_admins(dict(msg, text="заробіток тут https://x.ru"), st):
     bad.append("links must not reach the owner")
-n = sum(1 for _ in range(8) if bot.forward_to_admins(dict(msg), st, "передав адміністратору"))
+n = sum(1 for _ in range(8) if bot.forward_to_admins(dict(msg), st, "не зрозумів"))
 if n != 5:
     bad.append(f"one person: 5 messages a day to the owner, got {n}")
 if not bot.forward_to_admins(dict(msg, **{"from": {"id": 8, "first_name": "B"}}), st):
-    bad.append("another person still reaches the owner")
+    bad.append("another person is still counted")
+if to_owner(sent):
+    bad.append("an ordinary private message must not reach the owner")
 
 # the neighbours' chat: recordings and files removed, no read-only strike for that
 for kind in ("voice", "audio", "video_note", "video", "document"):

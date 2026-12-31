@@ -2739,8 +2739,8 @@ def miss_report(limit=40):
 
 
 def forward_to_admins(msg, st=None, note=""):
-    """A person wrote something to the bot: pass it on to the owner with what matters — their підчерга,
-    what the schedule says right now, how many neighbours report the same, and what the bot answered."""
+    """What a person wrote and what the bot did with it. From the chat (the topic of ideas) it goes to the owner; a private message is only
+    logged for /miss and the counts. False: nothing was taken (an ad, a link, a blocked person, the same person too often)."""
     text = (msg.get("text") or msg.get("caption") or "").strip()
     if not text or not admins():
         return False
@@ -2775,47 +2775,19 @@ def forward_to_admins(msg, st=None, note=""):
         except Exception as e:  # noqa: BLE001
             print("bot: ideas to owner", e)
         return True
-    # 28.12: the owner — «избыточно». A plain «немає світла» the bot handled is not sent at all while the whole city is dark (the
-    # bar already says it); everything else comes short: the words, the підчерга with the neighbours' count, what the bot answered
-    if AB_NOW.get("why") == "official" and (note.startswith("записав «немає світла»") or "запитав підчергу" in note
-                                           or note.startswith(("спитали, що зі світлом", "запитали, як зі світлом"))):
-        return False
-    lines = [f"✉️ <b>{html.escape(who_.strip() or 'Людина')}</b>: «{html.escape(text[:1500])}»"]
-    try:
-        if st is not None:
-            mine = ((st.get("sb") or {}).get(who(u.get("id"))) or {}).get("s") or []
-            sm = re.search(r"\b([1-6])\s*[.,]\s*([1-9])\b", text)
-            if sm and f"{sm.group(1)}.{sm.group(2)}" in subs() and f"{sm.group(1)}.{sm.group(2)}" not in mine:
-                mine = mine + [f"{sm.group(1)}.{sm.group(2)}"]
-            if mine:
-                lines.append("👤 " + ", ".join(f"<b>{sb}</b>" + (f" (без світла пишуть {count_off(st, sb)})" if count_off(st, sb) else "")
-                                              for sb in mine))
-        if note:
-            lines.append(f"🤖 {note}")
-        tag = ("#незрозуміло" if note.startswith("передав адміністратору") else
-               "#адреса_не_визначена" if ("не знаходить адресу" in note or "адресу не визначив" in note) else
-               "#без_підчерги" if "запитав підчергу" in note else
-               "#немає_світла" if note.startswith("записав «немає світла»") else "")
-        if tag:
-            lines.append(tag)
-        kind = {"#адреса_не_визначена": "адреса", "#незрозуміло": "незрозуміло", "#без_підчерги": "без_підчерги"}.get(tag)
-        if kind:
-            miss_log(kind, text)
-        if tag == "#адреса_не_визначена" and st is not None:
-            bump(st, "nf")
-    except Exception as e:  # noqa: BLE001
-        print("bot: forward context failed", e)
-    chat = (msg.get("chat") or {}).get("id")
-    if st is not None and chat:
-        lines.append("<i>↩️ «Відповісти» — і текст піде людині</i>")
-    for a in admins():
-        try:
-            r = api("sendMessage", chat_id=a, text="\n".join(lines))
-            if st is not None and chat:
-                fw_add(st, a, r, chat)
-        except Exception:  # noqa: BLE001
-            pass
+    # 31.12, the owner: letters by themselves. A private message is only counted here; the owner gets what is sent through «Адміністратору»
+    kind = ("незрозуміло" if note.startswith("не зрозумів") else
+            "адреса" if ("не знаходить адресу" in note or "адресу не визначив" in note) else
+            "без_підчерги" if "запитав підчергу" in note else "")
+    if kind:
+        miss_log(kind, text)
+    if kind == "адреса" and st is not None:
+        bump(st, "nf")
     return True
+
+
+NOT_CLEAR = ("🤔 <b>Я не зрозумів.</b> Спробуйте коротше:\n📍 адреса — скажу підчергу й графік\n🔌 «4.3 немає» — запишу, що немає світла\n"
+             "🙋 /kudy — підкажу, куди звернутися\n\nНе допомогло? Напишіть адміністратору 👇")
 
 
 def owner_reply(st, msg):
@@ -3151,14 +3123,14 @@ def auto_reply(st, msg, chat, uid, text):
         if mine:
             extra = "\n\n" + "\n".join(f"🗓 Зараз: {sched_line(sb)}." for sb in mine)
         api("sendMessage", chat_id=chat, text=(
-            "🙏 <b>Дякуємо, що написали!</b> Ваше повідомлення вже в адміністратора — ми перевіримо.\n\n"
+            "🙏 <b>Дякуємо, що написали!</b>\n\n"
             "Що варто знати:\n"
             "• Графік на сайті — це офіційний файл Херсонобленерго, а <b>оголошення ХМВА важливіші</b> за нього: якщо ХМВА "
             "оголосила інший час, сайт показує оголошення.\n"
             "• Якщо світла немає не за графіком — це, швидше за все, аварія: <b>(0552) 48-06-20</b>.\n"
-            "• Якщо сайт показує не ту підчергу для вашого будинку — напишіть сюди адресу і яку підчергу вам назвали в Херсонобленерго."
-            + extra), reply_markup=MENU)
-        return True, "пояснив про графік і оголошення ХМВА, обіцяв перевірити"
+            "• Якщо сайт показує не ту підчергу для вашого будинку — напишіть адміністратору адресу і яку підчергу вам назвали в Херсонобленерго."
+            + extra), reply_markup=letters.WRITE)
+        return True, "пояснив про графік і оголошення ХМВА, показав кнопку «Адміністратору»"
     return False, None
 
 
@@ -4039,12 +4011,10 @@ def handle_private(st, msg):
         forward_to_admins(msg, st, "відповів станом підчерги")
         return
     if text and not text.startswith("/") and uid not in admins():
-        if forward_to_admins(msg, st, "передав адміністратору, запропонував вибрати підчергу"):
+        if forward_to_admins(msg, st, "не зрозумів, показав, що вміє"):
             bump(st, "unk")
             note_unknown(st, text)
-            api("sendMessage", chat_id=chat, text="✉️ <b>Дякуємо!</b> Передали ваше повідомлення адміністратору сайту — відповідь прийде сюди 🙏\n\n"
-                                                  "А поки що я вмію:\n📍 напишіть <b>адресу</b> — скажу підчергу й графік\n"
-                                                  "🔌 немає світла — оберіть свою підчергу нижче\n🙋 інша біда — /kudy, підкажу, куди звернутися\n📞 «Телефони» внизу — аварійні служби міста", reply_markup=sub_keyboard("off"))
+            api("sendMessage", chat_id=chat, text=NOT_CLEAR, reply_markup=letters.WRITE)
             return
     if text.startswith("/invite"):
         api("sendMessage", chat_id=chat, text=INVITE, reply_markup=INVITE_KB)
