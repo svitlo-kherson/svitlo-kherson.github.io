@@ -364,6 +364,12 @@ def main():
                     print("v12: службове", mid, bool(call("deleteMessage", chat_id=chat, message_id=mid).get("ok")))
         done["v12"] = all(good)
         save()
+    if done.get("v12") and not done.get("v13"):          # the pins of the morning of 31.12; from now on bot.hide_pinned does it
+        for mid in (6650, 6653, 6655):
+            if info.get("username") and service(info["username"], mid):
+                print("v13: службове", mid, bool(call("deleteMessage", chat_id=chat, message_id=mid).get("ok")))
+        done["v13"] = True
+        save()
     if not done.get("channel_v1"):
         ch = "@" + links["channel"].rstrip("/").split("/")[-1]
         same = lambda r: r.get("ok") or "not modified" in str(r.get("description")).lower()  # noqa: E731

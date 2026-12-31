@@ -77,4 +77,13 @@ bot.admin_cmds._may = lambda chat, msg, right: msg["from"]["id"] == 999
 out = say(st, "/mute 2", uid=999, mid=60, message_thread_id=8, is_topic_message=True, reply_to_message=src)
 assert [k["user_id"] for m, k in out if m == "restrictChatMember"] == [5], out
 assert bot.unmoved(st, dict(src, message_id=1))["from"]["is_bot"]
+
+# 31.12: «закріпив повідомлення» after the bot's own pin goes; a person's message with the next number stays
+bot.chat_setup.service = lambda name, mid: mid == 801
+st = {}
+bot.hide_pinned(st, -100, 800)
+sent.clear(); bot.tmp_cleanup(st); assert not sent and len(st["svc"]) == 3
+st["svc"] = [[c, m, 0] for c, m, _ in st["svc"]]
+bot.tmp_cleanup(st)
+assert [k["message_id"] for m, k in sent if m == "deleteMessage"] == [801] and "svc" not in st
 print("move light: all OK")
