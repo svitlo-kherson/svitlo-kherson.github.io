@@ -100,7 +100,7 @@ for t in ("/kudy", "куди звернутися", "/start help"):
 assert "066 040 01 32" in say("нет воды") and len(sent) == 1 and "066 040 01 32" in say("нема води", 1)
 assert "hp_c_liky" in str(sent) or say("/start likar") and "hp_c_liky" in str(sent)
 assert "Загубили" in say("/start help_pasport") and "Куди звернутися?" in say("/start help_zzz")
-assert "7333" in say("не хочу жити") and not [1 for m, _ in sent if m == "note"]
+assert "0 800 210 160" in say("не хочу жити") and not [1 for m, _ in sent if m == "note"]
 long = "Добрий день, підкажіть, будь ласка, моя мама не отримала пенсію за грудень, картка у неї стара, банк каже чекати, пошта теж нічого не знає, а нам треба ліки купувати"
 assert "0 800 503 753" in say(long) and any(m == "note" for m, _ in sent)
 c0 = json.dumps(st, ensure_ascii=False)
