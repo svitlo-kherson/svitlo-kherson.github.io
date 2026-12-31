@@ -44,7 +44,13 @@ for day in (datetime.date(2026, 12, 31), datetime.date(2028, 6, 1)):
     assert len(st) > 20 and len({x[0] for x in st}) == len(st) == len({x[2] for x in st}) + 0, [x[2] for x in st]
     for href, pic, *_ in st:
         pg, an = href.split("?")[0].split("#")[0], href.split("#")[1]
-        assert (ROOT / "img/old" / f"{pic}.jpg").exists() and f'id="{an}"' in pages[pg != "misto.html"], href
+        assert (ROOT / pic).exists() and f'id="{an}"' in pages[pg != "misto.html"], href
+# a picture in every story, those of the future too; free licence, author and page named; light files
+assert set(misto.PICS) == {str(i) for i in range(len(CITY))}, "a story without a picture: scripts/story_pics.json"
+for i, x in misto.PICS.items():
+    assert (ROOT / x["f"]).stat().st_size < 130_000 or x["f"].startswith("img/old/"), x["f"]
+    assert (ROOT / x["f"]).exists() and x["c"] and x["a"] and x["u"].startswith("https://commons.wikimedia.org/wiki/File:"), i
+assert all(re.findall(r'<article id="city-\d+">(?!<figure class="pic">)', t) == [] and 'id="city-' in t for t in misto.build(datetime.date(2028, 6, 1)))
 assert len(OP) % 2, "the button goes by eight, an even number of records would hide some"
 for x in OP:
     assert (ROOT / f"img/old/{x['f']}.jpg").exists() and len(x["z"]) == 3 and 0 <= x["ok"] < len(x["a"]) == 3 and x["src"].startswith("https://") and x["page"].startswith("https://commons.wikimedia.org/"), x["k"]
