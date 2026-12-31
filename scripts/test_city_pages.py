@@ -35,7 +35,16 @@ assert "Маршрути на 30 грудня" in P["transport"]
 t = c.build(dict(NJ, transport=dict(TR, d=Y)), T)["transport"]
 assert "Маршрути за 29 грудня" in t and "Маршрути на" not in t
 u = [{"id": i, "url": "https://t.me/x/7", "at": at, "d": T, "kind": "transport", "text": tx} for i, at, tx in ((7, "09:09", "Рух призупинено."), (8, "09:37", "UPD: 🚎Відновлено рух №9."))]
-t = c.build(dict(NJ, city=u), T)["transport"]; assert "<p>Відновлено рух №9.</p>" in t and "призупинено" not in t
+t = c.build(dict(NJ, city=u), T)["transport"]; assert "<p>Відновлено рух №9.</p>" in t and "призупинено" not in re.sub(r"<script>.*?</script>", "", t, flags=re.S)
+# the picture and the tiles say no more than the news: a trolleybus that stands is grey and is not in the picture, the tap runs only without reports
+tr = lambda *x: c.build(dict(NJ, city=[dict(u[0], at=a, text=b) for a, b in x]), T)["transport"]  # noqa: E731
+STAND = "Тимчасово призупинено рух електротранспорту. Про відновлення роботи тролейбусів повідомимо додатково."
+assert 'class="rs stop"' in tr(("09:56", STAND)) and "Рух призупинено, повідомлення ХМВА" in tr(("09:56", STAND)) and "#23966a" not in tr(("09:56", STAND))
+for x in (tr(("09:56", STAND), ("11:00", "Рух тролейбусів відновлено.")), tr(("08:00", STAND)), tr(("09:00", "Автобус №3 їде в об’їзд.")), P["transport"]):
+    assert 'class="rs stop"' not in x and "#23966a" in x
+assert 'class="run"' in P["voda"] and all('class="run"' not in x for x in (c.build(dict(NJ, city=[w]), T)["voda"], c.build(dict(NJ, date=Y), T)["voda"]))
+kinds = {"водій автотранспортних засобів": "drive", "eлектромонтер": "tech", "лікар ветеринарної медицини": "med", "інспектор відділу лікувально-профілактичної допомоги": "office", "швачка": "make", "рятувальник": "help", "астроном": "other"}
+assert {k: c.job_kind(k) for k in kinds} == kinds and [c.pay_max({"pay": x}) for x in ("28 000 – 32 000 грн", "15642 -31284 грн", "", "22 000 грн + надбавки")] == [32000, 31284, 0, 22000]
 assert "з’являться зранку" in c.build(dict(NJ, transport=None), T)["transport"]
 assert "водій <b>" not in P["robota"] and "Швачка" in P["robota"] and "Рекрутинг" in P["robota"] and "Вакансії в Telegram" in c.build(dict(NJ, jobs=[]), T)["robota"]
 # phones come from index.html
@@ -49,8 +58,9 @@ aid = json.loads((ROOT / "scripts/city_aid.json").read_text(encoding="utf-8"))
 OFF = re.compile(r"https://(?:[\w-]+\.)*(?:gov\.ua)/")
 for s in aid["sections"]:
     for x in s["items"]:
+        assert x["ic"] and x["who"] and set(x["who"]) <= set(c.WHO), x["id"]
         assert x["src"] and all(OFF.match(u) for _, u in x["src"]) and datetime.date.fromisoformat(x["checked"]), x["id"]
-        assert x["t"] not in ("",) and (x["t"].replace("’", "’") in P["vyplaty"]), x["id"]
+        assert x["t"] not in ("",) and (x["t"] in P["vyplaty"].replace("\u00a0", " ")), x["id"]
 assert "Зимова доплата" not in c.build(NJ, "2027-03-05")["vyplaty"]
 
 # the recruiters' channel: only Kherson itself, no villages, no Odesa, no defence work, no names of private people
