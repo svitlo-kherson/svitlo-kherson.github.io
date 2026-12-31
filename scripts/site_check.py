@@ -108,14 +108,17 @@ def check(pw, url, label, **ctx):
         good = must.lower() in t.lower() and (must.startswith("немає") or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
 
-    # «Світло зараз» — a street: six houses in one row, every підчерга named exactly once under its house, a tap opens the queue
-    st = pg.evaluate("""(()=>{const hs=[...document.querySelectorAll('#citynow .nwh')],q=new Set(hs.map(h=>h.dataset.qgo));
-      const ids=[...document.querySelectorAll('#citynow .nwg .nwt b')].flatMap(b=>(b.dataset.ids||'').split(',')).filter(Boolean);
-      const all=[1,2,3,4,5,6].flatMap(n=>qOfG(n).subs.map(z=>z.id)),city=document.documentElement.classList.contains('citydark');
-      return {q:q.size,ok:city||(ids.length===all.length&&all.every(i=>ids.includes(i))),lab:hs.every(h=>/немає|: є|не.бути|неясно/.test(h.getAttribute('aria-label'))),row:innerWidth<340||new Set(hs.map(h=>Math.round(h.getBoundingClientRect().top))).size===1}})()""")
-    pg.locator("#citynow .nwh").last.click()
+    # «Світло зараз» — a street: six houses in one row, every підчерга is one tile with one word; a tap shows its card with the neighbours' counts, the link opens the queue
+    st = pg.evaluate("""(()=>{const hs=[...document.querySelectorAll('#citynow .nwh')],ts=[...document.querySelectorAll('#citynow [data-nw]')],ids=ts.map(b=>b.dataset.nw);
+      const all=[1,2,3,4,5,6].flatMap(n=>qOfG(n).subs.map(z=>z.id));
+      return {ok:hs.length===6&&ids.length===all.length&&all.every(i=>ids.includes(i))&&ts.every(b=>/^(Є|Немає|Неясно)$/.test(b.querySelector('.nwt').textContent)&&/світл|невідомо/.test(b.getAttribute('aria-label'))),
+        row:new Set(hs.map(h=>Math.round(h.getBoundingClientRect().top))).size===1}})()""")
+    pg.locator("#citynow [data-nw]").last.click()
     pg.wait_for_timeout(200)
-    (ok if st["q"] == 6 and st["ok"] and st["lab"] and st["row"] and pg.locator("details.qc.flash").count() == 1 else bad)("вулиця «Світло зараз»: 6 будинків в один ряд, кожна підчерга названа один раз, натискання відкриває чергу")
+    card = pg.inner_text("#citynow .nwc")
+    pg.locator("#citynow .nwc [data-qgo]").click()
+    pg.wait_for_timeout(200)
+    (ok if st["ok"] and st["row"] and card.startswith("6.3") and "Сусіди" in card and pg.locator("details.qc.flash").count() == 1 else bad)("вулиця «Світло зараз»: 6 будинків в один ряд, на плитці одне слово, натискання показує номер і сусідів, посилання відкриває чергу")
 
     if pg.locator("#mistow").is_visible():      # «🏙️ Місто»: eight rows, each has a line and opens; the light stays above it (on a computer — to the left)
         rows = pg.locator("#mstr>details")
