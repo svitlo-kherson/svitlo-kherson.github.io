@@ -148,6 +148,26 @@ ok("a month later it is gone", "Нічого не чекає" in to(OWN))
 ok("letters are not open in bot.json", "Старий лист" not in json.dumps(bot.seal(st), ensure_ascii=False))
 st["lt"].update(q={}, n={})
 
+# ---- 31.12, chosen by the owner: a question about light is answered by the bot itself, the letter goes only by the button
+for t in ("Час відключення вже пройшов.  Де світло", "Когда дадут свет на Шуменском?", "Уже третю годину сидимо без світла, скільки можна"):
+    st["lt"].update(q={}, n={})
+    letter(ANN, t)
+    ok(f"answered at once, not a letter: {t}", not to(OWN) and "Все одно надіслати" in to(ANN) and len(to(ANN)) > 150 and "lt:s" in str(sent) and not Q() and not st["lt"]["w"])
+    press(ANN, "lt:s")
+    ok("the button sends it whole", t in to(OWN) and "Передали" in to(ANN) and len(Q()) == 1 and st["lt"]["n"][bot.who(ANN)][1] == 1)
+    press(ANN, "lt:s")
+    ok("not twice", not to(OWN) and "вже передано" in to(ANN) and len(Q()) == 1)
+letter(ANN, "Де світло? Час уже вийшов")
+st["lt"]["ban"] = [bot.who(ANN)]
+press(ANN, "lt:s")
+ok("blocked: the button sends nothing", not to(OWN))
+st["lt"]["ban"] = []
+for t in ("Дякую за такий новий рік", "На сайті світло є, а насправді немає світла", "Чому бот пише, що світло є?", "Коли буде вода на Острові?", "У мене неправильний графік, світла немає в інший час"):
+    st["lt"].update(n={})
+    letter(ANN, t)
+    ok(f"still a letter: {t}", t in to(OWN))
+st["lt"].update(q={}, n={})
+
 # ---- old records and admins.txt
 bot.STATE = Path(tempfile.mkdtemp()) / "bot.json"
 bot.STATE.write_text(json.dumps({"fw": {f"{OWN}:42": bot._enc(ANN)}}))
