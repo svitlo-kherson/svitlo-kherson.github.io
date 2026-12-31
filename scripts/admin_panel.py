@@ -106,30 +106,28 @@ def week(st, now, days=7):
             add(10, 16, "xmas_post", "🎄 Різдвяне вітання", not bot.XM_ON or st.get(f"xm{d.year}"))
         if hol:
             add(10, 17, "holiday_post", "🎉 Вітання: " + re.sub(r"<[^>]+>", "", bot.HOLIDAYS[iso].split("\n")[0]), not bot.HOL_ON or st.get("hol_d") == iso)
-        what = [w for w in ("❓ Як дізнатися свою підчергу" if bot.HOWTO_ON and wd == 0 and wx.get("howto") != iso and not hol and not (rubric.ON and rubric.week_dates(d)) else "",) if w]
+        what = [w for w in ("❓ Як дізнатися свою підчергу" if bot.HOWTO_ON and wd == 0 and wx.get("howto") != iso and not hol and not (rubric.ON and (rubric.week_dates(d) or rubric.greeting(d))) else "",) if w]
         if what:
             add(10, 11, "weekly_extra", what[0])
-        what = " і ".join(w for w in ("🛟 Безпека взимку" if bot.SAFETY_ON and wd == 2 and wx.get("safety") != iso else "",
-                                      "📊 Місяць у цифрах" if bot.MONTH_ON and d.day == 1 and wx.get("month") != iso else "") if w)
-        if what:
-            add(12, 13, "weekly_extra", what)
+        if bot.MONTH_ON and d.day == 1 and wx.get("month") != iso:
+            add(12, 13, "weekly_extra", "📊 Місяць у цифрах")
         if d.day == 1:
             add(11, 13, "monthly_thanks", "💛 Подяка в бот тим, хто повідомляв про світло")
-        if rubric.ON and not own and (st.get("rub") or {}).get("d") != iso:
-            kind = rubric.PLAN.get(wd)
-            if wd == 0 and rubric.week_dates(d):
+        if rubric.ON and (st.get("rub") or {}).get("d") != iso:
+            g, it = rubric.greeting(d) if d >= rubric.START and not hol else None, rubric.item(d)
+            if g:
+                add(10, rubric.TILL, "city_rubric", f"{rubric.NAMES['greet']}: {html.escape(g['t'])}")
+            elif wd == 0 and not own and rubric.week_dates(d):
                 add(10, rubric.TILL, "city_rubric", "🗓 Дати цього тижня")
-            elif kind:
-                t = rubric.DATA[kind][rub.get(kind, 0) % len(rubric.DATA[kind])].get("t", "")
-                add(rubric.FROM, rubric.TILL, "city_rubric", {"city": "🏛 Херсон, який ми любимо", "home": "🏠 Дім і гаманець", "riddle": "🧩 П’ятнична загадка",
-                                                              "family": "🎲 Вихідні разом"}[kind] + (f": {html.escape(t)}" if t else ""))
+            elif it:
+                add(rubric.FROM, rubric.TILL, "city_rubric", rubric.NAMES[it[0]] + (f": {html.escape(it[2]['t'])}" if it[2].get("t") else ""))
         if lively.ON and wd == 1 and not hol and iso[5:] not in lively.QUIET_DAYS:
             tk = st.get("tk") or {}
             add(18, 19, "lively.weekly_talk", "💬 Питання в чаті: " + lively.QUESTIONS[tk.get("i", 0) % len(lively.QUESTIONS)], tk.get("d") == iso)
         if city_week.ON and wd == 5 and not hol:
             add(city_week.HOUR, city_week.HOUR + 1, "city_week.run", "🌇 Тиждень у Херсоні", (st.get("cw") or {}).get("d") == iso)
         if wd == 6:
-            if sunday.ON and not own and not hol:
+            if sunday.ON and not own and not hol and not (rubric.ON and rubric.greeting(d)):
                 add(sunday.FROM, sunday.TILL, "sunday_post", "🖼 Недільна картинка", (st.get("sun") or {}).get("d") == iso)
             add(18, 21, "weekly_personal", "📊 Тиждень у цифрах: у бот тим, хто просив")
             add(19, 22, "weekly_channel", "📣 Підсумок тижня в каналі", st.get("wc_w") == d.strftime("%G-W%V"))

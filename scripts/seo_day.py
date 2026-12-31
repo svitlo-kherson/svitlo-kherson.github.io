@@ -27,7 +27,8 @@ def apply(html, d):
 def sitemap(d):
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             f'  <url><loc>https://svitlo-kherson.github.io/</loc><lastmod>{d.isoformat()}</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url>\n'
-            '  <url><loc>https://svitlo-kherson.github.io/misto.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n'
+            f'  <url><loc>https://svitlo-kherson.github.io/misto-arkhiv.html</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>\n'
+            f'  <url><loc>https://svitlo-kherson.github.io/misto.html</loc><lastmod>{d.isoformat()}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>\n'
             + "".join(f'  <url><loc>https://svitlo-kherson.github.io/{p}.html</loc>{m}<changefreq>{f}</changefreq><priority>0.8</priority></url>\n' for p, m, f in (
                 ("voda", f"<lastmod>{d.isoformat()}</lastmod>", "daily"), ("transport", f"<lastmod>{d.isoformat()}</lastmod>", "daily"),
                 ("robota", f"<lastmod>{d.isoformat()}</lastmod>", "daily"), ("vyplaty", "", "weekly"), ("telefony", "", "monthly"), ("oholoshennia", f"<lastmod>{d.isoformat()}</lastmod>", "daily"))) +

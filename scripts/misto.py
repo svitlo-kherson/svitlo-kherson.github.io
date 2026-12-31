@@ -1,11 +1,17 @@
-"""misto.html — the page about the city: stories, home tips, riddles, games. Made from rubrics.json, the same texts as the posts.
+"""misto.html — the page about the city: today's text, stories, words, home tips, riddles, games. Made from rubrics.json, the same texts as
+the posts and on the same days (rubric.item). save.sh runs it, so the page gets a new text every day by itself; what is not yet due is not shown.
+The newest SHOW texts of a kind are here, the older ones in misto-arkhiv.html; the main page gets a line «Сьогодні: …» (<!--DAY-->).
 
-  python scripts/misto.py      after every change of rubrics.json (test_rubric.py checks that the page is fresh)
+  python scripts/misto.py [2027-06-15]      after every change of rubrics.json or of the look
 Plain HTML: opens on an old phone, readable without JavaScript, found by search engines. Every card has a link of its own to forward."""
+import datetime
 import html
 import json
 import pathlib
+import re
+import sys
 import urllib.parse
+from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "https://svitlo-kherson.github.io/"
@@ -48,6 +54,7 @@ details{margin-top:8px}summary{cursor:pointer;font-weight:700;color:var(--link);
 a{color:var(--link)}:focus-visible{outline:3px solid #ffd21f;outline-offset:3px}
 /* the look of the main page: everything in the middle, bordered cards, points as even boxes, every action a button */
 header,main{text-align:center}h1,h2,h3,p,li,.job b,.tl b,.tl small{text-wrap:balance}header p{margin-inline:auto}
+.old{margin:14px 0 0!important}
 header a.back{padding:10px 18px;border:2px solid #ffd21f;border-radius:14px;text-decoration:none;font-weight:700;font-size:17px;line-height:1.3}
 nav:not(.city){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav:not(.city) a{justify-content:center;padding:8px;font-size:17px;line-height:1.25;background:none}
 nav a:last-child:nth-child(odd){grid-column:1/-1}@media(min-width:620px){nav:not(.city){display:flex;justify-content:center}nav:not(.city) a{padding:8px 18px}}
@@ -71,7 +78,9 @@ JS = """document.querySelectorAll('[data-sh]').forEach(function(b){b.onclick=fun
  if(navigator.share){navigator.share({title:t,text:t,url:u}).catch(function(){});return}
  var done=function(){var o=b.textContent;b.textContent='Посилання скопійовано';setTimeout(function(){b.textContent=o},2500)};
  if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(done,function(){prompt('Скопіюйте посилання:',u)});else prompt('Скопіюйте посилання:',u)}});
-document.querySelectorAll('[data-sh]').forEach(function(b){b.hidden=false})"""
+document.querySelectorAll('[data-sh]').forEach(function(b){b.hidden=false});
+/* a link to a text that has since moved to the older ones */
+if(/^#[a-z]+-\\d+$/.test(location.hash)&&!document.getElementById(location.hash.slice(1)))location.replace('misto-arkhiv.html'+location.hash)"""
 
 
 def card(aid, x):
@@ -82,13 +91,105 @@ def card(aid, x):
             f'<div class="row"><button type="button" data-sh="{aid}" hidden>Переслати</button>{src}</div></article>')
 
 
-def page(d, links):
-    parts = [("istorii", "🏛 Херсон, який ми любимо", "Короткі історії про місто й край.", "city", "Історії"),
-             ("dim", "🏠 Дім і гаманець", "Як не попастися шахраям і менше платити.", "home", "Дім"),
-             ("zagadky", "🧩 Загадки", "Для дітей і дорослих. Спершу подумайте, потім відкрийте відповідь.", "riddle", "Загадки"),
-             ("razom", "🎲 Разом, без екранів", "Ігри, для яких не потрібні ні світло, ні інтернет.", "family", "Ігри")]
+PARTS = [("istorii", "🏛 Херсон, який ми любимо", "Короткі історії про місто й край.", "city", "Історії"),
+         ("slova", "📖 Слово тижня", "Гарні українські слова й вислови.", "word", "Слова"),
+         ("dim", "🏠 Дім і гаманець", "Як не попастися шахраям, менше платити й полегшити собі побут.", "home", "Дім"),
+         ("bezpeka", "🛟 Бережіть себе", "Прості поради про безпеку й здоров’я.", "safe", "Безпека"),
+         ("zagadky", "🧩 Загадки", "Для дітей і дорослих. Спершу подумайте, потім відкрийте відповідь.", "riddle", "Загадки"),
+         ("razom", "🎲 Разом, без екранів", "Ігри, для яких не потрібні ні світло, ні інтернет.", "family", "Ігри")]
+FIRST = {"city": 12, "home": 10, "riddle": 12, "family": 8, "word": 0, "safe": 0}      # were on the page from the start (29.12.2026)
+SHOW = 8
+
+
+def out_by(today):
+    """{kind: [numbers of the texts that are out by this day, the newest first]}; the last two years are enough, they hold every text."""
+    import rubric
+    last = {}
+    for n in range(rubric.DAYS2):
+        d = today - datetime.timedelta(days=n)
+        it = rubric.item(d)
+        if it:
+            last.setdefault(it[:2], n)
+    got = {k: [i for (kk, i), n in sorted(last.items(), key=lambda e: e[1]) if kk == k] for k in FIRST}
+    return {k: v + [i for i in range(FIRST[k]) if i not in v] for k, v in got.items()}
+
+
+def today_item(today):
+    """(kind, number or None, text) for the top of the page: the holiday, the text of the day, or None."""
+    import rubric
+    g = rubric.greeting(today) if today >= rubric.START else None
+    return ("greet", None, g) if g else rubric.item(today)
+
+
+def day_words(d):
+    import rubric
+    return f"{d.day} {rubric.MONTHS[d.month - 1]}"
+
+
+def today_block(today):
+    it = today_item(today)
+    if not it:
+        return ""
+    kind, i, x = it
+    what = {p[3]: p[1] for p in PARTS}.get(kind, "")
+    body = card("day-1", x)
+    return f'<h2 id="sohodni">Сьогодні, {day_words(today)}</h2><p>{E(what) or "💛 Свято"}</p>\n{body}\n'
+
+
+def day_line(today):
+    """The line on the main page: one tap to today's text."""
+    it = today_item(today)
+    if not it:
+        return ""
+    kind, _, x = it
+    t = {"riddle": "загадка: відгадаєте?", "greet": x.get("t"), "word": "слово тижня: " + x.get("t", "").lower()}.get(kind) or x["t"]
+    return f'<a class="dayl" href="misto.html#sohodni" data-gc="city-day"><small>Цікаве сьогодні</small><b>{E(t[:1].upper() + t[1:])}</b></a>'
+
+
+def archive(d, today):
+    """All the older texts, light: no buttons."""
+    out = out_by(today)
+    rows = []
+    for i, h, _, k, _ in PARTS:
+        old = out[k][SHOW:]
+        if old:
+            rows.append(f'<h2 id="{i}">{h}</h2>\n' + "\n".join(
+                f'<article id="{k}-{n + 1}">' + (f"<h3>{E(d[k][n]['t'])}</h3>" if d[k][n].get("t") else "") + f"<p>{E(d[k][n]['b'])}</p>" +
+                (f"<details><summary>Показати відповідь</summary><p>{E(d[k][n]['a'][:1].upper() + d[k][n]['a'][1:])}</p></details>" if "a" in d[k][n] else "") + "</article>" for n in old))
+    desc = "Усі історії про Херсон, слова, поради, загадки й ігри, які вже виходили."
+    return f"""<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Херсон: усі історії, загадки й поради | Світло Херсон</title>
+<meta name="description" content="{E(desc)}">
+<link rel="canonical" href="{SITE}misto-arkhiv.html">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+{THEME}
+<style>
+{CSS}
+</style>
+</head>
+<body>
+<header><div><a class="back" href="misto.html">← Наш Херсон</a>
+<h1>Раніше на сайті</h1><p>{E(desc)}</p></div></header>
+<main>
+<nav aria-label="Розділи">{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
+{chr(10).join(rows)}
+</main>
+</body>
+</html>
+"""
+
+
+def page(d, links, today):
+    out = out_by(today)
+    parts = [p for p in PARTS if out[p[3]]]
     nav = "".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, _, n in parts)
-    body = "\n".join(f'<h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") + "\n".join(card(f"{k}-{n}", x) for n, x in enumerate(d[k], 1)) for i, h, p, k, _ in parts)
+    more = lambda i, k: f'<p class="old"><a class="btn" href="misto-arkhiv.html#{i}">Показати старіші</a></p>\n' if len(out[k]) > SHOW else ""  # noqa: E731
+    body = today_block(today) + "\n".join(f'<h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") +
+                                          "\n".join(card(f"{k}-{n + 1}", d[k][n]) for n in out[k][:SHOW]) + "\n" + more(i, k) for i, h, p, k, _ in parts)
     desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
     return f"""<!DOCTYPE html>
 <html lang="uk">
@@ -126,10 +227,22 @@ def page(d, links):
 """
 
 
-def build():
+def build(today):
     here = pathlib.Path(__file__).parent
-    return page(json.loads((here / "rubrics.json").read_text(encoding="utf-8")), json.loads((here / "links.json").read_text(encoding="utf-8")))
+    d = json.loads((here / "rubrics.json").read_text(encoding="utf-8"))
+    return page(d, json.loads((here / "links.json").read_text(encoding="utf-8")), today), archive(d, today)
+
+
+def main(today=None):
+    today = today or datetime.datetime.now(ZoneInfo("Europe/Kyiv")).date()
+    new = dict(zip(("misto.html", "misto-arkhiv.html"), build(today)))
+    index = (ROOT / "index.html").read_text(encoding="utf-8")
+    new["index.html"] = re.sub(r"<!--DAY-->.*?<!--/DAY-->", lambda m: f"<!--DAY-->{day_line(today)}<!--/DAY-->", index, count=1, flags=re.S)
+    for f, t in new.items():
+        p = ROOT / f
+        if not p.exists() or p.read_text(encoding="utf-8") != t:
+            p.write_text(t, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
-    (ROOT / "misto.html").write_text(build(), encoding="utf-8", newline="\n")
+    main(datetime.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else None)

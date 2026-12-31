@@ -377,7 +377,6 @@ def weather_post(st, now=None):
 
 
 HOWTO_ON = True       # weekly «how to find your підчерга» (approved by the owner 26.12)
-SAFETY_ON = True      # weekly winter safety tip
 MONTH_ON = True       # the month in numbers
 MONTHS_NOM = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"]
 HOWTO = ("❓ <b>Як дізнатися свою підчергу за 10 секунд</b>\n\n"
@@ -385,16 +384,14 @@ HOWTO = ("❓ <b>Як дізнатися свою підчергу за 10 се�
          "2️⃣ Напишіть вулицю й номер будинку (можна стару назву) — або натисніть «📍 Знайти мою адресу»\n"
          "3️⃣ Натисніть «⭐ Запам’ятати адресу» — наступного разу графік відкриється сам\n\n"
          "🔔 Щоб бот сам попереджав про відключення саме у вашій підчерзі — Telegram-бот @svitlokherson_bot, безкоштовно.")
-SAFETY = [
-    "Генератор — лише надворі, подалі від вікон і дверей. Вихлопні гази містять чадний газ: він без запаху. Ніколи не вмикайте генератор у квартирі, на балконі чи в під’їзді.",
-    "Не обігрівайтеся газовою плитою чи духовкою: це чадний газ і пожежа. Болить голова, нудить, хилить на сон — відчиніть вікно, вийдіть на повітря і телефонуйте 103.",
-    "Свічка — тільки на негорючій підставці й під наглядом, подалі від штор. Безпечніше — ліхтарик на батарейках.",
-    "Щойно дали світло — поставте на зарядку телефон і павербанк. Ліхтарик і запасні батарейки тримайте в одному відомому всім місці.",
-    "Під час відключення не відчиняйте холодильник без потреби: зачинений, він тримає холод кілька годин.",
-    "За 15–20 хвилин до відключення за графіком не їдьте ліфтом. Застрягли — телефонуйте в диспетчерську (номер на табличці в ліфті) або 101.",
-    "Ожеледиця: взуття з рифленою підошвою, ходіть повільно й не тримайте руки в кишенях. Літнім людям у таку погоду краще попросити рідних допомогти з покупками.",
-    "Тримайте вдома запас питної води: без світла насоси у багатоповерхівках можуть не працювати.",
-]
+
+
+def howto_text(i):
+    """The Monday post: how to find your підчерга, then in turn one more thing the site or the bot can do («howto» in rubrics.json)."""
+    import rubric
+    xs = rubric.DATA["howto"]
+    i %= len(xs) + 1
+    return HOWTO if not i else f"❓ <b>{xs[i - 1]['t']}</b>\n\n{xs[i - 1]['b']}"
 
 
 def pin_post(st, now=None):
@@ -428,11 +425,11 @@ def _light_week(st, now):
 
 def _week_has_dates(now):
     import rubric
-    return rubric.ON and bool(rubric.week_dates(now.date()))
+    return rubric.ON and bool(rubric.week_dates(now.date()) or rubric.greeting(now.date()))      # a greeting is that day's post too
 
 
 def weekly_extra(st, now=None):
-    """Monday ~10:00 «how to find your підчерга», Wednesday ~12:00 a winter safety tip, the 1st of a month ~12:00 the month
+    """Monday ~10:00 «how to find your підчерга» or another use of the site, the 1st of a month ~12:00 the month
     in numbers — in the Telegram channel (silent) and the Viber channel. Each once; nothing while auto_off."""
     now = now or datetime.datetime.now(KYIV)
     if st.get("auto_off") or not channel_name():
@@ -441,12 +438,9 @@ def weekly_extra(st, now=None):
     day = now.date().isoformat()
     if HOWTO_ON and now.weekday() == 0 and 10 <= now.hour < 11 and w.get("howto") != day and not _week_has_dates(now) and day not in HOLIDAYS:
         w["howto"] = day
-        to_channel(HOWTO, silent=True)
-    if SAFETY_ON and now.weekday() == 2 and 12 <= now.hour < 13 and w.get("safety") != day:
-        w["safety"] = day
-        i = w.get("safety_i", 0) % len(SAFETY)
-        w["safety_i"] = i + 1
-        to_channel("🛟 <b>Безпека взимку</b>\n\n" + SAFETY[i], silent=True)
+        i = w.get("howto_i", 0)
+        w["howto_i"] = i + 1
+        to_channel(howto_text(i), silent=True)
     if MONTH_ON and now.day == 1 and 12 <= now.hour < 13 and w.get("month") != day:
         w["month"] = day
         t = month_text(st, now)
@@ -2431,8 +2425,9 @@ def channel_kb(ask=True):
     return {"inline_keyboard": [row] + ([[{"text": "❤️ Підтримати", "url": JAR}]] if ask else [])}
 
 
-def to_channel(html_text, photo=None, poll=None, silent=False, ask=True):
+def to_channel(html_text, photo=None, poll=None, silent=False, ask=True, mirror=True):
     """Post to the public channel (the bot must be its admin). Returns a line for the owner with the post link.
+    mirror=False — the caller sends its own copy to Viber and Facebook (rubric.py: with a picture).
     ask=False — urgent news: no «Підтримати» under it."""
     name = channel_name()
     if not name:
@@ -2458,7 +2453,7 @@ def to_channel(html_text, photo=None, poll=None, silent=False, ask=True):
                 extra = "\n💬 І в чаті, тема «Новини»."
             except Exception:  # noqa: BLE001
                 pass
-        if not poll and html_text and vb(html_text):
+        if mirror and not poll and html_text and vb(html_text):
             extra += "\n🟣 І у Viber-каналі."
         return f"\n📣 У каналі: https://t.me/{name}/{r['message_id']}{extra}"
     except Exception as e:  # noqa: BLE001

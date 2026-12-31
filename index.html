@@ -1711,6 +1711,7 @@ main>.thx .tgk2 .tgk:not(.tgk-chat)::after{content:'›';position:static;transfo
 /* 5. розділ «Місто»: вода, транспорт, робота, телефони */
 html.misto :is(#sumw,#trnw,#mgrid,.cityl,#moreb){display:none!important}
 }
+.dayl{display:block;margin:10px 0 12px;padding:12px 14px;border:2px solid var(--line,#8886);border-radius:14px;text-align:center;text-decoration:none;color:inherit;line-height:1.3}.dayl small{display:block;opacity:.8;font-size:15px}.dayl b{text-wrap:balance}
 #mistow{order:3;padding-top:16px}html:not(.misto) #mistow{display:none}
 /* computer: the right column beside the search, instead of «Куди дзвонити», «Транспорт сьогодні» and «Вакансії» */
 @media(min-width:1000px){html.misto :is(#sosw,#trnw,#jobsw,#wxw>.sign){display:none!important}html.misto #mistow{padding-top:16px!important}html.misto .mst{padding:18px 16px 16px}
@@ -1944,7 +1945,7 @@ if(window.XMAS)document.documentElement.classList.add('xmas');
 <section class="wrap" id="newsw"><div id="chgn"></div><div id="newsd"></div></section>
 <section class="wrap" id="nowc"><div class="citynow" id="citynow" hidden></div><div class="wxwarn" id="wxwarn" role="note" hidden></div></section>
 <section class="wrap" id="cityd"></section>
-<section class="wrap" id="mistow" aria-labelledby="mistoh"><div class="mst"><h2 id="mistoh"><span aria-hidden="true">🏙️</span> Місто</h2><p class="msts">Натисніть на рядок — відкриється більше</p><div id="mstr"></div><div class="mstt" id="mstt"></div></div></section>
+<section class="wrap" id="mistow" aria-labelledby="mistoh"><div class="mst"><h2 id="mistoh"><span aria-hidden="true">🏙️</span> Місто</h2><!--DAY--><!--/DAY--><p class="msts">Натисніть на рядок — відкриється більше</p><div id="mstr"></div><div class="mstt" id="mstt"></div></div></section>
 </div><div class="colR">
 <section class="wrap" id="morew"><div class="mgrid" id="mgrid"><h2 class="mgh">🧰 Ще корисне <small>— натисніть</small></h2>
 <button type="button" data-go="sosw"><i aria-hidden="true">📞</i>Телефони</button><button type="button" data-go="wxw"><i aria-hidden="true">🌤</i>Погода</button><button type="button" data-go="fxw"><i aria-hidden="true">💵</i>Курс</button>

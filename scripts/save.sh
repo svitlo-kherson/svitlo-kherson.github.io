@@ -26,6 +26,7 @@ if [ "${1:-}" = "light" ]; then
   done
   exit 1
 fi
+python3 scripts/misto.py || echo "сторінка «Наш Херсон» не оновилась"      # a new text every day (rubric.py)
 MSG="Перевірено $NOW"
 if ! git diff --quiet -- data.json index.html || [ -n "$(git status --porcelain -- next.json)" ]; then
   MSG="ГПВ: оновлено графік $NOW"
@@ -54,7 +55,7 @@ PY
     esac
   fi
 fi
-git add data.json index.html checked.json $PAGES
+git add data.json index.html checked.json misto.html misto-arkhiv.html $PAGES
 [ -f sitemap.xml ] && git add sitemap.xml
 [ -f rates.json ] && git add rates.json
 [ -f tg.json ] && git add tg.json
