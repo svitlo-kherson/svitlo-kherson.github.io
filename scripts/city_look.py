@@ -1,4 +1,4 @@
-"""The look of the city pages (voda, transport, robota, vyplaty, telefony, oholoshennia, misto): the skyline in the header, the six tiles
+"""The look of the city pages (voda, transport, robota, vyplaty, telefony, oholoshennia, misto): the skyline in the header, the seven tiles
 of the menu, the styles and the small scripts. The words and the data are in city_pages.py and misto.py.
 
 Rules: no toy pictures (the owner, 31.12): one realistic skyline and line icons; night in the dark theme and day in the light one. Everything opens and reads without JavaScript: controls that need it are `hidden` until the script runs."""
@@ -8,7 +8,7 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-PAGES = [("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення")]
+PAGES = [("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення"), ("retsepty", "Рецепти")]
 ICONS = {
     "voda": '<path d="M12 3s6.5 6.8 6.5 11.3a6.5 6.5 0 0 1-13 0C5.500 9.800 12 3 12 3z" fill="#fff" fill-opacity=".25"/><path d="M9 14.500a3 3 0 0 0 3 3"/>',
     "transport": '<rect x="4" y="4" width="16" height="13" rx="3" fill="#fff" fill-opacity=".25"/><path d="M4 11h16M12 4v7M7 17v2.500M17 17v2.500M7.500 14h.01M16.500 14h.01"/>',
@@ -16,10 +16,18 @@ ICONS = {
     "vyplaty": '<rect x="2.500" y="6" width="19" height="12" rx="2.500" fill="#fff" fill-opacity=".25"/><circle cx="12" cy="12" r="2.800"/><path d="M6 12h.01M18 12h.01"/>',
     "telefony": '<path d="M7.200 3.500 9.800 8 7.700 10.200a13 13 0 0 0 6.100 6.100L16 14.200l4.500 2.600c-.2 2.300-1.700 3.900-4 3.700C9.600 19.900 4.100 14.400 3.500 7.500c-.2-2.300 1.400-3.800 3.700-4z" fill="#fff" fill-opacity=".25"/>',
     "oholoshennia": '<path d="M8.500 3h7l-1 6 3.500 4.500H6L9.500 9z" fill="#fff" fill-opacity=".25"/><path d="M12 13.500V21"/>',
+    "retsepty": '<path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/>',
 }
 
 
 LINE = {
+    "🐟": "<path d=\"M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6\"/><path d=\"M18 12v.5\"/><path d=\"M16 17.93a9.77 9.77 0 0 1 0-11.86\"/><path d=\"M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33\"/><path d=\"M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4\"/><path d=\"m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98\"/>",
+    "🍲": "<path d=\"M11.248 3c.273.1.808.53.747 1.36-.05.83-.938 1.2-.989 2.02-.06.78.333 1.24.727 1.62\"/><path d=\"M16.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.725 1.62\"/><path d=\"M19.5 12 22 6\"/><path d=\"M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z\"/><path d=\"M6.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.735 1.62\"/><path d=\"M7 21h10\"/>",
+    "🍴": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\"/>",
+    "🥗": "<path d=\"M19.496 12a2.5 2.5 0 0 0 .399-2.214A2 2 0 0 0 20.32 6.5 2 2 0 0 0 19 3a2 2 0 0 0-1.5.68 2 2 0 0 0-3.287.424 2.5 2.5 0 0 0-3.189 2.06A3 3 0 0 0 12 12l4-4\"/><path d=\"M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z\"/><path d=\"M7 21h10\"/><path d=\"M9.85 6.907A3.5 3.5 0 0 0 5.05 12\"/>",
+    "🥐": "<path d=\"M10.2 18H4.774a1.5 1.5 0 0 1-1.352-.97 11 11 0 0 1 .132-6.487\"/><path d=\"M18 10.2V4.774a1.5 1.5 0 0 0-.97-1.352 11 11 0 0 0-6.486.132\"/><path d=\"M18 5a4 3 0 0 1 4 3 2 2 0 0 1-2 2 10 10 0 0 0-5.139 1.42\"/><path d=\"M5 18a3 4 0 0 0 3 4 2 2 0 0 0 2-2 10 10 0 0 1 1.42-5.14\"/><path d=\"M8.709 2.554a10 10 0 0 0-6.155 6.155 1.5 1.5 0 0 0 .676 1.626l9.807 5.42a2 2 0 0 0 2.718-2.718l-5.42-9.807a1.5 1.5 0 0 0-1.626-.676\"/>",
+    "🍰": "<path d=\"M16 13H3\"/><path d=\"M16 17H3\"/><path d=\"m7.2 7.9-3.388 2.5A2 2 0 0 0 3 12.01V20a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-8.654c0-2-2.44-6.026-6.44-8.026a1 1 0 0 0-1.082.057L10.4 5.6\"/><circle cx=\"9\" cy=\"7\" r=\"2\"/>",
+    "🍉": "<path d=\"M3 9.5a9.2 9.2 0 0 0 18 0z\"/><path d=\"M6.2 9.5a6 6 0 0 0 11.6 0\"/><path d=\"M9.5 12h.01M12 13.5h.01M14.5 12h.01\"/>",
     "⚡": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>",
     "🚑": "<path d=\"M10 10H6\"/><path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14\"/><path d=\"M8 8v4\"/><path d=\"M9 18h6\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>",
     "💧": "<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/>",
@@ -91,7 +99,7 @@ def line(page):
     """Line icons (Lucide, ISC license) instead of the coloured emoji in the tiles of a finished page."""
     import re
     svg = lambda m: m.group(1) + (f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{LINE[k]}</svg>' if (k := m.group(2).replace("\ufe0f", "")) in LINE else m.group(2)) + "</span>"  # noqa: E731
-    return re.sub(r'(<span class="(?:ico|e)">)([^<]+)</span>', svg, page)
+    return re.sub(r'(<span class="(?:ico|ico th|e)">)([^<]+)</span>', svg, page)
 
 
 def icon(k):
@@ -111,7 +119,7 @@ CSS = """
 :root{--c:#3a5cc7;--c2:#5c80e8;--sk1:#cbe6f9;--sk2:#eef7fd;--hi:#14233a;--far:#b9d2e6;--gr:#8fa5ba;--ge:#dfeaf4;--road:#5b6679;--day:1;--night:0;--beam:0;--riv:#2c74b8;--win:#dff1ff}
 :root[data-theme=dark]{--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}}
-.k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-misto{--c:#6b4a9e;--c2:#9a72cc}
+.k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-retsepty{--c:#5b6a1e;--c2:#74852a}.k-misto{--c:#6b4a9e;--c2:#9a72cc}
 header{position:relative;overflow:hidden;background:linear-gradient(var(--sk1),var(--sk2) 75%);color:var(--hi);padding:14px 16px 0}
 header h1{margin:12px 0 4px}header a.back{border-color:var(--hi);color:var(--hi);padding:7px 16px;font-size:16px}
 @media (prefers-reduced-motion:no-preference){.off::after{animation-play-state:paused!important}}
@@ -119,9 +127,10 @@ nav.city,nav.city:not(.x){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
 nav.city i,.ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c2),var(--c));flex:none;font-style:normal;font-size:21px;line-height:1}
 .ic{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav a[aria-current]{background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;border-color:transparent}nav.city a[aria-current] i{background:#ffffff33}
-@media(min-width:620px){nav.city,nav.city:not(.x){grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* the seventh tile: a full row on a phone */
+nav.city a:last-child{grid-column:1/-1;flex-direction:row;gap:12px;min-height:58px;font-size:18px!important}@media(min-width:620px){nav.city,nav.city:not(.x){grid-template-columns:repeat(7,minmax(0,1fr))}nav.city a:last-child{grid-column:auto;flex-direction:column;gap:5px;font-size:15.5px!important}}
 .lead{position:relative;overflow:hidden;border:0;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;padding:18px 16px}.lead a:not(.btn){color:#fff}.lead .when{color:#fff}
-.k-voda .lead,.k-transport .lead,.k-robota .lead,.k-vyplaty .lead,.k-oholoshennia .lead{background:linear-gradient(135deg,var(--c) 45%,var(--c2))}
+.k-voda .lead,.k-transport .lead,.k-robota .lead,.k-vyplaty .lead,.k-oholoshennia .lead,.k-retsepty .lead{background:linear-gradient(135deg,var(--c) 45%,var(--c2))}
 .lead::after{content:"";position:absolute;right:-50px;top:-60px;width:170px;height:170px;border-radius:50%;box-shadow:0 0 0 18px #ffffff12,0 0 0 40px #ffffff0d;pointer-events:none}
 .lead.bad{background:#fff1e2!important;color:#3a2106;border:2px solid #d9822b}.lead.bad .when,.lead.bad a:not(.btn){color:inherit}:root[data-theme=dark] .lead.bad{background:#3a2412!important;color:#ffe9d2}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lead.bad{background:#3a2412!important;color:#ffe9d2}}
 .lead .big{position:relative}.lead .ico{margin:0 auto 8px;background:#ffffff2e;width:46px;height:46px;font-size:26px}.lead.bad .ico{background:#d9822b}
