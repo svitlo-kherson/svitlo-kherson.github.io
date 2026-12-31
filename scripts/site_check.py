@@ -223,6 +223,21 @@ def midnight_check(pw, url):
         ok("після півночі вчорашні оголошення з відкритої сторінки зникають")
 
 
+def rates_check(pw, url):
+    """The rates are drawn after everything else inside a try: an error there only hides the block (31.12: it was hidden for hours)."""
+    b = pw.chromium.launch()
+    pg = b.new_page(viewport={"width": 384, "height": 850})
+    pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1500)
+    hid = pg.evaluate("(document.getElementById('fx')||{hidden:true}).hidden")
+    b.close()
+    if hid and (ROOT / "rates.json").exists():
+        bad("курс валют не показується: блок «Курс» порожній")
+    else:
+        ok("курс валют видно")
+
+
 def sky_check(pw, url):
     """Header skyline (31.12, instead of the old drawing with clickable houses): the picture of the theme loads, stands under the buttons, goes dark in a city accident."""
     b = pw.chromium.launch()
@@ -713,6 +728,7 @@ def main():
         check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
         clock_check(pw, url)
         midnight_check(pw, url)
+        rates_check(pw, url)
         sticky_check(pw, url)
         sky_check(pw, url)
         overflow_check(pw, url)
