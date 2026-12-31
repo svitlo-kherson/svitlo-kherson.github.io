@@ -74,6 +74,9 @@ for s in aid["sections"]:
         assert x["src"] and all(OFF.match(u) for _, u in x["src"]) and datetime.date.fromisoformat(x["checked"]), x["id"]
         assert x["t"] not in ("",) and (x["t"] in P["vyplaty"].replace("\u00a0", " ")), x["id"]
 assert "Зимова доплата" not in c.build(NJ, "2027-03-05")["vyplaty"]
+# «Що змінилося»: every tile opens a payment that exists; the block goes away after its term
+assert {x[3] for x in aid["news"]["up"]} <= {x["id"] for s in aid["sections"] for x in s["items"]}
+assert 'id="zminy"' in c.build(NJ, "2027-01-01")["vyplaty"] and 'id="zminy"' not in c.build(NJ, "2027-04-01")["vyplaty"]
 
 # the recruiters' channel: only Kherson itself, no villages, no Odesa, no defence work, no names of private people
 V = "📍 Локація: {}\n\n🏢 У {} потрібен:\n\n🗄 Посада/ професія: {}\n\n💳 З/ пл {}\n\n📋 Вимоги: досвід."
