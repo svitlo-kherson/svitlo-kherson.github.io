@@ -994,6 +994,18 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .qc .ds2>summary>span,.nr .ds2>summary>span{grid-column:1;overflow-wrap:break-word;min-width:0}
 .qc .ds2>summary>small,.nr .ds2>summary>small{grid-column:1;grid-row:2;white-space:normal}
 .qc .ds2>summary>svg,.nr .ds2>summary>svg{grid-column:2;grid-row:1/3;align-self:center}
+/* погода під вулицею: намальована картина (31.12, власник: «скучний і невзрачний») */
+.wxwarn{margin:12px 0 0;border-radius:18px;overflow:hidden;text-align:center;background:light-dark(#fff,#151b26);box-shadow:0 0 0 1.5px light-dark(#cfd5de,#364154)}.wxwarn[hidden]{display:none}
+.wxh{position:relative;display:flex;flex-direction:column;align-items:center;padding:14px 14px 16px;color:#fff;text-shadow:0 1px 3px #0b1530b3,0 0 12px #0b153066;isolation:isolate;overflow:hidden}.wxh.sm{height:104px;padding:0}
+.wxs{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.wxn{font-size:17px;font-weight:700}.wxt{font-size:54px;font-weight:900;line-height:1.05}.wxd{font-size:21px;font-weight:800;line-height:1.25}.wxl{font-size:17px;font-weight:600;line-height:1.4}
+.wxk{margin-top:14px;min-height:46px;padding:8px clamp(8px,4vw,20px);border:1.5px solid #ffffff80;border-radius:14px;background:#0e1a38c9;color:#fff;font-family:inherit;font-size:17px;font-weight:700;line-height:1.2;white-space:nowrap;max-width:100%;cursor:pointer}
+.wxwarn p{margin:0;padding:12px 14px;font-size:17px;line-height:1.4;text-wrap:balance;background:light-dark(#eaf2fd,#1d2a3d);color:light-dark(#17304f,#dbe7f7)}.wxwarn p+p{border-top:1px solid light-dark(#0002,#fff3)}
+.wxwarn p.lv2{background:light-dark(#ffe2c2,#3d2610);color:light-dark(#4a2400,#ffd7b0)}.wxwarn p.lv3{background:light-dark(#ffd6d6,#3d1717);color:light-dark(#4a0000,#ffcaca)}
+.wxwarn .wl{display:block}.wxwarn small{display:block;font-size:14px;line-height:1.45;opacity:.88;margin-top:3px}.wxwarn a{color:inherit;text-decoration:underline}
+@media(min-width:1000px){.wxwarn:not(.hw){display:none}}
+@media(prefers-reduced-motion:no-preference){.wc1{animation:wxc 24s ease-in-out infinite alternate}.wc2{animation:wxc 31s ease-in-out infinite alternate-reverse}.wf1{animation:wxc 15s ease-in-out infinite alternate}.wf2{animation:wxc 21s ease-in-out infinite alternate-reverse}.ws{animation:wxr 11s linear infinite}.wr{animation:wxr 1.3s linear infinite}.wb{animation:wxb 6s infinite}}
+@keyframes wxc{from{transform:translateX(-14px)}to{transform:translateX(16px)}}@keyframes wxr{to{transform:translateY(200px)}}@keyframes wxb{0%,86%,92%,100%{opacity:.25}88%,95%{opacity:1}}
 .cityc li.pw{box-shadow:inset 4px 0 0 var(--on)}#ans .warn .pwn a{color:inherit;font-weight:600}#ans .warn .pwn{background:light-dark(#fff4c2,#3a3212);border-radius:10px;padding:8px 10px;margin-bottom:8px}
 .hb.qrb{width:100%;margin-top:8px;background:var(--bg);color:var(--ink);border:2px dashed var(--ink)}.thx-sh .hb.qrb{width:min(100%,420px);background:#fff8d6;color:#141519;border-color:#141519;margin-top:0}
 #qrd{border:0;padding:0;border-radius:20px;max-width:min(94vw,440px);width:100%;background:#fff;color:#141519}#qrd::backdrop{background:#000000c0}
@@ -1336,11 +1348,6 @@ html body .hchips .hc3w{flex:1 0 100%;text-align:center;font-size:15.5px;font-we
 html body .hchips .hc3w a.hc3{display:inline!important;flex:none!important;padding:0 2px!important}
 html body .hchips a.hc4{color:light-dark(#1259c3,#8ab8ff)!important}
 .tgk-fb .tgk-i{background:#1877f2}.tgk-fb .tgk-b{background:#1877f2!important;color:#fff!important;box-shadow:none!important}.tgk-fb .tgk-h small{color:light-dark(#1259c3,#8ab8ff)}
-.wxwarn{margin:12px 0 0;border-radius:16px;padding:10px 14px;background:light-dark(#fff4c2,#332a10);color:light-dark(#3d3200,#ffebb0);box-shadow:inset 0 0 0 2px light-dark(#f0c94a,#c99f1d)}
-.wxwarn.lv2{background:light-dark(#ffe2c2,#3d2610);color:light-dark(#4a2400,#ffd7b0);box-shadow:inset 0 0 0 2px light-dark(#f39a3d,#c97622)}.wxwarn.lv3{background:light-dark(#ffd6d6,#3d1717);color:light-dark(#4a0000,#ffcaca);box-shadow:inset 0 0 0 2px light-dark(#e05555,#c24242)}
-.wxwarn[hidden]{display:none}.wxwarn p{display:flex;gap:10px;align-items:flex-start;font-size:17px;line-height:1.4;margin:0;text-align:left}
-.wxwarn p+p{margin-top:8px;padding-top:8px;border-top:1px solid light-dark(rgba(0,0,0,.12),rgba(255,255,255,.16))}.wxwarn .we{flex:0 0 34px;font-size:26px;line-height:1.1;text-align:center}
-.wxwarn small{display:block;font-size:14px;opacity:.85;margin-top:3px}.wxwarn a{color:inherit;text-decoration:underline}
 .alsov{margin:.4em 0 .2em;padding:.35em .6em;border-radius:12px;background:rgba(127,127,127,.13);color:inherit;font-size:.86em;line-height:1.45}.alsov .avb{font:inherit;margin:.2em .25em .2em 0;padding:.25em .7em;border-radius:999px;border:1px solid rgba(127,127,127,.55);background:transparent;color:inherit;cursor:pointer}.alsov small{display:block;opacity:.75}
 .tgl.abot{box-shadow:inset 0 0 0 3px #2aabee!important}.tgl.abot b{font-size:1.06em}.tgl.abot small{display:block;opacity:.85;font-weight:500}.more1{margin:.4em 0 0;font-size:.95em;opacity:.85}
 html[data-dnv='1']{--dn1:#f57c00;--dn2:#d84315;--dnsh:#8a2c0b;--dnr:#ffb74d;--dnbg:light-dark(#fff1e0,#3a240f);--dnfg:light-dark(#8a3a07,#ffd9b0);--dnhv:light-dark(#ffe0bd,#4d3018);--dnfgl:#8a3a07}html[data-dnv='2']{--dn1:#00897b;--dn2:#00695c;--dnsh:#003d36;--dnr:#4db6ac;--dnbg:light-dark(#e0f4f1,#0f2e2a);--dnfg:light-dark(#00564b,#bff0e8);--dnhv:light-dark(#c9ece6,#16403a);--dnfgl:#00564b}html[data-dnv='5']{--dn1:#5e35b1;--dn2:#4527a0;--dnsh:#241463;--dnr:#9575cd;--dnbg:light-dark(#ede7f6,#221a3a);--dnfg:light-dark(#3b1f8a,#ddd2ff);--dnhv:light-dark(#ddd2f2,#2e2450);--dnfgl:#3b1f8a}html[data-dnv='4']{--dn1:#e53935;--dn2:#b71c1c;--dnsh:#6a0f0f;--dnr:#ef9a9a;--dnbg:light-dark(#fde7e6,#3a1515);--dnfg:light-dark(#8e1414,#ffd2d0);--dnhv:light-dark(#fbd0ce,#4d1c1c);--dnfgl:#8e1414}
@@ -1782,7 +1789,6 @@ html body #ans .hrs>ul{padding:0}html body #ans .hrs>ul>li{justify-content:cente
 html body #ans details.news summary{text-align:center}html body #ans details.news summary>span{flex:1}html body #ans details.news ul{padding:0}html body #ans details.news li{display:block;text-align:center;text-wrap:balance}html body #ans details.news li::before{position:static;display:flex;align-items:center;justify-content:center;margin:0 auto 6px}html body #ans details.news .sm2{text-align:center}
 /* новини міста, попередження синоптиків, курс, вакансії */
 html body .cityc li,html body .cityc li>div{text-align:center}html body .cityc li p{text-wrap:pretty}html body .cityc .yo{white-space:nowrap}
-html body .wxwarn p{display:block;text-align:center;text-wrap:balance}html body .wxwarn .we{font-size:20px;line-height:1}html body .wxwarn .we svg{vertical-align:-5px}html body .wxwarn .wl{display:block;margin-top:2px}html body .wxwarn small{line-height:1.45;margin-top:4px}
 html body .fx .src{display:block;text-align:center}
 html body .jobs li,html body .jobs li a,html body .jobs .jn{text-align:center;text-wrap:balance}html body .jobs li a{align-items:center}
 html body .jobs .jp{display:table;margin:6px auto 0;padding:3px 12px;border-radius:99px;background:#fff1b8;color:#141519}
@@ -1835,7 +1841,7 @@ html[data-theme=dark] body{background:#0c1018}
 html body .citynow{background:light-dark(#fff,#151b26)!important;border:0!important;box-shadow:inset 0 0 0 1.5px light-dark(#cfd5de,#364154),0 6px 18px light-dark(#0001,#0000)!important}
 /* «Світло зараз» — вулиця з шести будинків (30.12, обрав власник) */
 html body .citynow{padding:14px 0!important;gap:12px;overflow:hidden;--n-s1:light-dark(#cfe3f7,#0d1330);--n-s2:light-dark(#e6f0fa,#222a5c);--n-s3:light-dark(#fdf1df,#4b4376);--n-k1:light-dark(#c3d5e8,#1c2450);--n-k2:light-dark(#b1c6dd,#18204a);--n-gr:light-dark(#f3f7fb,#2b3566);--n-gr2:light-dark(#dde6f0,#141a38);--n-sn:light-dark(#fff,#c9d6f5);--n-tr:light-dark(#7f9c98,#16204a);--n-w0:light-dark(#f7efe2,#46538a);--n-w1:light-dark(#e9dcc8,#36427a);--n-r:light-dark(#8a6f66,#252e5e);--n-fr:light-dark(#b98a3a,#5a4a3a);--n-dr:light-dark(#a5714b,#27305f);--n-ow0:light-dark(#8995a8,#202950);--n-ow1:light-dark(#768397,#1a2144);--n-or:light-dark(#5d697c,#141a37);--n-ob:light-dark(#2d3646,#0a0e20);--n-ofr:light-dark(#a3aebf,#2e396b);--n-uw:light-dark(#c5ccd6,#3a4470);--n-ub:light-dark(#e2e7ee,#59648f);--n-go:.46}
-:root[data-theme=light] body .citynow{--n-go:.2}:root[data-theme=light] .citynow .nt{display:none}.citynow.nosnow .snow{display:none}
+.citynow .nwb{color-scheme:dark}.citynow.day .nwb{color-scheme:light}html body .citynow.day{--n-go:.2}.citynow.day .nt{display:none}:root[data-theme=dark] .citynow.day .nws{filter:brightness(.88)}.citynow.nosnow .snow{display:none}
 html body .citynow .cnh{padding:0 12px}
 .citynow .nws{display:block;width:100%;height:auto}.citynow .nwb{display:block;position:relative}.citynow .nwb+.nwb{margin-top:-12px}
 .citynow .nwh{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}.citynow .nwh:focus-visible>rect{stroke:#1e6fff;stroke-width:3}
@@ -1847,7 +1853,6 @@ html body .citynow .cnh{padding:0 12px}
 html body .citynow .cr.nb{margin:0 14px;gap:4px;padding:10px 14px!important}.citynow .cr.nb .nwl{align-self:stretch}
 @media(max-width:360px){.citynow .nwl{gap:0 8px;font-size:19px}.citynow .nwg{margin:0 10px;padding-inline:10px}body[style*='1.22'] .citynow .nwl{font-size:17px}}
 html body .citynow .cnf{font-size:15px;line-height:1.4;padding:0 12px}
-.wxwarn:not(.lv2):not(.lv3){background:light-dark(#eaf2fd,#1d2a3d);color:light-dark(#17304f,#dbe7f7);box-shadow:inset 0 0 0 1.5px light-dark(#b4cdee,#3c5375)}
 .cityc li.pw{box-shadow:inset 4px 0 0 #5b8fd6}
 :root[data-theme=dark] #fw .form{background:#151b26!important;box-shadow:0 0 0 1.5px #364154!important}
 :root[data-theme=dark] #fw #st{background:#0c1018!important;border-color:#56657e!important}
@@ -2194,18 +2199,39 @@ function drawJobs(){setTimeout(()=>window.eqTips&&window.eqTips(),50);const el=d
   <ul>${j.map((x,i)=>`<li${i>2&&!window.JALL?' class="jmore" hidden':''}><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(cap(jobT(x.title)))}</b><span class="jo">${esc(x.org)}</span>${x.pay?`<span class="jp">💰 ${esc(payFmt(x.pay))}</span>`:''}</a></li>`).join('')}</ul>${j.length>3&&!window.JALL?`<button type="button" class="jall" onclick="window.JALL=1;this.parentNode.querySelectorAll('.jmore').forEach(e=>e.hidden=false);this.remove()">👇 Ще ${j.length-3} ${plV(j.length-3)}</button>`:''}
   <p class="jn">Натисніть на вакансію — відкриється повний опис і як подати резюме. Усі вакансії: <a class="tgl" href="https://telegram.me/robotaKS" data-tg="tg://resolve?domain=robotaKS" target="_blank" rel="noopener">канал «Вакансії | Херсонська громада»</a>.</p></details>`}
 /* dangerous-weather warnings of the regional hydrometeorological centre (news.json "weather", from t.me/kherson_pogoda) */
-const WXE={ice:'🧊',snow:'❄️',frost:'🥶',storm:'⛈️',heat:'🔥',fog:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 13a4 4 0 0 1 .4-8A5 5 0 0 1 17 6.5a3.3 3.3 0 0 1 0 6.5zM4 17h12M19 17h1M8 21h12M4 21h.5"/></svg>',wind:'💨',rain:'🌧️'};   /* \ufe0f: a colour picture on Windows too, not a grey sign */
 const WXM=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
-function drawWx(){const el=document.getElementById('wxwarn');if(!el)return;const t=kyivDay(),h=Math.floor(kyivMin()/60);
+/* «погода» under the street (31.12): a drawn picture of the weather NOW (Open-Meteo, window.WXNOW) with the time of day, and under it the warning, if there is one.
+   No fresh weather → the picture shows what the warning is about. Neither → no card. The picture is an invented field and river, no real place */
+function wxScene(c,ph,cold){const N=ph==='n',D=ph==='d',grey=c>=3,fog=c>=45&&c<=48,snow=c>=71&&c<=77||c===85||c===86,rain=c>=51&&c<=67||c>=80&&c<=82||c>=95,win=[11,0,1,2].includes(new Date().getMonth());
+ const sky=N?grey?['#141b31','#2a3655','#465474']:['#0b1230','#1d2760','#45447f']:D?grey?['#3d5a78','#5f7f9e','#a9bccd']:['#1d62a8','#3d86c6','#a5d0ee']:grey?['#3b3d63','#6d5f80','#b58f96']:['#2c2e6a','#87517f','#e2977c'];
+ const g=N?['#2b3763','#212b52','#18203f']:snow||cold?D?['#b3c7da','#dbe6f0','#fff']:['#a99ab8','#c3b3c9','#dacbd8']:D?win?['#8fa59a','#758f7f','#5d7a69']:['#8dbb84','#6aa56a','#4e8d55']:['#6f5a79','#594a6b','#443b5b'];
+ const cl=(x,y,z,o,k)=>`<g class="wc${k}"><path transform="translate(${x} ${y}) scale(${z})" d="M14 34h52a13 13 0 0 0 1-26 18 18 0 0 0-34-5A14 14 0 0 0 14 34z" fill="${N?'#8e9cc4':'#fff'}" opacity="${o}"/></g>`;
+ const fir=(x,y,h)=>`<path d="M${x} ${y-h}l${h*.2} ${h*.38}h-${h*.08}l${h*.17} ${h*.34}h-${h*.08}l${h*.14} ${h*.28}h-${h*.7}l${h*.14} -${h*.28}h-${h*.08}l${h*.17} -${h*.34}h-${h*.08}z" fill="${N?'#121936':D?'#3f6a5c':'#352f52'}"/>`;
+ let q='';if(!grey)q+=N?`<g fill="#fff"><circle cx="34" cy="30" r="1.2"/><circle cx="76" cy="62" r="1"/><circle cx="112" cy="20" r="1.1"/><circle cx="246" cy="24" r="1"/><circle cx="282" cy="76" r="1.1"/><circle cx="340" cy="84" r="1"/><circle cx="20" cy="88" r="1"/></g><path d="M318 22a19 19 0 1 0 17 28a16.500 16.500 0 0 1 -17 -28z" fill="#fff3cf"/>`.replace(/16\.500/g,'16.5'):
+  `<circle cx="312" cy="${D?44:96}" r="40" fill="#fff" opacity=".13"/><circle cx="312" cy="${D?44:96}" r="28" fill="#fff" opacity=".18"/><circle cx="312" cy="${D?44:96}" r="18" fill="${D?'#ffe58a':'#ffd3a8'}"/>`;
+ if(c>=1)q+=c<3?cl(18,38,.85,.75,1)+cl(268,62,.6,.8,2):cl(-14,18,1.25,.42,1)+cl(262,26,1.3,.46,2)+cl(52,66,.7,.28,2)+cl(236,78,.7,.26,1);
+ const hills=`<path d="M0 150Q60 112 130 134T262 122T360 138V200H0Z" fill="${g[0]}"/>${fir(28,150,30)}${fir(46,152,22)}${fir(326,146,34)}${fir(344,150,24)}<path d="M0 164Q90 138 190 156T360 150V200H0Z" fill="${g[1]}"/>${fir(70,164,20)}${fir(300,162,22)}<path d="M0 200V178Q100 164 200 174T360 168V200Z" fill="${g[2]}"/>`;
+ let f='';if(fog)f=`<g class="wf1"><ellipse cx="90" cy="128" rx="190" ry="17" fill="url(#wxF)"/><ellipse cx="330" cy="156" rx="200" ry="18" fill="url(#wxF)"/></g><g class="wf2"><ellipse cx="270" cy="110" rx="180" ry="14" fill="url(#wxF)"/><ellipse cx="60" cy="172" rx="210" ry="17" fill="url(#wxF)"/></g>`;
+ if(rain||snow){let k='';for(let i=0;i<34;i++){const x=(i*67+13)%372-6,y=(i*41+7)%200;k+=snow?`<circle cx="${x}" cy="${y}" r="${1.5+i%3*.6}"/><circle cx="${x}" cy="${y-200}" r="${1.5+i%3*.6}"/>`:`<path d="M${x} ${y}l-3 11M${x} ${y-200}l-3 11"/>`}
+  f+=`<g class="${snow?'ws':'wr'}" ${snow?'fill="#fff" opacity=".9"':'stroke="#cfe6ff" stroke-width="1.6" stroke-linecap="round" opacity=".6"'}>${k}</g>`}
+ if(c>=95)f+='<path class="wb" d="M66 60l-13 24h11l-6 21 20-29h-12l8-16z" fill="#fff6c9"/>';
+ return `<svg class="wxs" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="wxS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".55" stop-color="${sky[1]}"/><stop offset=".85" stop-color="${sky[2]}"/></linearGradient><radialGradient id="wxF"><stop offset="0" stop-color="${N?'#b9c4dd':'#fff'}" stop-opacity="${N?.5:.78}"/><stop offset="1" stop-color="${N?'#b9c4dd':'#fff'}" stop-opacity="0"/></radialGradient></defs><rect y="-200" width="360" height="201" fill="${sky[0]}"/><rect width="360" height="200" fill="url(#wxS)"/>${q}${hills}${f}</svg>`}
+window.wxWeek=()=>{const p=document.getElementById('mstp'),b=document.querySelector('#mstt [data-to=wxw]');if(p&&p.dataset.s==='wxw')p.scrollIntoView({behavior:'smooth',block:'nearest'});else if(b)b.click()};
+function drawWx(){const el=document.getElementById('wxwarn');if(!el)return;const t=kyivDay(),m=kyivMin(),h=Math.floor(m/60);
  const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);const tm=d.toISOString().slice(0,10);
- const ws=(window.WXW||[]).filter(w=>w&&w.text&&w.day&&(w.day===t&&!(w.am&&h>=13)||w.day===tm&&h>=12)).slice(0,2);
- if(!ws.length){el.hidden=true;el.innerHTML='';return}
+ /* «вночі та вранці» is over at 11, «у першій половині дня» — at 13 */
+ const ws=(window.WXW||[]).filter(w=>w&&w.text&&w.day&&(w.day===t&&!(w.am&&h>=(/першій половин/i.test(w.text)?13:11))||w.day===tm&&h>=12)).slice(0,2);
+ const x=window.WXNOW,n=x&&x.time.slice(0,10)===t&&Math.abs(m-(+x.time.slice(11,13)*60+ +x.time.slice(14,16)))<180?x:null;   /* not older than 3 hours */
+ if(!ws.length&&!n){el.hidden=true;el.innerHTML='';el._h='';return}
  const low=x=>x.length>1&&x[1]!==x[1].toUpperCase()?x[0].toLowerCase()+x.slice(1):x;
  /* a short heading with what and when, the details on one line; a long or unusual text stays whole under «Синоптики попереджають» */
  const head=w=>{const x=String(w.text).replace(/[.\s]+$/,''),m=x.match(/^([^,.;:\d]{4,34}), (.+)$/s);if(!m)return['Синоптики попереджають',x+'.'];
   return[/^(вночі|вранці|вдень|увечері|ввечері)/i.test(m[1])?(w.day===t?'Сьогодні ':'Завтра ')+low(m[1]):m[1],m[2][0].toUpperCase()+m[2].slice(1)]};
- el.innerHTML=ws.map(w=>`<p><span class="we" aria-hidden="true">${WXE[(w.kinds||[])[0]]||'⚠️'}</span> <b>${esc(head(w)[0])}</b><span class="wl">${esc(head(w)[1])}</span><small>${w.day===t?'Сьогодні':'Завтра'}, ${+w.day.slice(8)} ${WXM[+w.day.slice(5,7)-1]} · рівень небезпеки ${['','жовтий','помаранчевий','червоний'][w.level||1]||'жовтий'}<br>Джерело: <a href="${esc(w.url||'https://t.me/kherson_pogoda')}" target="_blank" rel="noopener">обласний гідрометцентр</a></small></p>`).join('');
- el.className='wxwarn lv'+Math.min(3,Math.max(...ws.map(w=>w.level||1)));el.hidden=false}
+ const near=v=>v&&Math.abs(m-(+v.slice(0,2)*60+ +v.slice(3,5)))<=35,ph=n&&(near(n.sr)||near(n.ss))?'s':window.themeSun()==='dark'?'n':'d';
+ const code=n?n.c:({ice:3,snow:73,frost:0,storm:95,heat:0,fog:45,wind:3,rain:63})[(ws[0].kinds||[])[0]]??3,cold=n?n.t<=-3:/ice|frost/.test(ws[0].kinds);
+ const htm=(n?`<div class="wxh">${wxScene(code,ph,cold)}<span class="wxn">Погода зараз</span><b class="wxt">${n.T(n.t)}</b><span class="wxd">${esc(n.d)}</span>${n.hi!=null?`<span class="wxl">сьогодні від ${n.T(n.lo)} до ${n.T(n.hi)}</span>`:''}<button type="button" class="wxk" onclick="wxWeek()">Погода на тиждень\u00a0›</button></div>`:`<div class="wxh sm">${wxScene(code,ph,cold)}</div>`)+
+  ws.map(w=>`<p class="lv${Math.min(3,w.level||1)}"><b>⚠️ ${esc(head(w)[0])}</b><span class="wl">${esc(head(w)[1])}</span><small>${w.day===t?'Сьогодні':'Завтра'}, ${+w.day.slice(8)} ${WXM[+w.day.slice(5,7)-1]} · рівень небезпеки ${['','жовтий','помаранчевий','червоний'][w.level||1]||'жовтий'}<br>Джерело: <a href="${esc(w.url||'https://t.me/kherson_pogoda')}" target="_blank" rel="noopener">обласний гідрометцентр</a></small></p>`).join('');
+ el.className='wxwarn'+(ws.length?' hw':'');if(el._h!==htm){el._h=htm;el.innerHTML=htm}el.hidden=false}
 function drawNews(){try{drawWx()}catch(e){}try{drawTrn()}catch(e){}try{drawJobs()}catch(e){}const el=document.getElementById('newsd');if(!el)return;el.innerHTML=newsCard()+newsCard(1);const cd=document.getElementById('cityd');if(cd&&!cd.contains(document.activeElement))cd.innerHTML=cityCard();
   el.querySelectorAll('.newsc').forEach(box=>{const rk=x=>(x.classList.contains('me')?0:10)+(x.classList.contains('on')?0:x.classList.contains('wait')?1:x.classList.contains('tx')?2:3);
     const it=[...box.querySelectorAll(':scope>.nr')];const end=box.querySelector(':scope>small');it.sort((a,b)=>rk(a)-rk(b)).forEach(x=>box.insertBefore(x,end))});
@@ -3195,7 +3221,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const lines=(G.off?box('off',HD.off,rows('off')):'')+
       (onK.length?box('on',two||!HD[onK[0]]?by:`${nbH&&!city?'За графіком\u00a0є':by},${allOn?'<br>':' '}${HD[onK[0]]}`,onK.map(k=>(two&&HD[k]?`<span class="nwk">${HD[k]}</span>`:'')+rows(k)).join('')):'')+
       (any&&(G.mix||G.few)?box('un','Точно невідомо',['mix','few'].filter(k=>G[k]).map(rows).join('')):'');
-    const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);   /* snow on the roofs: December–February */
+    const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);cn.classList.toggle('day',window.themeSun()==='light');   /* snow on the roofs: December–February */
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
       (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз не діє.${any?(Object.keys(R).length?' Ось що пишуть сусіди:':' Без світла за оголошенням ХМВА:'):' Світла може не бути в жодній черзі.'}</span>`:'')+
       nwStreet(houses)+lines+(city?'':nbH)+
@@ -3724,7 +3750,8 @@ function show(d,old){const c=d.current;
   <div class="chips"><span>💨 <i class="lb">Вітер </i><b>${Math.round(wind)} м/с</b></span><span>💧 <i class="lb">Вологість </i><b>${Math.round(c.relative_humidity_2m)}%</b></span>${sr?`<span class="sn">🌅 Світає <b>${sr}</b></span><span class="sn">🌇 Темніє <b>${ss}</b></span>`:''}</div>
   ${days.length>1?`<ul class="strip" aria-label="Погода на тиждень">${days.slice(1).map((x,i)=>`<li><span class="dn">${dshort(x.tm,i+1)}</span><svg viewBox="0 0 40 40" aria-hidden="true">${ic(x.c??3)}</svg><b>${t(x.hi)}</b><small>${t(x.lo)}</small>${x.p!=null?`<i class="${x.p>=40?'hi':'lo'}" title="імовірність дощу чи снігу"><svg class="um" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9z" fill="currentColor"/><path d="M12 12v6.5a2 2 0 0 1-4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${Math.round(x.p)}%</i>`:''}</li>`).join('')}</ul>`:''}
   ${days.length>1?`<span class="src um-l"><svg class="um" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9z" fill="currentColor"/><path d="M12 12v6.5a2 2 0 0 1-4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> — імовірність дощу чи снігу</span>`:''}<span class="src">Погода в Херсоні${old?`, дані на ${String(c.time).slice(11,16).replace(/[^\d:]/g,'')}`:''} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>`;
-  W.hidden=false}
+  W.hidden=false;
+  window.WXNOW={t:c.temperature_2m,c:code,d:desc(code).replace(/^./,x=>x.toUpperCase()),lo:d0.lo,hi:d0.hi,sr,ss,time:String(c.time),T:t};try{drawWx()}catch(e){console.error('wx',e)}}
 const URL_='https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FKyiv&wind_speed_unit=ms&forecast_days=7';
 async function load(){try{const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d.current)throw 0;store.set('gpv-wx',JSON.stringify(d));show(d,false)}
   catch(e){try{const d=JSON.parse(store.get('gpv-wx')||'null');if(d&&d.current)show(d,true)}catch(_){}}}
