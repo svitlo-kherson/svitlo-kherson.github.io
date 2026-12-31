@@ -1020,8 +1020,8 @@ html body .fx{text-align:center}.fx h2{display:flex;flex-wrap:wrap;justify-conte
 /* три стани — три кольори: на номері будинку, у вікнах і в рядку */
 .citynow{--p-on:#2c9a57;--p-onb:#1f7a42;--p-ont:#fff;--p-may:#ff9d3c;--p-mayb:#c9660c;--p-mayt:#2b1400;--p-off:#cf3a2b;--p-offb:#8f2015;--p-offt:#fff;--h-on:light-dark(#17683a,#7fe0a4);--h-may:light-dark(#8f4300,#ffb56b);--h-off:light-dark(#a82f18,#ff9d86);--b-on:light-dark(#e6f6ec,#17302a);--b-may:light-dark(#fff0dc,#38260f);--b-off:light-dark(#fbe7e4,#331a1d)}
 html body .citynow .nwg{background:var(--b-on)}html body .citynow .nwg.may{background:var(--b-may)}html body .citynow .nwg.off{background:var(--b-off)}.citynow .on .nwt{color:var(--h-on)}.citynow .may .nwt{color:var(--h-may)}.citynow .off .nwt{color:var(--h-off)}
-.citynow .nwl .cps{display:flex;flex-wrap:wrap;gap:5px;margin:0}.citynow .nwl .cps b{min-width:36px;padding:2px 8px;border-radius:9px;text-align:center;color:var(--p-ont);background:var(--p-on);box-shadow:inset 0 0 0 1.5px var(--p-onb)}.citynow .may .cps b{color:var(--p-mayt);background:var(--p-may);box-shadow:inset 0 0 0 1.5px var(--p-mayb)}.citynow .off .cps b{color:var(--p-offt);background:var(--p-off);box-shadow:inset 0 0 0 1.5px var(--p-offb)}.citynow .un .cps b{color:#222;background:#dfe5ee;box-shadow:none}
-.citynow{--n-ov:#0d1535a8;--n-of:#080d22d0;--n-g0:#141b30;--n-g1:#1b2440}html body .citynow.day{--n-ov:#0000;--n-of:#2a344a8c;--n-g0:#2c3546;--n-g1:#3a4559}.fsc{--n-ov:#121a42a0;--n-of:#080d22d0;--n-g0:#1a2140;--n-g1:#222a4c}.fsc.fs{--n-ov:#4a2f6a5c;--n-of:#2a2148a0;--n-g0:#3a3357;--n-g1:#443c63}.fsc.fd{--n-ov:#0000;--n-of:#2a344a8c;--n-g0:#5f7f9c;--n-g1:#7896b0}.citynow .nwr{fill:#33425c}.citynow:not(.day) .nwr{fill:#dbe4f5}.nbl{fill:#fff;opacity:var(--n-bo,.8)}.citynow:not(.day) .nbl{opacity:.38}.k-off .nbl,.k-un .nbl{opacity:.3}.citynow .nwl{align-items:center}.citynow .nwl i{transform:none}
+.citynow .cps b{color:var(--p-ont);background:var(--p-on);box-shadow:inset 0 0 0 1.5px var(--p-onb)}.citynow .may .cps b{color:var(--p-mayt);background:var(--p-may);box-shadow:inset 0 0 0 1.5px var(--p-mayb)}.citynow .off .cps b{color:var(--p-offt);background:var(--p-off);box-shadow:inset 0 0 0 1.5px var(--p-offb)}.citynow .un .cps b{color:#222;background:#dfe5ee;box-shadow:none}.citynow .cr.nb .cps b{color:#2b1400;background:#ffb765;box-shadow:inset 0 0 0 1.5px #c9660c}
+.citynow{--n-ov:#0d1535a8;--n-of:#080d22d0;--n-g0:#141b30;--n-g1:#1b2440}html body .citynow.day{--n-ov:#0000;--n-of:#2a344a8c;--n-g0:#2c3546;--n-g1:#3a4559}.fsc{--n-ov:#121a42a0;--n-of:#080d22d0;--n-g0:#1a2140;--n-g1:#222a4c}.fsc.fs{--n-ov:#4a2f6a5c;--n-of:#2a2148a0;--n-g0:#3a3357;--n-g1:#443c63}.fsc.fd{--n-ov:#0000;--n-of:#2a344a8c;--n-g0:#5f7f9c;--n-g1:#7896b0}.citynow .nwr{fill:#33425c}.citynow:not(.day) .nwr{fill:#dbe4f5}.nbl{fill:#fff;opacity:var(--n-bo,.8)}.citynow:not(.day) .nbl{opacity:.38}.k-off .nbl,.k-un .nbl{opacity:.3}
 .citynow .k-on{--n-w0:light-dark(#dff3e4,#2f6b52);--n-w1:light-dark(#c6e4cf,#245642);--n-r:light-dark(#3f8a5c,#184534)}.citynow .k-may{--n-w0:light-dark(#ffe3c2,#8a5630);--n-w1:light-dark(#f5cd9f,#6e4224);--n-r:light-dark(#c26a24,#4f2d17)}
 /* погода під вулицею: намальована картина (31.12, власник: «скучний і невзрачний») */
 .wxwarn{margin:12px 0 0;border-radius:18px;overflow:hidden;text-align:center;background:light-dark(#fff,#151b26);box-shadow:0 0 0 1.5px light-dark(#cfd5de,#364154)}.wxwarn[hidden]{display:none}
@@ -1878,11 +1878,12 @@ html body .citynow .cnh{padding:0 12px}
 .citynow .nwh{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}.citynow .nwh:focus-visible>rect{stroke:#1e6fff;stroke-width:3}
 .citynow .nwme{fill:light-dark(#1457c9,#9cc4ff)}
 .citynow .nwa{display:block;margin:0 0 -12px;padding:10px 14px;background:light-dark(#fff1d6,#3a2410);color:light-dark(#7a2e0a,#ffc79c);font-size:17px;line-height:1.35}
-.citynow .nwg{display:block;margin:0 14px;border-radius:16px;padding:10px 14px 8px;background:light-dark(#fff8e4,#212a39)}.citynow .nwg.off{background:light-dark(#fbebe7,#2a1a20)}.citynow .nwg.un{background:light-dark(#eef1f5,#212a39)}
-.citynow .nwt.lg{font-size:16px;letter-spacing:-.02em}.citynow .nwt{display:block;font-size:19px;font-weight:800;line-height:1.3;padding-bottom:4px;color:light-dark(#6b4700,#ffd54a);text-wrap:balance}.citynow .off .nwt{color:light-dark(#a82f18,#ff9d86)}.citynow .un .nwt{color:inherit}
-.citynow .nwl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;font-size:21px;line-height:1.3;padding:4px 2px;text-align:left}.citynow .nwl b{font-weight:900}.citynow .nwl span{white-space:nowrap;font-weight:600;margin-left:auto}.citynow .nwl i{flex:1;min-width:8px;border-bottom:2px dotted light-dark(#0000003a,#ffffff45);transform:translateY(-4px)}.citynow .nwl.s>span{font-size:17px}.citynow .nwk{display:block;font-size:17px;font-weight:700;color:light-dark(#4e4b44,#c9d1dd);padding-top:4px}.citynow .nwl.c{justify-content:center;text-align:center}
-html body .citynow .cr.nb{margin:0 14px;gap:4px;padding:10px 14px!important}.citynow .cr.nb .nwl{align-self:stretch}
-@media(max-width:360px){.citynow .nwl{gap:0 8px;font-size:19px}.citynow .nwg{margin:0 10px;padding-inline:10px}body[style*='1.22'] .citynow .nwl{font-size:17px}}
+.citynow .nwg{display:block;margin:0 14px;border-radius:16px;padding:10px 10px;background:light-dark(#fff8e4,#212a39)}.citynow .nwg.off{background:light-dark(#fbebe7,#2a1a20)}.citynow .nwg.un{background:light-dark(#eef1f5,#212a39)}
+.citynow .nwt{display:block;font-size:21px;font-weight:800;line-height:1.3;color:light-dark(#6b4700,#ffd54a);text-wrap:balance}.citynow .off .nwt{color:light-dark(#a82f18,#ff9d86)}.citynow .un .nwt{color:inherit}
+.citynow .nwl{display:block;margin-top:8px;padding:9px 8px 11px;border-radius:13px;background:light-dark(#ffffffb0,#0b101a5c);text-align:center}.citynow .nwk{display:block;font-size:18px;font-weight:600;line-height:1.3;padding-bottom:7px;color:light-dark(#2b2d33,#dfe5ee);text-wrap:balance}.citynow .nwo{font-size:22px;font-weight:900;color:light-dark(#141519,#fff);white-space:nowrap}
+.citynow .cps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 auto;--c:50px;max-width:calc(var(--k,5)*(var(--c) + 6px) - 6px)}.citynow .cps b{box-sizing:border-box;width:var(--c);padding:3px 0;border-radius:10px;font-size:20px;font-weight:900;line-height:1.35;text-align:center;white-space:nowrap}.citynow .cps b.w{width:calc(2*var(--c) + 6px)}
+html body .citynow .cr.nb{margin:0 14px;gap:4px;padding:10px 14px!important}
+@media(max-width:360px){.citynow .nwg{margin:0 10px;padding-inline:7px}.citynow .nwl{padding-inline:4px}.citynow .cps{--c:44px}.citynow .cps b{font-size:18px}.citynow .cps b.w{font-size:17px}.citynow .nwk{font-size:17px}.citynow .nwo{font-size:20px}}
 html body .citynow .cnf{font-size:15px;line-height:1.4;padding:0 12px}
 .cityc li.pw{box-shadow:inset 4px 0 0 #5b8fd6}
 :root[data-theme=dark] #fw .form{background:#151b26!important;box-shadow:0 0 0 1.5px #364154!important}
@@ -3432,7 +3433,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const wIds=[...new Set([...nbs.map(([x])=>x),...hot])].sort((x,y)=>x.localeCompare(y)),late=nbs.filter(([,x])=>x.after);
     const nbH=wIds.length||pn?`<span class="cr nb" data-nb="warn"><span class="crt">⚠️ ${pn?'Немає не за графіком':'Сусіди: немає світла'}</span>`+
       (pn?`<span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span>`:'')+(pn&&wIds.length?'<span class="nwk">Сусіди: немає світла</span>':'')+
-      (wIds.length?`<span class="nwl c"><b>${wIds.map(esc).join(', ')}</b></span>`:'')+
+      (wIds.length?`<span class="cps">${wIds.map(x=>`<b>${esc(x)}</b>`).join('')}</span>`:'')+
       late.map(([x,v])=>`<span class="nbs">${esc(x)} — не повернули після ${esc(v.after)}</span>`).join('')+`</span>`:'';
     /* the whole city is dark by accident: the schedule is not in force, so the houses show the neighbours' words of the last hour */
     const city=document.documentElement.classList.contains('citydark');
@@ -3449,13 +3450,15 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       return Object.entries(by).sort((a,b)=>a[1][0][0].localeCompare(b[1][0][0])).map(([st,l])=>{const ids=l.map(x=>x[0]),L=lab(q,ids),o=l[0][1];
         return{k:st,l:L,r:L.includes('.')?'':`${ids[0]}–${ids[ids.length-1]}`,me:isMe(q.q,ids),hot:!city&&ids.some(i=>hot.includes(i)),a:`${L.includes('.')?'Підчерга':'Черга'} ${L}: ${st==='off'?'світла немає':st==='on'||st==='may'?'світло є':'мало повідомлень'}${o.tx&&l.every(x=>x[1].m===o.m&&x[1].g===o.g)?', '+o.tx+(o.to?wto(o.m):when(o.m)):''}`}})});
     const allOn=!city&&!G.off&&!nbH&&Object.keys(G).length===1,by=nbH&&!city?'За графіком світло\u00a0є':allOn?'Світло є в усіх чергах':'Світло\u00a0є';
-    const HD={off:city?'Світла немає':'Світла немає, увімкнуть:',sure:'вимкнуть:',may:'можуть вимкнути:'};
-    const any=G.off||G.on||G.mix,rows=k=>Object.entries(G[k]).sort((a,b)=>a[0]-b[0]).map(([m,l])=>{
-      const n=`<span class="cps">${[...l].map(([q,ids])=>lab(q,ids).split(', ').map(z=>`<b>${z}</b>`).join('')).join('')}</span>`;return k==='mix'||k==='few'?`<span class="nwl s">${n}<i></i><span>${k==='mix'?'пишуть по-різному':'мало повідомлень'}</span></span>`:+m<0?`<span class="nwl c">${n}</span>`:`<span class="nwl">${n}<i></i><span>${k==='now'?'до '+wto(+m):when(+m)}</span></span>`}).join('');
-    /* one box for each state; two kinds of «off later» (announced / by the schedule) are two small headings inside it */
-    const onK=['sure','may','on'].filter(k=>G[k]),two=onK.length>1,box=(c,h,b)=>`<span class="nwg ${c}"><span class="nwt${h.length>28?' lg':''}">${h}</span>${b}</span>`;
-    const lines=(G.off?box('off',HD.off,rows('off')):'')+(G.now?box('may','Можуть вимкнути зараз:',rows('now')):'')+
-      (onK.length?box('on',two||!HD[onK[0]]?by:`${nbH&&!city?'За графіком\u00a0є':by},${allOn?'<br>':' '}${HD[onK[0]]}`,onK.map(k=>(two&&HD[k]?`<span class="nwk">${HD[k]}</span>`:'')+rows(k)).join('')):'')+
+    /* the lines under the street (31.12, the owner: «красивее, понятнее, ровно и с большой буквы»): a box for each state, in it a plate for each moment —
+       «Вимкнуть о 21:00» — and under it the numbers, all of one size and in the middle; a whole черга is written as under its house, 3.1–3.3 */
+    const any=G.off||G.on||G.mix,cap=t=>t[0].toUpperCase()+t.slice(1),chips=l=>{let u=0,one=0;for(const [q,ids] of l)ids.length===q.subs.length?u+=2:(u+=ids.length,one+=ids.length);   /* even rows: 5 in a row at most, 6 are 3 and 3, not 5 and 1 */
+      const per=u<=5?u:one?Math.max(3,Math.ceil(u/Math.ceil(u/5))):4;return`<span class="cps" style="--k:${per}">${[...l].map(([q,ids])=>ids.length===q.subs.length?`<b class="w" data-ids="${ids}">${ids[0]}–${ids[ids.length-1]}</b>`:ids.map(z=>`<b data-ids="${z}">${z}</b>`).join('')).join('')}</span>`};
+    const onK=['sure','may','on'].filter(k=>G[k]),PH={off:'Увімкнуть ',sure:'Вимкнуть ',may:'Можуть вимкнути ',now:'До ',mix:'Пишуть по-різному',few:'Мало повідомлень',on:onK.length>1?'Решта черг':''};
+    const rows=k=>Object.entries(G[k]).sort((a,b)=>a[0]-b[0]).map(([m,l])=>{const h=k==='mix'||k==='few'?PH[k]:+m<0?k==='on'?PH.on:'':`${PH[k]}<b class="nwo">${k==='now'?wto(+m):when(+m)}</b>`;return`<span class="nwl">${h?`<span class="nwk">${h}</span>`:''}${chips(l)}</span>`}).join('');
+    const box=(c,h,b)=>`<span class="nwg ${c}"><span class="nwt">${h}</span>${b}</span>`;
+    const lines=(G.off?box('off','Світла немає',rows('off')):'')+(G.now?box('may','Можуть вимкнути зараз',rows('now')):'')+
+      (onK.length?box('on',by,onK.map(rows).join('')):'')+
       (any&&(G.mix||G.few)?box('un','Точно невідомо',['mix','few'].filter(k=>G[k]).map(rows).join('')):'');
     const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);window.nwSky&&nwSky();   /* snow on the roofs: December–February */
     const cq=D.queues.find(q=>isMe(q.q,q.subs.map(z=>z.id)))||D.queues[1],nwCap=`Будинок ${cq.q} — це підчерги ${cq.subs.slice(0,-1).map(z=>z.id).join(', ')} і ${cq.subs[cq.subs.length-1].id}.`;
