@@ -213,6 +213,7 @@ def archive(d, today):
 {chr(10).join(rows)}
 </main>
 {look.BAR}
+<script src="city-live.js" defer></script>
 <script>{look.BASE_JS}</script>
 </body>
 </html>
