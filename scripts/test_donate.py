@@ -111,6 +111,23 @@ for dt in (datetime.datetime(2026, 12, 24, 10, 5, tzinfo=K), datetime.datetime(2
     bot.xmas_post(st, now=dt, send=lambda m, **k: calls.append(k) or {"message_id": 1})
 if len(calls) != 1 or not calls[0]["disable_notification"] or "Різдвом" not in calls[0]["text"]:
     bad.append(("christmas post", len(calls)))
+# 1 January 2027: the support post, once, Viber and Facebook only, waits for the end of an accident; the text fits under a picture
+import viber
+if len(viber.plain(bot.SUP_TEXT)) + len(viber.FOOT) > 760 or bot.SUP_TEXT.count(bot.JAR) != 3 or \
+        not all((bot.ROOT / (bot.SUP_PIC + x)).exists() for x in (".jpeg", "-mini.jpeg", "-fb.jpeg")):
+    bad.append("support post: text or pictures")
+keep_, bot.SUP_ON, ps, ss = (bot.SUP_ON, bot.ab_line), True, [], {}
+for hh, ab, dd in ((9, "", 1), (10, "🔴", 1), (17, "", 1), (10, "", 2)):
+    bot.ab_line = lambda *a, **k: ab
+    bot.support_post(ss, now=datetime.datetime(2027, 1, dd, hh, 1, tzinfo=K), post=lambda *a, **k: ps.append(k) or True)
+if ps or ss:
+    bad.append(("support post at a wrong time", ps))
+bot.ab_line = lambda *a, **k: ""
+for hh in (10, 11):
+    bot.support_post(ss, now=datetime.datetime(2027, 1, 1, hh, 1, tzinfo=K), post=lambda *a, **k: ps.append(k) or True)
+if len(ps) != 1:
+    bad.append(("support post: once", ps))
+bot.SUP_ON, bot.ab_line = keep_
 # midnight: once, from 23:59 to 00:10, channel and chat, quiet; during an accident without money; never hours late
 real_ab, real_mid, bot.MID_ON = bot.ab_line, bot.MID_ON, True
 for ab in ("", "🔴"):

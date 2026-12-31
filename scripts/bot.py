@@ -6635,6 +6635,31 @@ def midnight_post(st, now=None, send=None):
             print("bot: midnight post failed", chat, e)
 
 
+SUP_ON = True                              # the owner approved SUP_TEXT and the pictures on 01.01.2027 at 00:40
+SUP_PIC = "img/once/pidtrymka-2027"
+SUP_TEXT = ("🎄 З Новим роком, херсонці!\n\n"
+            "Дякуємо, що минулого року ви були з нами: дивилися графік, писали, де є світло, і підказували сусідам.\n\n"
+            "«Світло Херсон» робить один херсонець у вільний час, безкоштовно й без реклами. "
+            "Сайт щодня перевіряє графік і оголошення ХМВА, щоб вам не шукати їх самим.\n\n"
+            "💛 Якщо він вам допомагає, підтримайте його:\n"
+            f"☕ 20 ₴: {JAR}?a=20\n🥤 50 ₴: {JAR}?a=50\n🥐 100 ₴: {JAR}?a=100\n"
+            "Підійде картка будь-якого банку.\n\n"
+            "Немає змоги? Надішліть цей допис сусідові, це теж допомога.\n\n"
+            "Світла, тепла й тиші вашій родині!")
+
+
+def support_post(st, now=None, post=None):
+    """1 January 2027 from 10:00 (after an accident — till 17:00), once: the support post in Viber and Facebook only; Telegram had its own at
+    midnight. The pictures are in the repository already (img/once), so it does not wait in the queue of vb_pic."""
+    now = now or datetime.datetime.now(KYIV)
+    if not SUP_ON or now.date() != datetime.date(2027, 1, 1) or not 10 <= now.hour < 17 or st.get("sup27") or st.get("auto_off") or ab_line():
+        return
+    st["sup27"] = 1
+    import viber
+    if not (post or viber.post_picture)(st, RAW + SUP_PIC + ".jpeg", SUP_TEXT, thumb=RAW + SUP_PIC + "-mini.jpeg", fb_url=RAW + SUP_PIC + "-fb.jpeg") and not post:
+        vb(SUP_TEXT, st, mirror_fb=False)          # Facebook was tried by post_picture itself
+
+
 HOL_ON = True                              # the owner approved these four texts on 29.12.2026
 HOLIDAYS = {                               # date → text; no posts asking for money on memorial days (24.02 etc.)
     "2027-02-14": ("💛 <b>З Днем закоханих, херсонці!</b>\n\n"
@@ -9173,6 +9198,10 @@ def wait(seconds):
         if st.get("greet"):
             greet_new(st)
         midnight_post(st)
+        try:
+            support_post(st)
+        except Exception as e:  # noqa: BLE001
+            print("bot: support post failed", type(e).__name__)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
             ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
