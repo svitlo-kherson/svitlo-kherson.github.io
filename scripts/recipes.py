@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 E = html.escape
 ICON = {"kherson": "🍉", "persha": "🍲", "druha": "🍴", "zakusky": "🥗", "vypichka": "🥐", "solodke": "🍰", "solinnia": "🫙", "bez-svitla": "🔥", "bychky": "🐟"}
 SHORT = {"persha": "Борщі й супи", "druha": "Другі страви", "zakusky": "Салати, закуски", "vypichka": "Пироги, хліб", "solodke": "Торти, солодке", "solinnia": "Соління", "bez-svitla": "Без світла"}
+COVER = {"kherson": "perets-farsh", "persha": "borshch-zelenyi", "druha": "holubtsi", "zakusky": "vinehret", "vypichka": "pyrizhky", "solodke": "medivnyk", "solinnia": "ohirky", "bez-svitla": "kasha-termos"}      # the dish on the tile of a section
 
 
 def load(text=None):
@@ -56,9 +57,9 @@ def one(r, sec, ph):
 def body(chat):
     secs, ph = load(), photos()
     n = sum(len(s["items"]) for s in secs)
-    tiles = "".join(f'<a class="box" href="#s-{s["id"]}" data-c="{s["id"]}"><span class="ico">{ICON[s["id"]]}</span><b>{E(SHORT.get(s["id"], s["h"]))}</b><small>{len(s["items"])}</small></a>' for s in secs)
+    tiles = "".join(f'<a class="box" href="#s-{s["id"]}" data-c="{s["id"]}"><img src="img/food/{COVER[s["id"]]}.jpg" alt="" width="500" height="340"><b>{E(SHORT.get(s["id"], s["h"]))}</b><small>{len(s["items"])} {_pl(len(s["items"]))}</small></a>' for s in secs)
     return (f'<article class="lead"><b class="big">{n} {_pl(n)}</b><p>Те, що варили й пекли наші бабусі: від борщу до торта.</p><p data-js hidden><button type="button" class="btn" id="rnd">Що приготувати сьогодні?</button></p></article>'
-            f'<h2>Оберіть розділ</h2><div class="g2 w4">{tiles}</div><div data-js hidden><input class="find" id="find" type="search" placeholder="Борщ, яблука, курка…" aria-label="Пошук страви або продукту" autocomplete="off"></div>'
+            f'<h2>Оберіть розділ</h2><div class="g2 w4 cv">{tiles}</div><div data-js hidden><input class="find" id="find" type="search" placeholder="Борщ, яблука, курка…" aria-label="Пошук страви або продукту" autocomplete="off"></div>'
             '<p class="none" id="none" hidden>Такого рецепта поки немає. Спробуйте інше слово.</p>' +
             "".join(f'<section class="gr0"><h2 id="s-{s["id"]}">{E(s["h"])}</h2><p>{E(s["p"])}</p>{"".join(one(r, s["id"], ph) for r in s["items"])}</section>' for s in secs) +
             '<article class="lead bad"><span class="ico">⚠️</span><b class="big">Домашні банки</b><p>М’ясо, рибу й гриби вдома не закручуйте: у банці може з’явитися ботулізм, а на смак і запах його не чути. Здуту банку викидайте, не куштуючи. '
@@ -70,7 +71,8 @@ def _pl(n):
     return "рецепт" if n % 10 == 1 and n % 100 != 11 else "рецепти" if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else "рецептів"
 
 
-CSS = """.rc>summary{gap:10px;padding:8px 0}.rc{padding:0 10px}.th,.ico.th{flex:none;width:64px;height:64px;border-radius:14px;object-fit:cover;display:grid}.ico.th .ic{width:32px;height:32px}.rc>summary::after,.rc[open]>summary::after{margin-left:20px;margin-right:18px}
+CSS = """.cv .box,.big .g2.cv .box{padding:0 0 10px;gap:4px;overflow:hidden}.cv img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;margin-bottom:5px}.cv b,.cv small{padding:0 6px}
+.rc>summary{gap:10px;padding:8px 0}.rc{padding:0 10px}.th,.ico.th{flex:none;width:64px;height:64px;border-radius:14px;object-fit:cover;display:grid}.ico.th .ic{width:32px;height:32px}.rc>summary::after,.rc[open]>summary::after{margin-left:20px;margin-right:18px}
 .big-p{display:block;width:100%;max-width:560px;height:auto;max-height:420px;object-fit:cover;margin:0 auto;border-radius:14px}.mt{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 0!important}.mt span{padding:5px 14px;border-radius:12px;background:var(--bg);font-size:17px;font-weight:600}
 .rc h3{margin:16px 0 0}.rc .pr{grid-template-columns:repeat(3,minmax(0,1fr))!important}.pr .chip{padding:4px;font-size:16px;border-radius:14px}.rc .nd{gap:0;margin-top:8px}.rc .nd li{padding:7px 4px;background:none;border-radius:0;border-bottom:1px solid var(--line)}.nd li:last-child{border-bottom:0}.nd b{white-space:nowrap}
 .st{list-style:none;counter-reset:s;margin:20px 0 0;padding:0;display:grid;gap:22px}.rc .st li{position:relative;counter-increment:s;padding:20px 12px 12px;text-wrap:pretty}.st li::before{content:counter(s);position:absolute;left:50%;top:-15px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;font-size:17px;line-height:30px}

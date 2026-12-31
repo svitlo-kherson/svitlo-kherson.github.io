@@ -15,6 +15,7 @@ for s in S:
         assert re.fullmatch(r"[a-z-]+", x["id"]) and x["t"] and x["time"] and x["n"] and x["sub"] and x["need"] and len(x["steps"]) >= 3, x["id"]
         assert all(re.match(r"\d+(,\d+)? \S", q) and n for q, n in x["need"]), x["id"]
 assert len(seen) == len(set(seen)) and set(PH) <= set(seen), set(PH) - set(seen)
+assert set(r.COVER) == {s["id"] for s in S} and set(r.COVER.values()) <= set(PH)      # every section tile has a photograph
 for k, p in PH.items():
     assert (r.ROOT / f"img/food/{k}.jpg").exists() and (r.ROOT / f"img/food/s/{k}.jpg").exists(), k
     assert p["by"] and re.match(r"CC|суспільне", p["lic"]) and p["page"].startswith("https://commons.wikimedia.org/wiki/File:"), k
