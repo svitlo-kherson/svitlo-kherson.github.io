@@ -2285,7 +2285,7 @@ function drawTrn(){const el=document.getElementById('trn');if(!el)return;const t
  const cnt=[t.nb?`${t.nb} ${t.nb%10===1&&t.nb%100!==11?'автобус':t.nb%10>=2&&t.nb%10<=4&&(t.nb%100<10||t.nb%100>20)?'автобуси':'автобусів'}`:'',t.nt?`${t.nt} ${t.nt%10===1&&t.nt%100!==11?'тролейбус':t.nt%10>=2&&t.nt%10<=4&&(t.nt%100<10||t.nt%100>20)?'тролейбуси':'тролейбусів'}`:''].filter(Boolean).join(' і ');
  /* a later post of the day changed it («тролейбуси призупинено», «відновили №9 і №12»): the newest change goes on top */
  const tm=x=>{const m=String(x||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:-1};
- const ch=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='transport'&&(p.d||kyivDay())===kyivDay()&&tm(p.at)>tm(t.at)).sort((a,b)=>tm(b.at)-tm(a.at))[0];
+ const ch=((window.NEWS&&window.NEWS.city)||[]).filter(p=>p.kind==='transport'&&(p.d||kyivDay())===kyivDay()&&tm(p.at)>tm(t.at)).reverse().sort((a,b)=>tm(b.at)-tm(a.at))[0];   /* one minute: the last in the list is the newest */
  const chT=ch?String(ch.text).replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^UPD\s*:\s*/i,'').replace(/^[\s\u2000-\u3300\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]+/,'').replace(/^(?:До уваги (?:херсонців|мешканців|жителів)[^!.]*|Зміни в роботі [^!.]*)[!.]\s*/i,'')
    .replace(/(?:^|\s)[^.!?]*(?:Прошу (?:поставитися|зрозуміти|вибачення)|Зважайте на цю інформацію|Дякуємо за розуміння|Вибачте за незручності)[^.!?]*[.!?]/gi,'').replace(/\s+/g,' ').trim():'';
  const chOk=ch&&/віднов|запущ|курсу(є|ють)\s+в\s+звичайному|повернул/i.test(chT)&&!/призупин|зупин(ено|ено рух)|не\s+курсу/i.test(chT.replace(/віднов\S*/gi,''));   /* good news is not a warning */

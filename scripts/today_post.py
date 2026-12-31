@@ -125,7 +125,7 @@ def transport(nj, now):
             parts.append("❗ " + html.escape(t["note"]))
     ups = [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today and (p.get("at") or "") > since]
     if ups:
-        p = max(ups, key=lambda p: p.get("at") or "")
+        p = max(reversed(ups), key=lambda p: p.get("at") or "")
         u = safe(p.get("text"), 140)
         if u:
             parts.append(f"❗ О {p['at']}: {u}")
