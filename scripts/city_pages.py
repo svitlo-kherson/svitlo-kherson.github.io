@@ -41,7 +41,7 @@ CSS_OF = {
     "transport": """.st2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.st2>div{padding:12px 6px;border-radius:14px;background:#ffffff24;line-height:1.25}.st2 b{display:block;font-size:36px;line-height:1.1}
 .rs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 4px}@media(min-width:620px){.rs{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .r{position:relative;height:60px;padding:0 0 9px;border:0;border-radius:12px 12px 7px 7px;background:linear-gradient(#3d93e0 72%,#1c5a9a 0);color:#fff;font:inherit;font-size:25px;font-weight:700;cursor:pointer}.r.t{background:linear-gradient(#219163 72%,#125c3e 0)}.r::before,.r::after{content:"";position:absolute;bottom:-5px;width:12px;height:12px;border-radius:50%;background:#10141f;border:2px solid #8794aa}.r::before{left:14%}.r::after{right:14%}
-.r[aria-pressed=true]{outline:4px solid #ffd21f;outline-offset:2px}.stop .r{filter:grayscale(.85);opacity:.65}.warn{padding:8px 12px;border-radius:12px;border:2px solid #d9822b;margin:8px 0!important}
+.r[aria-pressed=true]{outline:4px solid #ffd21f;outline-offset:2px}.r.off{filter:grayscale(.85);opacity:.65}.warn{padding:8px 12px;border-radius:12px;border:2px solid #d9822b;margin:8px 0!important}
 #mine{padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);margin:14px 0}#mine b{font-size:21px}#mine button{display:block;margin:6px auto 0;min-height:44px;background:none;border:0;color:var(--link);font:inherit;font-size:17px;text-decoration:underline;cursor:pointer}article h3{margin-top:16px}""",
     "robota": """.job{display:block;padding:14px;color:inherit;text-decoration:none}.job .top{display:flex;align-items:center;gap:12px;text-align:left}.big .job .ico{width:32px;height:32px;font-size:18px}.job b{overflow-wrap:anywhere;display:block;font-size:19px;line-height:1.3;text-wrap:wrap}.job small{display:block;font-size:16px;line-height:1.3;color:var(--mute);margin-top:3px}article.j{padding:0}
 .pay{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;font-size:16px;color:var(--mute)}.pay>span{white-space:nowrap}.pay strong{text-align:left;font-size:23px;color:var(--ink);line-height:1.2}.bar{display:block;height:10px;margin-top:6px;border-radius:9px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--c),var(--c2))}
@@ -55,21 +55,21 @@ JS_OF = {
     "voda": """(function(){var p=2,d=3,B='<svg viewBox="0 0 30 58"><path d="M11 9h8v5c5 2 8 5 8 10v28a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V24c0-5 3-8 8-10z" fill="#4aa3e8" fill-opacity=".55" stroke="#4aa3e8" stroke-width="2"/><path d="M4 28h22v23a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d8fe0"/><rect x="9" y="3" width="12" height="6" rx="2" fill="#1f6fb8"/></svg>',$=function(i){return document.getElementById(i)},w=function(n,a,b,c){var x=n%100,y=n%10;return x>10&&x<20?c:y==1?a:y>1&&y<5?b:c};
 function r(){var l=p*d*3,n=Math.ceil(l/6);$('wp').textContent=p;$('wd').textContent=d;$('wl').textContent=l+' '+w(l,'літр','літри','літрів');$('wn').textContent=n+' '+w(n,'бутель','бутлі','бутлів')+' по 6 літрів';$('wb').innerHTML=B.repeat(Math.min(n,14))+(n>14?'<span class="t">і ще '+(n-14)+'</span>':'')}
 $('calc').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var k=+b.dataset.n;if(b.dataset.k=='p')p=Math.max(1,Math.min(8,p+k));else d=Math.max(1,Math.min(7,d+k));r()});r()})();""",
-    "transport": """(function(){var K='gpv-route',m=document.getElementById('mine'),D=m.dataset,bs=[].slice.call(document.querySelectorAll('.r')),nm=function(v){return(v[0]=='t'?'Тролейбус':'Автобус')+' №'+v.slice(1)},v='';
+    "transport": """(function(){var K='gpv-route',m=document.getElementById('mine'),D=m.dataset,bs=[].slice.call(document.querySelectorAll('.r')),F=function(){return D.back&&bs.some(function(b){return b.dataset.r==v&&b.classList.contains('off')})},nm=function(v){return(v[0]=='t'?'Тролейбус':'Автобус')+' №'+v.slice(1)},v='';
 try{v=localStorage.getItem(K)||''}catch(e){}if(!/^[bt]\\d{1,3}[а-яіa-z]?$/i.test(v))v='';
 function r(p){var on=bs.some(function(b){var t=b.dataset.r==v;b.setAttribute('aria-pressed',t);return t})||bs.some(function(b){return b.dataset.r==v}),h=document.createElement('b'),s=document.createElement('div');bs.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.r==v)});m.textContent='';
-if(!v){h.textContent='Натисніть свій маршрут';s.textContent='Запам’ятаємо його й покажемо відповідь одразу.'}else{h.textContent='⭐ '+nm(v)+': '+(!on?'немає у списку':v[0]=='t'&&D.stop?'рух призупинено':'є у списку');
-s.textContent=!on?'У повідомленні ХМВА за '+D.day+' його немає.':v[0]=='t'&&D.stop?'Повідомлення ХМВА о '+D.stop+'. Їдьте автобусом.':'За повідомленням ХМВА на '+D.day+'.'}
+if(!v){h.textContent='Натисніть свій маршрут';s.textContent='Запам’ятаємо його й покажемо відповідь одразу.'}else{h.textContent='⭐ '+nm(v)+': '+(!on?'немає у списку':v[0]=='t'&&D.stop?'рух призупинено':F()?'ще не повідомляли, що їздить':'є у списку');
+s.textContent=!on?'У повідомленні ХМВА за '+D.day+' його немає.':v[0]=='t'&&D.stop?'Повідомлення ХМВА о '+D.stop+'. Їдьте автобусом.':F()?'Повідомлення ХМВА о '+D.back+'.':'За повідомленням ХМВА на '+D.day+'.'}
 m.append(h,s);if(v){var c=document.createElement('button');c.type='button';c.textContent='Забути маршрут';c.onclick=function(){v='';try{localStorage.removeItem(K)}catch(e){}r()};m.append(c)}
 if(p){m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}}
 bs.forEach(function(b){b.onclick=function(){v=b.dataset.r;try{localStorage.setItem(K,v)}catch(e){}r(1)}});r()})();""",
     "robota": """(function(){var N=8,c='',s='d',all=0,L=document.getElementById('jobs'),A=[].slice.call(L.children),M=document.getElementById('more'),q=function(x){return[].slice.call(document.querySelectorAll(x))};
 function r(){var n=0,X=A.slice().sort(function(a,b){return s=='p'?b.dataset.p-a.dataset.p||a.dataset.i-b.dataset.i:a.dataset.i-b.dataset.i});X.forEach(function(e){L.append(e);var ok=!c||e.dataset.c==c;e.hidden=!ok||(!all&&n>=N);if(ok)n++});M.hidden=all||n<=N;M.textContent='Показати ще '+(n-N);
 q('[data-f]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.f==c)});q('[data-s]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.s==s)})}
-q('[data-f]').forEach(function(b){b.onclick=function(){c=b.dataset.f;all=0;r()}});q('[data-s]').forEach(function(b){b.onclick=function(){s=b.dataset.s;all=0;r()}});M.onclick=function(){all=1;r()};r()})();""",
+q('[data-f]').forEach(function(b){b.onclick=function(){c=b.dataset.f;all=0;r()}});q('[data-s]').forEach(function(b){b.onclick=function(){s=b.dataset.s;all=0;r()}});M.onclick=function(){all=1;r()};var h=function(){var m=/^#k-(\\w+)$/.exec(location.hash),b=m&&document.querySelector('[data-f="'+m[1]+'"]');if(b){b.click();b.scrollIntoView({block:'center'})}};addEventListener('hashchange',h);r();h()})();""",
     "vyplaty": """(function(){var B=[].slice.call(document.querySelectorAll('[data-w]')),C=[].slice.call(document.querySelectorAll('.fold[data-for]')),G=[].slice.call(document.querySelectorAll('.gr0'));
 function r(w){B.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.w==w)});C.forEach(function(e){e.hidden=!!w&&(' '+e.dataset.for+' ').indexOf(' '+w+' ')<0});G.forEach(function(g){g.hidden=!g.querySelector('.fold:not([hidden])')})}
-B.forEach(function(b){b.onclick=function(){r(b.getAttribute('aria-pressed')=='true'?'':b.dataset.w)}});addEventListener('hashchange',function(){r('')});r('')})();""",
+B.forEach(function(b){b.onclick=function(){r(b.getAttribute('aria-pressed')=='true'?'':b.dataset.w)}});var h=function(){var m=/^#w-(\\w+)$/.exec(location.hash),b=m&&document.querySelector('[data-w="'+m[1]+'"]');r(b?m[1]:'');if(b)b.scrollIntoView({block:'center'})};addEventListener('hashchange',h);h()})();""",
     "telefony": """(function(){var f=document.getElementById('find'),D=[].slice.call(document.querySelectorAll('.fold')),n=document.getElementById('none'),z=function(t){return t.toLowerCase().replace(/[’'ʼ]/g,'').replace(/ё/g,'е')},
 S={'газ':'104','полиц':'поліц','скорая':'швидка','пожар':'пожеж','больниц':'лікарн','врач':'лікар','свет':'обленерго','світло':'обленерго','вода':'водоканал','отоплен':'тепло','опален':'тепло','лифт':'ліфт','почта':'пошт','банк':'банки','интернет':'інтернет','поезд':'поїзд','пенси':'пенсі','субсиди':'субсиді','такси':'таксі','налог':'податк','паспорт':'паспорт'};
 f.oninput=function(){var q=z(f.value.trim()),d=q.replace(/\\D/g,''),k=q.length>2?Object.keys(S).filter(function(x){return x.indexOf(q)==0||q.indexOf(x)==0}).map(function(x){return S[x]}):[],any=0,
@@ -156,14 +156,14 @@ def voda(nj, today, ph):
     return top + f"""
 <h2>Куди дзвонити</h2><p>Натисніть на номер, і телефон сам його набере.</p>
 <article>{rows(ph["city"], "Водоканал", "Тепло")}{"".join(tel(n, "показники й рахунки, щодня 8:00–17:00", t, v) for n, _, t, v in ph["pg1"] if n.startswith("Водоканал"))}</article>
-<h2>Скільки води запасти?</h2><p>3 літри питної води на людину на день.</p>
+<h2 id="zapas">Скільки води запасти?</h2><p>3 літри питної води на людину на день.</p>
 <article><div id="calc" data-js hidden><div class="stp"><span>Людей</span><button type="button" data-k="p" data-n="-1" aria-label="Менше людей">−</button><output id="wp">2</output><button type="button" data-k="p" data-n="1" aria-label="Більше людей">+</button></div>
 <div class="stp"><span>Днів</span><button type="button" data-k="d" data-n="-1" aria-label="Менше днів">−</button><output id="wd">3</output><button type="button" data-k="d" data-n="1" aria-label="Більше днів">+</button></div>
 <p class="sum" aria-live="polite">Потрібно <b id="wl">18 літрів</b><br><span id="wn">3 бутлі по 6 літрів</span></p><div class="btl" id="wb" aria-hidden="true"></div></div>
 <noscript><p>На двох людей на три дні: 18 літрів, це 3 бутлі по 6 літрів.</p></noscript></article>
-<h2>Коли води немає</h2><p>Чотири прості речі.</p>
+<h2 id="nema">Коли води немає</h2><p>Чотири прості речі.</p>
 {tiles([("🚰", "Закрийте крани", "щоб не залити сусідів, коли воду дадуть"), ("🔌", "Вимкніть бойлер", "і пральну машину"), ("🟤", "Злийте першу воду", "вона буває каламутна"), ("♨️", "Кип’ятіть", "воду для пиття і їжі")], "g2 w4")}
-<h2>Показники лічильника</h2><p>Передавайте щомісяця, навіть якщо водою тимчасово не користуєтеся.</p>
+<h2 id="pokaznyky">Показники лічильника</h2><p>Передавайте щомісяця, навіть якщо водою тимчасово не користуєтеся.</p>
 <div class="g3"><a class="box" href="https://water.kherson.ua/new_cabinet/" target="_blank" rel="noopener"><span class="ico">💻</span><b>Кабінет</b><small>на сайті водоканалу</small></a>
 <a class="box" href="https://t.me/GKH_IN_UA_BOT" target="_blank" rel="noopener"><span class="ico">✈️</span><b>Бот</b><small>у Telegram</small></a>
 <a class="box" href="tel:+380956400907"><span class="ico">📞</span><b>Телефон</b><small>або Viber</small></a></div>
@@ -183,6 +183,17 @@ def trol_stop(nj, today):
     return (p.get("at") or "") if re.search(r"призупин|зупинен|не курсу", x) and not re.search(r"відновлено|відновив|відновили|частково|(?<!не )курсують", x) else ""
 
 
+def trol_back(nj, today):
+    """(time, routes) when today's last word about the trolleybuses says that only some routes go again; else ("", [])."""
+    ps = [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today and re.search(r"тролейбус|електротранспорт|🚎", p.get("text") or "", re.I)]
+    p, t = max(ps, key=lambda p: p.get("at") or "", default=None), nj.get("transport") or {}
+    if not p or (t.get("d") == today and (t.get("at") or "") > (p.get("at") or "")) or not re.search(r"відновлено|відновив|відновили", p["text"], re.I):
+        return "", []
+    said = set(re.findall(r"\d{1,3}", re.sub(r"\d{1,2}:\d{2}|\d+\s*(?:одиниц|тролейбус|машин|вагон)\w*", " ", p["text"], flags=re.I)))      # «4 одиниці» is not route 4
+    on = [x for x in t.get("trol") or [] if x in said]
+    return (p.get("at") or "", on) if 0 < len(on) < len(t.get("trol") or []) else ("", [])
+
+
 def transport(nj, today, ph):
     t, ups = nj.get("transport") or {}, [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today]
     ups = sorted((p for p in ups if t.get("d") != today or (p.get("at") or "") > (t.get("at") or "")), key=lambda p: p.get("at") or "")
@@ -192,24 +203,26 @@ def transport(nj, today, ph):
     if t.get("d") and (t.get("bus") or t.get("trol")):
         now_ = t["d"] == today
         stop = trol_stop(nj, today) if now_ else ""
-        nums = lambda xs, k: f'<div class="rs{" stop" if stop and k == "t" else ""}">' + "".join(f'<button type="button" class="r {k}" data-r="{k}{E(x)}" aria-label="{"Тролейбус" if k == "t" else "Автобус"} {E(x)}">{E(x)}</button>' for x in xs) + "</div>"  # noqa: E731
+        back, on = trol_back(nj, today) if now_ else ("", [])
+        no = lambda k, x: k == "t" and (stop or back and x not in on)  # noqa: E731
+        nums = lambda xs, k: '<div class="rs">' + "".join(f'<button type="button" class="r {k}{" off" if no(k, x) else ""}" data-r="{k}{E(x)}" aria-label="{"Тролейбус" if k == "t" else "Автобус"} {E(x)}">{E(x)}</button>' for x in xs) + "</div>"  # noqa: E731
         head = f"Маршрути на {day(t['d'])}" if now_ else f"Маршрути за {day(t['d'])}"
         st = "".join(f"<div><b>{t[n]}</b>{w}</div>" for n, w in (("nb", mova.plural(t.get("nb") or 0, "автобус", "автобуси", "автобусів")), ("nt", mova.plural(t.get("nt") or 0, "тролейбус", "тролейбуси", "тролейбусів"))) if t.get(n))
         out += f'<article class="lead"><b class="big">{head}</b>' + ("" if now_ else "<p>Сьогоднішні з’являться тут, щойно їх оголосить ХМВА, зазвичай близько 8:30.</p>")
         out += (f'<div class="st2">{st}</div>' if st else "") + (f"<p>❗ {E(t['note'])}</p>" if t.get("note") else "")
         out += f'<p class="when">ХМВА, {day(t["d"])} {mova.ob("о " + E(t.get("at") or ""))} · <a href="{E(t.get("url") or "")}" target="_blank" rel="noopener">у Telegram</a></p></article>'
-        out += f'<div id="mine" data-js data-day="{day(t["d"])}" data-stop="{E(stop)}" aria-live="polite" hidden></div><article>'
+        out += f'<div id="mine" data-js data-day="{day(t["d"])}" data-stop="{E(stop)}" data-back="{E(back)}" aria-live="polite" hidden></div><article>'
         if t.get("bus"):
             out += "<h3>🚌 Автобуси</h3>" + nums(t["bus"], "b")
         if t.get("trol"):
-            out += "<h3>🚎 Тролейбуси</h3>" + (f'<p class="warn">Рух призупинено, повідомлення ХМВА {mova.ob("о " + E(stop))}</p>' if stop else "") + nums(t["trol"], "t")
+            out += "<h3>🚎 Тролейбуси</h3>" + (f'<p class="warn">Рух призупинено, повідомлення ХМВА {mova.ob("о " + E(stop))}</p>' if stop else "") + nums(t["trol"], "t") + (f'<p class="when">{mova.ob("О " + E(back))} повідомили, що їздять {", ".join("№" + E(x) for x in on)}. Про інші ще не повідомляли.</p>' if back else "")
         out += "</article>"
     else:
         out += '<article class="lead"><b class="big">Маршрути з’являться зранку</b><p>ХМВА оголошує їх щодня, зазвичай близько 8:30.</p></article>'
     return out + f"""
-<h2>Соціальне таксі</h2><p>Безплатно для літніх і маломобільних людей.</p>
+<h2 id="taksi">Соціальне таксі</h2><p>Безплатно для літніх і маломобільних людей.</p>
 <article>{rows(ph["pg2"], "Соціальне таксі")}</article>
-<h2>Виїхати з міста</h2><p>Поїзди й безплатна евакуація.</p>
+<h2 id="vyizd">Виїхати з міста</h2><p>Поїзди й безплатна евакуація.</p>
 <article>{rows(ph["pg3"], "Укрзалізниця")}{rows(ph["pg2"], "Евакуація")}</article>
 <article><h3>Коли рух змінюється</h3><p>Тролейбуси зупиняються, якщо немає струму в контактній мережі. Тоді їдьте автобусом. Зміни протягом дня з’являються на цій сторінці вгорі.</p></article>
 """
@@ -367,7 +380,7 @@ def picture(key, nj, today):
     if key == "transport":
         t = nj.get("transport") or {}
         b, r = [E(x) for x in t.get("bus") or []], [E(x) for x in t.get("trol") or []]
-        return look.s_transport(b[0] if b else "", r[0] if r and not trol_stop(nj, today) else "", b[1] if len(b) > 1 else "")
+        return look.s_transport(b[0] if b else "", (trol_back(nj, today)[1] or r)[0] if r and not trol_stop(nj, today) else "", b[1] if len(b) > 1 else "")
     return getattr(look, "s_" + key)()
 
 

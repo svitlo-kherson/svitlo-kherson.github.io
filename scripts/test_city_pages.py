@@ -17,6 +17,8 @@ JOB = {"org": "КП «Парки»", "title": "водій <b>", "pay": "20 000 �
 NJ = {"date": T, "city": [], "transport": TR, "jobs": [JOB, dict(JOB, id=2, src="rk", title="швачка")]}
 P = c.build(NJ, T)
 assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia"}
+import city_look  # noqa: E402
+assert (ROOT / "misto_scenes.js").read_text(encoding="utf-8") == city_look.main_js(), "python scripts/city_look.py"
 sm, sw, save = seo_day.sitemap(datetime.date(2026, 12, 30)), (ROOT / "sw.js").read_text(encoding="utf-8"), (ROOT / "scripts/save.sh").read_text(encoding="utf-8")
 for k, t in P.items():
     assert f"/{k}.html</loc>" in sm and k in re.search(r"\(privacy\|[^)]*\)", sw)[0] and f"{k}.html" in save and (ROOT / f"{k}.html").exists(), k
@@ -39,9 +41,12 @@ t = c.build(dict(NJ, city=u), T)["transport"]; assert "<p>Відновлено �
 # the picture and the tiles say no more than the news: a trolleybus that stands is grey and is not in the picture, the tap runs only without reports
 tr = lambda *x: c.build(dict(NJ, city=[dict(u[0], at=a, text=b) for a, b in x]), T)["transport"]  # noqa: E731
 STAND = "Тимчасово призупинено рух електротранспорту. Про відновлення роботи тролейбусів повідомимо додатково."
-assert 'class="rs stop"' in tr(("09:56", STAND)) and "Рух призупинено, повідомлення ХМВА" in tr(("09:56", STAND)) and "#23966a" not in tr(("09:56", STAND))
+assert 'class="r t off"' in tr(("09:56", STAND)) and "Рух призупинено, повідомлення ХМВА" in tr(("09:56", STAND)) and "#23966a" not in tr(("09:56", STAND))
 for x in (tr(("09:56", STAND), ("11:00", "Рух тролейбусів відновлено.")), tr(("08:00", STAND)), tr(("09:00", "Автобус №3 їде в об’їзд.")), P["transport"]):
-    assert 'class="rs stop"' not in x and "#23966a" in x
+    assert 'class="r t off"' not in x and "#23966a" in x
+# «Відновлено на 9-му та 12-му»: the others stay grey, «4 одиниці» is not route 4
+b = c.build(dict(NJ, transport=dict(TR, trol=["4", "9", "11", "12"]), city=[dict(u[0], at="13:33", text="Відновлено рух тролейбусів на 9-му та 12-му маршрутах. В роботі 4 одиниці.")]), T)["transport"]
+assert re.findall(r'class="r t( off)?" data-r="t(\d+)"', b) == [(" off", "4"), ("", "9"), (" off", "11"), ("", "12")] and "їздять №9, №12" in b
 assert 'class="run"' in P["voda"] and all('class="run"' not in x for x in (c.build(dict(NJ, city=[w]), T)["voda"], c.build(dict(NJ, date=Y), T)["voda"]))
 kinds = {"водій автотранспортних засобів": "drive", "eлектромонтер": "tech", "лікар ветеринарної медицини": "med", "інспектор відділу лікувально-профілактичної допомоги": "office", "швачка": "make", "рятувальник": "help", "астроном": "other"}
 assert {k: c.job_kind(k) for k in kinds} == kinds and [c.pay_max({"pay": x}) for x in ("28 000 – 32 000 грн", "15642 -31284 грн", "", "22 000 грн + надбавки")] == [32000, 31284, 0, 22000]
@@ -87,4 +92,8 @@ def boom(url):
 news.fetch = boom
 o = [dict(JOB, id=9, src="rk", title="швачка"), dict(JOB, id=8, src="rk", title="пекар", d="2026-12-01"), JOB]
 assert [x["id"] for x in news.rk_jobs(now, [JOB], o)] == [9]
+# the tiles of «Місто» on the main page lead to places that exist
+for u, h in re.findall(r"['\"](voda|transport|robota|vyplaty|oholoshennia)\.html#([\w-]+)", idx):
+    b = {"k": f'data-f="{h[2:]}"', "w": f'data-w="{h[2:]}"'}.get(h[0]) if h[1] == "-" else f'id="{h}"'
+    assert b in P[u] or (h[:2] == "k-" and h[2:] in c.JOBS), (u, h)
 print("city pages: all OK")
