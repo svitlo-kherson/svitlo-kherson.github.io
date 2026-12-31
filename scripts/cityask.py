@@ -84,7 +84,8 @@ def answer(st, text, now):
         return k, tariff_text(), _site("taryfy.html", "💵 Усі тарифи й калькулятор")
     if k == "wx":
         import bot
-        t = bot.weather_line(st)
+        w = st.get("wx") or {}                       # today's line is there from the morning: no waiting for the weather service
+        t = w["line"] if w.get("d") == today.isoformat() and w.get("line") else bot.weather_line(st)
         return k, t or "🌡 Свіжого прогнозу зараз немає.", _site("", "Погода на тиждень на сайті")
     if k == "rec":
         return (k, *recipe_answer(text, today))
