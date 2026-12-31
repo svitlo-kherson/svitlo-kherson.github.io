@@ -1,4 +1,4 @@
-"""The channel's columns: nothing without the owner's button, nothing dangerous, no children's names. Run: python scripts/test_columns.py"""
+"""The channel's columns: the city news and old pictures go out by themselves, a person's story only by the owner's button; nothing dangerous, no children's names. Run: python scripts/test_columns.py"""
 import datetime
 import json
 import sys
@@ -58,17 +58,14 @@ def fetch(url):
 c.run(st, NOW.replace(hour=16), fetch); assert not sent
 c.run(dict(st, auto_off=True), NOW, fetch); assert not sent
 c.run(st, NOW, fetch)
-m = to(1)[0]; assert not to(CH) and "Юна херсонка" in m["text"] and "1 000 грн" in m["text"] and "Дніпро" not in m["text"] and "БпЛА" not in m["text"], m["text"]
-i = btn(m)[-1].split(":")[2]
+m = to(CH)[0]; assert len(to(CH)) == 1 and "Юна херсонка" in m["text"] and "1 000 грн" in m["text"] and "Дніпро" not in m["text"] and "БпЛА" not in m["text"], m["text"]
+assert m["disable_notification"] and "reply_markup" not in m and not (st["col"].get("it") or {})
+o = to(1)[0]; assert "Коротко про місто" in o["text"] and "/9" in o["text"] and o["disable_notification"] and btn(o) == ["cl:d:9"]
 sent.clear(); c.run(st, NOW, fetch); assert not sent                                     # once a day
-press(5, f"cl:y:{i}"); assert not to(CH)                                                 # a stranger
-press(1, f"cl:x:{i}:0"); assert not to(CH) and "Юна херсонка" not in to(1)[0]["text"] and "1 000 грн" in to(1)[0]["text"]
-press(1, f"cl:y:{i}"); assert "1 000 грн" in to(CH)[0]["text"] and to(CH)[0]["disable_notification"] and "reply_markup" not in to(CH)[0] and "Опубліковано" in to(1)[0]["text"]
-press(1, f"cl:y:{i}"); assert not to(CH)                                                 # a second tap
-sent.clear(); c.run(st, NOW + datetime.timedelta(days=1), fetch); assert not to(1)       # only one new item is left: no post
-fresh = {}
-c.run(fresh, NOW, fetch); assert fresh["col"]["it"]
-c.run(fresh, NOW.replace(hour=3) + datetime.timedelta(days=3), fetch); assert not fresh["col"]["it"]       # stale news goes
+gone = lambda: [k["message_id"] for m, k in sent if m == "deleteMessage" and k["chat_id"] == CH]  # noqa: E731
+press(5, "cl:d:9"); assert not gone()                                                    # a stranger
+press(1, "cl:d:9"); assert gone() == [9]
+sent.clear(); c.run(st, NOW + datetime.timedelta(days=1), fetch); assert not sent        # only one new item is left: no post
 
 # ---------- «Людина міста» ----------
 A = ["Олена", "Ремонтую швейні машинки й шию на замовлення.", "Почалося з бабусиної машинки, яку я розібрала в десять років.", "Змащуйте машинку раз на пів року, і вона переживе всіх.", "За людей, які завжди підкажуть і допоможуть."]
@@ -97,10 +94,9 @@ c.OLD = Path(tempfile.mkdtemp()) / "o.json"
 c.OLD.write_text(json.dumps([{"file": "img/old/1.jpg", "text": "1855 рік.", "ask": "Впізнаєте?", "credit": "Автор", "page": "https://commons.wikimedia.org/x"}]), encoding="utf-8")
 sun = lambda d: datetime.datetime(2027, 1, d, 11, 3, tzinfo=bot.KYIV)  # noqa: E731
 for d, want in ((3, 0), (10, 1), (10, 0), (17, 0), (24, 0)):                              # the only picture is not repeated
-    sent.clear(); c.run(st, sun(d), fetch); assert len(to(1)) == want, (d, sent)
+    sent.clear(); c.run(st, sun(d), fetch); assert len(to(CH)) == want, (d, sent)
     if want:
-        i = btn(to(1)[0])[0].split(":")[2]
-        press(1, f"cl:y:{i}"); assert to(CH)[0]["photo"].endswith("img/old/1.jpg") and "👀" not in to(CH)[0]["caption"]
+        assert to(CH)[0]["photo"].endswith("img/old/1.jpg") and to(CH)[0]["disable_notification"] and "Старий Херсон" in to(1)[0]["text"]
 for p in json.loads((Path(__file__).resolve().parent / "old_kherson.json").read_text(encoding="utf-8")):
     assert (Path(__file__).resolve().parent.parent / p["file"]).exists() and p["credit"] and p["page"].startswith("https://commons.wikimedia.org/") and len(c.old_text(p)) < 1000, p
 print("columns: all OK")
