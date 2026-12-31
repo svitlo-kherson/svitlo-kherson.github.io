@@ -3,6 +3,7 @@ write there; the photographs are img/food/<id>.jpg (500 px) and img/food/s/<id>.
 city_pages.py puts the page together. Without JavaScript everything opens and reads; search, sections, portions and «Що приготувати?» need it."""
 import html
 import json
+import random
 import re
 from pathlib import Path
 
@@ -38,6 +39,14 @@ def load(text=None):
 
 def photos():
     return json.loads((ROOT / "scripts/recipes_photos.json").read_text(encoding="utf-8"))
+
+
+def of_day(d):
+    """The recipe of the day: one with a photo, no preserves outside their season (June–October); no repeats until all have been shown."""
+    ph = photos()
+    xs = [r for s in load() if s["id"] != "solinnia" or 6 <= d.month <= 10 for r in s["items"] if r["id"] in ph and (ROOT / f"img/food/s/{r['id']}.jpg").exists()]
+    random.Random(27).shuffle(xs)
+    return xs[d.toordinal() % len(xs)]
 
 
 def one(r, sec, ph):

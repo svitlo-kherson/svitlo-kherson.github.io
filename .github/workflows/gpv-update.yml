@@ -77,6 +77,7 @@ jobs:
               fi
               python scripts/rates.py || true
               python scripts/tariffs.py || true      # раз на добу
+              python scripts/fuel.py || true         # раз на добу
               python scripts/seo_day.py || true
               python scripts/gev_fetch.py || true
               FULL=1

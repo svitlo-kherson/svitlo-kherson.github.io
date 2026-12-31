@@ -64,6 +64,7 @@ git add data.json index.html checked.json misto.html misto-arkhiv.html kalendar.
 [ -f rates.json ] && git add rates.json
 [ -f phones.json ] && git add phones.json
 [ -f tariffs.json ] && git add tariffs.json
+[ -f fuel.json ] && git add fuel.json
 [ -f tg.json ] && git add tg.json
 [ -f news.json ] && git add news.json
 for f in gev.json gev.pdf gev.xls gev.txt; do [ -f "$f" ] && git add "$f"; done

@@ -366,7 +366,9 @@ def retsepty(nj, today, ph):
 
 
 def taryfy(nj, today, ph):
-    return tariffs.body(today)
+    import fuel
+    t = tariffs.body(today)
+    return t.replace('<h2>Важко платити?</h2>', fuel.body(today) + '<h2>Важко платити?</h2>', 1)
 
 
 BOT = "https://t.me/svitlokherson_bot?start="
@@ -432,17 +434,16 @@ def page(key, nj, today, ph, links):
 <header><div>{look.HOME}
 <h1>{E(h1)}</h1><p>{E(sub)}</p></div>{look.SKYLINE}</header>
 <main>
-{look.nav(key)}
 {old}
 {body}
-{look.old_kherson(key, links['chat'])}
+{look.nav(key)}
 <section class="end"><h2>Новини міста щодня</h2><p>Зранку світло, вода, транспорт і погода одним повідомленням.</p>
 <div class="btns"><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="misto.html">Історії Херсона</a></div>
 <p>Помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>. Сайт неофіційний, безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p></section>
 </main>
 {look.live(key)}
 {look.BAR}
-<script>{look.BASE_JS}{look.OLD_JS}{JS_OF[key] if key != "transport" or 'id="mine"' in body else ""}{JS if live else ""}</script>
+<script>{look.BASE_JS}{JS_OF[key] if key != "transport" or 'id="mine"' in body else ""}{JS if live else ""}</script>
 </body>
 </html>
 """)

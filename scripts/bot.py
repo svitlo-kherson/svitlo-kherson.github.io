@@ -7077,6 +7077,16 @@ def hist_record(st, now=None):
         hist.pop(k, None)
 
 
+def week_all(st, now=None):
+    """The last 7 recorded days for the site («Світло за тиждень»): {"from", "to", "m": {підчерга: minutes without light}}; {} when days are missing."""
+    now = now or datetime.datetime.now(KYIV)
+    hist = st.get("hist") or {}
+    ds = sorted(hist)[-7:]
+    if len(ds) < 7 or (datetime.date.fromisoformat(ds[-1]) - datetime.date.fromisoformat(ds[0])).days != 6 or (now.date() - datetime.date.fromisoformat(ds[-1])).days > 1:
+        return {}
+    return {"from": ds[0], "to": ds[-1], "m": {s: sum(hist[d].get(s, 0) for d in ds) for s in subs()}}
+
+
 def week_minutes(st, sub, now):
     days = [(now.date() - datetime.timedelta(days=i)).isoformat() for i in range(7)]
     got = [(st.get("hist") or {}).get(d, {}).get(sub) for d in days]
@@ -8214,7 +8224,7 @@ def write_out(st, me):
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar failed", e)
         ab = None
-    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"acc": ab} if ab else {}), "subs": {
+    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"week": wk} if (wk := week_all(st)) else {}), **({"acc": ab} if ab else {}), "subs": {
         k: {"off": len(v["off"]), "on": len(v["on"]),
             "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {}),
             **({"soon": w_[1]} if (w_ := why_dark(k, st=st))[0] == "early" else {})}

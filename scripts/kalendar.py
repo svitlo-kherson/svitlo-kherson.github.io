@@ -3,7 +3,7 @@ A wall calendar one can flip: a leaf for every day of any year — a tip for her
 
 scripts/kalendar.txt   all the words; which day gets which tip is worked out here (plan), the same for every year, nothing to refill
 kalendar.html          the page: today's leaf is written into it, so it reads without JavaScript; the script turns the leaves with kalendar.json
-index.html             a small leaf between <!--KAL--> and <!--/KAL-->
+index.html             one tip of the day in the card «Сьогодні» (tip_today, drawn by misto.today_card)
 The sun and the moon are computed (finds.py), in the page by the same formulas. save.sh runs this file once a day.
 
   python scripts/kalendar.py [2027-03-20]"""
@@ -145,6 +145,7 @@ CSS = """
 .kn2{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:560px;margin:28px auto 0}.kn2 label{position:relative;display:grid;place-items:center}.kn2 input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:17px}.kn2 label:focus-within{outline:3px solid #ffd21f;outline-offset:3px}.src2{font-size:15px;color:var(--mute);margin:12px 0 0}
 .ms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.ms .chip{border-radius:12px;padding:6px 2px;font-size:16px}@media(min-width:700px){.ms{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .big .ms .chip{font-size:14px}.big .kn button{font-size:13.5px}.big .leaf .dn{font-size:92px}
+#gar .box{gap:3px;padding:14px 6px}#gar .box strong{font-size:27px;line-height:1.2}#gar .box small{text-wrap:balance}
 .crop{padding:12px 10px 13px;margin:9px 0}.crop h3{margin:0 0 2px;font-size:19px}.crop p{font-size:17px;line-height:1.35}.crop .do{font-weight:700;color:var(--c)}:root[data-theme=dark] .crop .do{color:#f0a596}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .crop .do{color:#f0a596}}
 .yr{display:grid;grid-template-columns:repeat(24,1fr);gap:0;height:12px;margin:9px 0 0;border-radius:6px;overflow:hidden;background:var(--bg)}.yr i{border-right:1px solid var(--card)}.yr .r{background:#7a62c9}.yr .g{background:#2f8a4d}.yr .z{background:#d08a1e}
 .yl{display:grid;grid-template-columns:repeat(12,1fr);font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.2}.lg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:16px;margin:8px 0 0!important}.lg i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-1px}
@@ -187,7 +188,15 @@ fetch('kalendar.json').then(function(r){return r.json()}).then(function(j){D=j;v
 document.addEventListener('visibilitychange',function(){var n=now();if(!document.hidden&&n!=T){var w=cur==T;T=n;if(w)go(n);else if(D)cap()}});
 var B=[].slice.call(document.querySelectorAll('.ms .chip')),X=[].slice.call(document.querySelectorAll('.crop'));function mon(m){B.forEach(function(b,i){b.setAttribute('aria-pressed',i==m)});var any=0;X.forEach(function(e){var w=e.dataset,r=[],h=function(k){return(','+w[k]+',').indexOf(','+m*2+',')>=0||(','+w[k]+',').indexOf(','+(m*2+1)+',')>=0};
 if(h('r'))r.push('на розсаду');if(h('g'))r.push('у землю');if(h('z'))r.push('збираємо');e.hidden=!r.length;any+=r.length;$(e,'.do').textContent=r.join(', ').replace(/^./,function(c){return c.toUpperCase()})});document.getElementById('c0').hidden=!!any}
-B.forEach(function(b,i){b.onclick=function(){mon(i)}});mon(new Date(T).getUTCMonth())})();"""
+B.forEach(function(b,i){b.onclick=function(){mon(i)}});mon(new Date(T).getUTCMonth());
+/* 01.01: the first night with frost of the week and the warmth of the soil, 6 cm deep, by the forecast; no answer — no block */
+fetch('https://api.open-meteo.com/v1/forecast?latitude=46.6354&longitude=32.6169&daily=temperature_2m_min&hourly=soil_temperature_6cm&timezone=Europe%2FKyiv&forecast_days=7').then(function(r){return r.ok?r.json():null}).then(function(j){
+var d=j&&j.daily,a=j&&j.hourly&&j.hourly.soil_temperature_6cm,V=function(x){return typeof x=='number'&&isFinite(x)},S=function(x){x=Math.round(x);return(x>0?'+':x<0?'−':'')+Math.abs(x)+'°'},$i=function(i){return document.getElementById(i)};
+if(!d||!d.time||!a||d.time[0]!=new Date(T).toISOString().slice(0,10)||!d.temperature_2m_min.every(V))return;var t=a.slice(0,24).filter(V);if(t.length<20)return;
+var i=d.temperature_2m_min.findIndex(function(x){return x<=0}),n=d.time[i]&&new Date(d.time[i]+'T12:00Z');
+$i('gf').textContent=i<0?'Не буде':S(d.temperature_2m_min[i]);$i('gf2').textContent=i<0?'найближчі 7 днів':(i?n.getUTCDate()+' '+G[n.getUTCMonth()]:'сьогодні')+', найхолодніше за добу';
+var s=t.reduce(function(x,y){return x+y})/t.length,m=new Date(T).getUTCMonth();$i('gs').textContent=S(s);
+$i('gs2').textContent=m>9||m<1?'город відпочиває':s<5?'холодна, сіяти рано':s<8?'можна редиску, горох, моркву':s<13?'можна картоплю, буряк, цибулю':'тепла: огірки, квасоля, помідори';$i('gar').hidden=false}).catch(function(){})})();"""
 
 
 def moon_svg(n):
@@ -251,6 +260,7 @@ def page(d, dat, links):
 <div class="cal" id="cal"><div class="rings" aria-hidden="true">{"<i></i>" * 6}</div>{leaf_html(d, dat)}</div>
 <div class="kn2" data-k2 hidden><label>Вибрати дату<input type="date" id="kd" min="2020-01-01" max="2099-12-31" aria-label="Вибрати дату"></label><button type="button" id="ks">Переслати листок</button></div>
 <p class="src2" id="kpic">Фото: {E(p["t"])}. <a href="{E(p["u"])}">{E(p["a"])}, {p["l"]}</a></p>
+<section id="gar" hidden><h2>Город цими днями</h2><div class="g2"><div class="box"><b>Заморозок</b><strong id="gf"></strong><small id="gf2"></small></div><div class="box"><b>Земля</b><strong id="gs"></strong><small id="gs2"></small></div></div><p class="src2">Прогноз Open-Meteo для Херсона, оновлюється сам</p></section>
 <h2 id="posiv">Посівний календар</h2><p>Для Херсона й півдня. Виберіть місяць.</p>
 <div class="ms" data-js hidden>{"".join(f'<button type="button" class="chip" aria-pressed="false">{m.capitalize()}</button>' for m in MON)}</div>
 <p class="lg"><span><i style="background:#7a62c9"></i>на розсаду</span><span><i style="background:#2f8a4d"></i>у землю</span><span><i style="background:#d08a1e"></i>збираємо</span></p>
@@ -258,34 +268,30 @@ def page(d, dat, links):
 {crops(texts()["c"])}
 <article><h3>Дати приблизні</h3><p>Весна щороку інша, тому дивіться на тепло землі й прогноз на ніч. Приморозок біля землі на півдні буває ще на початку травня.</p><p>Сівба за місяцем — народна традиція, наука її не підтверджує. Копайте лише там, де безпечно: побачили підозрілий предмет, не чіпайте й телефонуйте 101 або 102.</p></article>
 {look.nav()}
-{look.old_kherson("misto", links["chat"])}
 <section class="end"><h2>Маєте свою пораду?</h2><p>Поділіться нею в <a href="{E(links["chat"])}">чаті сусідів</a>.</p>
 <div class="btns"><a class="btn" href="{E(links["channel"])}">Telegram</a><a class="btn" href="{E(links["viber"])}">Viber</a><a class="btn" href="misto.html">Історії Херсона</a></div>
 <p>Сайт неофіційний, безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p></section>
 </main>
 {look.live("sad")}
 {look.BAR}
-<script>{look.BASE_JS}{look.OLD_JS}{js}</script>
+<script>{look.BASE_JS}{js}</script>
 </body>
 </html>
 """)
 
 
-def card(d, dat):
-    """The small leaf on the main page."""
-    x = {k: (n, t) for k, n, t in leaf(d, dat)}
-    row = "".join(f"<span class=\"kt\"><b>{E(x[k][0])}</b>{E(x[k][1])}</span>" for k in "hm")
-    return (f'<a class="kal" href="kalendar.html" data-gc="kalendar"><strong>{NAME}</strong><span class="kl{" su" if d.weekday() == 6 else ""}"><small>{MON[d.month - 1]}</small><b>{d.day}</b><i>{WD[d.weekday()]}</i></span>'
-            f'{row}<span class="kb">Погортати календар</span></a>')
+def tip_today(d, dat=None):
+    """(name, text): one tip for the card «Сьогодні» on the main page, господиня and господар by turns."""
+    x = {k: (n, t) for k, n, t in leaf(d, dat or data())}
+    return x["hm"[d.toordinal() % 2]]
 
 
 def main(d=None):
     d = d or datetime.datetime.now(finds.KYIV).date()
     dat = data()
     links = json.loads((ROOT / "scripts" / "links.json").read_text(encoding="utf-8"))
-    index = (ROOT / "index.html").read_text(encoding="utf-8")
     new = {"kalendar.html": page(d, dat, links), "kalendar.json": json.dumps(dat, ensure_ascii=False, separators=(",", ":")) + "\n",
-           "index.html": re.sub(r"<!--KAL-->.*?<!--/KAL-->", lambda m: f"<!--KAL-->{card(d, dat)}<!--/KAL-->", index, count=1, flags=re.S)}
+           }
     for f, t in new.items():
         if not (ROOT / f).exists() or (ROOT / f).read_text(encoding="utf-8") != t:
             (ROOT / f).write_text(t, encoding="utf-8", newline="\n")
