@@ -3101,6 +3101,8 @@ def impatient_answer(st, chat, uid, text, city=False):
         k, n = sched_now(sb), count_off(st, sb)
         if k[0] in ("ann", "sched"):
             parts.append(f"🔌 <b>{sb}</b>: відключення {'за оголошенням ХМВА' if k[0] == 'ann' else 'за графіком'} — світло мають дати орієнтовно о <b>{k[2]}</b>.")
+        elif not ab_affects(sb) and (w := why_dark(sb, st=st))[0] and (n or w[0] == "late"):      # 31.12, 21:22: «Час відключення вже пройшов. Де світло»
+            parts.append(f"⏳ <b>{sb}</b>: {why_text(w)}" + (f"\n👥 Так написали за годину: <b>{n}</b>." if n > 1 else ""))
         elif n:
             parts.append(f"⚠️ <b>{sb}</b>: світла немає <b>не за графіком</b> — так написали <b>{n}</b> {'сусід' if n == 1 else 'сусідів'} за годину. Схоже на аварію.")
         elif ab_affects(sb):
@@ -7586,6 +7588,9 @@ def owner_fix(st, chat, kind, n, j=0):
         api("sendMessage", chat_id=chat, text="Ця кнопка вже застаріла — нічого не змінено.")
 
 
+NOT_STREET = re.compile(r"(?:під|под)?(?:черг|очеред)\w*$", re.I)       # 31.12: «Підчерга 6 3,світла немає» came to the owner as an unknown street «підчерга»
+
+
 def note_miss(st, uid, phrase, raw=None):
     """A street that a person wrote and the bot could not find. Remembered: the words of the street and WHO (hashed) wrote them —
     never the house number, the sentence around it or a name. It goes to misses.json only when two different people wrote it."""
@@ -7593,6 +7598,7 @@ def note_miss(st, uid, phrase, raw=None):
         import addr
         ws = [w.lower().replace("’", "'") for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ\-]{3,}", phrase or "")]
         ws = [w for w in ws if w not in addr.STOPW and addr.ns_of(w) not in addr.PREP_NS][:3]
+        ws = [w for w in ws if not NOT_STREET.match(w)]
         key = " ".join(ws)
         if not 4 <= len(key) <= 40 or addr.gone_village(raw or phrase):   # the street is right, the village is not in the file: no lesson
             return
@@ -7651,6 +7657,8 @@ def triage_misses(st, now=None):
     except Exception:  # noqa: BLE001
         return
     fixed, open_ = [], []
+    for key in [k_ for k_ in st["missn"] if NOT_STREET.match(k_)]:
+        st["missn"].pop(key)
     for key, e in list(st["missn"].items())[:120]:
         if str(e.get("s", "")).startswith(("learned", "owner")):
             continue
