@@ -27,3 +27,5 @@ h = fuel.body("2027-01-02", a)
 assert "74,52" in h and "30 грудня 2026" in h and "AMIC" not in h and "72,90" not in h
 assert fuel.body("2027-01-20", a) == "" and fuel.body("2027-01-01", {}) == ""
 print("fuel: all OK")
+assert fuel.card("2026-12-31", {"d": "2026-12-30", "v": {"a95": 74.52}}).count("74,52") == 1 and fuel.card("2027-02-01", {"d": "2026-12-30", "v": {"a95": 74.52}}) == "" == fuel.card("2027-02-01", {})
+assert "'palne','Пальне',fuel" in (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")      # the owner looked for it on the main page
