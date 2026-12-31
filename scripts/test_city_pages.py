@@ -20,6 +20,9 @@ P = c.build(NJ, T)
 assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia", "retsepty"}
 import city_look  # noqa: E402
 assert all((ROOT / f"img/skyline-{x}.svg").exists() for x in "ndx") and all(city_look.SKYLINE in t for t in P.values()), "node scripts/skyline.js"
+XM = (ROOT / "index.html").read_text(encoding="utf-8")
+for x in "ndx":      # the holiday header with the city Christmas tree
+    assert f"skyline-{x}-ny.svg" in XM and (ROOT / f"img/skyline-{x}-ny.svg").exists() and (x == "x" or f"skyline-{x}-ny.svg" in city_look.CSS), x
 sm, sw, save = seo_day.sitemap(datetime.date(2026, 12, 30)), (ROOT / "sw.js").read_text(encoding="utf-8"), (ROOT / "scripts/save.sh").read_text(encoding="utf-8")
 for k, t in P.items():
     assert f"/{k}.html</loc>" in sm and k in re.search(r"\(privacy\|[^)]*\)", sw)[0] and f"{k}.html" in save and (ROOT / f"{k}.html").exists(), k
@@ -41,7 +44,13 @@ for day in (datetime.date(2026, 12, 31), datetime.date(2028, 6, 1)):
     assert len(st) > 20 and len({x[0] for x in st}) == len(st) == len({x[2] for x in st}) + 0, [x[2] for x in st]
     for href, pic, *_ in st:
         pg, an = href.split("?")[0].split("#")[0], href.split("#")[1]
-        assert (ROOT / "img/old" / f"{pic}.jpg").exists() and f'id="{an}"' in pages[pg != "misto.html"], href
+        assert (ROOT / pic).exists() and f'id="{an}"' in pages[pg != "misto.html"], href
+# a picture in every story, those of the future too; free licence, author and page named; light files
+assert set(misto.PICS) == {str(i) for i in range(len(CITY))}, "a story without a picture: scripts/story_pics.json"
+for i, x in misto.PICS.items():
+    assert (ROOT / x["f"]).stat().st_size < 130_000 or x["f"].startswith("img/old/"), x["f"]
+    assert (ROOT / x["f"]).exists() and x["c"] and x["a"] and x["u"].startswith("https://commons.wikimedia.org/wiki/File:"), i
+assert all(re.findall(r'<article id="city-\d+">(?!<figure class="pic">)', t) == [] and 'id="city-' in t for t in misto.build(datetime.date(2028, 6, 1)))
 assert len(OP) % 2, "the button goes by eight, an even number of records would hide some"
 for x in OP:
     assert (ROOT / f"img/old/{x['f']}.jpg").exists() and len(x["z"]) == 3 and 0 <= x["ok"] < len(x["a"]) == 3 and x["src"].startswith("https://") and x["page"].startswith("https://commons.wikimedia.org/"), x["k"]

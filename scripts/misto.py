@@ -76,6 +76,9 @@ article>ul+.tl{border-top:0;padding-top:16px}article .big+h3,article .big+p+h3{m
 @keyframes xsn{to{transform:translate3d(0,270px,0)}}@media(prefers-reduced-motion:reduce){.xmas header::after,.xmas .xh::after{display:none}}""" + look.CSS
 
 
+CSS_P = """/* малюнок історії: на всю ширину картки, підпис і автор під ним */
+article:has(>.pic){border-top:2px solid var(--line)!important}article>.pic,article>.pic:first-child{margin:-16px -14px 12px!important}.pic img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:16px 16px 0 0;background:var(--line)}.pic figcaption{padding:7px 14px 0;font-size:15px;line-height:1.35;color:var(--mute);text-wrap:balance}.pic a{color:inherit;display:inline-block}
+"""
 CSS_M = """nav.tabs:not(.city){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}nav.n4.tabs:not(.city),nav.n2.tabs:not(.city){grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs:not(.city) a{flex-direction:column;gap:5px;padding:12px 4px;background:var(--card);border-radius:16px;min-height:96px}nav.tabs a[aria-current]{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff}nav.tabs a[aria-current] small{color:#fff}
 .tab article,#day-1{position:relative;padding-top:18px;border-top:5px solid var(--c2)}details[open] p{animation:up .3s ease-out}
 """
@@ -94,11 +97,21 @@ document.querySelectorAll('[data-sh]').forEach(function(b){b.hidden=false});
 if(/^#[a-z]+-\\d+$/.test(location.hash)&&!document.getElementById(location.hash.slice(1)))location.replace('misto-arkhiv.html'+location.hash)"""
 
 
-def card(aid, x):
+PICS = json.loads((ROOT / "scripts/story_pics.json").read_text(encoding="utf-8"))      # number of the story in rubrics.json «city» → its picture
+
+
+def pic(kind, n):
+    """The picture of a story with what it shows and whose it is (31.12, the owner: «тут хочу с картинками»). A story without one is a failed test."""
+    p = PICS.get(str(n)) if kind == "city" else None
+    return "" if not p else (f'<figure class="pic"><img src="{p["f"]}" alt="" width="720" height="480" loading="lazy" decoding="async"' + (f' style="object-position:50% {p["y"]}%"' if "y" in p else "") +
+                             f'><figcaption>{E(p["c"])} <a href="{E(p["u"])}" target="_blank" rel="noopener">{E(p["a"])}</a></figcaption></figure>')
+
+
+def card(aid, x, img=""):
     ans = f"<details><summary>Показати відповідь</summary><p>{E(x['a'][:1].upper() + x['a'][1:])}</p></details>" if "a" in x else ""
     src = f'<a href="{E(urllib.parse.quote(x["s"], safe=":/()%"))}" target="_blank" rel="noopener">Джерело</a>' if x.get("s") else ""
     head = f"<h3>{E(x['t'])}</h3>" if x.get("t") else ""
-    return (f'<article id="{aid}">{head}<p>{E(x["b"])}</p>{ans}'
+    return (f'<article id="{aid}">{img}{head}<p>{E(x["b"])}</p>{ans}'
             f'<div class="row"><button type="button" data-sh="{aid}" hidden>Переслати</button>{src}</div></article>')
 
 
@@ -143,7 +156,7 @@ def today_block(today):
         return ""
     kind, i, x = it
     what = {p[3]: p[1] for p in PARTS}.get(kind, "")
-    body = card("day-1", x)
+    body = card("day-1", x, pic(kind, i))
     return f'<h2 id="sohodni">Сьогодні, {day_words(today)}</h2><p>{E(what) or "💛 Свято"}</p>\n{body}\n'
 
 
@@ -157,16 +170,11 @@ def day_line(today):
     return f'<a class="dayl" href="misto.html#sohodni" data-gc="city-day"><small>Цікаве сьогодні</small><b>{E(t[:1].upper() + t[1:])}</b></a>'
 
 
-# number of the story in rubrics.json «city» → its old picture in img/old
-STORY = [(6, "teatr2"), (2, "hovard"), (5, "duma"), (17, "himnaziia1"), (3, "muzei1912"), (23, "sharett"), (12, "ploshcha"), (18, "rusova"), (13, "forshtadt2"),
-         (20, "kulish"), (9, "askaniia"), (15, "hoshkevych"), (50, "duma"), (19, "cherniavskyi")]
-
-
 def stories(d, today):
     """Cards for «Історія дня»: (link, picture, title, text). Stories that are already out (nothing ahead of time) and the old photos of «Херсон, яким він був», taking turns"""
     out, city = out_by(today)["city"], d["city"]
-    a = [(("misto.html" if n in out[:SHOW] else "misto-arkhiv.html") + f"#city-{n + 1}", pic, city[n]["t"], re.split(r"(?<=[.!?]) (?=[А-ЯІЇЄҐ«])", city[n]["b"])[0]) for n, pic in STORY if n in out]
-    b = [(f"misto.html?foto={x['f']}#old-k", x["f"], x["t"], x["q"]) for x in json.loads((ROOT / "old-places.json").read_text(encoding="utf-8")) if x["f"] not in {e[1] for e in a}]
+    a = [(("misto.html" if n in out[:SHOW] else "misto-arkhiv.html") + f"#city-{n + 1}", PICS[str(n)]["f"], city[n]["t"], re.split(r"(?<=[.!?]) (?=[А-ЯІЇЄҐ«])", city[n]["b"])[0]) for n in reversed(out)]
+    b = [(f"misto.html?foto={x['f']}#old-k", f"img/old/{x['f']}.jpg", x["t"], x["q"]) for x in json.loads((ROOT / "old-places.json").read_text(encoding="utf-8")) if f"img/old/{x['f']}.jpg" not in {e[1] for e in a}]
     step = max(1, len(b) // max(1, len(a)))
     return [c for i in range(max(len(a), -(-len(b) // step))) for c in a[i:i + 1] + b[i * step:(i + 1) * step]]
 
@@ -174,8 +182,9 @@ def stories(d, today):
 def story(d, today):
     """«Історія дня» on the main page (31.12, the owner: «как-то анонсировать, чтобы клацали про истории»): an old picture, a title, a line, the next one every day"""
     all_ = stories(d, today)
-    href, pic, title, text = all_[today.toordinal() % len(all_)]
-    return (f'<div class="story"><a class="stl" href="{href}" data-gc="story-day"><span class="stp"><img src="img/old/{pic}.jpg" alt="" loading="lazy" decoding="async"><small>Історія дня</small></span>'
+    href, img, title, text = all_[today.toordinal() % len(all_)]
+    y = next((f' style="object-position:50% {p["y"]}%"' for p in PICS.values() if p["f"] == img and "y" in p), "")
+    return (f'<div class="story"><a class="stl" href="{href}" data-gc="story-day"><span class="stp"><img src="{img}" alt="" loading="lazy" decoding="async"{y}><small>Історія дня</small></span>'
             f'<b>{E(title)}</b><span class="stt">{E(text)}</span><span class="stb">{"Читати історію" if "foto=" not in href else "Дізнатися відповідь"}</span></a><a class="sta" href="misto.html#istorii" data-gc="story-all">Усі історії про Херсон</a></div>')
 
 
@@ -187,7 +196,7 @@ def archive(d, today):
         old = out[k][SHOW:]
         if old:
             rows.append(f'<h2 id="{i}">{h}</h2>\n' + "\n".join(
-                f'<article id="{k}-{n + 1}">' + (f"<h3>{E(d[k][n]['t'])}</h3>" if d[k][n].get("t") else "") + f"<p>{E(d[k][n]['b'])}</p>" +
+                f'<article id="{k}-{n + 1}">{pic(k, n)}' + (f"<h3>{E(d[k][n]['t'])}</h3>" if d[k][n].get("t") else "") + f"<p>{E(d[k][n]['b'])}</p>" +
                 (f"<details><summary>Показати відповідь</summary><p>{E(d[k][n]['a'][:1].upper() + d[k][n]['a'][1:])}</p></details>" if "a" in d[k][n] else "") + "</article>" for n in old))
     desc = "Усі історії про Херсон, слова, поради, загадки й ігри, які вже виходили."
     return look.line(f"""<!DOCTYPE html>
@@ -202,17 +211,17 @@ def archive(d, today):
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 {THEME}
 <style>
-{CSS}
-</style>
+{CSS}{CSS_P}</style>
 </head>
 <body class="k-misto">
-<header><div><a class="back" href="misto.html">← Наш Херсон</a>
+<header><div>{look.HOME}
 <h1>Раніше на сайті</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
 <main>
-<nav aria-label="Розділи">{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
+<nav aria-label="Розділи"><a href="misto.html">Нові історії</a>{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
 </main>
 {look.BAR}
+<script src="city-live.js" defer></script>
 <script>{look.BASE_JS}</script>
 </body>
 </html>
@@ -225,7 +234,7 @@ def page(d, links, today):
     nav = "".join(f'<a class="box" href="#{i}"><span class="ico">{h.split(" ")[0]}</span><b>{E(n)}</b><small>{len(out[k])}</small></a>' for i, h, _, k, n in parts)
     more = lambda i, k: f'<p class="old"><a class="btn" href="misto-arkhiv.html#{i}">Показати старіші</a></p>\n' if len(out[k]) > SHOW else ""  # noqa: E731
     body = today_block(today) + f'<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") +
-                                          "\n".join(card(f"{k}-{n + 1}", d[k][n]) for n in out[k][:SHOW]) + "\n" + more(i, k) + "</section>" for i, h, p, k, _ in parts)
+                                          "\n".join(card(f"{k}-{n + 1}", d[k][n], pic(k, n)) for n in out[k][:SHOW]) + "\n" + more(i, k) + "</section>" for i, h, p, k, _ in parts)
     desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
     return look.line(f"""<!DOCTYPE html>
 <html lang="uk">
@@ -241,10 +250,10 @@ def page(d, links, today):
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 {THEME}
 <style>
-{CSS}{CSS_M}</style>
+{CSS}{CSS_M}{CSS_P}</style>
 </head>
 <body class="k-misto">
-<header><div><a class="back" href="./">← На головну: графік світла</a>
+<header><div>{look.HOME}
 <h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.SKYLINE}</header>
 <main>
 {look.nav()}

@@ -244,7 +244,7 @@ def page(d, dat, links):
 {misto.CSS}{CSS}</style>
 </head>
 <body class="k-kalendar">
-<header><div><a class="back" href="./">← На головну: графік світла</a>
+<header><div>{look.HOME}
 <h1>{NAME}</h1><p>Щодня новий листок: поради для дому, городу й побуту.</p></div>{look.SKYLINE}</header>
 <main>
 <div class="kn" data-k2 hidden><button type="button">‹ Назад</button><button type="button">Сьогодні</button><button type="button">Далі ›</button></div>
