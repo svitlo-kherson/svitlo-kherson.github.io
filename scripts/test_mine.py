@@ -92,6 +92,7 @@ def rows(*x):
 
 N, Y = True, False
 check("divided", bot.split_sub(rows((N, 40), (Y, 35), (N, 30), (Y, 20), (N, 10)), "2.1") == (2, 3))
+check("light came back after one stray «є»", bot.split_sub(rows((Y, 48), *[(N, 47 - i) for i in range(33)], (Y, 1)), "2.1") is None)
 check("light came back", bot.split_sub(rows((N, 40), (N, 35), (N, 30), (Y, 20), (Y, 10)), "2.1") is None)
 check("went off again", bot.split_sub(rows((Y, 40), (Y, 35), (N, 20), (N, 10), (N, 5)), "2.1") is None)
 check("one voice is not enough", bot.split_sub(rows((N, 40), (Y, 35), (N, 30), (N, 10)), "2.1") is None)
