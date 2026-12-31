@@ -173,6 +173,7 @@ def archive(d, today):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
 <title>Херсон: усі історії, загадки й поради | Світло Херсон</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{SITE}misto-arkhiv.html">
@@ -189,6 +190,7 @@ def archive(d, today):
 <nav aria-label="Розділи">{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
 </main>
+{look.BAR}
 <script>{look.BASE_JS}</script>
 </body>
 </html>
@@ -208,6 +210,7 @@ def page(d, links, today):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
 <title>Херсон: історії міста, загадки, поради | Світло Херсон</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{PAGE}">
@@ -219,7 +222,7 @@ def page(d, links, today):
 {CSS}{CSS_M}</style>
 </head>
 <body class="k-misto">
-<header><div><a class="back" href="./">← Графік світла за адресою</a>
+<header><div><a class="back" href="./">← На головну: графік світла</a>
 <h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.SKYLINE}</header>
 <main>
 {look.nav()}
@@ -231,6 +234,7 @@ def page(d, links, today):
 <p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p></section>
 </main>
 {look.live("misto")}
+{look.BAR}
 <script>
 {look.BASE_JS}
 {look.OLD_JS}

@@ -152,16 +152,23 @@ button.box,button.chip{cursor:pointer}.chips{display:flex;flex-wrap:wrap;justify
 """
 
 # the picture stands still when it is off the screen
-OLD_CSS = """.old-k{margin-top:44px;padding-top:4px;border-top:2px solid var(--line)}.old-k .pic{position:relative;overflow:hidden;border-radius:16px;border:2px solid var(--line);aspect-ratio:960/614;background:#2b2620}
-.old-k .pic img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .9s cubic-bezier(.3,.7,.2,1)}.old-k .name{font-weight:700;color:var(--ink);font-size:22px}.old-k .when{margin:10px 0 0;color:var(--mute)}.old-k .say2{min-height:4.6em;margin:8px 0 0}
+OLD_CSS = """h2{margin-top:26px}main{padding-bottom:4px}.end{margin-top:20px;padding-top:0}.end h2,.old-k h2{margin-top:16px}.end p{margin:12px 0 0}.end h2+p{margin-top:0}
+body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(2,minmax(0,430px));justify-content:center;gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--line);transition:transform .25s,visibility .25s}.bar.h{transform:translateY(100%);visibility:hidden}
+.bar a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:18px;text-decoration:none;white-space:nowrap}.bar .ic{width:22px;height:22px;flex:none;stroke:currentColor}@media(max-width:420px){.big .bar{padding-inline:6px;gap:6px}.big .bar a{font-size:15px;gap:5px}.big header a.back{font-size:15px;padding-inline:8px}}
+.old-k{margin-top:24px;border-top:2px solid var(--line)}.old-k .pic{position:relative;overflow:hidden;border-radius:16px;border:2px solid var(--line);aspect-ratio:960/614;background:#2b2620}
+.old-k .pic img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .9s cubic-bezier(.3,.7,.2,1)}.old-k .name{font-weight:700;color:var(--ink);font-size:22px}.old-k .when{margin:10px 0 0;color:var(--mute)}.old-k .say2{min-height:3em;margin:10px 0 0}
 .old-k .zs,.old-k .qs{display:grid;gap:10px;margin-top:12px}.old-k .zs{grid-template-columns:repeat(3,minmax(0,1fr))}.old-k [hidden]{display:none!important}
 .old-k .zs button,.old-k .qs button,.old-k .nx{min-height:52px;padding:8px 4px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:17px;cursor:pointer;width:100%}
-.old-k .zs button[aria-pressed=true]{background:#8a5a22;border-color:#8a5a22;color:#fff}.old-k .card2{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 16px;margin-top:20px}.old-k .card2 h3{margin:0}
-.old-k .qs button{background:var(--bg)}.old-k .qs .ok{background:#1f7a4d;border-color:#1f7a4d;color:#fff}.old-k .qs .no{opacity:.55}.old-k .fact{margin:14px 0 0}.old-k .nx{background:#8a5a22;border-color:#8a5a22;color:#fff;margin-top:20px;font-size:19px}.old-k .src{font-size:15px;color:var(--mute);margin:12px 0 0}
+.old-k .zs button[aria-pressed=true]{background:#8a5a22;border-color:#8a5a22;color:#fff}.old-k .card2{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin-top:10px}.old-k .card2 h3{margin:0}
+.old-k .qs button{background:var(--bg)}.old-k .qs .ok{background:#1f7a4d;border-color:#1f7a4d;color:#fff}.old-k .qs .no{opacity:.55}.old-k .fact{margin:14px 0 0}.old-k .nx{background:#8a5a22;border-color:#8a5a22;color:#fff;margin-top:12px;font-size:19px}.old-k .nx~p{margin:12px 0 0}.old-k .src{font-size:15px;color:var(--mute);margin:6px 0 0}
 @media(max-width:350px){.old-k .zs{grid-template-columns:1fr}}@media(max-width:699px){.big .old-k .zs{grid-template-columns:1fr}}@media(min-width:700px){.old-k .qs{grid-template-columns:repeat(3,minmax(0,1fr))}.old-k .pic,.old-k .zs{max-width:720px;margin-inline:auto}}@media (prefers-reduced-motion:reduce){.old-k .pic img{transition:none}}
 """
 CSS += OLD_CSS
-BASE_JS = """(function(){var h=document.querySelector('header');if(h&&'IntersectionObserver'in window)new IntersectionObserver(function(e){h.classList.toggle('off',!e[0].isIntersecting)}).observe(h);
+# always at hand on a long page: back to the main page and up (31.12, the owner: «нужна кнопка наверх, и непонятно, как на главную вернуться»)
+BAR = ('<div class="bar" id="bar"><a href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.500V21h5v-6h4v6h5V9.500"/></svg>На головну</a>'
+       '<a href="#" class="up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>Вгору</a></div>').replace("9.500", "9.5")
+BASE_JS = """(function(){var B=document.getElementById('bar'),bs=function(){B.classList.toggle('h',scrollY<400)};if(B){addEventListener('scroll',bs,{passive:true});bs();B.querySelector('.up').onclick=function(e){e.preventDefault();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
+var h=document.querySelector('header');if(h&&'IntersectionObserver'in window)new IntersectionObserver(function(e){h.classList.toggle('off',!e[0].isIntersecting)}).observe(h);
 document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});
 var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e&&e.tagName=='DETAILS'){e.open=true;e.scrollIntoView()}};addEventListener('hashchange',o);o()})();"""
 
@@ -181,11 +188,11 @@ bt();$('.fact').hidden=true;$('.nx').onclick=function(){var go=function(){n=(n+8
 def old_kherson(key, chat):
     p = next(x for x in json.loads((ROOT / "old-places.json").read_text(encoding="utf-8")) if x["k"] == key)
     e = html.escape
-    p["hint"] = "Натисніть кнопку нижче, і картинка наблизиться."
+    p["hint"] = "Натисніть кнопку, і картинка наблизиться."
     return f"""<section class="old-k" id="old-k"><h2>Херсон, яким він був</h2><p class="name">{e(p["t"])}</p>
 <div class="pic" style="aspect-ratio:{max(1, p["w"] / p["h"]):.3f}"><img src="img/old/{p["f"]}.jpg" alt="{e(p["t"])}. {e(p["when"])}" width="{p["w"]}" height="{p["h"]}" loading="lazy"></div>
-<p class="when">{e(p["when"])}</p><p class="say2" aria-live="polite" data-js hidden>{e(p["hint"])}</p>
-<div class="zs" data-js hidden></div>
+<p class="when">{e(p["when"])}</p>
+<div class="zs" data-js hidden></div><p class="say2" aria-live="polite" data-js hidden>{e(p["hint"])}</p>
 <div class="card2"><h3>{e(p["q"])}</h3><div class="qs" data-js hidden></div><p class="fact" aria-live="polite">{e(p["fact"])}</p></div>
 <button class="nx" type="button" data-js hidden>Показати інший знімок</button>
 <p>А що пам’ятаєте ви? <a href="{e(chat)}">Розкажіть у чаті сусідів</a></p>
