@@ -115,6 +115,39 @@ letter(ANN)
 ok("unblocked", "Лист" in to(OWN))
 ok("nothing about it is open in bot.json", "lt" not in bot.seal(st) and str(OWN) not in json.dumps(bot.seal(st)))
 
+# ---- letters without an answer: /cherga
+st["lt"].update(q={}, n={}, ban=[])
+Q = lambda: st["lt"]["q"]  # noqa: E731
+kb_own = lambda: [b["callback_data"] for _, k in sent if k.get("chat_id") == OWN and k.get("reply_markup") for r in k["reply_markup"].get("inline_keyboard", []) for b in r]  # noqa: E731
+letter(ANN, "Не працює пошук за адресою")
+ok("it waits", len(Q()) == 1 and {"lt:d:1", "lt:q:1:fix", "lt:q:1:chk", "lt:q:1:obl"} <= set(kb_own()) and all(len(x.encode()) <= 64 for x in kb_own()))
+say(OWN, "/cherga")
+ok("and is shown again", "Чекає на вас: 1" in to(OWN) and "Не працює пошук" in to(OWN) and "Лист без відповіді" in to(OWN))
+rt = {"message_id": 100 + len(sent), "text": "✍️ Лист без відповіді"}
+press(ANN, "lt:q:1:fix")
+ok("only the administrator answers", not any(m == "sendMessage" for m, _ in sent) and Q())
+press(OWN, "lt:q:1:chk")
+ok("«Перевіримо» is sent, the letter stays", "Ми це перевіримо" in to(ANN) and Q()["1"]["chk"] and "лишився" in to(OWN))
+press(OWN, "lt:q:1:chk")
+ok("not twice", not to(ANN) and "Нічого не надіслано" in to(OWN))
+say(OWN, "Уже працює, дякуємо", reply_to_message=rt)
+ok("an answer in words to the card closes it", "Уже працює" in to(ANN) and not Q())
+say(OWN, "/cherga")
+ok("empty", "Нічого не чекає" in to(OWN))
+for k, words in (("fix", "ми це виправимо"), ("obl", "Херсонобленерго")):
+    letter(ANN, "На сайті неправильна черга, подивіться")
+    press(OWN, f"lt:q:{max(Q())}:{k}")
+    ok(f"ready answer {k}", words in to(ANN) and not Q() and "Надіслано" in to(OWN))
+letter(ANN, "Закрийте мій лист без відповіді")
+press(OWN, f"lt:d:{max(Q())}")
+ok("closed silently", not to(ANN) and not Q())
+letter(ANN, "Старий лист, на який забули відповісти")
+Q()[max(Q())]["at"] -= 31 * 86400
+say(OWN, "/cherga")
+ok("a month later it is gone", "Нічого не чекає" in to(OWN))
+ok("letters are not open in bot.json", "Старий лист" not in json.dumps(bot.seal(st), ensure_ascii=False))
+st["lt"].update(q={}, n={})
+
 # ---- old records and admins.txt
 bot.STATE = Path(tempfile.mkdtemp()) / "bot.json"
 bot.STATE.write_text(json.dumps({"fw": {f"{OWN}:42": bot._enc(ANN)}}))

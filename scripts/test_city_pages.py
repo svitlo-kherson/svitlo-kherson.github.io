@@ -7,6 +7,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import city_pages as c  # noqa: E402
+import misto  # noqa: E402
 import news  # noqa: E402
 import seo_day  # noqa: E402
 
@@ -26,6 +27,33 @@ for k, t in P.items():
     assert len(ids) == len(set(ids)) and all(h in ids for h in re.findall(r'href="#([^"]+)"', t)), k
     assert t.count("<h1>") == 1 and 'href="./"' in t and len(re.search(r'name="description" content="([^"]+)"', t)[1]) <= 170, k
     assert not re.search(r"(?:вул|просп)\. |укритт|пункт\w* незламності", re.sub(r"<style>.*?</style>", "", t, flags=re.S), re.I), k      # no addresses, no gathering places
+
+# the old postcard at the bottom: one for every page, a real picture, three places to look at, a guess with a source
+OP = json.loads((ROOT / "old-places.json").read_text(encoding="utf-8"))
+assert {x["k"] for x in OP} >= set(P) | {"misto"} and len({x["k"] for x in OP}) == len(OP) and len({x["f"] for x in OP}) == len(OP)
+for f in ROOT.glob("*.html"):
+    h = f.read_text(encoding="utf-8")
+    assert 'content="notranslate"' in h, f.name
+    assert 'id="bar"' in h or f.name in ("index.html", "404.html", "privacy.html"), f.name
+CITY = json.loads((ROOT / "scripts/rubrics.json").read_text(encoding="utf-8"))["city"]
+for day in (datetime.date(2026, 12, 31), datetime.date(2028, 6, 1)):
+    st, pages = misto.stories({"city": CITY}, day), misto.build(day)
+    assert len(st) > 20 and len({x[0] for x in st}) == len(st) == len({x[2] for x in st}) + 0, [x[2] for x in st]
+    for href, pic, *_ in st:
+        pg, an = href.split("?")[0].split("#")[0], href.split("#")[1]
+        assert (ROOT / "img/old" / f"{pic}.jpg").exists() and f'id="{an}"' in pages[pg != "misto.html"], href
+assert len(OP) % 2, "the button goes by eight, an even number of records would hide some"
+for x in OP:
+    assert (ROOT / f"img/old/{x['f']}.jpg").exists() and len(x["z"]) == 3 and 0 <= x["ok"] < len(x["a"]) == 3 and x["src"].startswith("https://") and x["page"].startswith("https://commons.wikimedia.org/"), x["k"]
+    assert all(len(z["b"]) <= 11 and 0 <= z["x"] <= 100 and 0 <= z["y"] <= 100 and 1 < z["s"] <= 4 for z in x["z"]), x["k"]
+assert all(t.count('id="old-k"') == 1 for t in P.values())
+
+# the living picture at the bottom: a scene and words for every page, and city-live.js is built from the present sources
+LIVE = (ROOT / "city-live.js").read_text(encoding="utf-8")
+assert (ROOT / "scripts/live_scenes.js").read_text(encoding="utf-8") in LIVE, "node scripts/live.js"
+assert all(f"LS.{k} = " in LIVE and f"LSAY.{k} = " in LIVE for k in [*P, "misto"]) and all(f'data-s="{k}"' in t and "city-live.js" in t for k, t in P.items())
+_i = (ROOT / "index.html").read_text(encoding="utf-8")
+assert all(_i[_i.index(a):_i.index("\n", _i.index(a))] in LIVE for a in ("const NWT=[", "const fsRak=", "const fsBus=", "const FSC=[")), "node scripts/live.js"
 
 # water: «немає» only when the news of today is there; no strikes; an old day is named
 assert "Повідомлень про перебої немає" in P["voda"] and "Повідомлень про перебої немає" not in c.build(dict(NJ, date=Y), T)["voda"]
@@ -66,6 +94,9 @@ for s in aid["sections"]:
         assert x["src"] and all(OFF.match(u) for _, u in x["src"]) and datetime.date.fromisoformat(x["checked"]), x["id"]
         assert x["t"] not in ("",) and (x["t"] in P["vyplaty"].replace("\u00a0", " ")), x["id"]
 assert "Зимова доплата" not in c.build(NJ, "2027-03-05")["vyplaty"]
+# «Що змінилося»: every tile opens a payment that exists; the block goes away after its term
+assert {x[3] for x in aid["news"]["up"]} <= {x["id"] for s in aid["sections"] for x in s["items"]}
+assert 'id="zminy"' in c.build(NJ, "2027-01-01")["vyplaty"] and 'id="zminy"' not in c.build(NJ, "2027-04-01")["vyplaty"]
 
 # the recruiters' channel: only Kherson itself, no villages, no Odesa, no defence work, no names of private people
 V = "📍 Локація: {}\n\n🏢 У {} потрібен:\n\n🗄 Посада/ професія: {}\n\n💳 З/ пл {}\n\n📋 Вимоги: досвід."

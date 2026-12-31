@@ -43,7 +43,7 @@ for k in ("sell", "give", "master"):
 press(5, "og:no"); assert not st["adv"]["w"]
 
 # the whole way
-say(5, "/start ogo"); assert "Безплатне оголошення" in to(5)[0]["text"]
+say(5, "/start ogo"); assert "Безкоштовне оголошення" in to(5)[0]["text"]
 press(5, "og:k:sell"); say(5, "Велосипед, дзвоніть 050 123 45 67"); assert "Телефони" in to(5)[0]["text"] and not st["adv"]["ads"]
 say(5, T); i = str(st["adv"]["n"]); assert "Так побачать люди" in to(5)[0]["text"] and not to(1)
 press(6, f"og:send:{i}"); assert st["adv"]["ads"][i]["s"] == "draft"                  # someone else's button

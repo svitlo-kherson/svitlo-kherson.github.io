@@ -39,6 +39,7 @@ import columns  # noqa: E402
 import finds  # noqa: E402
 import safety  # noqa: E402
 import mova  # noqa: E402
+import phonefix  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE, OUT, DATA = ROOT / "bot.json", ROOT / "reports.json", ROOT / "data.json"
@@ -69,6 +70,10 @@ OK_LINKS = re.compile(r"(?:https?://)?(?:www\.)?svitlo-kherson\.github\.io(?:/[^
 
 
 def tel_fix(t):
+    return _tel_fix(phonefix.fix(t))                   # the numbers the owner changed with /telefon
+
+
+def _tel_fix(t):
     """«(0552) 48-06-20», «066 040 01 32», «0 800 101 102» → +380552480620 …: Telegram makes only this form tappable."""
     t = re.sub(r"\((0\d{3})\)\s?(\d{2})-(\d{2})-(\d{2})", r"+38\1\2\3\4", t)
     t = re.sub(r"(?<![\d+])(0[3-9]\d)\s(\d{3})\s(\d{2})\s(\d{2})(?!\d)", r"+38\1\2\3\4", t)
@@ -879,7 +884,7 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 13
+META_V = 14
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже вашу підчергу, коли не буде світла і коли дадуть.\n"
                "🔔 Сповіщення: напише, коли ХМВА оголосить відключення, і нагадає за 30 хв.\n"
@@ -891,7 +896,7 @@ DESCRIPTION = ("💡 Світло Херсон — графік відключе
 SHORT_DESCRIPTION = "Графік відключень світла в Херсоні за адресою. Неофіційний бот, за даними Херсонобленерго та ХМВА."
 COMMANDS = [("mij", "🗓 Мій графік"), ("kartynka", "🖼 Картинка графіка для Viber"), ("pidpys", "🔔 Сповіщення про відключення"),
             ("nalashtuvannia", "⚙️ Налаштування сповіщень"), ("nemae", "🔌 Немає світла — повідомити"),
-            ("zaraz", "⚡ Хто зараз без світла"), ("misto", "🏙️ Місто: вода, транспорт, робота"), ("kudy", "🙋 Куди звернутися: що сталося?"), ("maistry", "🔧 Майстри з відгуками"), ("telefony", "📞 Телефони служб"), ("oholoshennia", "📌 Подати безплатне оголошення"), ("lyst", "✍️ Написати адміністратору"), ("donate", "❤️ Підтримати сайт")]
+            ("zaraz", "⚡ Хто зараз без світла"), ("misto", "🏙️ Місто: вода, транспорт, робота"), ("kudy", "🙋 Куди звернутися: що сталося?"), ("maistry", "🔧 Майстри з відгуками"), ("telefony", "📞 Телефони служб"), ("oholoshennia", "📌 Подати безкоштовне оголошення"), ("lyst", "✍️ Написати адміністратору"), ("donate", "❤️ Підтримати сайт")]
 
 
 def set_meta(st):
@@ -1082,12 +1087,15 @@ def fw_add(st, admin, sent, person):
         fw.pop(k, None)
 
 
+SUBS_MAX = 6          # підчерги of one person: home, work, parents… (as many as saved addresses on the site)
+
+
 def subscribe(st, uid, sub):
     d = st.setdefault("sb", {})
     h = who(uid)
     e = d.setdefault(h, {"c": _enc(uid), "s": []})
     if sub not in e["s"]:
-        e["s"] = (e["s"] + [sub])[-3:]
+        e["s"] = (e["s"] + [sub])[-SUBS_MAX:]
     return e["s"]
 
 
@@ -1106,7 +1114,9 @@ SUB_KB = {"inline_keyboard": SOUND_KB["inline_keyboard"] + [[{"text": "🌅 І �
 LEADS = (15, 30, 60, 0)
 
 
-NAMES = ("🏠 Дім", "👵 Мама", "👪 Батьки", "💼 Робота", "🧒 Діти", "🌳 Дача")       # ready names only: a typed one could hold an address or a surname
+NAMES = ("🏠 Дім", "👵 Мама", "👪 Батьки", "💼 Робота", "🧒 Діти", "🌳 Дача",
+         "👨 Тато", "👵 Бабуся", "👫 Друзі", "🚪 Сусіди", "❤️ Рідні", "📍 Інша адреса")
+# ready names only: a typed one could hold an address or a surname. New ones go to the END: bot.json keeps the number
 
 
 def label(st, h, sub):
@@ -1135,7 +1145,7 @@ def set_name(st, h, sub, i):
 
 
 def names_view(st, h, e, sub=""):
-    """«🏷 Назвати підчерги»: which one, then six ready names; the same message is redrawn."""
+    """«🏷 Назвати підчерги»: which one, then the ready names; the same message is redrawn."""
     mine = e.get("s", [])
     sub = sub or (mine[0] if len(mine) == 1 else "")
     back = [{"text": "‹ Назад", "callback_data": "st_view"}]
@@ -1204,7 +1214,7 @@ def settings_tap(st, cb, data):
             pass
         return
     say, h = "", who(cb["from"]["id"])
-    nm_ = re.fullmatch(r"st_nm(?:_([\d.]+)(?:_(\d|x))?)?", data)
+    nm_ = re.fullmatch(r"st_nm(?:_([\d.]+)(?:_(\d{1,2}|x))?)?", data)
     if nm_:
         sub, i = nm_.group(1) or "", nm_.group(2)
         if sub not in e.get("s", []):
@@ -2130,7 +2140,8 @@ def admins():
 
 ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/admin — панель з кнопками\n"
-              "/cherga — усе, що чекає на ваше рішення\n"
+              "/cherga — листи без відповіді й усе, що чекає на ваше рішення\n"
+              "/telefon — змінити телефон служби на сайті й у боті\n"
               "/plan — пости на тиждень, кожен можна пропустити\n"
               "/stop — зупинити всі пости й розсилки, крім світла · /start_all — увімкнути\n\n"
               "<b>На сайт і в канал</b>\n"
@@ -2791,6 +2802,12 @@ NOT_CLEAR = ("🤔 <b>Я не зрозумів.</b> Спробуйте коро�
              "🙋 /kudy — підкажу, куди звернутися\n\nНе допомогло? Напишіть адміністратору 👇")
 
 
+def to_person(to, text):
+    """The administrator's answer: a new message of the bot, not a forwarded one."""
+    api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>\n\n" + text +
+        "\n\n<i>Можна відповісти просто тут, у боті: натисніть кнопку.</i>", reply_markup=letters.AGAIN)
+
+
 def owner_reply(st, msg):
     """The owner answered («Відповісти») a forwarded message: send the text to that person."""
     rt = msg.get("reply_to_message") or {}
@@ -2812,10 +2829,11 @@ def owner_reply(st, msg):
                 return True
             api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>", reply_markup=letters.AGAIN)
             api("copyMessage", chat_id=to, from_chat_id=msg["chat"]["id"], message_id=msg["message_id"])
+            letters.answered(st, to)
             api("sendMessage", chat_id=msg["chat"]["id"], text="✅ Надіслано людині.", reply_to_message_id=msg["message_id"])
             return True
-        api("sendMessage", chat_id=to, text="💬 <b>Відповідь від «Світло Херсон»:</b>\n\n" + html.escape(body[:3500]) +
-            "\n\n<i>Можна відповісти просто тут, у боті: натисніть кнопку.</i>", reply_markup=letters.AGAIN)
+        to_person(to, html.escape(body[:3500]))
+        letters.answered(st, to)
         api("sendMessage", chat_id=msg["chat"]["id"], text="✅ Надіслано людині.", reply_to_message_id=msg["message_id"])
     except Exception as e:  # noqa: BLE001
         api("sendMessage", chat_id=msg["chat"]["id"], text=f"⚠️ Не вдалося надіслати: людина, мабуть, зупинила бота.\n<code>{html.escape(str(e)[:200])}</code>")
@@ -2843,14 +2861,14 @@ def onlight_answer(st, msg, chat, uid, text):
     if NOT_ON.search(text) or NOLIGHT.search(text) or HEARSAY.search(text) or A_WHILE.search(text):
         return False
     explicit = list(dict.fromkeys(known_subs(st, uid, text, nosub=True)))[:3]
-    use = explicit or list(dict.fromkeys(known_subs(st, uid, text)))[:3]       # a підчерга in the text, an ADDRESS in it, or saved subscriptions
+    use = explicit or list(dict.fromkeys(known_subs(st, uid, text)))[:SUBS_MAX]       # a підчерга in the text, an ADDRESS in it, or saved subscriptions
     if not use:
         api("sendMessage", chat_id=chat, text="💡 <b>Дякуємо! А яка у вас підчерга?</b> Натисніть свою — запишемо, що світло є.\n\n"
                                               "Не знаєте підчергу — напишіть адресу, наприклад «Перекопська 146».", reply_markup=sub_keyboard("on"))
         forward_to_admins(msg, st, "«світло є» — запитав підчергу (не вказана)")
         return True
     if not explicit and len(use) > 1:
-        ask_report_sub(chat, use, off=False)
+        ask_report_sub(st, uid, chat, use, off=False)
         return True
     out, notes = [], []
     for sb in use:
@@ -2928,13 +2946,13 @@ def known_subs(st, uid, text, nosub=False):
         pass
     if nosub:
         return []                 # an address from the site that is not in the file: ask, never the subscription's підчерга
-    return (((st.get("sb") or {}).get(who(uid)) or {}).get("s") or [])[:3]
+    return (((st.get("sb") or {}).get(who(uid)) or {}).get("s") or [])[:SUBS_MAX]
 
 
-def ask_report_sub(chat, choices, off):
+def ask_report_sub(st, uid, chat, choices, off):
     """An untargeted light report with several saved підчерги needs one explicit choice."""
     verb = "немає світла" if off else "світло є"
-    rows = [[{"text": f"{'🔌' if off else '💡'} {verb.capitalize()} — {sub}",
+    rows = [[{"text": f"{'🔌' if off else '💡'} {verb.capitalize()} — {named(st, who(uid), sub)}",
               "callback_data": f"{'off' if off else 'on'}_{sub}"}] for sub in choices]
     api("sendMessage", chat_id=chat,
         text="У вас збережено кілька підчерг. Щоб я записав повідомлення правильно, оберіть одну нижче або надішліть адресу:",
@@ -3029,7 +3047,7 @@ STATUS_Q = re.compile(r"(?:що|шо|что|чо|як|как)\s+(?:там\s+)?(?
 def impatient_answer(st, chat, uid, text, city=False):
     """«Що ти мовчиш?», «Ало», «Яка причина?», «Коли дадуть?» during an outage (27.12: people felt ignored): what we know for their
     підчерга right now, and who knows the reason."""
-    mine = known_subs(st, uid, text)
+    mine = known_subs(st, uid, text)[:3]
     if not mine:                                    # their latest report in the last 6 hours tells the підчерга too
         h = who(uid)
         rep = [r for r in st.get("reports") or [] if r.get("u") == h and time.time() - r.get("t", 0) < 6 * 3600]
@@ -3064,7 +3082,7 @@ def auto_reply(st, msg, chat, uid, text):
     kind = next((k for k, rx in INTENTS if rx.search(text)), None)
     if not kind:
         return False, None
-    mine = known_subs(st, uid, text)
+    mine = known_subs(st, uid, text)[:3]
     if kind == "thanks":
         api("sendMessage", chat_id=chat, text="💛 Будь ласка! Радий допомогти. Якщо знадобиться — пишіть адресу або натискайте кнопки внизу.", reply_markup=MENU)
         dk = st.setdefault("dnk", {})              # a gentle ask for a donation: only at a «thank you», once in 30 days per person
@@ -3152,9 +3170,9 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
     """«Світла немає», «чому нема світла», «світла немає не за графіком»: record it for the person's підчерга and say
     plainly whether this is the schedule, a ХМВА announcement or something else (an accident)."""
     explicit = list(dict.fromkeys(known_subs(st, uid, text, nosub=True)))[:3]
-    use = explicit or list(dict.fromkeys(known_subs(st, uid, text, nosub)))[:3]  # a підчерга, address, or saved subscription
+    use = explicit or list(dict.fromkeys(known_subs(st, uid, text, nosub)))[:SUBS_MAX]  # a підчерга, address, or saved subscription
     if not nosub and not explicit and len(use) > 1:
-        ask_report_sub(chat, use, off=not on)
+        ask_report_sub(st, uid, chat, use, off=not on)
         return True
     if not explicit and gone_village(text):              # «Антонівка, Садова 5 немає світла»: never the city's Садова
         gone_village_say(chat, gone_village(text), report="on" if on else "off")
@@ -3667,6 +3685,8 @@ def handle_private(st, msg):
     chat = msg["chat"]["id"]
     if msg.get("reply_to_message") and (msg.get("from") or {}).get("id") in admins() and owner_reply(st, msg):
         return
+    if (msg.get("from") or {}).get("id") in admins() and phonefix.private(st, msg):      # /telefon waits for the new number
+        return
     if letters.private(st, msg):      # «Адміністратору»: before the forms, its text may be about anything
         return
     if ads.private(st, msg) or notices.private(st, msg) or columns.private(st, msg) or masters.private(st, msg):      # «Оголошення», «Людина міста», «Майстри»
@@ -3818,7 +3838,7 @@ def handle_private(st, msg):
         e = (st.get("sb") or {}).get(who(uid)) or {}
         mine = [x for x in e.get("s", []) if x in subs()]
         if mine:
-            for x in mine[:3]:
+            for x in mine[:SUBS_MAX]:
                 n_ = label(st, who(uid), x)
                 api("sendMessage", chat_id=chat, text=(f"<b>{n_}</b>\n" if n_ else "") + status_folded(x), reply_markup=status_kb(x))
         else:
@@ -3828,7 +3848,7 @@ def handle_private(st, msg):
     if cmd == "nemae":
         e = (st.get("sb") or {}).get(who(uid)) or {}
         mine = [x for x in e.get("s", []) if x in subs()]
-        kb = {"inline_keyboard": [[{"text": f"🔌 Немає світла — {named(st, who(uid), x)}", "callback_data": f"off_{x}"}] for x in mine[:3]] +
+        kb = {"inline_keyboard": [[{"text": f"🔌 Немає світла — {named(st, who(uid), x)}", "callback_data": f"off_{x}"}] for x in mine[:SUBS_MAX]] +
               [[{"text": "Інша підчерга", "callback_data": "pick"}]]} if mine else sub_keyboard("off")
         api("sendMessage", chat_id=chat, text="🔌 <b>У якій підчерзі немає світла?</b>\nКоли повідомить кілька сусідів, це побачать усі на сайті.", reply_markup=kb)
         return
@@ -3907,7 +3927,7 @@ def handle_private(st, msg):
     if uid in admins() and msg.get("photo"):
         photo = msg["photo"][-1]["file_id"]
         text = (msg.get("caption") or "").strip() or "/post"
-    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat|cherga|plan|stop|start_all|bans|warn)\b", text):
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat|cherga|plan|stop|start_all|bans|warn|telefon)\b", text):
         run_admin(st, chat, text, photo)
         return
     mk = None if photo or helpme.hot(text) else masters.find(text)      # «потрібен сантехнік»
@@ -6133,7 +6153,7 @@ DOCS = [   # (what the question is about, the line to answer with) — numbers a
     (re.compile(r"безробіт\w*|центр\w*\s+зайнят\w*|стати\s+на\s+облік\s+.{0,20}робот", re.I),
      "💼 <b>Центр зайнятості</b> (пошук роботи, допомога по безробіттю): <b>0 800 219 730</b>"),
     (re.compile(r"юрист\w*|адвокат\w*|спадщин\w*|наслідств\w*|суд\w*\b|позов\w*", re.I),
-     "⚖️ <b>Безоплатна правова допомога</b> (юрист безплатно): <b>0 800 213 103</b>"),
+     "⚖️ <b>Безоплатна правова допомога</b> (юрист безкоштовно): <b>0 800 213 103</b>"),
     (re.compile(r"податк\w*|ІПН|ФОП|декларац\w*", re.I),
      "🧾 <b>Податкова</b> (ІПН, ФОП, декларації): <b>0 800 501 007</b>"),
 ]
@@ -6870,7 +6890,7 @@ def morning_digest(st, now=None):
         if not uid or not mine:
             continue
         parts = []
-        for sub in mine[:3]:
+        for sub in mine[:SUBS_MAX]:
             parts.append(f"<b>Підчерга {named(st, h, sub)}</b>\n" + "\n".join(day_lines(sub, now)))
         hol = {(12, 25): "🎄 <b>З Різдвом Христовим!</b> ", (1, 1): "🎄 <b>З Новим роком!</b> "}.get((now.month, now.day), "")
         text = (f"{hol}🌅 <b>Доброго ранку!</b> Сьогодні, {_day(now.date())}:\n\n" + "\n\n".join(parts) +
@@ -6937,7 +6957,7 @@ def weekly_personal(st, now=None):
         if not uid or not mine:
             continue
         lines = []
-        for sub in mine[:3]:
+        for sub in mine[:SUBS_MAX]:
             mins, nd = week_minutes(st, sub, now)
             row = f"<b>{named(st, h, sub)}</b>: "
             row += (f"без світла ≈ <b>{round(mins / 60)} год</b> за {nd} {'день' if nd == 1 else 'дні' if 2 <= nd <= 4 else 'днів'} "

@@ -157,6 +157,28 @@ def day_line(today):
     return f'<a class="dayl" href="misto.html#sohodni" data-gc="city-day"><small>Цікаве сьогодні</small><b>{E(t[:1].upper() + t[1:])}</b></a>'
 
 
+# number of the story in rubrics.json «city» → its old picture in img/old
+STORY = [(6, "teatr2"), (2, "hovard"), (5, "duma"), (17, "himnaziia1"), (3, "muzei1912"), (23, "sharett"), (12, "ploshcha"), (18, "rusova"), (13, "forshtadt2"),
+         (20, "kulish"), (9, "askaniia"), (15, "hoshkevych"), (50, "duma"), (19, "cherniavskyi")]
+
+
+def stories(d, today):
+    """Cards for «Історія дня»: (link, picture, title, text). Stories that are already out (nothing ahead of time) and the old photos of «Херсон, яким він був», taking turns"""
+    out, city = out_by(today)["city"], d["city"]
+    a = [(("misto.html" if n in out[:SHOW] else "misto-arkhiv.html") + f"#city-{n + 1}", pic, city[n]["t"], re.split(r"(?<=[.!?]) (?=[А-ЯІЇЄҐ«])", city[n]["b"])[0]) for n, pic in STORY if n in out]
+    b = [(f"misto.html?foto={x['f']}#old-k", x["f"], x["t"], x["q"]) for x in json.loads((ROOT / "old-places.json").read_text(encoding="utf-8")) if x["f"] not in {e[1] for e in a}]
+    step = max(1, len(b) // max(1, len(a)))
+    return [c for i in range(max(len(a), -(-len(b) // step))) for c in a[i:i + 1] + b[i * step:(i + 1) * step]]
+
+
+def story(d, today):
+    """«Історія дня» on the main page (31.12, the owner: «как-то анонсировать, чтобы клацали про истории»): an old picture, a title, a line, the next one every day"""
+    all_ = stories(d, today)
+    href, pic, title, text = all_[today.toordinal() % len(all_)]
+    return (f'<div class="story"><a class="stl" href="{href}" data-gc="story-day"><span class="stp"><img src="img/old/{pic}.jpg" alt="" loading="lazy" decoding="async"><small>Історія дня</small></span>'
+            f'<b>{E(title)}</b><span class="stt">{E(text)}</span><span class="stb">{"Читати історію" if "foto=" not in href else "Дізнатися відповідь"}</span></a><a class="sta" href="misto.html#istorii" data-gc="story-all">Усі історії про Херсон</a></div>')
+
+
 def archive(d, today):
     """All the older texts, light: no buttons."""
     out = out_by(today)
@@ -173,6 +195,7 @@ def archive(d, today):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
 <title>Херсон: усі історії, загадки й поради | Світло Херсон</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{SITE}misto-arkhiv.html">
@@ -189,6 +212,7 @@ def archive(d, today):
 <nav aria-label="Розділи">{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
 </main>
+{look.BAR}
 <script>{look.BASE_JS}</script>
 </body>
 </html>
@@ -208,6 +232,7 @@ def page(d, links, today):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
 <title>Херсон: історії міста, загадки, поради | Світло Херсон</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{PAGE}">
@@ -219,18 +244,22 @@ def page(d, links, today):
 {CSS}{CSS_M}</style>
 </head>
 <body class="k-misto">
-<header><div><a class="back" href="./">← Графік світла за адресою</a>
+<header><div><a class="back" href="./">← На головну: графік світла</a>
 <h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.SKYLINE}</header>
 <main>
 {look.nav()}
 {body}
+{look.old_kherson("misto", links['chat'])}
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
 <div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
 <p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
 <p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p></section>
 </main>
+{look.live("misto")}
+{look.BAR}
 <script>
 {look.BASE_JS}
+{look.OLD_JS}
 {TABS}
 {JS}
 </script>
@@ -250,6 +279,8 @@ def main(today=None):
     new = dict(zip(("misto.html", "misto-arkhiv.html"), build(today)))
     index = (ROOT / "index.html").read_text(encoding="utf-8")
     new["index.html"] = re.sub(r"<!--DAY-->.*?<!--/DAY-->", lambda m: f"<!--DAY-->{day_line(today)}<!--/DAY-->", index, count=1, flags=re.S)
+    d = json.loads((pathlib.Path(__file__).parent / "rubrics.json").read_text(encoding="utf-8"))
+    new["index.html"] = re.sub(r"<!--STORY-->.*?<!--/STORY-->", lambda m: f"<!--STORY-->{story(d, today)}<!--/STORY-->", new["index.html"], count=1, flags=re.S)
     for f, t in new.items():
         p = ROOT / f
         if not p.exists() or p.read_text(encoding="utf-8") != t:

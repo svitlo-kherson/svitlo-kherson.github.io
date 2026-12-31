@@ -223,6 +223,21 @@ def midnight_check(pw, url):
         ok("після півночі вчорашні оголошення з відкритої сторінки зникають")
 
 
+def rates_check(pw, url):
+    """The rates are drawn after everything else inside a try: an error there only hides the block (31.12: it was hidden for hours)."""
+    b = pw.chromium.launch()
+    pg = b.new_page(viewport={"width": 384, "height": 850})
+    pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1500)
+    hid = pg.evaluate("(document.getElementById('fx')||{hidden:true}).hidden")
+    b.close()
+    if hid and (ROOT / "rates.json").exists():
+        bad("курс валют не показується: блок «Курс» порожній")
+    else:
+        ok("курс валют видно")
+
+
 def sky_check(pw, url):
     """Header skyline (31.12, instead of the old drawing with clickable houses): the picture of the theme loads, stands under the buttons, goes dark in a city accident."""
     b = pw.chromium.launch()
@@ -246,8 +261,28 @@ def sky_check(pw, url):
     pg = b.new_page(viewport={"width": 1366, "height": 800})
     for u in ("voda.html", "misto.html"):
         pg.goto(url.split("?")[0].rsplit("/", 1)[0] + "/" + u)
+        pg.wait_for_timeout(500)
+        if not pg.evaluate("document.querySelectorAll('#fsc .fm').length>2&&!/NaN|undefined/.test(document.getElementById('fsc').innerHTML)&&document.getElementById('fsay').textContent.length>9"):
+            bad(f"жива картина внизу {u}: не намалювалась")
         if pg.evaluate("document.querySelector('.skl').getBoundingClientRect().width") < 1300:
             bad(f"місто в шапці {u}: не на всю ширину")
+    pg = b.new_page(viewport={"width": 384, "height": 800})
+    pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(800)
+    pg.evaluate("document.getElementById('fsc').scrollIntoView()")
+    pg.wait_for_timeout(600)
+    pos = "[...document.querySelectorAll('#fsc .fm')].map(e=>e.getBoundingClientRect().x)"
+    x0 = pg.evaluate(pos)
+    pg.wait_for_timeout(700)
+    x1 = pg.evaluate(pos)
+    if len(x0) < 8 or any(p == q for p, q in zip(x0, x1)):
+        bad("вулиця внизу: щось не рухається")
+    for k in ("ship", "boat", "rak", "trol", "bus", "old", "fish"):
+        before = pg.inner_text("#fsay")
+        pg.evaluate(f"document.querySelector('#fsc [data-f={k}]').click()")
+        if pg.inner_text("#fsay") == before:
+            bad(f"вулиця внизу: дотик «{k}» нічого не каже")
     b.close()
     ok("місто в шапці: малюнок є на кожному екрані, удень і вночі, в аварію темний")
 
@@ -693,6 +728,7 @@ def main():
         check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
         clock_check(pw, url)
         midnight_check(pw, url)
+        rates_check(pw, url)
         sticky_check(pw, url)
         sky_check(pw, url)
         overflow_check(pw, url)
