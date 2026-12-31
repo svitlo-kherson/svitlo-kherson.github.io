@@ -503,6 +503,12 @@ def reparsed(p):
     return dict(p, items=its) if its else p
 
 
+def ann_last(nj):
+    """The last day for which ХМВА announced outages, «» when unknown."""
+    nj = nj or {}
+    return nj.get("ann_d") or (nj.get("date") if any(p.get("items") and not p.get("cancel") for p in nj.get("posts") or []) else "") or ""
+
+
 def main():
     try:
         page = fetch()
@@ -665,6 +671,9 @@ def main():
         wx = [w for w in (old or {}).get("weather", []) if w.get("day", "") >= today.isoformat()]
     data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
             "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": [], "jobs": jb, "weather": wx, "grid": grid}
+    last = today.isoformat() if any(p["items"] and not p.get("cancel") for p in keep) else ann_last(old)
+    if last:
+        data["ann_d"] = last                        # the last day with announced outages: until today's first one the schedule is only «possible»
     # «Корисне в місті» (payments, aid) is switched off: officials' posts there were mostly meetings, not help people can use
     if old == data:
         print("news: no change")
