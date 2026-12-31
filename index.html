@@ -726,14 +726,6 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .fx{border-radius:18px;padding:14px 16px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
 .fx[hidden]{display:none}
 .fx h2{font-size:21px;margin-bottom:6px}
-.fx table{width:100%;border-collapse:collapse;font-size:20px}
-.fx thead th{font-size:16px;font-weight:600;color:var(--mute);text-align:right;padding:0 0 4px 12px}
-.fx tbody th{text-align:left;font-weight:600;padding:6px 0;display:flex;align-items:center;gap:10px}
-.fx td{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;padding:6px 0 6px 12px;white-space:nowrap}
-.fx tbody tr+tr{border-top:1px solid var(--line)}
-.fx .sy{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--on);color:#141519;font-size:18px;font-weight:700;flex:none}
-@media(max-width:360px){.fx table{font-size:18px}.fx tbody th{gap:6px}.fx td{padding-left:8px}.fx thead th{padding-left:8px;font-size:15px}.fx .sy{width:26px;height:26px;font-size:15px}}
-@media(max-width:440px){body[style*='1.22'] .fx table{font-size:16px}body[style*='1.22'] .fx tbody th{gap:5px}body[style*='1.22'] .fx td,body[style*='1.22'] .fx thead th{padding-left:6px}body[style*='1.22'] .fx thead th{font-size:13px}body[style*='1.22'] .fx .sy{width:24px;height:24px;font-size:14px}}
 #trk{padding-top:12px}.trk h2{margin-bottom:10px}
 .trkr{display:grid;gap:8px}.trkr input{flex:1;min-width:0;font-size:20px;padding:10px 12px;min-height:54px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);letter-spacing:.03em}
 .trkr input:focus{outline:none;box-shadow:0 0 0 3px var(--on),0 0 0 5px var(--ink)}.trkr .btn{width:100%;min-height:54px;padding:0 18px}
@@ -994,6 +986,18 @@ main .wrap:is(#trnw,#wxw,#fxw,#trk,#newsw,#cityd):not(:has(>:not([hidden]):not(:
 .qc .ds2>summary>span,.nr .ds2>summary>span{grid-column:1;overflow-wrap:break-word;min-width:0}
 .qc .ds2>summary>small,.nr .ds2>summary>small{grid-column:1;grid-row:2;white-space:normal}
 .qc .ds2>summary>svg,.nr .ds2>summary>svg{grid-column:2;grid-row:1/3;align-self:center}
+/* курси валют: дві намальовані «купюри» (31.12) */
+html body .fx{text-align:center}.fx h2{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px;margin:0}.fx h2 small{font-size:16px;font-weight:600;color:var(--mute)}.fx .fxb{margin:2px 0 10px;font-size:16px;color:var(--mute)}
+.fxns{display:grid;gap:10px}.fxn{position:relative;isolation:isolate;overflow:hidden;border-radius:16px;padding:12px 14px;color:#fff;background:linear-gradient(120deg,#14523f,#1d7a5b 60%,#2f9671)}.fxn.eur{background:linear-gradient(120deg,#26346f,#3a50a3 60%,#5a74cc)}
+.fxw{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.fxs{position:absolute;right:8px;top:-22px;z-index:-1;font:900 130px/1 inherit;font-size:130px;line-height:1.1;font-weight:900;font-style:normal;opacity:.13}
+.fxh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px}.fxh>b{font-size:21px;font-weight:900}.fxc{padding:4px 10px;border-radius:99px;background:#0003;font-size:15px;font-weight:700;white-space:nowrap}
+.fxp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:8px}.fxp small{display:block;font-size:16px;font-weight:600;opacity:.95}.fxp b{display:block;font-size:34px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.fxg{display:block;margin-top:10px}.fxg svg{display:block;width:100%;height:auto}.fxm{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:14px;font-weight:600}.fxm b{font-size:15px}
+.fxk{margin-top:10px;padding:12px 14px;border-radius:16px;background:light-dark(#eef3f9,#212a39)}.fxk>b{display:block;font-size:18px}.fxi{display:flex;gap:8px;margin:8px 0}.fxi input{flex:1;min-width:0;width:0;height:52px;padding:0 12px;border-radius:12px;border:2px solid light-dark(#9fb0c6,#56657e);background:light-dark(#fff,#0c1018);color:inherit;font:inherit;font-size:24px;font-weight:800;text-align:center}
+.fxi button{width:54px;height:52px;border-radius:12px;border:2px solid light-dark(#9fb0c6,#56657e);background:none;color:inherit;font:inherit;font-size:24px;font-weight:800;cursor:pointer}.fxi button[aria-pressed=true]{background:light-dark(#24508c,#3f6fb0);border-color:light-dark(#24508c,#8fb4e8);color:#fff}
+.fxr>span{display:block;font-size:17px;line-height:1.5}.fxr b{font-size:20px;font-weight:900;white-space:nowrap}
+.fx .fxl{margin:10px 0 0;font-size:16px;line-height:1.45}.fxl b,.fxl span{display:block}.fx .src{margin-top:10px}
+#fxw .fx{container-type:inline-size}@container(max-width:270px){.fxp{grid-auto-flow:row;gap:2px}.fxp>span{display:flex;justify-content:space-between;align-items:baseline}.fxp b{font-size:28px}.fxh,.fxi{flex-wrap:wrap}.fxh{justify-content:center}.fxi input{flex-basis:100%}.fxi button{flex:1}.fxm{justify-content:center}.fxm>span{display:none}.fxl span{text-wrap:balance}}@container(max-width:235px){.fxp b{font-size:23px}.fxp small{font-size:14px}.fxc{font-size:12.5px;padding:4px 7px}.fxr b{font-size:18px}}
 /* погода під вулицею: намальована картина (31.12, власник: «скучний і невзрачний») */
 .wxwarn{margin:12px 0 0;border-radius:18px;overflow:hidden;text-align:center;background:light-dark(#fff,#151b26);box-shadow:0 0 0 1.5px light-dark(#cfd5de,#364154)}.wxwarn[hidden]{display:none}
 .wxh{position:relative;display:flex;flex-direction:column;align-items:center;padding:14px 14px 16px;color:#fff;text-shadow:0 1px 3px #0b1530b3,0 0 12px #0b153066;isolation:isolate;overflow:hidden}.wxh.sm{height:104px;padding:0}
@@ -3566,8 +3570,8 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
   if(cl.length){const kinds=[...new Set(cl.map(li=>T(li.querySelector('b')).replace(/^[^\p{L}]+/u,'').split(/\s+\d/)[0]).filter(Boolean))].filter(k=>!(hasOut&&/не за графіком/i.test(k))).slice(0,3);
    if(kinds.length)rows.push({i:'🏙',c:'warn',h:`У місті: <b>${esc(kinds.join(', ').toLowerCase()||cl.length+' новини')}</b>`,to:'cityd'})}
   /* money */
-  const fx=[...document.querySelectorAll('#fx tbody tr')].find(r=>/Долар/.test(r.textContent));
-  if(fx){const td=fx.querySelectorAll('td');rows.push({i:'💵',h:`Долар: купити <b>${esc(T(td[0]))} ₴</b> · продати <b>${esc(T(td[1]))} ₴</b>`,to:'fxw'})}
+  const fx=window.FXNOW;
+  if(fx)rows.push({i:'💵',h:`Долар: купити <b>${esc(fx.b)} ₴</b> · продати <b>${esc(fx.s)} ₴</b>`,to:'fxw'})
   if(!rows.length){w.hidden=true;return}
   let hm='';try{hm=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())}catch(e){}
   box.innerHTML=`<h2>📍 Херсон зараз<small>${hm}</small></h2>`+rows.map(r=>`<button type="button" data-to="${r.to}"${r.c?` class="${r.c}"`:''}><i aria-hidden="true">${r.i}</i><span>${r.h}</span><em aria-hidden="true">›</em></button>`).join('');
@@ -3985,18 +3989,32 @@ let FRESH_T=0;async function fresh(){if(Date.now()-FRESH_T<20000)return;FRESH_T=
 fresh();setInterval(()=>{if(!document.hidden)fresh()},2*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 
-/* exchange rates: one small card — bank buy/sell, or the NBU rate if no bank answered */
+/* exchange rates (31.12, the owner: «красивее и информативнее»): two drawn notes — $ and € — with what a person pays and gets, the change for a day
+   and a month of the NBU rate; a calculator; the second bank. A bank that has not answered for 3 days is not shown as today's */
 (async()=>{try{const r=await fetch('rates.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const x=await r.json();if(!x)return;
-  const f=v=>Number(v).toFixed(2).replace('.',',');const el=document.getElementById('fx');const bk=x.banks||{};
-  const ok=a=>Array.isArray(a)&&a.length===2&&a.every(v=>+v>0);
-  const src=ok((bk.privat||{}).usd)?['privat','ПриватБанк, готівка']:ok((bk.mono||{}).usd)?['mono','Монобанк']:null;
-  const row=(sy,nm,v)=>`<tr><th scope="row"><span class="sy">${sy}</span>${nm}</th>${v.map(n=>`<td>${f(n)}</td>`).join('')}</tr>`;
-  let body;
-  if(src){const B=bk[src[0]];
-    body=`<table><thead><tr><td></td><th scope="col">Купити</th><th scope="col">Продати</th></tr></thead><tbody>${row('$','Долар',[B.usd[1],B.usd[0]])}${ok(B.eur)?row('€','Євро',[B.eur[1],B.eur[0]]):''}</tbody></table><small class="src">${src[1]}</small>`}
-  else if(x.usd){body=`<table><tbody>${row('$','Долар',[x.usd])}${row('€','Євро',[x.eur])}</tbody></table><small class="src">Офіційний курс НБУ</small>`}
-  else return;
-  el.innerHTML=`<h2>Курс валют</h2>${body}`;el.hidden=false}catch(e){}})();
+  const el=document.getElementById('fx'),f=v=>Number(v).toFixed(2).replace('.',','),ok=a=>Array.isArray(a)&&a.length===2&&a.every(v=>+v>0),BD=x.banks_d||{};
+  const live=k=>{const b=(x.banks||{})[k];return b&&ok(b.usd)&&!(BD[k]&&Date.now()-Date.parse(BD[k]+'T12:00:00Z')>4*864e5)?b:null};
+  const BN={privat:'ПриватБанк, готівка',mono:'Монобанк, картка'},ks=['privat','mono'].filter(live),B=ks[0]?live(ks[0]):null;
+  if(!B&&!(+x.usd>0))return;
+  const CC=[['usd','$','Долар'],['eur','€','Євро']].filter(([c])=>B?ok(B[c]):+x[c]>0),H=x.hist||{};
+  window.FXNOW=B?{b:f(B.usd[1]),s:f(B.usd[0])}:null;
+  const day=c=>{const a=+x[c],b=+x[c+'_prev'];if(!(a>0&&b>0))return'';const k=Math.round((a-b)*100);return`<span class="fxc">${k?`${k>0?'▲ +':'▼ −'}${Math.abs(k)>=100?f(Math.abs(k)/100)+' ₴':Math.abs(k)+' коп.'} за день`:'за день не змінився'}</span>`};
+  const chart=c=>{const v=(H[c]||[]).map(Number),d=H.days||[];if(v.length<7||v.length!==d.length||!v.every(n=>n>0))return'';
+    const lo=Math.min(...v),hi=Math.max(...v),pt=v.map((n,i)=>[4+i/(v.length-1)*292,hi===lo?26:44-(n-lo)/(hi-lo)*36]),l=pt.map(p=>p.map(n=>n.toFixed(1)).join(' ')).join('L'),e=pt[pt.length-1],k=v[v.length-1]-v[0];
+    return`<span class="fxg"><svg viewBox="0 0 300 52" aria-hidden="true"><path d="M4 52L${l}L296 52Z" fill="#fff" opacity=".16"/><path d="M${l}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="4.2" fill="#fff"/></svg><span class="fxm"><span>${esc(String(d[0]))}</span><b>${Math.abs(k)<.005?'за місяць не змінився':`за місяць ${k>0?'+':'−'}${f(Math.abs(k))} ₴`}</b><span>${esc(String(d[d.length-1]))}</span></span></span>`};
+  const wave=c=>`<svg class="fxw" viewBox="0 0 330 170" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1" opacity=".13">${Array.from({length:9},(_,i)=>`<path d="M-10 ${8+i*19}q42 ${-26+i*3} 85 0t85 0t85 0t85 0"/><ellipse cx="262" cy="62" rx="${66-i*5}" ry="${66-i*5}" transform="rotate(${i*20} 262 62)"/>`).join('')}</g></svg><i class="fxs" aria-hidden="true">${c}</i>`;
+  const note=([c,sy,nm])=>`<div class="fxn ${c}">${wave(sy)}<span class="fxh"><b>${nm}</b>${day(c)}</span>`+
+    (B?`<span class="fxp"><span><small>Купити</small><b>${f(B[c][1])}</b></span><span><small>Продати</small><b>${f(B[c][0])}</b></span></span>`:`<span class="fxp"><span><small>Курс НБУ</small><b>${f(x[c])}</b></span></span>`)+chart(c)+`</div>`;
+  const dd=String(x.date||'').match(/^(\d\d)\.(\d\d)\./),M=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+  const nbu=+x.usd>0&&+x.eur>0?`<p class="fxl"><b>Офіційний курс НБУ</b><span>$ ${f(x.usd)} · € ${f(x.eur)}</span></p>`:'',b2=ks[1]?live(ks[1]):null;
+  el.innerHTML=`<h2>💵 Курс валют${dd?`<small>${+dd[1]} ${M[dd[2]-1]}</small>`:''}</h2>${B?`<p class="fxb">${BN[ks[0]]}, гривень за 1</p>`:'<p class="fxb">Офіційний курс, гривень за 1</p>'}<div class="fxns">${CC.map(note).join('')}</div>
+   <div class="fxk"><b>🧮 Порахувати</b><span class="fxi"><input id="fxa" type="text" inputmode="decimal" maxlength="9" value="100" aria-label="Сума у валюті">${CC.map(([c,sy,nm],i)=>`<button type="button" data-c="${c}" aria-pressed="${!i}" aria-label="${nm}">${sy}</button>`).join('')}</span><span class="fxr" aria-live="polite"></span></div>
+   ${b2?`<p class="fxl"><b>${BN[ks[1]]}</b>${CC.filter(([c])=>ok(b2[c])).map(([c,sy])=>`<span>${sy} купити ${f(b2[c][1])} · продати ${f(b2[c][0])}</span>`).join('')}</p>`:''}${B?nbu:''}<small class="src">Зміна і графік — за курсом НБУ</small>`;
+  let cur=CC[0][0];const inp=el.querySelector('#fxa'),out=el.querySelector('.fxr'),g=v=>(v>=1e4?Math.round(v).toString():v.toFixed(2).replace(/\.00$/,'').replace('.',',')).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+'\u00a0₴';
+  const calc=()=>{const n=parseFloat(inp.value.replace(/\s/g,'').replace(',','.'));out.innerHTML=!(n>0)?'<span>Напишіть суму цифрами</span>':B?`<span>Купити: <b>${g(n*B[cur][1])}</b></span><span>Продати: <b>${g(n*B[cur][0])}</b></span>`:`<span>За курсом НБУ <b>${g(n*x[cur])}</b></span>`};
+  inp.oninput=calc;inp.onfocus=()=>inp.select();el.querySelectorAll('.fxi button').forEach(b=>b.onclick=()=>{cur=b.dataset.c;el.querySelectorAll('.fxi button').forEach(q=>q.setAttribute('aria-pressed',q===b));calc()});calc();
+  const tl=document.querySelector('#mstt [data-to=fxw]');if(tl&&B){tl.innerHTML=`<i aria-hidden="true">💵</i>$ ${f(B.usd[1])}`;tl.setAttribute('aria-label',`Курс валют, долар ${f(B.usd[1])}`)}
+  el.hidden=false}catch(e){console.error('fx',e)}})();
 /* 🌙 / ☀️ / 🌗 in the header: Світла → Темна → Авто (by the sun) — remembered on this phone; the button shows the current mode */
 (function(){const b=document.getElementById('thm');if(!b)return;const r=document.documentElement;
  const get=()=>{try{const t=localStorage.getItem('gpv-theme');return t==='dark'||t==='light'?t:'auto'}catch(e){return 'auto'}};
