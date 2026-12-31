@@ -81,6 +81,7 @@ assert not ads.OUT.exists() and not sent and not vb and citymenu.home(st, "h")[0
 
 # switched on
 ads.ON = True
+assert not ads.line(st, "am", at("2027-02-01T08:00")); e.pop("try")      # what was put for a trial does not come out by itself
 run = lambda s: (sent.clear(), vb.clear(), ads.run(st, at(s)), len(to("@chan")))[-1]  # noqa: E731
 mon = at("2027-02-01T08:00")
 assert "<i>Реклама</i>" in ads.line(st, "am", mon) and "Реклама · " in ads.line(st, "bot", mon, plain=True) and "050 000 00 00" in ads.line(st, "am", mon)
