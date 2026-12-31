@@ -18,7 +18,7 @@ if viber.plain("⏰ О <b>11:00</b> вимкнуть") != "⏰ Об 11:00 вим
     bad.append(("viber", viber.plain("⏰ О <b>11:00</b> вимкнуть")))
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-WRONG = re.compile(r"наступаючим|слідкуйте|приймати участь|на протязі|слідуюч|давайте знайомитися|[Оо]плата за світло|значить уже|"
+WRONG = re.compile(r"(?<![|(:])безплатн(?!\\w|о\|)|наступаючим|слідкуйте|приймати участь|на протязі|слідуюч|давайте знайомитися|[Оо]плата за світло|значить уже|"
                    r"не запаліть|якщо його не відкривати|\bВас святами", re.I)
 for f in [*ROOT.glob("*.html"), *(ROOT / "scripts").glob("*.py"), ROOT / "scripts" / "rubrics.json"]:
     if f.name.startswith("test_"):

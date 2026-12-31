@@ -3791,7 +3791,7 @@ document.querySelectorAll('#tips li>span:first-child,.tips .ti,.nzl>span[aria-hi
   return{s:`${j.length} ${pl(j.length,'вакансія','вакансії','вакансій')}${top?`, до ${sp(top)}\u00a0грн`:''}${nw?`<br>${pill(`+${nw} сьогодні`)}`:''}`,b:`<div class="s3"><div><b>${j.length}</b>${pl(j.length,'вакансія','вакансії','вакансій')}</div>${nw?`<div><b>${nw}</b>${pl(nw,'нова','нові','нових')} сьогодні</div>`:''}${top?`<div><b>${sp(top)}</b>грн, найвища</div>`:''}</div>`+
    '<h3>Найсвіжіші</h3>'+j.slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,3).map(one).join('')+go2('robota.html',`Усі ${j.length} ${pl(j.length,'вакансія','вакансії','вакансій')}`)+JQ}};
  const pay=()=>({s:'субсидія, пенсія, житло, ВПО, паспорт',b:'<h3>Що вас стосується?</h3>'+q3([['👵','Пенсія','vyplaty.html#w-pens'],['👶','Діти','vyplaty.html#w-kids'],['🏠','Комуналка','vyplaty.html#w-komun'],['🧳','Переїзд, ВПО','vyplaty.html#w-vpo'],['🧱','Постраж-<wbr>дали','vyplaty.html#w-war'],['🪪','Документи','vyplaty.html#w-doc']])+go2('vyplaty.html','Усі виплати')+'<p class="src">Лише з офіційних джерел.</p>'});
- const OGO='https://t.me/svitlokherson_bot?start=ogo',adv0=()=>({s:'продам, віддам, шукаю майстра',b:'<div class="say no"><b>Безплатно й після перевірки</b>Адрес і телефонів в оголошеннях немає.</div>'+q3([['📌','Переглянути','oholoshennia.html'],['✍️','Подати своє',OGO]],1)});
+ const OGO='https://t.me/svitlokherson_bot?start=ogo',adv0=()=>({s:'продам, віддам, шукаю майстра',b:'<div class="say no"><b>Безкоштовно й після перевірки</b>Адрес і телефонів в оголошеннях немає.</div>'+q3([['📌','Переглянути','oholoshennia.html'],['✍️','Подати своє',OGO]],1)});
  const ROWS=[['voda','Вода',water],['transport','Транспорт',bus],['robota','Робота',work],['vyplaty','Виплати й документи',pay],['oholoshennia','Оголошення',adv0],['telefony','Телефони',()=>({s:'аварія, швидка, вода, газ, лікарні',b:PH})]];
  const MI={"voda":"<path d=\"M15 10h18v5c5 2 8 5 8 10v14a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4V25c0-5 3-8 8-10z\" fill=\"#fff\" opacity=\".28\"/><g class=\"mw1\"><path d=\"M-9 28q6-4 12 0t12 0 12 0 12 0 12 0 12 0v12a3 3 0 0 1-3 3H-6z\" fill=\"#bfe6ff\"/></g><path d=\"M15 10h18v5c5 2 8 5 8 10v14a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4V25c0-5 3-8 8-10z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\"/><rect x=\"14\" y=\"4\" width=\"20\" height=\"7\" rx=\"2.5\" fill=\"#fff\"/>","transport":"<path d=\"M4 15a4 4 0 0 1 4-4h28a5 5 0 0 1 5 4l3 11v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\" fill=\"#fff\"/><path d=\"M8 16h8v8H8zM19 16h8v8h-8zM30 16h7l2 8h-9z\" fill=\"#17704d\"/><path d=\"M4 28h40\" stroke=\"#8fd9b8\" stroke-width=\"2.5\"/><g class=\"mwh\"><circle cx=\"14\" cy=\"37\" r=\"5\" fill=\"#0f3d2a\" stroke=\"#d6f3e5\" stroke-width=\"2.4\"/></g><circle cx=\"35\" cy=\"37\" r=\"5\" fill=\"#0f3d2a\" stroke=\"#d6f3e5\" stroke-width=\"2.4\"/>","robota":"<rect x=\"5\" y=\"16\" width=\"38\" height=\"25\" rx=\"5\" fill=\"#fff\"/><path d=\"M17 16v-4a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.4\"/><path d=\"M5 25c12 5 26 5 38 0\" fill=\"none\" stroke=\"#7a5fd8\" stroke-width=\"3\"/><rect x=\"20.5\" y=\"24\" width=\"7\" height=\"7\" rx=\"1.5\" fill=\"#ffd257\" stroke=\"#7a5fd8\" stroke-width=\"1.5\"/>","vyplaty":"<rect x=\"8\" y=\"5\" width=\"25\" height=\"33\" rx=\"4\" fill=\"#fff\"/><path d=\"M14 14h13M14 20h13M14 26h8\" stroke=\"#1a9ea6\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><circle cx=\"33\" cy=\"33\" r=\"11\" fill=\"#ffd257\" stroke=\"#0f757f\" stroke-width=\"2\"/><text x=\"33\" y=\"38.5\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#6b4a05\">₴</text>","oholoshennia":"<rect x=\"4\" y=\"9\" width=\"40\" height=\"31\" rx=\"4\" fill=\"#fff\" opacity=\".3\"/><g transform=\"rotate(-5 15 25)\"><rect x=\"8\" y=\"15\" width=\"14\" height=\"18\" rx=\"1.5\" fill=\"#fff\"/><path d=\"M11 22h8M11 26h5\" stroke=\"#d25c95\" stroke-width=\"2\"/><circle cx=\"15\" cy=\"15\" r=\"2.6\" fill=\"#ffd257\"/></g><g transform=\"rotate(5 33 25)\"><rect x=\"26\" y=\"15\" width=\"14\" height=\"18\" rx=\"1.5\" fill=\"#fff\"/><path d=\"M29 22h8M29 26h5\" stroke=\"#d25c95\" stroke-width=\"2\"/><circle cx=\"33\" cy=\"15\" r=\"2.6\" fill=\"#7fd0ff\"/></g>","telefony":"<rect x=\"14\" y=\"4\" width=\"20\" height=\"40\" rx=\"5\" fill=\"#fff\"/><rect x=\"17\" y=\"9\" width=\"14\" height=\"27\" rx=\"1.5\" fill=\"#4463cf\"/><circle cx=\"24\" cy=\"24\" r=\"5\" fill=\"#46d38c\"/><path d=\"M8 16a12 12 0 0 0 0 16M40 16a12 12 0 0 1 0 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linecap=\"round\" opacity=\".75\"/>","porady":"<path d=\"M24 5a14 14 0 0 0-8 25.5c1.5 1.2 2 2.5 2 4.5h12c0-2 .5-3.3 2-4.5A14 14 0 0 0 24 5z\" fill=\"#fff\"/><path d=\"M19 39h10M21 43h6\" stroke=\"#fff\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M20 20l4 4 4-4M24 24v9\" fill=\"none\" stroke=\"#b0601d\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"},ico=k=>`<i aria-hidden="true"><svg viewBox="0 0 48 48">${MI[k]}</svg></i>`;
  box.innerHTML=ROWS.map(([i,n])=>`<details class="mr k-${i}"><summary>${ico(i)}<span><b>${n}</b><small></small></span></summary><div class="mb"></div></details>`).join('');
@@ -3891,16 +3891,16 @@ document.getElementById('foot').innerHTML=`<div class="fz">
     ['Дитяча поліклініка №1','реєстратура, запис','+380992103639','099 210 36 39','🧸'],
     ['Дитяча обласна лікарня','приймальне, цілодобово','+380994452663','099 445 26 63','🧸'],
     ['МОЗ','ліки, лікар, лікарні','0800505201','0 800 505 201','💊'],
-    ['Служба здоров’я','безплатне лікування','1677','16-77','🩺']
+    ['Служба здоров’я','безкоштовне лікування','1677','16-77','🩺']
    ].map(PLS).join('')}</div><h5>Підтримка</h5><div class="pls">${[
     ['Психологічна підтримка','«Людина в біді», цілодобово','0800210160','0 800 210 160','💬'],
     ['Дітям і підліткам','коли важко, цілодобово','116111','116 111','🧒'],
     ['Соціальне таксі','літнім і маломобільним. Запис за 2 дні, пн–пт 9–16','+380980180808','098 018 08 08','♿']
    ].map(PLS).join('')}</div><h5>Виїзд із Херсона</h5><div class="pls">${[
-    ['Евакуація (ОВА)','виїхати безплатно','0800330951','0 800 330 951','🚌'],
+    ['Евакуація (ОВА)','виїхати безкоштовно','0800330951','0 800 330 951','🚌'],
     ['Евакуація, урядова лінія','друга лінія','1548','15-48','🚌']
    ].map(PLS).join('')}</div><h5>Захист прав</h5><div class="pls">${[
-    ['Правова допомога','безплатний юрист','0800213103','0 800 213 103','⚖️'],
+    ['Правова допомога','безкоштовний юрист','0800213103','0 800 213 103','⚖️'],
     ['Омбудсман','порушили ваші права','1678','1678','🛡️'],
     ['Пошук зниклих (НІБ)','зниклі безвісти, полонені','1648','1648','🔎']
    ].map(PLS).join('')}</div></div>
@@ -3913,14 +3913,14 @@ document.getElementById('foot').innerHTML=`<div class="fz">
    <a href="https://www.google.com/maps/search/?api=1&amp;query=%D0%9D%D0%BE%D0%B2%D0%B0+%D0%BF%D0%BE%D1%88%D1%82%D0%B0+%D0%A5%D0%B5%D1%80%D1%81%D0%BE%D0%BD" target="_blank" rel="noopener">📦 Нова пошта</a></div>
    <small>Під час тривоги відділення зачиняються. Перед виходом перевірте графік у застосунку пошти або за телефоном.</small></div></div>
    <div class="pg" id="pg4" style="--c:#0f757f;--c2:#1a9ea6"><h4>Банки<small>Загубили картку, не проходить оплата</small></h4><div class="pls">${[
-    ['Ощадбанк','безплатно','0800210800','0 800 210 800','О','#0b7a3e','#fff'],
+    ['Ощадбанк','безкоштовно','0800210800','0 800 210 800','О','#0b7a3e','#fff'],
     ['ПриватБанк','з мобільного, цілодобово','3700','3700','П','#3fae49','#fff'],
-    ['Монобанк','безплатно','0800205205','0 800 205 205','М','#141519','#fff'],
-    ['Райффайзен (Аваль)','безплатно','0800500500','0 800 500 500','Р','#ffe100','#141519'],
+    ['Монобанк','безкоштовно','0800205205','0 800 205 205','М','#141519','#fff'],
+    ['Райффайзен (Аваль)','безкоштовно','0800500500','0 800 500 500','Р','#ffe100','#141519'],
     ['ПУМБ','за тарифом оператора','+380442907290','044 290 72 90','П','#d71920','#fff'],
-    ['Сенс Банк','безплатно','0800502050','0 800 50 20 50','С','#5b2d90','#fff'],
-    ['Укргазбанк','безплатно','0800309000','0 800 309 000','У','#1b7f4b','#fff'],
-    ['Укрсиббанк','безплатно','0800505800','0 800 505 800','У','#00915a','#fff'],
+    ['Сенс Банк','безкоштовно','0800502050','0 800 50 20 50','С','#5b2d90','#fff'],
+    ['Укргазбанк','безкоштовно','0800309000','0 800 309 000','У','#1b7f4b','#fff'],
+    ['Укрсиббанк','безкоштовно','0800505800','0 800 505 800','У','#00915a','#fff'],
     ['А-Банк','з мобільного','7776','7776','А','#2a2f3a','#fff'],
     ['Національний банк','якщо банк не допоміг','0800505240','0 800 505 240','₴','#1f4e8c','#fff']
    ].map(PLS).join('')}</div></div>
@@ -3937,7 +3937,7 @@ document.getElementById('foot').innerHTML=`<div class="fz">
     ['Укрком','міський номер','+380552420069','(0552) 42-00-69','У','#1565c0','#fff']
    ].map(PLS).join('')}</div><h5>По всій країні</h5><div class="pls">${[
     ['Київстар домашній','з Київстару 460','0800300460','0 800 300 460','К','#0091d5','#fff'],
-    ['Укртелеком','безплатно','0800506800','0 800 506 800','У','#6a1b9a','#fff']
+    ['Укртелеком','безкоштовно','0800506800','0 800 506 800','У','#6a1b9a','#fff']
    ].map(PLS).join('')}</div></div>
   </section>
   <div class="fend"><div class="fsc" id="fsc" aria-hidden="true"></div><div class="fbrand"><b>💡 Світло Херсон</b><span>Від херсонця — для херсонців</span></div><a class="wadm" href="https://t.me/svitlokherson_bot?start=lyst" target="_blank" rel="noopener">✍️ Написати адміністратору</a><small class="wadms">Відкриється наш бот у Telegram. Відповідь прийде туди ж.</small><ul class="finfo"><li>🔄 <span id="chk">Графік перевіряємо кожні 15 хвилин</span></li>${D.updated?`<li>📄 <span>Останні зміни від Херсонобленерго: ${esc(D.updated.replace(/^(\d\d\.\d\d)\.\d{4}/,'$1')).replace(/ (.+)/,(_,x)=>' '+ob(x))}</span></li>`:''}<li>🔗 <span>Офіційно: <a href="${esc(D.source||'https://ksoe.com.ua/disconnection/')}">графік (${/\.pdf$/i.test(D.source||'')?'PDF':'Excel'})</a> · <a href="https://ksoe.com.ua/disconnection/">екстрені відключення</a></span></li><li>🔒 <span>Неофіційний сайт. Без cookies, місцезнаходження не зберігаємо. Назви вулиць, яких не знайшов пошук, рахуємо анонімно (без номерів будинків), щоб їх додати</span></li></ul><p class="fcopy">© ${new Date().getFullYear()>2026?'2026–'+new Date().getFullYear():'2026'} Світло Херсон. Усі права захищені.</p><button type="button" class="up2" onclick="document.getElementById('totop').click()">↑ Нагору, до пошуку</button></div></div>`;
