@@ -26,6 +26,10 @@ for nj in ({"date": "2027-01-01", "posts": [], "ann_d": "2026-12-31"}, nj):
     assert "точно невідомо" in t and "Зараз світла немає" not in t and "найімовірніше" not in t, t
     assert "може не бути до 03:00" in bot.sched_line("1.1", now)
     assert "Зараз світло є" in bot.status_text("2.1", now)
+bot.ann_ended = lambda sub, t: []                                                    # 2.1 by the schedule until 24:00, but not announced yesterday
+assert bot.ended_recently("2.1", now) == "" and bot.ended_recently("1.1", now.replace(hour=3, minute=10)) == "03:00"
+bot.ann_ended = lambda sub, t: [(t - 7200, now.replace(minute=0).timestamp())]
+assert bot.ended_recently("2.1", now) == "24:00"
 nj = {"date": "2027-01-01", "ann_d": "2027-01-01", "posts": [{"at": "00:20", "items": [{"subs": ["1.1"], "from": "00:00", "to": "03:00"}]}]}
 assert not bot.ann_wait(now)
 nj = {"date": "2027-01-01", "ann_d": "2026-12-20", "posts": []}                     # nobody announces any more: the schedule is all we have
