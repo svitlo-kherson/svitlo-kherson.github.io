@@ -48,7 +48,7 @@ assert {k: c.job_kind(k) for k in kinds} == kinds and [c.pay_max({"pay": x}) for
 assert "з’являться зранку" in c.build(dict(NJ, transport=None), T)["transport"]
 assert "водій <b>" not in P["robota"] and "Швачка" in P["robota"] and "Рекрутинг" in P["robota"] and "Вакансії в Telegram" in c.build(dict(NJ, jobs=[]), T)["robota"]
 # phones come from index.html
-ph = c.phones(); assert [len(ph[f"pg{i}"]) for i in range(1, 7)] == [9, 11, 3, 6, 3, 7] and len(ph["city"]) == 6, {k: len(v) for k, v in ph.items()}
+ph = c.phones(); assert [len(ph[f"pg{i}"]) for i in range(1, 7)] == [13, 15, 3, 10, 3, 7] and len(ph["city"]) == 6, {k: len(v) for k, v in ph.items()}
 assert all(re.sub(r"\D", "", v)[-6:] == re.sub(r"\D", "", n)[-6:] for k in ph for _, _, n, v in ph[k])
 idx = (ROOT / "index.html").read_text(encoding="utf-8"); assert all(x[2] in idx for k in ("sos", "power") for x in ph[k])
 for k in ("voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia"):
