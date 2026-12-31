@@ -119,6 +119,17 @@ try:
     sent.clear()
     bot.handle_edit({"chat": {"id": -100}, "from": {"id": 5}, "text": "5.2 вимкнули!", "message_id": 50, "message_thread_id": 8, "date": int(at(14).timestamp())}, st)
     assert not sent, sent
+    # the private «Де світло» eight minutes after the end; «підчерга» is not a street
+    clock(21, 8)
+    for rows in ([], rep("4.3", 5, 21, 2)):
+        sent.clear()
+        bot.impatient_answer(new(rows), 7, 7, "4.3 де світло")
+        x = texts()[-1]
+        assert "закінчилося о <b>21:00</b>" in x and "зараз має бути" not in x and "аварію" not in x, x
+    st = new()
+    for t in ("Підчерга", "підчерги", "подочередь", "Перекопськаа"):
+        bot.note_miss(st, 1, t)
+    assert list(st["missn"]) == ["перекопськаа"], st["missn"]
 finally:
     bot.time.time, bot.datetime.datetime = real, RealDT
 print("late31 ok")
