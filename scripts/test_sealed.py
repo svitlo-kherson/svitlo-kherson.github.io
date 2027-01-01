@@ -27,7 +27,7 @@ STREET = "Шмуцбергська"
 
 # 1) a file from before the encryption: read as it is, saved without streets, every count kept
 a, b = bot.who(1), bot.who(2)
-old = {"offset": 5, "reports": [], "sb": {a: {"c": "x", "s": ["2.3"]}},
+old = {"offset": 5, "reports": [{"u": a, "s": "2.3", "off": True, "t": bot.time.time()}], "lrm": {"70": "2.3"}, "ask": {a: {"c": "x", "s": "2.3", "t": 1}}, "askn": {a: ["2026-12-31", 1]}, "gpend": {}, "mk": [], "sb": {a: {"c": "x", "s": ["2.3"]}},
        "missn": {"шмуцбергська": {"u": [a], "d": bot.datetime.datetime.now(bot.KYIV).date().isoformat(), "nk": "шмуцбергска"}},
        "lastmiss": {a: {"nk": "шмуцбергска", "t": 1.5}}, "learn": {"шмуцбергска": {STREET: [a]}}, "ren": {"шмуцбергска": {STREET: [a], "_d": "2026-12-22"}},
        "ut": {"water": {STREET: {"off": {a: 1}, "on": {}}}}, "hsp": {"c1": {"k": "шмуцбергська|1", "t": 1}},
@@ -59,9 +59,9 @@ st = bot.load()
 check("the found street waits, counted", st["found"] == {"шмуцбергській": [STREET, 3]} and not bot.FOUND)
 bot.publish_streets(st, bot.datetime.datetime.now(bot.KYIV) + datetime.timedelta(days=1))
 q = json.loads(spell.FILE.read_text(encoding="utf-8"))["q"]
-check("the next day it is in queries.json with its count", [(e["to"], e["n"]) for e in q.values()] == [(STREET, 3)] and not st["found"])
+check("the next day it is in queries.json without the exact count and the day", [(e["to"], e["n"]) for e in q.values()] == [(STREET, 2)] and "d" not in next(iter(q.values())) and not st["found"])
 rows = json.loads(bot.MISSES.read_text(encoding="utf-8"))["streets"]
-check("two people: the street is in misses.json", [(r["q"], r["users"]) for r in rows] == [("шмуцбергська", 2)])
+check("two people: the street is in misses.json", [(r["q"], "users" in r, "last" in r) for r in rows] == [("шмуцбергська", False, False)])
 check("both are remembered", bot.load()["missn"]["шмуцбергська"]["u"] == [a, b])
 
 # one person's street stays out of misses.json also when the day's files are written
@@ -72,7 +72,7 @@ check("one person is not published", not json.loads(bot.MISSES.read_text(encodin
 # 4) another token cannot read the records, and the bot goes on
 bot.TOKEN = "2:another"
 st = bot.load()
-check("another token reads nothing", not set(bot.PRIVATE) & set(st) and st["offset"] == 5)
+check("another token reads nothing", not any(st.get(k) for k in bot.PRIVATE) and st["offset"] == 5)
 
 print("OK" if not bad else "FAILED: " + "; ".join(bad))
 sys.exit(1 if bad else 0)
