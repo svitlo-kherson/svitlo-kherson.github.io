@@ -76,10 +76,16 @@ def _fit(d, text, width, lines, size, low, bold=True):
         size -= 4
 
 
-def _base(kicker):
+def viber_h():
+    """The height of these 1080-wide cards in Viber; Telegram and Facebook get the square ones."""
+    import card
+    return round(1080 * card.VB)
+
+
+def _base(kicker, h=1080):
     import brand
     from PIL import Image, ImageDraw
-    img = Image.new("RGB", (1080, 1080), BG)
+    img = Image.new("RGB", (1080, h), BG)
     d = ImageDraw.Draw(img)
     brand.top(img, 130, line=kicker)
     brand.foot(img, 100, note="Світло Херсон · ")
@@ -92,16 +98,17 @@ def _png(img):
     return b.getvalue()
 
 
-def pic_big(kicker, title, big, note=""):
+def pic_big(kicker, title, big, note="", h=1080):
     """A question or a title, the answer in a yellow box, a line under it."""
     import card
-    img, d = _base(kicker)
-    f, ls, s = _fit(d, title, 960, 3, 72, 44)
-    y = 185
+    img, d = _base(kicker, h)
+    tall = h > 1080
+    f, ls, s = _fit(d, title, 960, 4 if tall else 3, 92 if tall else 72, 44)
+    y = 185 + (h - 1080) // 4
     for x in ls:
         d.text((540, y), x, font=f, fill=card.INK, anchor="ma")
         y += round(s * 1.25)
-    top = max(y + 35, 440)
+    top = max(y + 35, 440 + (h - 1080) // 3)
     d.rounded_rectangle((60, top, 1020, top + 250), 36, fill=card.YEL)
     f, ls, s = _fit(d, big, 880, 1, 120, 76)                 # one line if it can be big, else two smaller ones that fit the box
     if len(ls) > 1 or d.textlength(ls[0], font=f) > 880:
@@ -111,7 +118,7 @@ def pic_big(kicker, title, big, note=""):
         d.text((540, yy), x, font=f, fill=card.INK, anchor="mm")
         yy += round(s * 1.15)
     if note:
-        f, ls, s = _fit(d, note, 960, 4, 42, 30, bold=False)
+        f, ls, s = _fit(d, note, 960, 6 if tall else 4, 54 if tall else 42, 30, bold=False)
         y = top + 285
         for x in ls:
             d.text((540, y), x, font=f, fill=card.GREY, anchor="ma")
@@ -119,17 +126,17 @@ def pic_big(kicker, title, big, note=""):
     return _png(img)
 
 
-def pic_rows(kicker, title, rows):
+def pic_rows(kicker, title, rows, height=1080):
     """rows: (big text, small text) — vacancies, days of the weather, answers of the quiz."""
     import card
-    img, d = _base(kicker)
-    f, ls, s = _fit(d, title, 960, 3, 62, 40)
+    img, d = _base(kicker, height)
+    f, ls, s = _fit(d, title, 960, 3, 62 if height == 1080 else 76, 40)
     y = 170
     for x in ls:
         d.text((540, y), x, font=f, fill=card.INK, anchor="ma")
         y += round(s * 1.25)
     y += 25
-    h = min(200, (955 - y) // max(1, len(rows)))
+    h = min(200 if height == 1080 else 300, (height - 125 - y) // max(1, len(rows)))
     for a, b in rows:
         d.rounded_rectangle((60, y, 1020, y + h - 16), 24, fill=SOFT)
         mid = y + (h - 16) // 2
@@ -220,7 +227,7 @@ def weekend_text(fetch=None):
             ("\n" + " ".join(adv) if adv else "") + "\n<i>Прогноз: Open-Meteo</i>")
 
 
-# ---------- the Sunday posts: each returns (picture, text) or None when there is nothing worth saying ----------
+# ---------- the Sunday posts: each returns (picture of a given height, text) or None when there is nothing worth saying ----------
 def _pay(t):
     """«15642 -31284 грн» → «15 642 – 31 284 грн»."""
     nums = [int(re.sub(r"\D", "", x)) for x in re.findall(r"\d[\d\s\u00a0]*", t or "")]
@@ -257,7 +264,7 @@ def jobs(st, now, bot):
     text = ("💼 <b>Робота в Херсоні: вакансії тижня</b>\n\n" + "\n".join(f"• {html.escape(short(t))} — <b>{p}</b>" for _, t, p, _ in pick) +
             "\n\nУсі вакансії й контакти: https://svitlo-kherson.github.io/robota.html\nЗарплати — як в оголошеннях, уточнюйте в роботодавця.\n\n"
             "📤 Знаєте, хто шукає роботу? Перешліть.")
-    return pic_rows("Робота в Херсоні", "Вакансії тижня", [(short(t, 36), p) for _, t, p, _ in pick]), text
+    return (lambda h: pic_rows("Робота в Херсоні", "Вакансії тижня", [(short(t, 36), p) for _, t, p, _ in pick], h)), text
 
 
 def _next(st, key, items):
@@ -273,14 +280,14 @@ def street(st, now, bot):
     name = old.split(" ", 1)[1] if kind != "вулиця" else old
     q = f"{kind} {name}"
     where = "" if kind == "парк" else "\n\n🔎 На нашому сайті можна шукати і за старою, і за новою назвою."
-    return (pic_big("Місто й назви", f"Як тепер називається {q}?", new, note or "А як називаєте ви — по-старому чи по-новому?"),
+    return (lambda h: pic_big("Місто й назви", f"Як тепер називається {q}?", new, note or "А як називаєте ви — по-старому чи по-новому?", h),
             f"🏛 <b>Як тепер називається {q}?</b>\n\nТепер це — <b>{new}</b>." + (f"\n{note}" if note else "") + where +
             "\n\n💬 А як називаєте ви — по-старому чи по-новому?\n📤 Перешліть тим, хто давно не був у Херсоні.")
 
 
 def phone(st, now, bot):
     what, num, why = _next(st, "phone", NUMBERS)
-    return (pic_big("Збережіть собі", what, num, why),
+    return (lambda h: pic_big("Збережіть собі", what, num, why, h),
             f"☎️ <b>{what}: {num}</b>\n\n{why}\n\n📌 Збережіть номер у телефоні зараз, щоб потім не шукати.\n{SHARE}")
 
 
@@ -308,7 +315,8 @@ def run(st, now=None, send=None):
             break
     if not got:
         return
-    png, text = got
+    draw, text = got
+    png = draw(1080)
     row = [{"text": "🏠 Мій графік", "url": bot.SITE}]
     if bot.links().get("chat"):
         row.append({"text": "💬 Чат сусідів", "url": bot.links()["chat"]})
@@ -316,6 +324,6 @@ def run(st, now=None, send=None):
                                    reply_markup={"inline_keyboard": [row, [{"text": "❤️ Підтримати", "url": bot.JAR}]]})
     if isinstance(res, dict) and res.get("message_id"):
         bot.POSTS.append(res["message_id"])
-    bot.vb_pic_queue(st, png, viber.plain(text), day, now, prefix="sun-" + name)
+    bot.vb_pic_queue(st, draw(viber_h()), viber.plain(text), day, now, prefix="sun-" + name, fb_png=png)
     st["posts"] = (st.get("posts", []) + bot.POSTS)[-20:]
     bot.POSTS.clear()

@@ -58,5 +58,29 @@ import card as _card, datetime as _dt, io as _io
 from PIL import Image as _Im
 for _d, _n in ((_dt.date(2026, 12, 28), {}), (_dt.date(2026, 12, 27), {"next": {"date": "2026-12-27", "posts": [{"at": "09:26", "items": [{"subs": ["1.1", "1.2", "1.3"], "from": "09:00", "to": "12:00"}]}]}})):
     _im = _Im.open(_io.BytesIO(_card.render_tomorrow_tall(_d, None, _n, title="Сьогодні")))
-    assert _im.width == 900 and _im.height >= 1.4 * _im.width, _im.size
+    assert abs(_im.height / _im.width - _card.VB) < .01, _im.size
 print("ok tall")
+
+# 1.01.2027: every picture has the shape of Viber's frame, a long list too; a card of any other shape gets margins
+import brand as _brand, rubric as _rubric, sunday as _sunday
+_shape = lambda im: abs(im.height / im.width - _card.VB) < .01
+_open = lambda b: _Im.open(_io.BytesIO(b))
+_it = lambda n: [{"subs": ["1.1", "1.2", "2.1", "3.3"], "from": f"{9 + 3 * i:02d}:00", "to": f"{12 + 3 * i}:00"} for i in range(n)]
+for _n in (1, 2, 4):
+    assert _shape(_open(_card.render_announce_tall(_it(_n), _dt.date(2027, 1, 1), "09:25"))), _n
+assert _shape(_open(_card.render_alarm("city", _dt.datetime(2027, 1, 1, 12), tall=True))) and _shape(_brand.newyear(2027, tall=True))
+assert _shape(_open(_rubric.picture("word", {"t": "Слово", "b": "Текст"}, _sunday.viber_h())))
+assert _shape(_open(_sunday.phone({}, None, None)[0](_sunday.viber_h()))) and _open(_sunday.phone({}, None, None)[0](1080)).size == (1080, 1080)
+for _s in ((1280, 720), (1080, 1080), (900, 1864)):
+    _f = _card.viber_fit(_Im.new("RGB", _s, "#ffd23f"))
+    assert _shape(_f) and _f.width >= _s[0] and _f.height >= _s[1]
+# a posted picture stays online for a month: phones load it when the channel is opened, not when it is posted
+os.environ["VIBER_TOKEN"] = "x"
+for _f in (tmp / "img/vb").iterdir():
+    _f.unlink()
+for _d in ("2026-11-20", "2026-12-28"):
+    for _x in ("", "-mini", "-fb"):
+        (tmp / f"img/vb/ann-0932-{_d}{_x}.jpeg").write_bytes(b"x")
+bot.vb_pic_queue({}, PNG, "т", datetime.date(2026, 12, 29), datetime.datetime(2026, 12, 29, 9, tzinfo=K), prefix="sogodni")
+assert sorted(p.name for p in (tmp / "img/vb").iterdir()) == ["ann-0932-2026-12-28-mini.jpeg", "ann-0932-2026-12-28.jpeg", "sogodni-2026-12-29-mini.jpeg", "sogodni-2026-12-29.jpeg"]
+print("ok frame, kept a month")
