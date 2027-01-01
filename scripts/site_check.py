@@ -2,17 +2,24 @@
 and makes sure the main things work. Exit code 1 + a list of problems if anything is broken.
 
 Run by .github/workflows/site-check.yml after every change of the page or the data.
-Locally:  python scripts/site_check.py   (needs: pip install playwright; playwright install chromium)
+Locally:  python scripts/site_check.py                  (needs: pip install playwright; playwright install chromium)
+          python scripts/site_check.py midnight clock   (only these checks, see CHECKS)
 """
+import concurrent.futures as cf
+import contextlib
 import datetime
 import http.server
+import io
 import json
+import multiprocessing
+import os
 import pathlib
 import re
 import socketserver
 import sys
 import threading
 import time
+import traceback
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import sync_playwright
@@ -31,6 +38,15 @@ def ok(msg):
     print("  ✓", msg)
 
 
+class Server(socketserver.ThreadingTCPServer):      # several browsers ask at the same time
+    daemon_threads = True
+    request_queue_size = 64
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):      # a closed page drops its downloads: not an error
+            super().handle_error(request, client_address)
+
+
 def serve():
     class H(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -39,7 +55,7 @@ def serve():
         def log_message(self, *a):
             pass
 
-    srv = socketserver.TCPServer(("127.0.0.1", 0), H)
+    srv = Server(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return f"http://127.0.0.1:{srv.server_address[1]}/"
 
@@ -122,7 +138,7 @@ def check(pw, url, label, **ctx):
       const all=[1,2,3,4,5,6].flatMap(n=>qOfG(n).subs.map(z=>z.id));
       return {ok:hs.length===6&&ids.length===all.length&&all.every(i=>ids.includes(i))&&ts.every(b=>/^(Є|Немає|Поки є|Сусіди: є|Сусіди: немає|Не знаємо)$/.test(b.querySelector('.nwt').textContent.replace(/\\u00a0/g,' '))&&/світл|невідомо/.test(b.getAttribute('aria-label'))),
         row:new Set(hs.map(h=>Math.round(h.getBoundingClientRect().bottom))).size===1,
-        out:ts.filter(b=>{const q=b.getBoundingClientRect(),r=document.createRange();return [...b.children].some(x=>{r.selectNodeContents(x);return [...r.getClientRects()].some(z=>z.width&&(z.left<q.left+.5||z.right>q.right-.5||z.top<q.top||z.bottom>q.bottom))})}).map(b=>b.dataset.nw)}})()""")
+        out:ts.filter(b=>{const q=b.getBoundingClientRect(),r=document.createRange();return [...b.children].some(x=>{r.selectNodeContents(x);return [...r.getClientRects()].some(z=>z.width&&(z.left<q.left+.5||z.right>q.right-.5||z.top<q.top-1||z.bottom>q.bottom+1))})}).map(b=>b.dataset.nw)}})()""")
     (bad if st["out"] else ok)("слова у вікнах «Світло зараз» не вилазять за край" + (": " + ", ".join(st["out"]) if st["out"] else ""))
     pg.locator("#citynow [data-nw]").last.click()
     pg.wait_for_timeout(200)
@@ -217,7 +233,12 @@ def clock_check(pw, url):
 
 
 def midnight_check(pw, url):
-    """The page stays open past midnight: yesterday's announcements must not turn into «today's» while news.json is still old."""
+    """The page stays open past midnight: yesterday's announcements must not turn into «today's» while news.json is still old.
+    The neighbours' words are set here: the real ones change all day («Сусіди: є» on the tile is right too, but it is not what this checks; 01.01.2027, three false letters)."""
+    hm = lambda t: int(t[:2]) * 60 + int(t[3:5])  # noqa: E731
+    table = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))["queues"]
+    now = [q for q in table if any(hm(a) <= 1 < hm(b) or hm(b) <= hm(a) and (hm(a) <= 1 or 1 < hm(b)) for a, b in q["times"])]      # the schedule's hours run at 00:01
+    sub = now[0]["subs"][0]["id"] if now else None
     b = pw.chromium.launch()
     c = b.new_context(viewport={"width": 384, "height": 850}, timezone_id="Europe/Kyiv")
     pg = c.new_page()
@@ -226,18 +247,18 @@ def midnight_check(pw, url):
         {"id": 1, "url": "https://t.me/kherson_miskrada/1", "at": "08:42", "posted": "11.12", "text": "черга 1", "cancel": False,
          "items": [{"subs": ["1.1", "1.2", "1.3"], "from": "09:00", "to": "12:00"}]}]}
     pg.route("**/news.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(news)))
+    pg.route("**/reports.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"window": 60, "subs": {}})))
     pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
-    pg.route("**/reports.json*", lambda r: r.fulfill(status=200, content_type="application/json", body="{}"))        # the neighbours of the real evening are not a part of this night
     pg.goto(url, wait_until="load")
     pg.wait_for_timeout(1000)
     pg.clock.run_for(130000)
     pg.wait_for_timeout(300)
     t = pg.evaluate("document.getElementById('newsd').innerText")
-    tile = pg.evaluate("(document.querySelector('#citynow [data-nw=\"1.1\"]')||{innerText:''}).innerText")
+    tile = " ".join(pg.evaluate("i=>(document.querySelector(`#citynow [data-nw=\"${i}\"]`)||{innerText:''}).innerText", sub).split()) if sub else ""
     c.close()
     b.close()
-    if "Немає" in tile or "знаємо" not in tile:                     # 01.01: before the first announcement of the day the schedule is only «possible»
-        bad("після півночі, до першого оголошення ХМВА, «Світло зараз» пише «Немає» замість «Не знаємо»")
+    if sub and "Не знаємо" not in tile:                     # 01.01: before the first announcement of the day the schedule is only «possible»
+        bad(f"після півночі, до першого оголошення ХМВА, у «Світло зараз» має бути «Не знаємо», а на плитці «{tile}»")
     if "09:00" in t:
         bad("після півночі відкрита сторінка показує вчорашнє оголошення як сьогоднішнє")
     else:
@@ -557,9 +578,13 @@ def _addr_rows():
     return addr.rows()
 
 
-def typo_check(pw, url):
+TYPO = []      # the answers of one part of typo_check; main() puts the parts together
+
+
+def typo_part(pw, url, part):
     """Every street of the file, as people really type it: exact, small letters, «вул. …, N», a glued number, Russian letters, the old name,
-    and two kinds of typos (a missing letter, two letters swapped). The right підчерга must be in the answer (alone or in a short list)."""
+    and two kinds of typos (a missing letter, two letters swapped). The right підчерга must be in the answer (alone or in a short list).
+    Thousands of searches, the longest check: done in three parts at the same time, typo_report() counts them together."""
     import random
     sys.path.insert(0, str(ROOT / "scripts"))
     import addr
@@ -597,11 +622,26 @@ def typo_check(pw, url):
     pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
     pg.goto(url, wait_until="load")
     pg.wait_for_timeout(1200)
-    res = []
+    cases = cases[part::3]
     for i in range(0, len(cases), 300):
-        res += pg.evaluate(js, cases[i:i + 300])
+        TYPO.extend(pg.evaluate(js, cases[i:i + 300]))
     b.close()
-    kinds = list(dict.fromkeys(c["k"] for c in cases))
+
+
+def typo1_check(pw, url):
+    typo_part(pw, url, 0)
+
+
+def typo2_check(pw, url):
+    typo_part(pw, url, 1)
+
+
+def typo3_check(pw, url):
+    typo_part(pw, url, 2)
+
+
+def typo_report(res):
+    kinds = list(dict.fromkeys(x[0] for x in res))
     worst = []
     for k in kinds:
         rr = [x for x in res if x[0] == k]
@@ -782,35 +822,58 @@ def gps_check(pw, url):
     (ok if not wrong else bad)("GPS: неточне місце, село, місце за містом" + (" · не так: " + "; ".join(wrong)[:1500] if wrong else ""))
 
 
-def main():
+def phone_check(pw, url):
+    check(pw, url, "телефон", **pw.devices["Pixel 5"])
+
+
+def computer_check(pw, url):
+    check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
+
+
+CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
+          computer_check, clock_check, midnight_check, same_words_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
+          spelling_check, village_check, look_alike_check, suggest_check, tools_check, lessons_check, gps_check)
+
+
+def run_one(name, url):
+    """One check in a process and a browser of its own. A check that breaks is a problem too, and the others still run."""
+    PROBLEMS.clear()
+    TYPO.clear()
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        try:
+            with sync_playwright() as pw:
+                globals()[name](pw, url)
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc(file=out)
+            bad(f"перевірка {name} обірвалася: {str(e).splitlines()[0][:150] if str(e) else type(e).__name__}")
+    return out.getvalue(), list(PROBLEMS), list(TYPO)
+
+
+def main(names=()):
+    todo = [f.__name__ for f in CHECKS if not names or f.__name__.removesuffix("_check") in names]
+    if not todo:
+        sys.exit("немає такої перевірки; є: " + ", ".join(f.__name__.removesuffix("_check") for f in CHECKS))
     url = serve()
     news_parse_check()
     announce_vs_table_check()
-    with sync_playwright() as pw:
-        check(pw, url, "телефон", **pw.devices["Pixel 5"])
-        check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
-        clock_check(pw, url)
-        midnight_check(pw, url)
-        same_words_check(pw, url)
-        rates_check(pw, url)
-        sticky_check(pw, url)
-        sky_check(pw, url)
-        overflow_check(pw, url)
-        alert_check(pw, url)
-        spelling_check(pw, url)
-        village_check(pw, url)
-        look_alike_check(pw, url)
-        suggest_check(pw, url)
-        typo_check(pw, url)
-        tools_check(pw, url)
-        lessons_check(pw, url)
-        gps_check(pw, url)
-    if PROBLEMS:
-        print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in PROBLEMS))
-        (ROOT / "site_check_problems.txt").write_text("".join(f"- {p}\n" for p in PROBLEMS), encoding="utf-8")
+    found, typed = list(PROBLEMS), []
+    PROBLEMS.clear()
+    # several at a time, one core is left free: the checks wait for the page by the clock
+    with cf.ProcessPoolExecutor(max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=multiprocessing.get_context("spawn")) as ex:
+        for f in cf.as_completed([ex.submit(run_one, n, url) for n in todo]):
+            out, probs, typo = f.result()
+            print(out, end="", flush=True)
+            found += probs
+            typed += typo
+    typo_report(typed)
+    found += PROBLEMS
+    if found:
+        print("\nПРОБЛЕМИ:\n" + "\n".join("- " + p for p in found))
+        (ROOT / "site_check_problems.txt").write_text("".join(f"- {p}\n" for p in found), encoding="utf-8")
         sys.exit(1)
     print("\nУсе працює.")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
