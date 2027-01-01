@@ -228,6 +228,8 @@ def announcements(st, news, now, opener=None, pic=None):
             age = 99
         if 0 <= age < SETTLE_MIN:
             continue
+        if pic and st.get("vb_pic") and 0 <= age < 15 and nowm < 21 * 60 + 40:
+            continue                                            # another picture is on its way (about 2 minutes): this one goes right after it
         seen.append(k)
         if pid:
             ids[pid] = subs
@@ -252,14 +254,17 @@ def announcements(st, news, now, opener=None, pic=None):
         except Exception as e:  # noqa: BLE001
             print("viber: announce card failed", type(e).__name__)
         text = f"📢 ХМВА оголосила на сьогодні (о {p.get('at', '')}):\n" + "\n".join(lines)
-        # 27.12: as a picture in Viber too (big hours are seen at once). A picture needs a minute or two to go online, so when the
-        # outage starts in less than 20 minutes the text goes at once instead
+        # 27.12: as a picture in Viber too (big hours are seen at once). It needs about two minutes to go online. Until 1.01.2027 the text
+        # went alone when the outage began in less than 20 minutes: ХМВА often writes that late, so half of the posts had no picture.
+        # Now it is always the picture; with little time left it waits 4 minutes at most, then the text goes alone
         starts = [int(it["from"][:2]) * 60 + int(it["from"][3:5]) for it in p.get("items") or [] if it.get("from")]
         soon = any(0 <= (m - nowm) % 1440 < 20 for m in starts)
-        if 7 <= now.hour < 22 and pic and png and not soon:
+        if 7 <= now.hour and nowm < 21 * 60 + 50 and pic and png:       # nothing is posted after 22:00, so a late one goes as text at once
             try:
                 import card
                 if pic(text, card.render_announce_tall(p.get("items") or [], now.date(), p.get("at", "")), png):
+                    if soon and st.get("vb_pic"):
+                        st["vb_pic"]["late"] = 240
                     n += 1
                     continue
             except Exception as e:  # noqa: BLE001
