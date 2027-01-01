@@ -13,9 +13,10 @@ PLAN = [
     ("news", "Новини міста", 16749490,
      "📢 <b>Новини міста</b>\n\nТут — термінові новини про світло, воду, газ і зміни графіка. Писати сюди може тільки адміністрація; обговорюйте в «💡 Світло»."),
     ("light", "Світло: де є, де немає", 16766590,
-     "💡 <b>Світло: де є, де немає</b>\n\nПишіть коротко: <b>вулиця + підчерга + що сталося</b>.\n"
-     "Наприклад: «Перекопська 20, 2.3 — немає світла з 14:10».\n\n"
-     f"📅 Графік за вашою адресою: {SITE}\n"
+     "💡 <b>Світло: де є, де немає</b>\n\nПишіть коротко: <b>підчерга + що сталося</b>.\n"
+     "Наприклад: «2.3 — немає світла» або «2.3 — дали».\n\n"
+     "🏠 Номер будинку тут не пишіть, його бачать усі: бот прибере таке повідомлення й назве вашу підчергу.\n"
+     f"📅 Не знаєте підчергу? Знайдіть за адресою на сайті {SITE} або напишіть адресу боту в особисті: @svitlokherson_bot\n"
      "🔌 Немає світла не за графіком? Натисніть у боті @svitlokherson_bot свою підчергу — коли повідомить багато сусідів, сайт покаже це всім.\n\n"
      "ℹ️ Ми не Херсонобленерго — світло не вимикаємо, а збираємо графік і повідомлення сусідів. "
      "Заявка про аварію: <b>1549</b> або <b>(0552) 48-06-20</b>."),
@@ -369,6 +370,12 @@ def main():
             if info.get("username") and service(info["username"], mid):
                 print("v13: службове", mid, bool(call("deleteMessage", chat_id=chat, message_id=mid).get("ok")))
         done["v13"] = True
+        save()
+    if done.get("v13") and not done.get("v14"):
+        # 01.01: a house number does not stay in the chat — the pinned rule of «Світло» asked for one (the owner's yes)
+        r = call("editMessageText", chat_id=chat, message_id=done["light"] + 1, text=rules["light"][1])
+        print("v14: правило light", "оновлено" if r.get("ok") else r.get("description"))
+        done["v14"] = bool(r.get("ok") or "not modified" in str(r.get("description")).lower())
         save()
     if not done.get("channel_v1"):
         ch = "@" + links["channel"].rstrip("/").split("/")[-1]
