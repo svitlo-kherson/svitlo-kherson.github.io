@@ -42,7 +42,7 @@ assert calls[-1][0] == "editMessageCaption" and "17:20" in calls[-1][1]["caption
 st2 = __import__("copy").deepcopy(st)
 bot.AB_NOW = {}
 bot.ab_channel(st2, later(4), send, photo)
-assert not vbs and not st2.get("vb_pic") and calls[-1] == ("deleteMessage", {"chat_id": "@svitlokherson", "message_id": 500})
+assert not vbs and not st2.get("vb_pic") and calls[-2] == ("deleteMessage", {"chat_id": "@svitlokherson", "message_id": 500}) and calls[-1][0] == "sendMessage"
 assert "pic" not in st2["abp"]
 # … and after Viber got it: «✅»
 st.pop("vb_pic")
@@ -161,6 +161,35 @@ calls.clear()
 bot.AB_NOW = {}
 bot.ab_channel(st, t0 + datetime.timedelta(minutes=30), send, photo)
 assert [k.get("chat_id") for m, k in calls if m == "deleteMessage"] == ["@svitlokherson", "@thechat"], calls
+bot.TRUTH = True                                # the rules that are live
+# … and the channel is told, without a sound, the same words as Viber; once
+ends = lambda: [k for m, k in calls if m == "sendMessage"]
+assert len(ends()) == 1 and ends()[0]["disable_notification"] and ends()[0]["text"][0] in "ℹ✅", calls
+bot.ab_channel(st, t0 + datetime.timedelta(minutes=32), send, photo); assert len(ends()) == 1
+UP = {"why": "official", "at": "13:49", "at_date": "2027-01-01", "since": "13:51", "subs": []}
+def begun(now):
+    bot.AB_NOW = dict(UP)
+    s_ = {}
+    bot.ab_channel(s_, now, send, photo)
+    s_.pop("vb_pic", None)                      # Viber got it
+    calls.clear(); vbs.clear()
+    return s_
+s_ = begun(t0); bot.AB_NOW = {}; bot.AB_BACK[0] = 1
+bot.ab_channel(s_, t0 + datetime.timedelta(hours=1), send, photo)
+assert len(ends()) == 1 and len(vbs) == 1 and ends()[0]["text"].startswith("✅") and vbs[0].startswith("✅")
+bot.AB_BACK[0] = 0
+s_ = begun(t0); bot.AB_NOW = {}                 # no «відновлено»: nobody says that it is over
+bot.ab_channel(s_, t0 + datetime.timedelta(hours=3), send, photo)
+assert len(ends()) == 1 and ends()[0]["text"].startswith("ℹ️") and ends()[0]["text"] == vbs[0]
+s_ = begun(t0); bot.AB_NOW = {}                 # at night: silence, then at 7:00
+bot.ab_channel(s_, t0.replace(hour=23), send, photo); assert not ends() and not vbs
+bot.ab_channel(s_, t0.replace(day=2, hour=7, minute=1), send, photo); assert len(ends()) == 1 and len(vbs) == 1
+bot.ab_channel(s_, t0.replace(day=2, hour=7, minute=3), send, photo); assert len(ends()) == 1 and len(vbs) == 1
+s_ = begun(t0); s_["auto_off"] = 1              # /auto off while the accident goes on: the post goes away, nobody says «over»
+bot.ab_channel(s_, t0 + datetime.timedelta(hours=1), send, photo); assert not ends() and not vbs
+s_ = begun(t0); bot.AB_NOW["since"] = "15:00"   # the next accident at once: a new red post, no «over»
+bot.ab_channel(s_, t0.replace(hour=15), send, photo); assert not ends() and not vbs and s_["abp"]["since"] == "15:00"
+bot.AB_NOW = {}
 # no red post possible (the day's limit is spent; 22:30) → the plain text, nothing is lost
 for kw, when, at_ in (({"abp": {"d": "2027-01-01", "n": 3}}, t0, "13:49"), ({}, t0.replace(hour=22, minute=30), "22:20")):
     plain.clear()

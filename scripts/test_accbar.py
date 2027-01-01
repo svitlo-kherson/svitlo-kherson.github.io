@@ -156,7 +156,7 @@ bot.ab_channel(st, at(19, 32), send); assert calls[-1][0] == "editMessageText" #
 bot.AB_NOW = {}
 calls.clear()
 bot.ab_channel(st, at(20, 10), send)
-assert [c[0] for c in calls] == ["unpinChatMessage", "deleteMessage"] and calls[1][1]["message_id"] == 500, calls
+assert [c[0] for c in calls] == ["unpinChatMessage", "deleteMessage", "sendMessage"] and calls[1][1]["message_id"] == 500, calls      # the end is told in the channel too (01.01.2027)
 assert len(vbs) == 2 and vbs[1].startswith("✅"), vbs
 assert not st["abp"].get("mid")
 # the big-accident post already told Viber: no Viber copy

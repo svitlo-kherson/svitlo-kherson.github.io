@@ -8408,6 +8408,14 @@ def ab_close_reply(st, now=None, send=None):
             print("bot: acc bar close reply failed", str(e)[:80])
 
 
+def ab_end_tg(send, name, text):
+    """The end of the accident in the Telegram channel too (01.01.2027, the owner's yes): the red post just vanished and nobody said why."""
+    try:
+        send("sendMessage", chat_id="@" + name, text=text, disable_notification=True, disable_web_page_preview=True)
+    except Exception as e:  # noqa: BLE001
+        print("bot: acc bar end post failed", str(e)[:80])
+
+
 def ab_channel(st, now=None, send=None, photo=None, repaint=None):
     """Keep the channel/Viber copy of the bar in step with AB_NOW (called every ~2 minutes)."""
     now = now or datetime.datetime.now(KYIV)
@@ -8429,12 +8437,16 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
             send("deleteMessage", chat_id="@" + name, message_id=p["mid"])
         except Exception as e:  # noqa: BLE001
             print("bot: acc bar delete failed", str(e)[:80])
-        if p.get("vb") and not vb_red_drop(st, "city"):
+        told = bool(p.get("vb")) and not vb_red_drop(st, "city")      # did Viber/Facebook hear of it
+        if not AB_NOW and not st.get("auto_off"):                      # really over (not /auto off, not the next accident at once)
             if 7 <= now.hour < 22:
-                vb(ab_end_text(p), st)
+                ab_end_tg(send, name, ab_end_text(p))
+                if told:
+                    vb(ab_end_text(p), st)
             else:
                 p["vb_back"] = bool(AB_BACK[0])
-                p["vb_end"] = f"{now:%H:%M}"      # ended at night: «✅» goes to Viber/Facebook at 7:00, not never
+                p["vb_end"] = f"{now:%H:%M}"      # ended at night: the end is told at 7:00, not never
+                p["end_vb"] = told
         if p.get("fw"):                           # its copy in the chat «Новини»
             try:
                 send("deleteMessage", chat_id=p["fw"][0], message_id=p["fw"][1])
@@ -8443,10 +8455,14 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
         for k in ("mid", "since", "vb", "txt", "pic", "tries", "fw", "src"):
             p.pop(k, None)
     if p.get("vb_end") and 7 <= now.hour < 22:
-        if not up:
-            vb(f"ℹ️ Нових офіційних повідомлень про аварію немає з ночі. Чи є світло у вашій підчерзі: {SITE}"
-               if TRUTH and not p.get("vb_back") else f"✅ Аварійні відключення закінчилися вночі (о {p['vb_end']}): світло дають за графіком. Свій графік: {SITE}", st)
-        p.pop("vb_end", None)
+        if not up and not st.get("auto_off"):
+            end = (f"ℹ️ Нових офіційних повідомлень про аварію немає з ночі. Чи є світло у вашій підчерзі: {SITE}"
+                   if TRUTH and not p.get("vb_back") else f"✅ Аварійні відключення закінчилися вночі (о {p['vb_end']}): світло дають за графіком. Свій графік: {SITE}")
+            ab_end_tg(send, name, end)
+            if p.get("end_vb", True):
+                vb(end, st)
+        for k in ("vb_end", "end_vb", "vb_back"):
+            p.pop(k, None)
     if not up or not name:
         return
     src = ab_src(st, AB_NOW)
