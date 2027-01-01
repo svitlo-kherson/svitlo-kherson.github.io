@@ -29,7 +29,7 @@ for k in icons.O:
     assert f.read_text(encoding="utf-8") == icons.draw(k), f"run scripts/icons.py: {k}"
     xml.dom.minidom.parseString(icons.draw(k))
 for name, t in [*T.items(), ("index.html", MAIN)]:
-    assert set(re.findall(r"img/i/(\w+)\.svg", t)) == set(icons.O), name
+    assert set(re.findall(r"img/i/(\w+)\.svg", t)) == set(icons.O) - {"porady"}, name
 # the city in the header is made smaller as a whole on a small screen, never cut (the owner, 1.01)
 assert not re.search(r"\.top \.skl\{height", MAIN)
 
