@@ -192,11 +192,11 @@ header a.back{display:inline-flex;align-items:center;justify-content:center;gap:
 """
 CSS += OLD_CSS
 # 01.01, the owner: «всё внутри как-то скучно и серо»: every tile and every row in a colour of its own, the same six in a row on all the pages
-HUES = [("#1f6fbd", "#2d8fe0"), ("#1a7a52", "#27a06e"), ("#a8481a", "#d9702e"), ("#6b4a9e", "#9a72cc"), ("#ad3a71", "#d25c95"), ("#0f757f", "#1a9ea6")]
+HUES = [("#1f6fbd", "#2d8fe0"), ("#1a7a52", "#27a06e"), ("#a8481a", "#d9702e"), ("#6b4a9e", "#9a72cc"), ("#ad3a71", "#d25c95"), ("#8a5a00", "#b88718")]
 CSS += "".join(f":is(.g2,.g3)>.box:nth-child(6n+{i}),.fold:nth-of-type(6n+{i}),.toc>a:nth-of-type(6n+{i}),.chips>.chip:nth-child(6n+{i}),article.j:nth-of-type(6n+{i}){{--c:{a};--c2:{b}}}" for i, (a, b) in enumerate(HUES, 1)) + """
 :root{--tint:17%}:root[data-theme=dark]{--tint:30%}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tint:30%}}
 body{background:linear-gradient(color-mix(in srgb,var(--c2) 15%,var(--bg)),color-mix(in srgb,var(--c2) 7%,var(--bg)) 900px) var(--bg)}
-:is(.g2,.g3)>.box:not([aria-pressed=true]),.fold,.chip:not([aria-pressed=true]),article.j,main article:not(.lead):not(.note),main .toc>a,nav.city a:not([aria-current]){background:color-mix(in srgb,var(--c2) var(--tint),var(--card));border-color:color-mix(in srgb,var(--c2) 60%,var(--card))}
+:is(.g2,.g3):not(.tar)>.box:not([aria-pressed=true]),.fold,.chip:not([aria-pressed=true]),article.j,main article:not(.lead):not(.note),main .toc>a,#mine,nav.city a:not([aria-current]){background:color-mix(in srgb,var(--c2) var(--tint),var(--card));border-color:color-mix(in srgb,var(--c2) 60%,var(--card))}
 :is(.g2,.g3)>.box{border-width:2px}.box .ico{box-shadow:0 3px 8px #0003}a.box,button.box,.fold>summary,nav.city a,.toc>a,.chip{transition:transform .15s,box-shadow .15s}@media(hover:hover){a.box:hover,button.box:hover,nav.city a:hover,.toc>a:hover,.chip:hover{transform:translateY(-3px);box-shadow:0 6px 14px color-mix(in srgb,var(--c2) 45%,transparent)}}:is(a.box,button.box,.chip):active{transform:scale(.97)}
 main>h2:not(.x)::before,main section:not(.try)>h2::before,.try>h2::before{content:"";display:block;width:54px;height:6px;margin:0 auto 9px;border-radius:6px;background:linear-gradient(90deg,var(--c),var(--c2))}
 .fold[open]>.in{--line:color-mix(in srgb,var(--c2) 40%,var(--card))}.fold li{background:var(--bg)}
