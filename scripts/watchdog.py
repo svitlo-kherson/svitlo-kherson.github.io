@@ -82,6 +82,15 @@ def tariff_problems(now):
         return [f"Не прочитався tariffs.json ({type(e).__name__})"]
 
 
+def official_problems(now):
+    try:
+        d = json.loads((ROOT / "official.json").read_text())
+        n = (now.date() - datetime.date.fromisoformat(d["tried"])).days
+    except Exception as e:  # noqa: BLE001
+        return [f"Не прочитався official.json ({type(e).__name__})"]
+    return [f"Офіційні сторінки про виплати й телефони не перевірялись {n} дн. (official.yml)"] if n >= 4 else []
+
+
 def network_problems():
     """Facebook and Viber refuse posts silently when a key stops working: three refusals in a row are told."""
     try:
@@ -120,7 +129,7 @@ def data_problems(now):
             out.append("Бот у Telegram не відповідає — можливо, токен змінився (секрет TELEGRAM_TOKEN)")
     except Exception:  # noqa: BLE001
         pass
-    return out + schedule_problems() + network_problems() + tariff_problems(now)
+    return out + schedule_problems() + network_problems() + tariff_problems(now) + official_problems(now)
 
 
 def site_searches(now):
@@ -215,19 +224,22 @@ def say(text):
     tok = os.environ.get("TELEGRAM_TOKEN", "").strip()
     if not tok:
         print("no TELEGRAM_TOKEN")
-        return
+        return False
     import adminids
     ids = adminids.ids(tok)
     if not ids:
         print("say: no administrator can be read from admins.txt")
+    sent = False
     for i in ids:
         data = urllib.parse.urlencode({"chat_id": i, "text": text[:4000], "disable_web_page_preview": "true"}).encode()
         for _ in range(3):
             try:
                 urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/sendMessage", data=data, timeout=30).read()
+                sent = True
                 break
             except Exception as e:  # noqa: BLE001
                 print("say failed", e)
+    return sent
 
 
 if __name__ == "__main__":
