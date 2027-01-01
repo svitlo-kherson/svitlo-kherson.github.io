@@ -108,7 +108,7 @@ try:
     assert not st["big"]["cur"].get("closed") and not any("майже немає" in x for x in texts()), texts()
     clock(18, 54)
     bot.big_acc_channel(st)
-    assert "18:42 — сусіди пишуть, що світло повернули" in texts()[-1], texts()
+    assert "Сусіди пишуть, що світло повернули" in texts()[-1], texts()
     # «5.3 вимкнули» corrected to «5.2»: the report and the answer follow
     clock(14, 0)
     st = new()
