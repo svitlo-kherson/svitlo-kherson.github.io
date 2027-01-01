@@ -5,6 +5,7 @@ Official sources only, each with a link; CHECKED is the day they were read. Afte
 Never here: addresses of any places, where people gather, what happened to the heat plant and why."""
 import datetime
 
+import play
 from homehelp import centre, choose, sources, steps, toc
 
 CHECKED, UNTIL = "2027-01-01", "2027-04-15"
@@ -47,7 +48,7 @@ def body(today, ph):
          "<p>Насамперед їх дають людям з інвалідністю І–ІІ групи, багатодітним, самотнім після 60 років, переселенцям і родинам військових, які топлять піччю або твердопаливним котлом.</p>" +
          steps(f'Заповніть <a href="{FORM}" target="_blank" rel="noopener">бланк заявки</a>.', 'Надішліть на <a href="mailto:dmhosp@kherson-rada.gov.ua">dmhosp@kherson-rada.gov.ua</a>.', "Заявки розглядають щотижня, дрова привозять додому: 4 кубометри на родину.", "Немає інтернету? Телефонуйте, підкажуть."), c.tel(*WOOD)),
     ]
-    return toc(("#shcho", "Що робити"), ("#bezpeka", "Безпечне тепло"), ("#teplo-vdoma", "Як утримати тепло"), ("#hroshi", "Гроші на тепло"), ("taryfy.html", "Ціна")) + choose(ways) + f"""
+    return toc(("#shcho", "Що робити"), ("#bezpeka", "Безпечне тепло"), ("#teplo-vdoma", "Як утримати тепло"), ("#hroshi", "Гроші на тепло"), ("taryfy.html", "Ціна")) + choose(ways) + play.block("teplo") + f"""
 <article class="lead hot"><span class="ico">🚑</span><b class="big">Людина дуже змерзла?</b><p>Вона тремтить, сонна, говорить нечітко або плутається? Телефонуйте <a href="tel:103"><b>103</b></a>.</p><p>Поки їдуть: зніміть мокрий одяг, укрийте ковдрою, дайте теплий чай, якщо людина може ковтати. Алкоголь не гріє.</p></article>
 <h2 id="bezpeka">Грійтеся безпечно</h2><p>Чадний газ не має ні запаху, ні кольору.</p>
 {c.tiles([("🔥", "Не газовою плитою", "і не духовкою: це отруєння"), ("🌬️", "Провітрюйте", "якщо обігрівач газовий"), ("🔌", "Не в один подовжувач", "обігрівач, чайник і плитку разом"), ("🧣", "Не сушіть на ньому", "одяг загориться"), ("🛏️", "Не лишайте без нагляду", "коли йдете з дому"), ("🔋", "Генератор надворі", "далі 6 метрів від вікон")], "g2")}

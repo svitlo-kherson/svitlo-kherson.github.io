@@ -136,7 +136,7 @@ CSS = """
 :root{--c:#3a5cc7;--c2:#5c80e8;--sk1:#cbe6f9;--sk2:#eef7fd;--hi:#14233a;--far:#b9d2e6;--gr:#8fa5ba;--ge:#dfeaf4;--road:#5b6679;--day:1;--night:0;--beam:0;--riv:#2c74b8;--win:#dff1ff}
 :root[data-theme=dark]{--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}}
-.k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-retsepty{--c:#5b6a1e;--c2:#74852a}.k-haz{--c:#7b4b8a;--c2:#9c68ac}.k-svitlo{--c:#8a5a00;--c2:#b07a10}.k-lift{--c:#4a5568;--c2:#6b7890}.k-teplo{--c:#2f5f78;--c2:#43819f}.k-taryfy{--c:#96491a;--c2:#b0602a}.k-misto,.k-arkhiv{--c:#6b4a9e;--c2:#9a72cc}
+.k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-retsepty{--c:#5b6a1e;--c2:#74852a}.k-haz{--c:#7b4b8a;--c2:#9c68ac}.k-svitlo{--c:#8a5a00;--c2:#b07a10}.k-lift{--c:#b0362f;--c2:#dd5a4c}.k-teplo{--c:#b3470f;--c2:#e0701f}.k-taryfy{--c:#96491a;--c2:#b0602a}.k-misto,.k-arkhiv{--c:#6b4a9e;--c2:#9a72cc}
 header{position:relative;overflow:hidden;background:linear-gradient(var(--sk1),var(--sk2) 75%);color:var(--hi);padding:14px 16px 0}
 header h1{margin:12px 0 4px}header a.back{border-color:var(--hi);color:var(--hi);padding:7px 16px;font-size:16px}
 @media (prefers-reduced-motion:no-preference){.off::after{animation-play-state:paused!important}}
@@ -191,6 +191,16 @@ header a.back{display:inline-flex;align-items:center;justify-content:center;gap:
 @media(max-width:350px){.old-k .zs{grid-template-columns:1fr}}@media(max-width:699px){.big .old-k .zs{grid-template-columns:1fr}}@media(min-width:700px){.old-k .qs{grid-template-columns:repeat(3,minmax(0,1fr))}.old-k .pic,.old-k .zs{max-width:720px;margin-inline:auto}}@media (prefers-reduced-motion:reduce){.old-k .pic img{transition:none}}
 """
 CSS += OLD_CSS
+# 01.01, the owner: «всё внутри как-то скучно и серо»: every tile and every row in a colour of its own, the same six in a row on all the pages
+HUES = [("#1f6fbd", "#2d8fe0"), ("#1a7a52", "#27a06e"), ("#a8481a", "#d9702e"), ("#6b4a9e", "#9a72cc"), ("#ad3a71", "#d25c95"), ("#0f757f", "#1a9ea6")]
+CSS += "".join(f":is(.g2,.g3)>.box:nth-child(6n+{i}),.fold:nth-of-type(6n+{i}),.toc>a:nth-of-type(6n+{i}),.chips>.chip:nth-child(6n+{i}),article.j:nth-of-type(6n+{i}){{--c:{a};--c2:{b}}}" for i, (a, b) in enumerate(HUES, 1)) + """
+:root{--tint:17%}:root[data-theme=dark]{--tint:30%}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tint:30%}}
+body{background:linear-gradient(color-mix(in srgb,var(--c2) 15%,var(--bg)),color-mix(in srgb,var(--c2) 7%,var(--bg)) 900px) var(--bg)}
+:is(.g2,.g3)>.box:not([aria-pressed=true]),.fold,.chip:not([aria-pressed=true]),article.j,main article:not(.lead):not(.note),main .toc>a,nav.city a:not([aria-current]){background:color-mix(in srgb,var(--c2) var(--tint),var(--card));border-color:color-mix(in srgb,var(--c2) 60%,var(--card))}
+:is(.g2,.g3)>.box{border-width:2px}.box .ico{box-shadow:0 3px 8px #0003}a.box,button.box,.fold>summary,nav.city a,.toc>a,.chip{transition:transform .15s,box-shadow .15s}@media(hover:hover){a.box:hover,button.box:hover,nav.city a:hover,.toc>a:hover,.chip:hover{transform:translateY(-3px);box-shadow:0 6px 14px color-mix(in srgb,var(--c2) 45%,transparent)}}:is(a.box,button.box,.chip):active{transform:scale(.97)}
+main>h2:not(.x)::before,main section:not(.try)>h2::before,.try>h2::before{content:"";display:block;width:54px;height:6px;margin:0 auto 9px;border-radius:6px;background:linear-gradient(90deg,var(--c),var(--c2))}
+.fold[open]>.in{--line:color-mix(in srgb,var(--c2) 40%,var(--card))}.fold li{background:var(--bg)}
+"""
 # always at hand on a long page: back to the main page and up (31.12, the owner: «нужна кнопка наверх, и непонятно, как на главную вернуться»)
 BAR = ('<div class="bar" id="bar"><a href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.500V21h5v-6h4v6h5V9.500"/></svg>На головну</a>'
        '<a href="#" class="up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>Вгору</a></div>').replace("9.500", "9.5")

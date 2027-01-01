@@ -23,6 +23,7 @@ import homehelp  # noqa: E402
 import misto  # noqa: E402
 import seo_day  # noqa: E402
 import mova  # noqa: E402
+import play  # noqa: E402
 import phonefix  # noqa: E402
 import recipes  # noqa: E402
 import tariffs  # noqa: E402
@@ -177,7 +178,7 @@ def voda(nj, today, ph):
 {homehelp.water(ph)}
 <h2 id="nomery">Телефони водоканалу</h2><p>Натисніть на номер, і телефон сам його набере.</p>
 <article>{rows(ph["city"], "Водоканал")}{"".join(tel(n, "показники й рахунки, щодня 8:00–17:00", t, v) for n, _, t, v in ph["pg1"] if n.startswith("Водоканал"))}</article>
-<h2 id="zapas">Скільки води запасти?</h2><p>3 літри питної води на людину на день.</p>
+{play.block("voda")}<h2 id="zapas">Скільки води запасти?</h2><p>3 літри питної води на людину на день.</p>
 <article><div id="calc" data-js hidden><div class="stp"><span>Людей</span><button type="button" data-k="p" data-n="-1" aria-label="Менше людей">−</button><output id="wp">2</output><button type="button" data-k="p" data-n="1" aria-label="Більше людей">+</button></div>
 <div class="stp"><span>Днів</span><button type="button" data-k="d" data-n="-1" aria-label="Менше днів">−</button><output id="wd">3</output><button type="button" data-k="d" data-n="1" aria-label="Більше днів">+</button></div>
 <p class="sum" aria-live="polite">Потрібно <b id="wl">18 літрів</b><br><span id="wn">3 бутлі по 6 літрів</span></p><div class="btl" id="wb" aria-hidden="true"></div></div>
@@ -295,7 +296,7 @@ def robota(nj, today, ph):
                f'<p class="when">Джерела: <a href="https://t.me/robotaKS" target="_blank" rel="noopener">канал Херсонської громади</a> і <a href="{RK}" target="_blank" rel="noopener">«Рекрутинг Херсон та область»</a><br>Умови уточнюйте в роботодавця.</p>')
     else:
         out += f'<article class="lead"><b class="big">Вакансії в Telegram</b><p><a href="https://t.me/robotaKS">Канал громади</a> · <a href="{RK}">Рекрутинг Херсон</a></p></article>'
-    return out + f"""
+    return out + play.block("robota") + f"""
 <h2>Центр зайнятості</h2><p>Підбір роботи, навчання, допомога по безробіттю.</p>
 <article>{rows(ph["pg1"], "Центр зайнятості")}<div class="row"><a href="https://www.dcz.gov.ua/job" target="_blank" rel="noopener">Єдиний портал вакансій</a></div></article>
 <article><h3>Обережно, шахраї</h3><p>Справжній роботодавець не бере грошей за працевлаштування й не просить код із SMS або CVV картки.</p></article>
@@ -310,7 +311,7 @@ def telefony(nj, today, ph):
     ic = {"power": "⚡", "city": "🛠️", "pg1": "📄", "pg2": "🏥", "pg3": "📦", "pg4": "💳", "pg5": "📱", "pg6": "🌐"}
     em = {"112": "🆘", "101": "🚒", "102": "🚓", "103": "🚑", "104": "🔥"}
     sos = "".join(f'<a class="s{E(t)}" href="tel:{E(t)}"><span class="e">{em[t]}</span><span><b>{E(v)}</b>{E(n)}{f" <small>· {E(x)}</small>" if t == "112" else ""}</span></a>' for n, x, t, v in ph["sos"])
-    return (f'<h2 id="t1">Екстрені, цілодобово</h2><p>Натисніть, і телефон сам набере номер.</p><div class="sos">{sos}</div>' + whathappened.body(ph) +
+    return (f'<h2 id="t1">Екстрені, цілодобово</h2><p>Натисніть, і телефон сам набере номер.</p><div class="sos">{sos}</div>' + whathappened.body(ph) + play.block("telefony") +
             '<h2>Кому подзвонити?</h2><p>Виберіть розділ або напишіть, що шукаєте.</p><div data-js hidden><input class="find" id="find" type="search" placeholder="🔎 Лікарня, газ, банк…" aria-label="Пошук телефону" autocomplete="off"></div>' +
             "".join(f'<details class="fold" id="t{i}"><summary><span class="ico">{ic[k]}</span><span>{E(h)}<small>{E(s)}</small></span></summary><div class="in">{rows(ph[k])}</div></details>' for i, (h, s, k) in enumerate(sec, 1) if k != "sos") +
             '<p class="none" id="none" hidden>Такого номера в нас немає. Спробуйте інше слово або зателефонуйте 112, якщо потрібна термінова допомога.</p>')
@@ -350,7 +351,7 @@ def vyplaty(nj, today, ph):
             out += f'<section class="gr0"><h2 id="{s["id"]}">{E(s["h"])}</h2><p>{E(s["p"])}</p>{body}</section>'
     who = "".join(f'<button type="button" class="box" data-w="{k}" aria-pressed="false"><span class="ico">{i}</span><b>{n}</b></button>' for k, (i, n) in WHO.items() if k in seen)
     return (changes(d.get("news"), today) + f'<h2>Що вас стосується?</h2><p>Натисніть, і лишиться тільки потрібне.</p><div class="g3" data-js hidden>{who}</div>' + out +
-            '<article class="lead bad"><span class="ico">🛑</span><b class="big">Обережно, шахраї</b><p>Держава не просить переказати гроші, щоб отримати виплату. Нікому не кажіть код із SMS, CVV і PIN картки. '
+            play.block("vyplaty") + '<article class="lead bad"><span class="ico">🛑</span><b class="big">Обережно, шахраї</b><p>Держава не просить переказати гроші, щоб отримати виплату. Нікому не кажіть код із SMS, CVV і PIN картки. '
             "Не заходьте в банк чи Дію за посиланням із повідомлення.</p></article>" +
             f'<h2>Не знаєте, куди звернутися?</h2><p>Порадять безкоштовно.</p><article>{rows(ph["pg1"], "Урядова", "Пенсійний", "ЦНАП")}{rows(ph["pg2"], "Правова")}</article>')
 
@@ -362,7 +363,7 @@ def oholoshennia(nj, today, ph):
     add = (f'<article class="lead"><span class="ico">📌</span><b class="big">Подати оголошення</b><p>Безкоштовно, через нашого бота в Telegram. Без адреси й телефону: люди відповідають через бота, їхні повідомлення бачите тільки ви.</p>'
            f'<p><a class="btn" href="{BOT}ogo" target="_blank" rel="noopener">Подати оголошення</a></p></article>')
     if not xs:
-        return (add + "<h2>Оголошень поки немає</h2><p>Будьте першими. Натисніть, і побачите приклад.</p>" + samples(notices.KINDS) + HOW + RULES)
+        return (add + "<h2>Оголошень поки немає</h2><p>Будьте першими. Натисніть, і побачите приклад.</p>" + samples(notices.KINDS) + HOW + play.block("oholoshennia") + RULES)
     ks = [(k, sum(x["k"] == k for x in xs)) for k in notices.KINDS]
     out = add + (f'<div class="g{sum(n > 0 for _, n in ks)}" data-js hidden>' + "".join(f'<button type="button" class="box" data-k="{k}" aria-pressed="false"><span class="ico">{notices.KINDS[k][0]}</span><b>{E(notices.KINDS[k][1])}</b><small>{n}</small></button>' for k, n in ks if n) + "</div>" if sum(n > 0 for _, n in ks) > 1 else "")
     for k, (ic, n) in notices.KINDS.items():
@@ -371,7 +372,7 @@ def oholoshennia(nj, today, ph):
             out += f'<section data-g="{k}"><h2>{ic} {E(n)}</h2><p>{len(mine)} на сайті.</p>' + "".join(
                 f'<article class="note" id="o{int(x["id"])}"><p>{E(x["t"])}</p><p class="when">{day(x["d"])}</p>'
                 f'<div class="row"><a href="{BOT}og_{int(x["id"])}" target="_blank" rel="noopener">Відповісти через бота</a></div></article>' for x in mine) + "</section>"
-    return out + HOW + RULES
+    return out + HOW + play.block("oholoshennia") + RULES
 
 
 def retsepty(nj, today, ph):
@@ -480,7 +481,7 @@ def page(key, nj, today, ph, links):
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 {misto.THEME}
 <style>
-{CSS}{CSS_OF[key]}</style>
+{CSS}{CSS_OF[key]}{play.CSS + play.CSS_OF.get(key, "") + (play.VOLT_CSS if key == "svitlo" else "") if key in play.TRY else ""}</style>
 </head>
 <body class="k-{key}"{live}>
 <header><div>{look.HOME}
@@ -495,7 +496,7 @@ def page(key, nj, today, ph, links):
 </main>
 {look.live(key)}
 {look.BAR}
-<script>{look.BASE_JS}{JS_OF[key] if key != "transport" or 'id="mine"' in body else ""}{JS if live else ""}</script>
+<script>{look.BASE_JS}{JS_OF[key] if key != "transport" or 'id="mine"' in body else ""}{JS if live else ""}{";" + play.JS + (play.VOLT_JS if key == "svitlo" else "") if key in play.TRY else ""}</script>
 </body>
 </html>
 """)
