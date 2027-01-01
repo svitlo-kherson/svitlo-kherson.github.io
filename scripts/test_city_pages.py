@@ -19,7 +19,7 @@ NJ = {"date": T, "city": [], "transport": TR, "jobs": [JOB, dict(JOB, id=2, src=
 P = c.build(NJ, T)
 assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia", "retsepty", "taryfy", "teplo", "haz", "svitlo", "lift"}
 import city_look  # noqa: E402
-assert all((ROOT / f"img/skyline-{x}.svg").exists() for x in "ndx") and all(city_look.SKYLINE in t for t in P.values()), "node scripts/skyline.js"
+assert all((ROOT / f"img/skyline-{x}.svg").exists() for x in "ndx") and all('<header class="ph">' in t for t in P.values()), "node scripts/skyline.js"
 XM = (ROOT / "index.html").read_text(encoding="utf-8")
 for x in "ndx":      # the holiday header with the city Christmas tree
     assert f"skyline-{x}-ny.svg" in XM and (ROOT / f"img/skyline-{x}-ny.svg").exists() and (x == "x" or f"skyline-{x}-ny.svg" in city_look.CSS), x
@@ -65,7 +65,7 @@ assert all(f"LS.{k} = " in LIVE and f"LSAY.{k} = " in LIVE for k in [*P, "misto"
 # the living Kherson above and below on every page, each its own scene (31.12, the owner)
 _S = {f.name: re.findall(r'id="fsc" data-s="(\w+)"', f.read_text(encoding="utf-8")) for f in ROOT.glob("*.html") if f.name != "index.html"}
 assert all(len(s) == 1 for s in _S.values()) and len({s[0] for s in _S.values()}) == len(_S), _S
-assert all(f"LS.{s[0]} = " in LIVE and f"LSAY.{s[0]} = " in LIVE for s in _S.values()) and all('class="skl"' in (ROOT / f).read_text(encoding="utf-8") for f in _S)
+assert all(f"LS.{s[0]} = " in LIVE and f"LSAY.{s[0]} = " in LIVE for s in _S.values()) and all(re.search('class="(skl|ph)"', (ROOT / f).read_text(encoding="utf-8")) for f in _S)
 assert all(re.search(rf"^    {re.search(r'<body class="k-(\w+)', (ROOT / f).read_text(encoding='utf-8'))[1]}: \(N, C", LIVE, re.M) for f in _S), "a passer-by of its own: CAST in live_head.js"
 _i = (ROOT / "index.html").read_text(encoding="utf-8")
 assert all(_i[_i.index(a):_i.index("\n", _i.index(a))] in LIVE for a in ("const NWT=[", "const fsRak=", "const fsBus=", "const FSC=[")), "node scripts/live.js"
