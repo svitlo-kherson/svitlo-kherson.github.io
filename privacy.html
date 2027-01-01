@@ -88,7 +88,7 @@ button.box,button.chip{cursor:pointer}.chips{display:flex;flex-wrap:wrap;justify
 .chip{min-height:46px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:17px;font-weight:600;line-height:1.2}.chip small{font-size:15px;opacity:.75}
 [aria-pressed=true].chip,[aria-pressed=true].box{background:linear-gradient(135deg,var(--c),var(--c2));border-color:transparent;color:#fff}[aria-pressed=true].box small{color:#fff}
 .fold{background:var(--card);border:2px solid var(--line);border-radius:18px;margin:10px 0;padding:0 14px;scroll-margin-top:12px}.fold>summary{display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 0;color:var(--ink);list-style:none;text-align:left}.fold>summary::-webkit-details-marker{display:none}
-.fold>summary>span:not(.ico){flex:1;min-width:0;line-height:1.25;font-size:19px}.fold>summary small{display:block;font-size:16px;font-weight:400;color:var(--mute);margin-top:2px}.fold>summary::after{content:"";flex:none;width:11px;height:11px;margin:0 6px 6px 0;border:solid var(--mute);border-width:0 3px 3px 0;transform:rotate(45deg);transition:transform .2s}.fold[open]>summary::after{transform:rotate(-135deg);margin:6px 6px 0 0}
+.fold>summary>span:not(.ico){flex:1;min-width:0;line-height:1.25;font-size:19px}.fold>summary small{display:block;font-size:16px;font-weight:400;color:var(--mute);margin-top:2px}.fold>summary::after{content:"";flex:none;width:34px;height:34px;margin:0 2px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.500l6 6 6-6'/%3E%3C/svg%3E") 50%/22px no-repeat,linear-gradient(135deg,var(--c2),var(--c));transition:transform .2s}.fold[open]>summary::after{transform:rotate(180deg)}
 .fold[open]{border-color:var(--c2)}.fold[open]>summary{border-bottom:1px solid var(--line)}.fold:target{outline:4px solid #ffd21f}.fold>.in{padding:12px 0 14px}.fold>.in>.tl:first-child{border-top:0}.fold>.in>p{margin:0}.fold ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.fold li{padding:10px 12px;border-radius:12px;background:var(--bg);line-height:1.4}.fold ul+.tl{margin-top:8px;border-top:0}
 .fold .tag{display:table;margin-top:5px;padding:2px 10px;border-radius:999px;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;font-size:16px;font-weight:700}.fold .tag.no{background:var(--line);color:var(--ink)}
 .find{width:100%;min-height:56px;padding:8px 18px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:center}.find::placeholder{color:var(--mute);opacity:1}.none{margin:16px 0;color:var(--mute)}
@@ -98,8 +98,8 @@ button.box,button.chip{cursor:pointer}.chips{display:flex;flex-wrap:wrap;justify
 /* 31.12, власник: «строго отцентровано». Кружок ліворуч, така сама порожня ширина праворуч, підпис рівно посередині */
 .tl,article>.tl:first-child,article>.tl:last-child{text-align:center;gap:8px}.tl strong{text-align:center}.tl :is(b,small){text-wrap:balance}.tl::after{content:"";flex:none;width:50px}
 .big .tl{flex-direction:column}.big .tl::after{display:none}.big .tl>span{flex:none}
-.fold>summary{text-align:center}.fold>summary>span:not(.ico){text-wrap:balance}.fold>summary::after,.fold[open]>summary::after{margin-left:13px;margin-right:14px}@media(max-width:370px){.big .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.big .g2 .box{padding-inline:3px;font-size:15px}.big .g2 .box small{font-size:13px;overflow-wrap:anywhere}}@media(max-width:420px){.big .g3 .box small{font-size:12.5px}}.fold .tag{margin-inline:auto;border-radius:14px;text-wrap:balance}
-.big .fold>summary::after,.big .fold[open]>summary::after{margin-left:6px;margin-right:6px}
+.fold>summary{text-align:center}.fold>summary>span:not(.ico){text-wrap:balance}@media(max-width:370px){.big .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.big .g3>:last-child:nth-child(odd){grid-column:1/-1}.big .g2 .box{padding-inline:3px;font-size:15px}.big .g2 .box small{font-size:13px;overflow-wrap:anywhere}}@media(max-width:420px){.big .g3 .box small{font-size:12.5px}}.fold .tag{margin-inline:auto;border-radius:14px;text-wrap:balance}
+.big .fold>summary::after{margin:0}
 [hidden]{display:none!important}
 h2{margin-top:26px}main{padding-bottom:4px}.end{margin-top:20px;padding-top:0}.end h2,.old-k h2{margin-top:16px}.end p{margin:12px 0 0}.end h2+p{margin-top:0}
 body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(2,minmax(0,430px));justify-content:center;gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--line);transition:transform .25s,visibility .25s}.bar.h{transform:translateY(100%);visibility:hidden}
@@ -120,46 +120,37 @@ main>p{margin:14px 0}main>ul{list-style:none;margin:12px 0;padding:0;display:gri
 </head>
 <body class="k-privacy">
 <header><div><a class="back" href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg>На головну</a>
-<h1>Політика конфіденційності</h1><p>«Світло Херсон». Діє з&nbsp;29&nbsp;грудня 2026&nbsp;року.</p></div><div class="skl" aria-hidden="true"></div></header>
+<h1>Політика конфіденційності</h1><p>«Світло Херсон». Оновлено 1&nbsp;січня 2027&nbsp;року.</p></div><div class="skl" aria-hidden="true"></div></header>
 <main>
-<p>«Світло Херсон» — безкоштовний неофіційний сервіс із графіком відключень світла в Херсоні. Тут описано, які дані використовують сайт, Telegram-бот і наші сторінки у Facebook та Viber. Ми не продаємо дані й не показуємо реклами.</p>
-
-<h2>Сайт</h2>
-<ul>
+<h2>Коротко</h2><p>Головне за пів хвилини.</p>
+<div class="g2"><div class="box"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 19a4 4 0 0 0-8 0"/><path d="M16 10h2"/><path d="M16 14h2"/><circle cx="9" cy="12" r="3"/><rect x="2" y="5" width="20" height="14" rx="2"/></svg></span><span><b>Без реєстрації</b> <small>імені й телефону не просимо</small></span></div><div class="box"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span><b>Ваша адреса</b> <small>збережена лише у вашому телефоні</small></span></div><div class="box"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg></span><span><b>Не продаємо</b> <small>і не показуємо реклами</small></span></div><div class="box"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span><b>Можна стерти</b> <small>нижче написано як</small></span></div></div>
+<h2>Докладно</h2><p>Натисніть на розділ, і він відкриється.</p>
+<details class="fold"><summary><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></svg></span><span>Сайт<small>адреси, пошук, місцезнаходження</small></span></summary><div class="in"><ul>
 <li><b>Реєстрації немає.</b> Ім'я, телефон чи пошту сайт не просить. Власних cookies не ставить.</li>
 <li><b>Збережені адреси, назви, які ви їм дали, й налаштування</b> лежать у пам'яті вашого браузера. Щоб їх стерти, очистьте дані сайту в браузері.</li>
 <li><b>Пошук адреси</b> працює у вашому браузері. Якщо адреси немає у графіку, введений текст може бути надісланий до OpenStreetMap, щоб знайти сусідні будинки.</li>
 <li><b>Місцезнаходження</b> сайт дізнається, лише коли ви натиснули кнопку пошуку своєї адреси й дали дозвіл. Координати надсилаються картографічним службам OpenStreetMap (Nominatim, Overpass) і Photon, щоб визначити вулицю. Ми їх не зберігаємо.</li>
 <li><b>Статистика.</b> Лічильник GoatCounter рахує відвідування, натискання кнопок і відповіді «є світло / немає» за підчергою. Якщо пошук не знайшов вулицю, туди передається її назва без номера будинку, щоб ми виправили пошук.</li>
-</ul>
-
-<h2>Telegram-бот і чат</h2>
-<ul>
+</ul></div></details>
+<details class="fold"><summary><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></svg></span><span>Telegram-бот і чат<small>сповіщення, повідомлення, оголошення</small></span></summary><div class="in"><ul>
 <li><b>Сповіщення.</b> Якщо ви підписалися, зберігаємо зашифрований номер чату, ваші підчерги й налаштування.</li>
-<li><b>Повідомлення «немає світла» / «є світло».</b> Зберігаємо підчергу, час і код замість вашого Telegram-ID. Для підрахунку такі повідомлення діють не довше трьох годин. На сайті видно лише загальну кількість.</li>
+<li><b>Повідомлення «немає світла» / «є світло».</b> Зберігаємо підчергу, час і код замість вашого Telegram-ID. Для підрахунку такі повідомлення діють не довше трьох годин. На сайті видно лише слова «кілька» чи «багато», без чисел.</li>
 <li><b>Ваша підчерга в чаті.</b> Коли ви пишете в чаті «5.1 немає світла», бот запам'ятовує підчергу на 30 днів, щоб наступного разу вистачило слова «нема». Зберігаємо її зашифровано, з кодом замість Telegram-ID. Команда /vidpys у боті це стирає.</li>
 <li><b>Кнопки «Допомогло» і «Не те»</b> під відповідями бота: рахуємо лише кількість натискань за темою. Хто натиснув і що писав, не зберігаємо.</li>
 <li><b>Відповіді про будинки, вулиці й комунальні проблеми</b> можуть зберігатися разом із таким самим кодом, без імені.</li>
 <li><b>Ваші повідомлення боту чи в чаті</b>, зокрема через кнопку «Написати адміністратору», може отримати в Telegram адміністратор сервісу разом з ім'ям та @іменем користувача, щоб відповісти або виправити помилку. Лист адміністратору зберігаємо зашифрованим, доки на нього не відповіли, але не довше ніж 30 днів.</li>
 <li><b>Оголошення</b>: на сайті видно лише текст, який ви самі надіслали і який пройшов перевірку, без імені й контактів. Хто автор, зберігається зашифровано. Відповіді на оголошення бот передає автору й у файлах не зберігає. Прибрати оголошення можна кнопкою в боті, але його текст може лишитися в історії змін.</li>
 <li><b>Службові файли бота</b> лежать у відкритому сховищі GitHub. Імен і текстів повідомлень там немає, а номери чатів зашифровані. Старі версії файлів можуть залишатися в історії змін.</li>
-</ul>
-
-<h2>Facebook і Viber</h2>
-<p>Наш застосунок Meta публікує дописи на сторінці «Світло Херсон» у Facebook. Входу через Facebook на сайті немає, і даних вашого профілю застосунок не збирає. Коментарі, вподобання й повідомлення на сторінці обробляє Facebook за своїми правилами. Так само Viber обробляє дані підписників каналу.</p>
-
-<h2>Інші служби</h2>
-<p>Коли ви відкриваєте сайт, ваш браузер звертається до GitHub Pages (сайт), Google Fonts (шрифт), GoatCounter (статистика) та Open-Meteo (погода). Вони, як і картографічні служби, технічно бачать вашу IP-адресу й мають власні правила. Донати приймає monobank на своїй сторінці: даних вашої картки ми не бачимо.</p>
-
-<h2>Як видалити свої дані</h2>
-<ul>
+</ul></div></details>
+<details class="fold"><summary><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span><span>Facebook і Viber<small>сторінка й канал</small></span></summary><div class="in"><p>Наш застосунок Meta публікує дописи на сторінці «Світло Херсон» у Facebook. Входу через Facebook на сайті немає, і даних вашого профілю застосунок не збирає. Коментарі, вподобання й повідомлення на сторінці обробляє Facebook за своїми правилами. Так само Viber обробляє дані підписників каналу.</p></div></details>
+<details class="fold"><summary><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span><span>Інші служби<small>шрифт, погода, статистика, донати</small></span></summary><div class="in"><p>Коли ви відкриваєте сайт, ваш браузер звертається до GitHub Pages (сайт), Google Fonts (шрифт), GoatCounter (статистика) та Open-Meteo (погода). Вони, як і картографічні служби, технічно бачать вашу IP-адресу й мають власні правила. Донати приймає monobank на своїй сторінці: даних вашої картки ми не бачимо.</p></div></details>
+<details class="fold"><summary><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span>Як видалити свої дані<small>на сайті й у боті</small></span></summary><div class="in"><ul>
 <li><b>На сайті:</b> очистьте дані сайту svitlo-kherson.github.io у браузері.</li>
 <li><b>У боті:</b> вимкніть сповіщення командою /vidpys або кнопкою «Вимкнути все» в налаштуваннях. Запис про підписку буде видалено з поточних даних.</li>
 <li><b>Інше:</b> напишіть боту <a href="https://t.me/svitlokherson_bot">@svitlokherson_bot</a>, що саме видалити.</li>
-</ul>
-
-<h2>Зміни й питання</h2>
-<p>Якщо правила зміняться, ми оновимо цю сторінку й дату вгорі. Питання пишіть боту <a href="https://t.me/svitlokherson_bot">@svitlokherson_bot</a>.</p>
+</ul></div></details>
+<details class="fold"><summary><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span><span>Зміни й питання<small>куди написати</small></span></summary><div class="in"><p>Якщо правила зміняться, ми оновимо цю сторінку й дату вгорі. Питання пишіть боту <a href="https://t.me/svitlokherson_bot">@svitlokherson_bot</a>.</p></div></details>
+<p>«Світло Херсон» — безкоштовний неофіційний сервіс із графіком відключень світла в Херсоні. Тут описано, які дані використовують сайт, Telegram-бот і наші сторінки у Facebook та Viber. Ми не продаємо дані й не показуємо реклами.</p>
 </main>
 <p class="fsay" id="fsay" aria-live="polite"></p><div class="fsc" id="fsc" data-s="kruchi" aria-hidden="true"></div><script src="city-live.js" defer></script>
 <div class="bar" id="bar"><a href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg>На головну</a><a href="#" class="up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>Вгору</a></div>
