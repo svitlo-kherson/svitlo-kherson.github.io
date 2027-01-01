@@ -87,7 +87,7 @@ def check(pw, url, label, **ctx):
     (ok if cards == nq else bad)(f"розклад усіх черг: {cards} карток з {nq}")
     one = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),o=document.getElementById('one');return [o.innerText.trim(),r('#one').bottom<=r('#st').top,!r('#newsw').height||r('#nowc').bottom<=r('#newsw').top+1||innerWidth>=1000,r('#nowc').bottom<=r('#mistow').top+1]})()")
     (ok if all(one[1:]) and (one[0] or pg.evaluate("document.documentElement.classList.contains('accon')")) else bad)(f"спершу світло: відповідь, пошук, будинки, місто ({one[0][:60]!r})")
-    hi = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),h=r('#hi .hc2');return h.height>30&&h.top>=r('.go').bottom&&(innerWidth>=1000||h.bottom<=r('#nowc').top+14)})()")
+    hi = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),h=r('#hi .sup');return h.height>30&&h.top>=r('.go').bottom&&(innerWidth>=1000||h.bottom<=r('#nowc').top+14)})()")
     (ok if hi else bad)("«Підтримати» одразу під пошуком, перед будинками")
     wish = pg.inner_text("#wish").strip()
     (ok if wish else bad)("побажання в шапці")
