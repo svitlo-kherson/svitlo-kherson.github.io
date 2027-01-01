@@ -5,7 +5,7 @@ is about, with the buttons «Відповісти» and «Заблокувати
 A letter waits in /cherga until it is answered, closed with «Закрити» or KEEP days old; QUICK — ready answers, one tap sends them.
 bot.json → "lt" (encrypted, bot.PRIVATE): {"w": {person: since when the bot waits for the text}, "n": {person: [day, letters]}, "ban": [persons],
 "q": {number: {"c": ID encrypted, "h": person, "nm": name, "t": text, "at": when, "chk": 1 — «Перевіримо» was sent}}}
-"p": {person: [text, when]} — what the bot answered itself (LIGHT_SELF, NEWS_SELF), kept a day for «Все одно надіслати».
+"p": {person: [text, when]} — what the bot answered itself (LIGHT_SELF, NEWS_SELF, _drop_sub), kept a day for «Все одно надіслати».
 Buttons: lt:s — send that text to the administrator all the same, lt:w — write (once more), lt:x — cancel; for the administrator lt:r:ID — answer, lt:b:ID / lt:u:ID — block / unblock (ID encrypted),
 lt:d:N — close, lt:q:N:K — a ready answer."""
 import datetime
@@ -27,6 +27,8 @@ ASKS_LIGHT = re.compile(r"(?<!\w)(?:де|где|коли|когда|чому|п�
                         r"(?<!\w)(?:коли|когда)\s+(?:вже\s+|уже\s+)?(?:дадуть|дадут|увімкн|ввімкн|включ)", re.I)
 # about the site, the bot or the schedule itself: that is for the administrator
 OURS = re.compile(r"(?<!\w)(?:сайт|бот|додат|прилож|помил|ошиб|неправ|невірн|неверн|не\s+збіга|не\s+совпад|чат|канал|груп|підпис|подпис|сповіщ|уведом|реклам|адмін|админ|донат|кнопк)", re.I)
+# 01.01: «В мене не 5.2», «прибрати 5.2» written as a letter: the bot does it itself. About the site, a mistake or a message: for the administrator
+NOT_DROP = re.compile(r"(?<!\w)(?:сайт|помил|ошиб|неправ|невірн|неверн|канал|чат|груп|графік|график|повідомлен|сообщен|оголошен|объявлен|комент|виправ|исправ)", re.I)
 B = lambda text, data: {"text": text, "callback_data": data}  # noqa: E731
 CANCEL = {"inline_keyboard": [[B("✕ Скасувати", "lt:x")]]}
 WRITE = {"inline_keyboard": [[B("✍️ Адміністратору", "lt:w")]]}
@@ -118,6 +120,18 @@ def _answer_light(st, msg, chat, h, text):
     _hold(st, chat, h, text, "Потрібен саме адміністратор? Натисніть «Все одно надіслати».")
 
 
+def _drop_sub(st, msg, chat, h, text):
+    """A wish to take a підчерга out of the notifications. True — done (or the bot showed the buttons)."""
+    import bot
+    uid = msg["from"]["id"]
+    if len(text.split()) > 20 or NOT_DROP.search(text) or bot.helpme.hot(text):
+        return False
+    if not bot.drop_answer(st, chat, uid, text) and not (len(text.split()) <= 8 and bot.notsub_answer(st, msg, chat, uid, text)):
+        return False
+    _hold(st, chat, h, text, "Потрібен саме адміністратор? Натисніть «Все одно надіслати».")
+    return True
+
+
 def private(st, msg):
     """A private message. True — it was a letter (or the wish to write one) and is answered."""
     import bot
@@ -149,6 +163,8 @@ def private(st, msg):
         return True
     drop(st, h)
     if banned(st, h):
+        return True
+    if _drop_sub(st, msg, chat, h, text):
         return True
     if _light(text):
         _answer_light(st, msg, chat, h, text)
