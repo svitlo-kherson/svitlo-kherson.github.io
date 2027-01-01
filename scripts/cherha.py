@@ -15,7 +15,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import city_look as look  # noqa: E402
 import city_pages  # noqa: E402
 import misto  # noqa: E402
-import photos  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "cherha"
@@ -114,7 +113,8 @@ def page(url, title, h1, desc, sub, body):
 </head>
 <body class="k-svitlo">
 {look.top()}
-{photos.header("cherha", E(h1), E(sub))}
+<header><div>
+<h1>{E(h1)}</h1><p>{E(sub)}</p></div>{look.SKYLINE}</header>
 <main>
 {body}
 <h2>Ще корисне</h2>

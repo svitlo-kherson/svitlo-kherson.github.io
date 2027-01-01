@@ -275,8 +275,8 @@ def sky_check(pw, url):
         pg.wait_for_timeout(500)
         if not pg.evaluate("document.querySelectorAll('#fsc .fm').length>2&&!/NaN|undefined/.test(document.getElementById('fsc').innerHTML)&&document.getElementById('fsay').textContent.length>9"):
             bad(f"жива картина внизу {u}: не намалювалась")
-        if pg.evaluate("(i=>i.complete&&i.naturalWidth)(document.querySelector('header.ph>img'))") != 960:
-            bad(f"фото в шапці {u}: не завантажилось")
+        if pg.evaluate("document.querySelector('.skl').getBoundingClientRect().width") < 1300:
+            bad(f"місто в шапці {u}: не на всю ширину")
     pg = b.new_page(viewport={"width": 384, "height": 800})
     pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
     pg.goto(url, wait_until="load")
