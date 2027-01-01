@@ -95,7 +95,7 @@ if "пишуть сусіди" in txt or "немає до 18:00" not in txt:
     bad.append(("one neighbour is not enough", txt.splitlines()[2]))
 st2["reports"] += [{"u": u, "s": "6.2", "off": False, "t": int(ts - 300)} for u in "bc"]
 txt = bot.light_board_text(st2, now)
-if "пишуть сусіди" not in txt or "(3)" not in txt:
+if "пишуть сусіди" not in txt or "(3)" in txt:
     bad.append(("three neighbours are seen on the board", txt.splitlines()[2]))
 st3 = {"reports": [{"u": u, "s": "6.2", "off": False, "t": int(ts - 3 * 3600 + i)} for i, u in enumerate("ab")]}
 if "пишуть сусіди" in bot.light_board_text(st3, now):

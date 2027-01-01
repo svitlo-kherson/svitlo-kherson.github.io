@@ -3119,7 +3119,7 @@ function find0(){ans.querySelectorAll('.fixn').forEach(x=>x.remove());
     if(sameD){groups('Ваш будинок записаний у '+(uq.length===2?'двох':uq.length)+' підчергах','Херсонобленерго записало будинок № '+hv+' і в '+uq.map(h=>h.sub||h.q).join(', і в ')+'. Яка з них ваша — видно з того, коли у вас зникає світло. Порівняйте з годинами нижче і натисніть свою, потім «Запам\u2019ятати адресу». Не впевнені — подзвоніть (0552) 48\u201106\u201120.',ok,false,true);
       /* 👥 neighbours from this very house already told the bot which one is theirs (3+ people) */
       const nh2=window.REP&&REP.houses&&REP.houses[houseKey(hits,hv)],m2=ans.querySelector('.msg'),r2=nh2&&uq.find(h=>(h.sub||String(h.q))===nh2[0]);
-      if(r2&&m2&&m2.querySelector('h2')){m2.querySelector('h2').insertAdjacentHTML('afterend',`<div class="guess"><p>👥 Сусіди з цього будинку підказали: <b>підчерга ${esc(nh2[0])}</b> (${+nh2[1]} ${+nh2[1]<5?'людини':'людей'}).</p><button type="button" class="btn gbt gbn">Показати графік ${esc(nh2[0])} ›</button></div>`);
+      if(r2&&m2&&m2.querySelector('h2')){m2.querySelector('h2').insertAdjacentHTML('afterend',`<div class="guess"><p>👥 Сусіди з цього будинку підказали: <b>підчерга ${esc(nh2[0])}</b>.</p><button type="button" class="btn gbt gbn">Показати графік ${esc(nh2[0])} ›</button></div>`);
         m2.querySelector('.gbn').onclick=()=>{bigAnswer({...r2,num:hv,guess:'за підказкою сусідів з вашого будинку'});ans.scrollIntoView({behavior:'smooth',block:'start'})}}}
     else{/* 27.12: 40% of searches ended in a list — mostly «є і в Херсоні, і в селі». Almost everyone here is from the city: show the
          city answer at once and keep the village as one tap below it */
@@ -3148,8 +3148,8 @@ function find0(){ans.querySelectorAll('.fixn').forEach(x=>x.remove());
   if(!guess&&!nh)nearBox(msg,st.value.trim(),hv);
   if(gH&&!nh){msg.querySelector('h2').insertAdjacentHTML('afterend',gH);const b=msg.querySelector('.gbt');if(b)b.onclick=()=>{bigAnswer({...guess.row,num:hv,guess:guess.why});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
   /* 👥 neighbours from this very house told the bot their підчерга (3+ people) */
-  if(nh){const [nsub,nn]=nh,row=hits.find(x=>x.sub===nsub)||hits[0];
-    msg.querySelector('h2').insertAdjacentHTML('afterend',`<div class="guess"><p>👥 Сусіди з цього будинку підказали: <b>підчерга ${esc(nsub)}</b> (${+nn} ${+nn<5?'людини':'людей'}).</p><button type="button" class="btn gbt gbn">Показати графік ${esc(nsub)} ›</button></div>`);
+  if(nh){const [nsub]=nh,row=hits.find(x=>x.sub===nsub)||hits[0];
+    msg.querySelector('h2').insertAdjacentHTML('afterend',`<div class="guess"><p>👥 Сусіди з цього будинку підказали: <b>підчерга ${esc(nsub)}</b>.</p><button type="button" class="btn gbt gbn">Показати графік ${esc(nsub)} ›</button></div>`);
     msg.querySelector('.gbn').onclick=()=>{bigAnswer({...row,sub:nsub,q:+nsub.split('.')[0],num:hv,guess:'за підказкою сусідів з вашого будинку'});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
   /* ✋ the person knows their підчерга: the bot gets this address and shows its «У мене 1.3» buttons; three neighbours agree — everybody gets it */
   msg.querySelector('.opts').insertAdjacentHTML('afterend',`<div class="hvote"><p>Знаєте свою підчергу точно (наприклад, з рахунку чи від Херсонобленерго)? Скажіть боту — і сусідам з вашого будинку він її підкаже.</p>
@@ -3195,10 +3195,9 @@ window.drawWeek=()=>{const el=document.getElementById('wkl'),w=window.REP&&windo
 /* 👥 what neighbours of this підчерга told the bot during the last hour (reports.json: counts only, no personal data) */
 function nbStrong(sub,offNow){const x=repOf(sub);return !offNow&&!!x&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)}
 function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)return'';
-  const ppl=n=>`${n} ${n%10===1&&n%100!==11?'людина':n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?'людини':'людей'}`;
-  const parts=[x.off?`🔌 ${ppl(x.off)} — немає світла`:'',x.on?`💡 ${ppl(x.on)} — світло є`:''].filter(Boolean).join(' · ');
+  const say=!x.on?'🔌 світла немає':!x.off?'💡 світло є':x.off>2*x.on?'🔌 майже всі — світла немає':x.on>2*x.off?'💡 майже всі — світло є':'пишуть по-різному';   /* 01.01: no numbers and no minutes, in words only */
   const strong=nbStrong(sub,offNow);   /* the same rule as «Світла немає не за графіком»: likely an accident */
-  return `<p class="nbr${strong?' warn':''}">${strong?`<b>⚠️ Схоже, у ${esc(sub)} ${x.after?`світло не повернули після ${esc(x.after)}`:x.soon?`світло вимкнули раніше: мали ${ob(esc(x.soon))}`:'немає світла не за графіком'}.</b> Аварійна: <a href="tel:+380552480620">(0552)&nbsp;48-06-20</a><br>`:''}👥 Сусіди з підчерги <b>${esc(sub)}</b> ${(window.REP.window||60)>=60?'за останню годину':`за останні ${+window.REP.window} хв`}:<br>${parts}${x.last?` <small>(востаннє ${ob(esc(x.last))})</small>`:''}</p>`}
+  return `<p class="nbr${strong?' warn':''}">${strong?`<b>⚠️ Схоже, у ${esc(sub)} ${x.after?`світло не повернули після ${esc(x.after)}`:x.soon?`світло вимкнули раніше: мали ${ob(esc(x.soon))}`:'немає світла не за графіком'}.</b> Аварійна: <a href="tel:+380552480620">(0552)&nbsp;48-06-20</a><br>`:''}👥 Сусіди з підчерги <b>${esc(sub)}</b> ${(window.REP.window||60)>=60?'за останню годину':`за останні ${+window.REP.window} хв`}:<br>${say}</p>`}
 /* the same key as the bot's house_key(): «бериславське|2Б» — the street as the file writes it (plain names before corners) */
 function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace(/\s*\(.*?\)/g,''));const plain=names.filter(n=>!n.includes('/'));const pool=plain.length?plain:names;
   const cnt={};for(const n of pool)cnt[n]=(cnt[n]||0)+1;let best='',bn=0;for(const n of Object.keys(cnt).sort())if(cnt[n]>bn){best=n;bn=cnt[n]}
@@ -4191,7 +4190,7 @@ function safePower(t,n){const w=gridFree(String(t||'').replace(/^[^\p{L}\d]+/u,'
 function accLine(sub,offNow){if(offNow||!sub||!window.accOff||!window.accOff(String(sub).split('.')[0]))return'';
  return `<p class="accl"><b>⚡ Зараз аварійні відключення</b>Світла може не бути, навіть коли за графіком воно є. Немає світла? 📞 <a href="tel:1549">1549</a> або <a href="tel:+380552480620">(0552) 48-06-20</a></p>`}
 function repLine(sub,offNow){const x=repOf(sub);if(!x||offNow||x.off<REPMIN||x.off<=x.on)return'';
- return `<p class="pwn rep">🔌 <b>Схоже, у підчерзі ${esc(sub)} немає світла не за графіком.</b> За останню ${(window.REP.window||60)>=60?'годину':(window.REP.window+' хв')} про це повідомили ${x.off} ${x.off%10>=2&&x.off%10<=4&&(x.off%100<10||x.off%100>20)?'людини':'людей'} (востаннє ${ob(esc(x.last))}).</p>`}
+ return `<p class="pwn rep">🔌 <b>Схоже, у підчерзі ${esc(sub)} немає світла не за графіком.</b> За останню ${(window.REP.window||60)>=60?'годину':(window.REP.window+' хв')} про це написали багато сусідів.</p>`}
 /* «Графік і насправді» — how the schedule came true this week, from what neighbours wrote (reports.json → facts) */
 function times_(n){return n%10===1&&n%100!==11?'раз':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?'рази':'разів'}
 function factLine(sub){const f=window.REP&&window.REP.facts&&sub?window.REP.facts[sub]:null;if(!f)return'';const p=[];
@@ -4199,7 +4198,7 @@ function factLine(sub){const f=window.REP&&window.REP.facts&&sub?window.REP.fact
  if(f.acc)p.push(`аварій не за графіком\u00a0—\u00a0${f.acc}`);
  return p.length?`📊 За тиждень, зі слів сусідів: ${p.join(', ')}.`:''}
 function backLine(sub){const x=repOf(sub);if(!x||x.on<2||x.on<=x.off)return'';
- return `<div class="why">💡 <b>Сусіди пишуть, що світло вже є</b> (${x.on}) — можливо, відключення закінчилось раніше.</div>`}
+ return `<div class="why">💡 <b>Сусіди пишуть, що світло вже є</b> — можливо, відключення закінчилось раніше.</div>`}
 /* «Як у вас зараз?» — one tap on the site, no Telegram: a GoatCounter event «rep/off/5.3» (kind and підчерга — nothing about the
    person; GoatCounter counts them per hour); the bot reads them every 2 minutes and counts them with the neighbours' reports. One phone — once per
    підчерга in 30 minutes (it can still change its answer) */

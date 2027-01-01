@@ -27,7 +27,7 @@ STREET = "Шмуцбергська"
 
 # 1) a file from before the encryption: read as it is, saved without streets, every count kept
 a, b = bot.who(1), bot.who(2)
-old = {"offset": 5, "reports": [{"u": a, "s": "2.3", "off": True, "t": bot.time.time()}], "lrm": {"70": "2.3"}, "ask": {a: {"c": "x", "s": "2.3", "t": 1}}, "askn": {a: ["2026-12-31", 1]}, "gpend": {}, "mk": [], "sb": {a: {"c": "x", "s": ["2.3"]}},
+old = {"offset": 5, "reports": [{"u": a, "s": "2.3", "off": True, "t": bot.time.time()}], "lrm": {"70": "2.3"}, "ask": {a: {"c": "x", "s": "2.3", "t": 1}}, "askn": {a: ["2026-12-31", 1]}, "gpend": {}, "mk": [], "web": [], "acc": {}, "day": {"d": "2026-12-31", "n": 1}, "cv": {"mid": 1, "v": {a: ["2.3", True]}}, "sb": {a: {"c": "x", "s": ["2.3"]}},
        "missn": {"шмуцбергська": {"u": [a], "d": bot.datetime.datetime.now(bot.KYIV).date().isoformat(), "nk": "шмуцбергска"}},
        "lastmiss": {a: {"nk": "шмуцбергска", "t": 1.5}}, "learn": {"шмуцбергска": {STREET: [a]}}, "ren": {"шмуцбергска": {STREET: [a], "_d": "2026-12-22"}},
        "ut": {"water": {STREET: {"off": {a: 1}, "on": {}}}}, "hsp": {"c1": {"k": "шмуцбергська|1", "t": 1}},

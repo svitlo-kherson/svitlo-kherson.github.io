@@ -34,5 +34,5 @@ try:
 finally:
     bot.time.time = real
 out = json.loads(bot.OUT.read_text(encoding="utf-8"))["subs"]
-assert out == {"5.3": {"off": 6, "on": 0, "last": "00:05", "after": "24:00"}}, out
+assert out == {"5.3": {"off": 5, "on": 0, "last": "00:00", "after": "24:00"}}, out
 print("past the end ok")

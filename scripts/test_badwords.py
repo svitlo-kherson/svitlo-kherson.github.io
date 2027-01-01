@@ -53,7 +53,7 @@ u5 = [k["until_date"] for m, k in s5 if m == "restrictChatMember"][0]
 u6 = [k["until_date"] for m, k in s6 if m == "restrictChatMember"][0]
 if not (u6 - u5 > 5 * 86400 and abs((until - u5)) < 100):
     bad.append(("2nd insult: 7 days instead of 24h", u5, u6))
-calls, _ = say(9, "Перекопська 146 немає світла")
+calls, _ = say(9, "4.3 немає світла")
 if "deleteMessage" in calls or "restrictChatMember" in calls:
     bad.append(("ordinary message untouched", calls))
 calls, _ = say(1, "бля")             # an admin
