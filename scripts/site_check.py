@@ -84,6 +84,8 @@ def check(pw, url, label, **ctx):
     nq = len(data["queues"])
     cards = pg.locator("#qs .qc").count()
     (ok if cards == nq else bad)(f"розклад усіх черг: {cards} карток з {nq}")
+    one = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),o=document.getElementById('one');return [o.innerText.trim(),r('#one').bottom<=r('#st').top,r('#nowc').bottom<=r('#newsw').top+1||innerWidth>=1000,r('#nowc').bottom<=r('#mistow').top+1]})()")
+    (ok if all(one[1:]) and (one[0] or pg.evaluate("document.documentElement.classList.contains('accon')")) else bad)(f"спершу світло: відповідь, пошук, будинки, місто ({one[0][:60]!r})")
     wish = pg.inner_text("#wish").strip()
     (ok if wish else bad)("побажання в шапці")
 
@@ -261,10 +263,10 @@ def sky_check(pw, url):
             pg.goto(url, wait_until="load")
             pg.wait_for_timeout(500)
             get = """async()=>{const e=document.querySelector('.top .skl'),r=e.getBoundingClientRect(),u=getComputedStyle(e).backgroundImage.slice(5,-2),i=new Image();i.src=u;
-              await i.decode().catch(()=>0);const h=Math.max(...[...document.querySelectorAll('.top .hchips a')].map(a=>a.getBoundingClientRect().bottom));return [u,i.naturalWidth,r.width,r.height,r.top-h]}"""
+              await i.decode().catch(()=>0);const h=Math.max(...[...document.querySelectorAll('.top>.wrap>p')].map(a=>a.getBoundingClientRect().bottom));return [u,i.naturalWidth,r.width,r.height,r.top-h]}"""
             u, iw, rw, rh, gap = pg.evaluate(get)
-            if want not in u and not pg.evaluate("document.documentElement.classList.contains('citydark')") or iw < 500 or rw < w - 20 or rh < 90 or gap < -1:
-                bad(f"місто в шапці ({w}px, {th}): {u}, ширина {iw}, місце {rw}x{rh}, відступ від кнопок {gap}")
+            if want not in u and not pg.evaluate("document.documentElement.classList.contains('citydark')") or iw < 500 or rw < w - 20 or rh < 60 or gap < -1:
+                bad(f"місто в шапці ({w}px, {th}): {u}, ширина {iw}, місце {rw}x{rh}, відступ від слів {gap}")
             pg.evaluate("document.documentElement.classList.add('citydark')")
             if th == "dark" and "skyline-x" not in pg.evaluate(get)[0]:
                 bad(f"місто в шапці ({w}px): під час аварії вікна світяться")

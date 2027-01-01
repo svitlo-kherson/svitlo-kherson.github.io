@@ -3543,13 +3543,18 @@ function oneLine(ALL,city){const el=document.getElementById('one');if(!el)return
   if(o){const c=o.c==='un'?'un':o.c;put(`<div class="onew ${c}"><button type="button" class="one ${c}" id="onego"><small>Минулого разу: ${esc(nice(h))}</small><b>${o.h}</b>${o.s?`<span>${o.s}</span>`:''}</button><button type="button" class="onex" id="onex" aria-label="Забути цю адресу">✕</button></div>`);
    document.getElementById('onego').onclick=()=>{bigAnswer(h);ans.scrollIntoView({behavior:'smooth',block:'start'})};document.getElementById('onex').onclick=()=>{store.set(LAST,null);drawAll()};return}
   if(city||savedQ||mine.length)return put('');
-  const ids=Object.keys(ALL),off=ids.filter(i=>ALL[i].c==='off'),names=a=>{const q={};a.forEach(i=>(q[i[0]]=q[i[0]]||[]).push(i));const K=Object.keys(q),full=K.every(k=>q[k].length===ids.filter(i=>i[0]===k).length);return full?(K.length>1?'черги ':'черга ')+and(K):(a.length>1?'підчерги ':'підчерга ')+and(a)};
+  const ids=Object.keys(ALL),by=f=>ids.filter(i=>f(ALL[i])),off=by(o=>o.c==='off'),unk=by(o=>o.l==='unk'),may=by(o=>o.l==='may'),no=by(o=>o.l==='no'),
+    /* «черга 1 і підчерги 4.1, 4.2»: a whole черга by its number, the rest one by one */
+    names=a=>{const K=[...new Set(a.map(i=>i[0]))],W=K.filter(k=>ids.filter(i=>i[0]===k).every(i=>a.includes(i))),s=a.filter(i=>!W.includes(i[0]));
+     return[W.length?(W.length>1?'черги ':'черга ')+and(W):'',s.length?(s.length>1?'підчерги ':'підчерга ')+(W.length?s.join(', '):and(s)):''].filter(Boolean).join(' і ')},
+    box=(c,b,s,m)=>put(`<div class="one ${c} city"><b>${b}</b>${s?`<span>${s}</span>`:''}${m?`<small>${m}</small>`:''}</div>`),nb=no.length?`Сусіди пишуть, що немає і в ${and(no)}`:'';
   if(!ids.length)return put('');
-  if(off.length){const rest=ids.filter(i=>!off.includes(i)),ws=[...new Set(off.map(i=>ALL[i].s))],allOn=rest.every(i=>ALL[i].c==='on'),may=rest.every(i=>ALL[i].c==='on'||ALL[i].l==='may');
-   return put(`<div class="one off city"><b>Зараз без світла ${names(off)}</b>${ws.length===1&&ws[0]?`<span>${ws[0]}</span>`:''}${rest.length?`<small>${allOn?'В інших світло є':may?'В інших світло поки є':'Про інші номери дивіться нижче'}</small>`:''}</div>`)}
-  const un=ids.some(i=>ALL[i].c==='un'&&ALL[i].l!=='may'),may=ids.filter(i=>ALL[i].l==='may');
-  if(un)return put('<div class="one un city"><b>Точно поки невідомо</b><span>Знайдіть свою адресу або номер нижче</span></div>');
-  put(`<div class="one on city"><b>${may.length?'Світло поки є всюди':'Світло є в усіх чергах'}</b>${may.length?`<span>Можуть вимкнути ${names(may)}</span>`:''}</div>`)}
+  if(off.length){const rest=ids.filter(i=>!off.includes(i)),ws=[...new Set(off.map(i=>ALL[i].s))];
+   return box('off','Зараз без світла '+names(off),ws.length===1?ws[0]:'',nb||(!rest.length?'':rest.every(i=>ALL[i].c==='on')?'В інших світло є':unk.length?'Про інші номери дивіться нижче':'В інших світло поки є'))}
+  const n2=no.length?`Сусіди пишуть, що немає в ${and(no)}`:'';
+  if(unk.length)return box('un',unk.length===ids.length?'Точно поки невідомо':'Поки невідомо: '+names(unk),unk.length===ids.length?'Знайдіть свою адресу нижче':'В інших світло є за графіком',n2);
+  if(may.length)return box('on','Світло поки є','Можуть вимкнути '+names(may).replace(/черга /g,'чергу '),n2);
+  box('on',n2?'За графіком світло є в усіх чергах':'Світло є в усіх чергах',n2)}
 window.drawAllX=()=>drawAll();   /* for the code in other scopes (reports.json loader): one way to redraw the queues */
 function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=qState(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from,ann:annDay()}};try{window.skyReal&&window.skyReal()}catch(e){}
   const now=kyivNow();
