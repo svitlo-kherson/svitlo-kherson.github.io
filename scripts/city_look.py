@@ -6,8 +6,6 @@ import html
 import json
 import pathlib
 
-import photos
-
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 PAGES = [("svitlo", "Світло"), ("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("haz", "Газ"), ("teplo", "Опалення"), ("lift", "Ліфт"), ("taryfy", "Тарифи"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення"), ("retsepty", "Рецепти")]
@@ -222,7 +220,7 @@ var h=document.querySelector('header');if(h&&'IntersectionObserver'in window)new
 document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});
 var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e&&e.tagName=='DETAILS'){e.open=true;e.scrollIntoView()}};addEventListener('hashchange',o);o()})();"""
 
-# ---------- 01.01.2027, the city portal: one menu on all the pages, the photo of the section in its header (scripts/photos.py) ----------
+# ---------- 01.01.2027, the city portal: one menu on all the pages and the drawn cover of the section (img/p, scripts/covers.py) ----------
 def top(cur=""):
     """The blue bar at the very top: back to the main page, the main sections on a computer, and «Меню» with all the pages (works without JavaScript)"""
     a = lambda k, n, x="": f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f">{x}{n}</a>"  # noqa: E731
@@ -233,7 +231,7 @@ def top(cur=""):
             + "".join([b("cherha", "cherha/", "Черги й години"), *(a(k, n, f"{pic(k)}") for k, n in MENU), b("palne", "taryfy.html#palne", "Пальне")]) + "</div></div></details></div></div>")
 
 
-# the pages that have no big card of their own at the top: a name and a line for the card under the header
+# the pages that have no big card of their own at the top: a name and a line for the card beside the cover
 INTRO = {"telefony": ("Натисніть на номер", "Телефон набере його сам. Не знаєте, куди дзвонити? Єдиний номер <a href=\"tel:112\"><b>112</b></a>."),
          "vyplaty": ("Що вам належить?", "Пенсія, субсидія, допомога дітям і переселенцям. Лише з офіційних джерел."),
          "taryfy": ("Скільки за що платимо", "Світло, газ, вода й тепло для населення. Нижче можна порахувати свою суму."),
@@ -241,15 +239,16 @@ INTRO = {"telefony": ("Натисніть на номер", "Телефон на
 
 
 def intro(key, body):
-    """The first card of the page; the photo is in the header (photos.py)"""
+    """The cover and the first card of the page as one block: the picture above on a phone, beside on a computer"""
     import re
+    cov = f'<div class="cov" aria-hidden="true" style="--d:url(img/p/{key}.svg);--n:url(img/p/{key}-n.svg)"></div>'
     m = re.match(r'\s*(<article class="lead(?: hot| bad)?">.*?</article>)', body, re.S)
     if m:
-        return f'<div class="intro">{m.group(1)}</div>' + body[m.end():]
+        return f'<div class="intro">{cov}{m.group(1)}</div>' + body[m.end():]
     if key in INTRO:
         t, p = INTRO[key]
-        return f'<div class="intro"><article class="lead"><span class="ico">{icon(key)}</span><b class="big">{t}</b><p>{p}</p></article></div>\n' + body
-    return body      # «Наш Херсон»: the quiz goes first
+        return f'<div class="intro">{cov}<article class="lead"><span class="ico">{icon(key)}</span><b class="big">{t}</b><p>{p}</p></article></div>\n' + body
+    return f'<div class="qcov">{cov}{body}</div>'      # «Наш Херсон»: the quiz beside the cover
 
 
 PORTAL_CSS = """
@@ -263,16 +262,18 @@ PORTAL_CSS = """
 .tmp a{display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 10px;border-radius:14px;background:#ffffff1c;font-size:17px;line-height:1.2;text-align:left}.tmp a[aria-current]{background:#ffffff3d}.tmp i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c2),var(--c))}
 .big .tm a.back{font-size:15px;padding-inline:10px;gap:6px}.big .tmm>summary{font-size:16px;padding-inline:11px}.big .tmp a{font-size:15px;gap:7px;padding-inline:7px}@media(max-width:400px){.tmp a{font-size:15px;gap:7px;padding-inline:7px}.tmp i{width:32px;height:32px}}@media(max-width:420px){.big .tmp>div{grid-template-columns:minmax(0,1fr)}.big .tmp a{font-size:17px}}@media(max-width:340px){nav.city a{font-size:13.5px!important}.big nav.city a{font-size:11px!important}}
 header h1{margin-top:2px}.tmm{margin:0}@media(max-width:699px){header>.hsky :is(.sn,.mn){translate:0 -24px}}
-.intro{display:grid;margin:16px 0 14px;border-radius:22px;overflow:hidden;border:2px solid color-mix(in srgb,var(--c2) 60%,var(--card));box-shadow:0 4px 14px #1b355a24}
-.intro>.lead{margin:0;border:0;border-radius:0}.intro>.lead::after{display:none}.intro>.lead.bad>.ico{background:#d9822b}
+.intro{display:grid;margin:16px 0 14px;border-radius:22px;overflow:hidden;border:2px solid color-mix(in srgb,var(--c2) 60%,var(--card));box-shadow:0 4px 14px #1b355a24}.cov{height:clamp(140px,40vw,230px);background:var(--d) 50% 50%/cover}:root[data-theme=dark] .cov{background-image:var(--n)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cov{background-image:var(--n)}}
+.intro>.lead{margin:0;border:0;border-radius:0;overflow:visible;padding-top:14px}.intro>.lead::after{display:none}.intro>.lead>.ico{position:relative;margin:-44px auto 8px;border:3px solid #fff;background:linear-gradient(135deg,var(--c2),var(--c))}.intro>.lead.bad>.ico{background:#d9822b}
+.qcov .cov{margin-top:16px;border-radius:22px}
+@media(min-width:800px){.intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.intro>.cov{height:auto;min-height:250px}.intro>.lead{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:22px 26px}.intro>.lead>*{max-width:100%}.intro>.lead>.ico{margin:0 auto 10px}}
 /* computer: the parts of the page stand in two columns, no empty sides (BASE_JS) */
-@media(min-width:1100px){.tm{position:sticky;top:0}.tm nav{display:flex}.tmm{margin-left:6px}.tmp>div{grid-template-columns:repeat(4,minmax(0,1fr))}html{scroll-padding-top:72px}:is(.wide,.full) main{max-width:1216px}.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:start}.part.w{grid-column:1/-1}.part.w :has(>.j){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.part.w :has(>.j)>:not(.j){grid-column:1/-1}.part.w .j{display:flex;flex-direction:column;justify-content:center}.part.w .j[hidden]{display:none}.full .tab:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.full .tab>:not(article){grid-column:1/-1}.full .tab>article{margin-top:0}.full nav.tabs.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.k-arkhiv main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.k-arkhiv main>:not(article){grid-column:1/-1}:is(.wide,.full) nav.city{grid-template-columns:repeat(5,minmax(0,1fr))}:is(.wide,.full) nav.city a,:is(.wide,.full) nav.city a:nth-last-child(n):nth-child(n){grid-column:auto;flex-direction:column}.wide .toc{display:flex;gap:8px}.wide .toc>b{display:none}.wide .toc>a{flex:1}}
+@media(min-width:1100px){.tm{position:sticky;top:0}.tm nav{display:flex}.tmm{margin-left:6px}.tmp>div{grid-template-columns:repeat(4,minmax(0,1fr))}html{scroll-padding-top:72px}:is(.wide,.full) main{max-width:1216px}.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:start}.part.w{grid-column:1/-1}.part.w :has(>.j){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.part.w :has(>.j)>:not(.j){grid-column:1/-1}.part.w .j{display:flex;flex-direction:column;justify-content:center}.part.w .j[hidden]{display:none}.full .tab:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.full .tab>:not(article){grid-column:1/-1}.full .tab>article{margin-top:0}.full nav.tabs.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.k-arkhiv main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.k-arkhiv main>:not(article){grid-column:1/-1}.qcov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:stretch}.qcov .cov{height:auto;min-height:250px;margin-bottom:12px}:is(.wide,.full) nav.city{grid-template-columns:repeat(5,minmax(0,1fr))}:is(.wide,.full) nav.city a,:is(.wide,.full) nav.city a:nth-last-child(n):nth-child(n){grid-column:auto;flex-direction:column}.wide .toc{display:flex;gap:8px}.wide .toc>b{display:none}.wide .toc>a{flex:1}}
 /* bright tiles, a coloured thing on a white circle (scripts/icons.py); the owner's choice */
 .tmp a,nav.city a,nav.city a:not([aria-current]){background:linear-gradient(135deg,var(--c2),var(--c))!important;color:#fff!important;border:0!important}:is(.tmp,nav.city) a[aria-current]{outline:3px solid #ffd23f;outline-offset:-3px}
 .tmp i,nav.city i,nav.city a[aria-current] i{background:#fff;border-radius:50%;box-shadow:0 2px 5px #0004}:is(.tmp,nav.city) img{display:block;width:72%;height:72%;margin:auto}nav.city i{width:50px;height:50px}nav.city a{min-height:96px!important}.tmp i{width:42px;height:42px}@media(max-width:400px){.tmp i{width:38px;height:38px}}
 .k-cherha{--c:#8a6a00;--c2:#a88212}
 """
-CSS += PORTAL_CSS + photos.CSS
+CSS += PORTAL_CSS
 # two columns on a computer: every h2 with what follows is a part; the first two stand at the top, the rest go where the columns end most evenly.
 # The vacancies take the whole width, two in a row. Once, before the first paint, after the other scripts of the page; a phone is left as it is
 DUO_JS = """document.addEventListener('DOMContentLoaded',function(){var M=document.querySelector('main');if(!M||!document.body.classList.contains('wide')||!matchMedia('(min-width:1100px)').matches)return;var P=[],W=[],p=null,e=M.querySelector(':scope>.kn,:scope>h2,:scope>section:not(.end)');

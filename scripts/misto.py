@@ -16,7 +16,6 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import city_look as look
 import extra_pages  # noqa: E402
-import photos  # noqa: E402
 import quiz  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -279,7 +278,8 @@ def page(d, links, today):
 </head>
 <body class="k-misto full">
 {look.top('misto')}
-{photos.header("misto", "Наш Херсон", "Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.")}
+<header><div>
+<h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.SKYLINE}</header>
 <main>
 {body}
 {look.old_kherson("misto", links['chat'])}
