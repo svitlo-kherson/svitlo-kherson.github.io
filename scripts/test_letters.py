@@ -192,6 +192,33 @@ letter(ANN, CITY)
 ok("not published yet: a useful hint, it goes to the administrator", "перевантаження" in to(OWN))
 st["lt"].update(q={}, n={})
 
+# ---- 01.01: a wish to take away a підчерга, written as a letter, is done by the bot
+me = bot.who(ANN)
+for t in ("В мене не 5.2", "«В мене не 5.2»", "у мене не 5.2, а 6.2", "прибрати 5.2", "Приберіть 5.2 будь ласка", "А як видалити з боту чергу ? В мене там 6.2 і 5.2 , треба видалити 5.2"):
+    st["lt"].update(q={}, n={}, w={})
+    st["sb"] = {}
+    for x in ("6.2", "5.2"):
+        bot.subscribe(st, ANN, x)
+    letter(ANN, t)
+    ok(f"taken away, no letter: {t}", st["sb"][me]["s"] == ["6.2"] and not to(OWN) and not Q() and "Прибрав 5.2" in to(ANN) and "6.2" in to(ANN) and "Оберіть" not in to(ANN))
+    press(ANN, "lt:s")
+    ok(f"and goes on by the button: {t}", to(OWN) and len(Q()) == 1)
+    bot.subscribe(st, ANN, "5.2")
+    say(ANN, t)
+    ok(f"the same without a letter: {t}", st["sb"][me]["s"] == ["6.2"] and not to(OWN) and "Прибрав 5.2" in to(ANN))
+for t in ("На сайті помилка, в мене не 5.2", "У мене неправильна черга: на сайті 5.2, а вимикають як 6.2", "Видаліть моє повідомлення про чергу з чату"):
+    st["lt"].update(q={}, n={}, w={})
+    bot.subscribe(st, ANN, "5.2")
+    letter(ANN, t)
+    ok(f"about the site: a letter: {t}", to(OWN) and len(Q()) == 1 and "5.2" in st["sb"][me]["s"])
+st["lt"].update(q={}, n={}, w={})
+st["sb"] = {}
+letter(ANN, "прибрати 5.2")
+ok("no notifications at all: the administrator", len(Q()) == 1)
+letter(ANN, "В мене не 5.2")
+ok("not theirs anyway: help to find the right one", not to(OWN) and "у вас не 5.2" in to(ANN))
+st["lt"].update(q={}, n={})
+
 # ---- old records and admins.txt
 bot.STATE = Path(tempfile.mkdtemp()) / "bot.json"
 bot.STATE.write_text(json.dumps({"fw": {f"{OWN}:42": bot._enc(ANN)}}))
