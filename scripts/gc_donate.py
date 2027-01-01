@@ -6,7 +6,7 @@ import collections, datetime, json, os, re, sys, time, urllib.parse, urllib.requ
 
 TOK = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
 BASE = "https://svitlo-kherson.goatcounter.com/api/v0/"
-WANT = re.compile(r"донат|подякувати|баночк|підтримали|fab-donate|fab-close|fab-chat|^event-пошук-знайшли-адресу$|^event-пошук-черга$|^click-запам-ятали|gps-знайшли-будинок")
+WANT = re.compile(r"донат|подякувати|баночк|підтримали|fab-donate|fab-close|fab-chat|^event-пошук-знайшли-адресу$|^event-пошук-черга$|^click-запам-ятали|gps")
 
 
 def get(kind, **q):
