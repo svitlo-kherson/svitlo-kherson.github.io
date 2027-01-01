@@ -9084,7 +9084,7 @@ def chat_vote(st, cb):
     for s_, o in v.values():
         c = cnt.setdefault(s_, [0, 0])
         c[0 if o else 1] += 1
-    lines = [f"{s_} — " + ("💡 світло є" if c[0] > c[1] else "🔌 ще немає" if c[1] > c[0] else "пишуть по-різному") for s_, c in sorted(cnt.items())]
+    lines = [f"{s_} — " + ("💡 світло є" if c[0] > c[1] else "🔌 ще немає" if c[1] > c[0] else "в одних світло є, в інших немає") for s_, c in sorted(cnt.items())]
     try:
         api("editMessageText", chat_id=cb["message"]["chat"]["id"], message_id=cv["mid"],
             text=cv["base"] + "\n\n👥 <b>Відповіли сусіди:</b>\n" + "\n".join(lines), reply_markup=cv.get("kb"))
