@@ -112,7 +112,9 @@ def check(pw, url, label, **ctx):
     st = pg.evaluate("""(()=>{const hs=[...document.querySelectorAll('#citynow .nwh')],ts=[...document.querySelectorAll('#citynow [data-nw]')],ids=ts.map(b=>b.dataset.nw);
       const all=[1,2,3,4,5,6].flatMap(n=>qOfG(n).subs.map(z=>z.id));
       return {ok:hs.length===6&&ids.length===all.length&&all.every(i=>ids.includes(i))&&ts.every(b=>/^(Є|Немає|Може немає|Може є|Не знаємо)$/.test(b.querySelector('.nwt').textContent.replace(/\\u00a0/g,' '))&&/світл|невідомо/.test(b.getAttribute('aria-label'))),
-        row:new Set(hs.map(h=>Math.round(h.getBoundingClientRect().bottom))).size===1}})()""")
+        row:new Set(hs.map(h=>Math.round(h.getBoundingClientRect().bottom))).size===1,
+        out:ts.filter(b=>{const q=b.getBoundingClientRect(),r=document.createRange();return [...b.children].some(x=>{r.selectNodeContents(x);return [...r.getClientRects()].some(z=>z.width&&(z.left<q.left+.5||z.right>q.right-.5||z.top<q.top||z.bottom>q.bottom))})}).map(b=>b.dataset.nw)}})()""")
+    (bad if st["out"] else ok)("слова у вікнах «Світло зараз» не вилазять за край" + (": " + ", ".join(st["out"]) if st["out"] else ""))
     pg.locator("#citynow [data-nw]").last.click()
     pg.wait_for_timeout(200)
     card = pg.inner_text("#citynow .nwc")
