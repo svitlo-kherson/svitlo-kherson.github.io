@@ -3310,7 +3310,7 @@ function find0(){ans.querySelectorAll('.fixn').forEach(x=>x.remove());
    one rule for the chat card («Пишуть, що немає світла не за графіком») and the ⚠️ note on the «Світло зараз» tiles */
 /* the answer must not argue with the tile of «Світло зараз» (31.12: the tile said «not certain», the answer «немає») */
 function sayNow(sub,nw){const v=(window.NWSAY||{})[sub];window.ANSAY=v?sub+v.l:sub;if(!v||!nw||document.documentElement.classList.contains('citydark'))return;
-  const c=nw.classList.contains('un')?'un':nw.classList.contains('off')?'off':'on';if(v.c!=='un'||v.l==='may'||c==='un')return;
+  const c=nw.classList.contains('un')?'un':nw.classList.contains('off')?'off':'on';if(v.c!=='un'||v.l==='may'||c==='un'&&v.l!=='no'&&v.l!=='yes')return;   /* 02.01: after midnight, before the first announcement, the card is «un» already — the neighbours' word still goes in, as on the tile */
   const why=v.x?'Це слова сусідів, не офіційне повідомлення':`ХМВА не оголошувала відключення для ${esc(sub)}`;
   nw.classList.remove('on','off','nbw');nw.classList.add('un');nw.innerHTML=`${bulb(false)}<div><div class="w">${v.h}</div>${v.s?`<div class="t">${v.s}</div>`:''}<div class="c">${why}</div></div>`}
 /* the same for a card of «Усі черги»: which of its numbers have light, which do not, which are unclear */
