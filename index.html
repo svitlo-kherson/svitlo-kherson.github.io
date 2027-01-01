@@ -2059,6 +2059,7 @@ main .wrap#one{padding-top:12px;padding-bottom:0}.one{display:block;width:100%;b
 .one.off{background:#a3261c;color:#fff}.one.on{background:#ffd21f;color:#141519}.one.un{background:light-dark(#e9edf4,#232a38);color:var(--ink)}
 button.one{cursor:pointer}.onew{position:relative}.onew .onex{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:inherit;font-size:22px;cursor:pointer}.onew .one{padding-inline:44px}.onew.off .onex{color:#fff}.onew.on .onex{color:#141519}
 .ret #ans .big>.now{order:-2}.ret #ans .big .hd .qbig{margin-top:6px}
+html body .citynow .nwg.l-may b{font-size:min(5.2cqw,20px)}html body .citynow .nwg.l-may .nwt{font-size:min(3.5cqw,15px);line-height:1}html body .citynow .nwg.l-may em{font-size:min(4.2cqw,17px);line-height:.9}
 .ret #one,#one:empty,.accon #one .city{display:none}
 #hi{text-align:center;padding-top:14px}#hi .wish{margin:0 0 10px;font-size:18px;line-height:1.35;color:light-dark(#7a5200,#ffe27a);text-wrap:balance}#hi .hchips{margin-inline:auto}
 @media(max-width:999px){#fw .askq,#fw .step>small{display:none!important}#fw .form{gap:10px!important;padding-block:12px!important}#fw .gps{min-height:48px!important;font-size:17px!important}#fw label[for=st]{font-size:19px;font-weight:800}main .wrap#fw{padding-top:12px!important}
@@ -3551,10 +3552,11 @@ function oneLine(ALL,city){const el=document.getElementById('one');if(!el)return
   if(!ids.length)return put('');
   if(off.length){const rest=ids.filter(i=>!off.includes(i)),ws=[...new Set(off.map(i=>ALL[i].s))];
    return box('off','Зараз без світла '+names(off),ws.length===1?ws[0]:'',nb||(!rest.length?'':rest.every(i=>ALL[i].c==='on')?'В інших світло є':unk.length?'Про інші номери дивіться нижче':'В інших світло поки є'))}
-  const n2=no.length?`Сусіди пишуть, що немає в ${and(no)}`:'';
-  if(unk.length)return box('un',unk.length===ids.length?'Точно поки невідомо':'Поки невідомо: '+names(unk),unk.length===ids.length?'Знайдіть свою адресу нижче':'В інших світло є за графіком',n2);
-  if(may.length)return box('on','Світло поки є','Можуть вимкнути '+names(may).replace(/черга /g,'чергу '),n2);
-  box('on',n2?'За графіком світло є в усіх чергах':'Світло є в усіх чергах',n2)}
+  /* never «є» in the headline while neighbours say «немає»: their words go first, in grey, because they are not a fact */
+  if(no.length)return box('un','Сусіди пишуть: світла немає',names(no).replace(/^./,x=>x.toUpperCase()),unk.length?'Про інші номери дивіться нижче':may.length?'В інших світло поки є':'В інших світло є за графіком');
+  if(unk.length)return box('un',unk.length===ids.length?'Точно поки невідомо':'Поки невідомо: '+names(unk),unk.length===ids.length?'Знайдіть свою адресу нижче':'В інших світло є за графіком');
+  if(may.length)return box('on','Світло поки є','Можуть вимкнути '+names(may).replace(/черга /g,'чергу '));
+  box('on','Світло є в усіх чергах')}
 window.drawAllX=()=>drawAll();   /* for the code in other scopes (reports.json loader): one way to redraw the queues */
 function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String(n));if(!q)return null;const st=qState(q,kyivNow());return {off:!!st.off,until:st.until,from:st.from,ann:annDay()}};try{window.skyReal&&window.skyReal()}catch(e){}
   const now=kyivNow();

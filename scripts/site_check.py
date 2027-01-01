@@ -84,7 +84,7 @@ def check(pw, url, label, **ctx):
     nq = len(data["queues"])
     cards = pg.locator("#qs .qc").count()
     (ok if cards == nq else bad)(f"розклад усіх черг: {cards} карток з {nq}")
-    one = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),o=document.getElementById('one');return [o.innerText.trim(),r('#one').bottom<=r('#st').top,r('#nowc').bottom<=r('#newsw').top+1||innerWidth>=1000,r('#nowc').bottom<=r('#mistow').top+1]})()")
+    one = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),o=document.getElementById('one');return [o.innerText.trim(),r('#one').bottom<=r('#st').top,!r('#newsw').height||r('#nowc').bottom<=r('#newsw').top+1||innerWidth>=1000,r('#nowc').bottom<=r('#mistow').top+1]})()")
     (ok if all(one[1:]) and (one[0] or pg.evaluate("document.documentElement.classList.contains('accon')")) else bad)(f"спершу світло: відповідь, пошук, будинки, місто ({one[0][:60]!r})")
     wish = pg.inner_text("#wish").strip()
     (ok if wish else bad)("побажання в шапці")
