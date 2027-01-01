@@ -53,6 +53,7 @@ bot.morning_digest(st, datetime.datetime(2026, 12, 22, 9, 0, tzinfo=K))
 if sent:
     bad.append("morning outside 6:30–7:30")
 # week: history then Sunday
+bot.STATS_ON = True      # off since 01.01.2027 (test_stats_off.py): the code must still work if it is switched on
 for d in range(15, 22):
     bot.hist_record(st, datetime.datetime(2026, 12, d, 22, 0, tzinfo=K))
 sent.clear()

@@ -30,6 +30,7 @@ for t in ("/nalashtuvannia", "налаштування", "⚙️ Налашту�
     m = [k for mm, k in sent if mm == "sendMessage"]
     if len(m) != 1 or "Ваші сповіщення" not in m[0]["text"] or "за 30 хв" not in m[0]["text"]:
         bad.append(("panel", t, m[:1]))
+bot.STATS_ON = True      # off since 01.01.2027 (test_stats_off.py): the code must still work if it is switched on
 # taps edit the same message, no new messages
 for data, check in (("st_ld15", lambda: e.get("ld") == 15), ("st_ld0", lambda: e.get("ld") == 0), ("st_ld60", lambda: e.get("ld") == 60),
                     ("st_snd", lambda: e.get("snd") is True), ("st_bk", lambda: e.get("bk") is False), ("st_mo", lambda: e.get("mo") is True),

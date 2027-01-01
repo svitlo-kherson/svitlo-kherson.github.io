@@ -50,6 +50,7 @@ day = lambda i: (datetime.date(2027, 1, 9) - datetime.timedelta(days=i)).isoform
 hist = {day(i): {x: (240 if i < 7 else 300) + 20 * int(x[0]) for x in subs} for i in range(14)}
 bot.week_counters = lambda *a: {"ans": 50, "rep": 10}
 bot.week_facts_text = lambda *a: ""
+bot.STATS_ON = True      # off since 01.01.2027 (test_stats_off.py): the code must still work if it is switched on
 bot.weekly_channel({"hist": hist}, at(10, 19)); evening = posted.pop()
 assert "Черга <b>6</b>: 42 год" in evening and "Черга <b>1</b>: 30 год" in evening and "на 7 год менше" in evening, evening
 assert sunday.light_text({"hist": {day(0): hist[day(0)]}}, at(10, 19)) == ""                          # too few days
