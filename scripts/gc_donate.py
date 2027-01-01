@@ -48,6 +48,7 @@ def main():
     end = datetime.date.today() + datetime.timedelta(days=1)
     start = end - datetime.timedelta(days=22)
     by, hours, tot = collections.defaultdict(dict), collections.Counter(), {}
+    two = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))      # the last two days by hour (Kyiv, as set in GoatCounter): visits, answers, blocks seen, jar taps
     lst = list(ids.items())
     for k in range(0, len(lst), 20):
         j = get("stats/hits", start=start.isoformat(), end=end.isoformat(), limit=100, include_paths=",".join(str(i) for _, i in lst[k:k + 20]))
@@ -56,6 +57,10 @@ def main():
             tot[p] = h.get("count", 0)
             for s in h.get("stats") or []:
                 by[p][s["day"]] = s.get("daily", 0)
+                kind = "візити" if p == "/" else "відповідь" if "пошук-знайшли" in p else "показано" if "показано" in p else "натиснули" if "донат-v" in p else ""
+                if kind and s["day"] >= (end - datetime.timedelta(days=2)).isoformat():
+                    for i, v in enumerate(s.get("hourly") or []):
+                        two[s["day"]][kind][i] += v
                 if re.search("донат-v|fab-donate|нагадування$", p):
                     for i, v in enumerate(s.get("hourly") or []):
                         hours[i] += v
@@ -67,6 +72,9 @@ def main():
     print("== by day:")
     for p in sorted(tot, key=lambda p: -tot[p]):
         print(" ", p, " ".join(f"{d[5:]}:{n}" for d, n in sorted(by[p].items()) if n))
+    for d in sorted(two):
+        for kind, c in two[d].items():
+            print(f"== {d} {kind}, по годинах Києва:", {i: v for i, v in sorted(c.items()) if v}, "разом", sum(c.values()))
     print("== donate taps by hour:", dict(sorted(hours.items())))
     don = ",".join(str(i) for p, i in ids.items() if "донат-v" in p)
     for name, inc in (("everyone", str(ids.get("/", ""))), ("donate taps", don)):
