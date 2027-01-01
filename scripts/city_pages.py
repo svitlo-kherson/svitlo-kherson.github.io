@@ -483,12 +483,13 @@ def page(key, nj, today, ph, links):
 <style>
 {CSS}{CSS_OF[key]}{play.CSS + play.CSS_OF.get(key, "") + (play.VOLT_CSS if key == "svitlo" else "") if key in play.TRY else ""}</style>
 </head>
-<body class="k-{key}"{live}>
-<header><div>{look.HOME}
+<body class="k-{key}{" full" if key == "retsepty" else " wide"}"{live}>
+{look.top(key)}
+<header><div>
 <h1>{E(h1)}</h1><p>{E(sub)}</p></div>{look.SKYLINE}</header>
 <main>
 {old}
-{body}
+{look.intro(key, body)}
 {look.nav(key)}
 <section class="end"><h2>Новини міста щодня</h2><p>Зранку світло, вода, транспорт і погода одним повідомленням.</p>
 <div class="btns"><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="misto.html">Історії Херсона</a></div>

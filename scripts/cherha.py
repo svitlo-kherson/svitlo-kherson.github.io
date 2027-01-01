@@ -112,7 +112,8 @@ def page(url, title, h1, desc, sub, body):
 {CSS}</style>
 </head>
 <body class="k-svitlo">
-<header><div>{look.HOME}
+{look.top()}
+<header><div>
 <h1>{E(h1)}</h1><p>{E(sub)}</p></div>{look.SKYLINE}</header>
 <main>
 {body}

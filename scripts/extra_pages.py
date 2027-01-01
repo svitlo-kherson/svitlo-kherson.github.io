@@ -32,7 +32,8 @@ def page(css, theme, cls, title, head, h1, lead, body, scene, js, bar=True):
 {css}{CSS}</style>
 </head>
 <body class="{cls}">
-<header><div>{look.HOME}
+{look.top()}
+<header><div>
 <h1>{h1}</h1><p>{lead}</p></div>{look.SKYLINE}</header>
 <main>
 {body}

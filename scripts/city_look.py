@@ -138,7 +138,7 @@ CSS = """
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}}
 .k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-retsepty{--c:#5b6a1e;--c2:#74852a}.k-haz{--c:#7b4b8a;--c2:#9c68ac}.k-svitlo{--c:#8a5a00;--c2:#b07a10}.k-lift{--c:#b0362f;--c2:#dd5a4c}.k-teplo{--c:#b3470f;--c2:#e0701f}.k-taryfy{--c:#96491a;--c2:#b0602a}.k-misto,.k-arkhiv{--c:#6b4a9e;--c2:#9a72cc}
 header{position:relative;overflow:hidden;background:linear-gradient(var(--sk1),var(--sk2) 75%);color:var(--hi);padding:14px 16px 0}
-header h1{margin:12px 0 4px}header a.back{border-color:var(--hi);color:var(--hi);padding:7px 16px;font-size:16px}
+header h1{margin:12px 0 4px}a.back{border-color:var(--hi);color:var(--hi);padding:7px 16px;font-size:16px}
 @media (prefers-reduced-motion:no-preference){.off::after{animation-play-state:paused!important}}
 nav.city,nav.city:not(.x){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 16px}nav.city a{flex-direction:column;justify-content:center;gap:5px;min-height:78px;padding:9px 2px 8px;font-size:15.500px;line-height:1.2;border-radius:16px}
 nav.city i,.ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c2),var(--c));flex:none;font-style:normal;font-size:21px;line-height:1}
@@ -180,7 +180,7 @@ button.box,button.chip{cursor:pointer}.chips{display:flex;flex-wrap:wrap;justify
 # the picture stands still when it is off the screen
 OLD_CSS = """h2{margin-top:26px}main{padding-bottom:4px}.end{margin-top:20px;padding-top:0}.end h2,.old-k h2{margin-top:16px}.end p{margin:12px 0 0}.end h2+p{margin-top:0}
 body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(2,minmax(0,430px));justify-content:center;gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--line);transition:transform .25s,visibility .25s}.bar.h{transform:translateY(100%);visibility:hidden}
-header a.back{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:6px 26px;border:0;border-radius:14px;background:#ffd21f;color:#16181f;font-size:19px;font-weight:700;box-shadow:0 3px 0 #b98f00}header a.back:active{transform:translateY(2px);box-shadow:none}header a.back .ic{width:24px;height:24px;stroke:currentColor;stroke-width:2.4}.bar a:not(.up){background:#ffd21f;border-color:#ffd21f;color:#16181f}
+a.back{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:6px 26px;border:0;border-radius:14px;background:#ffd21f;color:#16181f;font-size:19px;font-weight:700;box-shadow:0 3px 0 #b98f00}a.back:active{transform:translateY(2px);box-shadow:none}a.back .ic{width:24px;height:24px;stroke:currentColor;stroke-width:2.4}.bar a:not(.up){background:#ffd21f;border-color:#ffd21f;color:#16181f}
 .bar a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:18px;text-decoration:none;white-space:nowrap}.bar .ic{width:22px;height:22px;flex:none;stroke:currentColor}@media(max-width:360px){html.big nav.city a{font-size:11.5px!important}}@media(max-width:420px){.big .bar{padding-inline:6px;gap:6px}.big .bar a{font-size:15px;gap:5px}}
 .old-k{scroll-margin-top:40px;margin-top:24px;border-top:2px solid var(--line)}.old-k .pic{position:relative;overflow:hidden;border-radius:16px;border:2px solid var(--line);aspect-ratio:960/614;background:#2b2620}
 .old-k .pic img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .9s cubic-bezier(.3,.7,.2,1)}.old-k .name{font-weight:700;color:var(--ink);font-size:22px}.old-k .when{margin:10px 0 0;color:var(--mute)}.old-k .say2{min-height:3em;margin:10px 0 0}
@@ -212,6 +212,65 @@ BASE_JS = """(function(){var B=document.getElementById('bar'),bs=function(){B.cl
 var h=document.querySelector('header');if(h&&'IntersectionObserver'in window)new IntersectionObserver(function(e){h.classList.toggle('off',!e[0].isIntersecting)}).observe(h);
 document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});
 var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e&&e.tagName=='DETAILS'){e.open=true;e.scrollIntoView()}};addEventListener('hashchange',o);o()})();"""
+
+# ---------- 01.01.2027, the city portal: one menu on all the pages and the drawn cover of the section (img/p, scripts/covers.py) ----------
+def top(cur=""):
+    """The blue bar at the very top: back to the main page, the main sections on a computer, and «Меню» with all the pages (works without JavaScript)"""
+    a = lambda k, n, x="": f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f">{x}{n}</a>"  # noqa: E731
+    short = [x for x in MENU if x[0] in ("voda", "transport", "robota", "vyplaty", "telefony", "misto")]
+    return (f'<div class="tm" id="tm"><div>{HOME}<nav aria-label="Головні сторінки">' + "".join(a(k, n) for k, n in short) + '</nav><details class="tmm"><summary>Меню</summary><div class="tmp"><div>'
+            + "".join(a(k, n, f"<i>{icon(k)}</i>") for k, n in MENU) + "</div></div></details></div></div>")
+
+
+# the pages that have no big card of their own at the top: a name and a line for the card beside the cover
+INTRO = {"telefony": ("Натисніть на номер", "Телефон набере його сам. Не знаєте, куди дзвонити? Єдиний номер <a href=\"tel:112\"><b>112</b></a>."),
+         "vyplaty": ("Що вам належить?", "Пенсія, субсидія, допомога дітям і переселенцям. Лише з офіційних джерел."),
+         "taryfy": ("Скільки за що платимо", "Світло, газ, вода й тепло для населення. Нижче можна порахувати свою суму."),
+         "teplo": ("Холодно вдома?", "Виберіть, що сталося, і побачите, що робити й кому дзвонити.")}
+
+
+def intro(key, body):
+    """The cover and the first card of the page as one block: the picture above on a phone, beside on a computer"""
+    import re
+    cov = f'<div class="cov" aria-hidden="true" style="--d:url(img/p/{key}.svg);--n:url(img/p/{key}-n.svg)"></div>'
+    m = re.match(r'\s*(<article class="lead(?: hot| bad)?">.*?</article>)', body, re.S)
+    if m:
+        return f'<div class="intro">{cov}{m.group(1)}</div>' + body[m.end():]
+    if key in INTRO:
+        t, p = INTRO[key]
+        return f'<div class="intro">{cov}<article class="lead"><span class="ico">{icon(key)}</span><b class="big">{t}</b><p>{p}</p></article></div>\n' + body
+    return f'<div class="qcov">{cov}{body}</div>'      # «Наш Херсон»: the quiz beside the cover
+
+
+PORTAL_CSS = """
+.tm{position:relative;z-index:30;background:#12355f;color:#fff}.tm>div{display:flex;align-items:center;gap:6px;max-width:1216px;margin:0 auto;min-height:58px;padding:5px 14px;box-sizing:border-box}.tm a:not(.back),.tm summary{color:#fff;text-decoration:none;font-weight:700}
+.tm a.back{margin:0 auto 0 0;min-height:44px;padding:5px 16px;font-size:17px;white-space:nowrap}
+.tm nav{display:none;margin:0}.tm nav a{padding:10px 11px;border:0;border-radius:12px;background:none;font-size:17px;min-height:0;white-space:nowrap}.tm nav a:hover{background:#ffffff24}.tm nav a[aria-current]{background:#ffffff2e}
+.tmm>summary{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 15px;border:2px solid #ffffff8c;border-radius:13px;font-size:18px;list-style:none;cursor:pointer;box-sizing:border-box}.tmm>summary::-webkit-details-marker{display:none}
+.tmm>summary::before{content:"";width:19px;height:14px;background:linear-gradient(#fff,#fff) 0 0/100% 2.6px,linear-gradient(#fff,#fff) 0 50%/100% 2.6px,linear-gradient(#fff,#fff) 0 100%/100% 2.6px;background-repeat:no-repeat}.tmm[open]>summary{background:#fff;color:#12355f}.tmm[open]>summary::before{filter:invert(1)}
+.tmp{position:absolute;left:0;right:0;top:100%;max-height:calc(100vh - 70px);overflow:auto;padding:14px;background:#12355f;box-shadow:0 14px 30px #0007}.tmp>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:1188px;margin:0 auto}
+.tmp a{display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 10px;border-radius:14px;background:#ffffff1c;font-size:17px;line-height:1.2;text-align:left}.tmp a[aria-current]{background:#ffffff3d}.tmp i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c2),var(--c))}
+.big .tm a.back{font-size:15px;padding-inline:10px;gap:6px}.big .tmm>summary{font-size:16px;padding-inline:11px}.big .tmp a{font-size:15px;gap:7px;padding-inline:7px}@media(max-width:400px){.tmp a{font-size:15px;gap:7px;padding-inline:7px}.tmp i{width:32px;height:32px}}@media(max-width:420px){.big .tmp>div{grid-template-columns:minmax(0,1fr)}.big .tmp a{font-size:17px}}@media(max-width:340px){nav.city a{font-size:13.5px!important}.big nav.city a{font-size:11px!important}}
+header h1{margin-top:2px}.tmm{margin:0}@media(max-width:699px){header>.hsky :is(.sn,.mn){translate:0 -24px}}
+.intro{display:grid;margin:16px 0 14px;border-radius:22px;overflow:hidden;border:2px solid color-mix(in srgb,var(--c2) 60%,var(--card));box-shadow:0 4px 14px #1b355a24}.cov{height:clamp(140px,40vw,230px);background:var(--d) 50% 50%/cover}:root[data-theme=dark] .cov{background-image:var(--n)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cov{background-image:var(--n)}}
+.intro>.lead{margin:0;border:0;border-radius:0;overflow:visible;padding-top:14px}.intro>.lead::after{display:none}.intro>.lead>.ico{position:relative;margin:-44px auto 8px;border:3px solid #fff;background:linear-gradient(135deg,var(--c2),var(--c))}.intro>.lead.bad>.ico{background:#d9822b}
+.qcov .cov{margin-top:16px;border-radius:22px}
+@media(min-width:800px){.intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.intro>.cov{height:auto;min-height:250px}.intro>.lead{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:22px 26px}.intro>.lead>*{max-width:100%}.intro>.lead>.ico{margin:0 auto 10px}}
+/* computer: the parts of the page stand in two columns, no empty sides (BASE_JS) */
+@media(min-width:1100px){.tm{position:sticky;top:0}.tm nav{display:flex}.tmm{margin-left:6px}.tmp>div{grid-template-columns:repeat(5,minmax(0,1fr))}html{scroll-padding-top:72px}:is(.wide,.full) main{max-width:1216px}.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:start}.part.w{grid-column:1/-1}.part.w :has(>.j){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.part.w :has(>.j)>:not(.j){grid-column:1/-1}.part.w .j{display:flex;flex-direction:column;justify-content:center}.part.w .j[hidden]{display:none}.full .tab:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.full .tab>:not(article){grid-column:1/-1}.full .tab>article{margin-top:0}.full nav.tabs.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.k-arkhiv main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.k-arkhiv main>:not(article){grid-column:1/-1}.qcov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:stretch}.qcov .cov{height:auto;min-height:250px;margin-bottom:12px}:is(.wide,.full) nav.city{grid-template-columns:repeat(7,minmax(0,1fr))}:is(.wide,.full) nav.city a,:is(.wide,.full) nav.city a:nth-last-child(n):nth-child(n){grid-column:auto;flex-direction:column}.wide .toc{display:flex;gap:8px}.wide .toc>b{display:none}.wide .toc>a{flex:1}}
+"""
+CSS += PORTAL_CSS
+# two columns on a computer: every h2 with what follows is a part; the first two stand at the top, the rest go where the columns end most evenly.
+# The vacancies take the whole width, two in a row. Once, before the first paint, after the other scripts of the page; a phone is left as it is
+DUO_JS = """document.addEventListener('DOMContentLoaded',function(){var M=document.querySelector('main');if(!M||!document.body.classList.contains('wide')||!matchMedia('(min-width:1100px)').matches)return;var P=[],W=[],p=null,e=M.querySelector(':scope>.kn,:scope>h2,:scope>section:not(.end)');
+while(e&&!e.matches('nav.city,.end,.unof')){var n=e.nextElementSibling;if(!p||e.matches('h2')||e.matches('section')){p=document.createElement('div');p.className='part';P.push(p)}p.append(e);e=n}
+var N=document.createElement('div'),L=document.createElement('div'),R=document.createElement('div');N.className='duo';M.insertBefore(N,e);P=P.filter(function(x){if(!x.querySelector('.j'))return true;x.classList.add('w');N.append(x)});N.append(L,R);P.forEach(function(x){L.append(x)});
+var H=P.map(function(x){return x.offsetHeight}),b=null;for(var m=0;m<1<<Math.max(0,P.length-2);m++){var k=m*4+2,d=0;H.forEach(function(h,i){d+=k>>i&1?-h:h});d=Math.abs(d);if(!b||d<b[0])b=[d,k]}
+P.forEach(function(x,i){if(b[1]>>i&1)R.append(x)});var t=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(t)t.scrollIntoView()});
+"""
+DUO_JS += """(function(){var m=document.querySelector('.tmm');if(!m)return;document.addEventListener('click',function(e){if(m.open&&!m.contains(e.target))m.open=false});document.addEventListener('keydown',function(e){if(e.key=='Escape'&&m.open){m.open=false;m.firstElementChild.focus()}})})();
+"""
+BASE_JS = DUO_JS + BASE_JS
 
 CALL = '<i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS["telefony"] + "</svg></i>"
 
