@@ -13,6 +13,13 @@ ICON = {"kherson": "🍉", "persha": "🍲", "druha": "🍴", "zakusky": "🥗",
 SHORT = {"persha": "Борщі й супи", "druha": "Другі страви", "zakusky": "Салати, закуски", "vypichka": "Пироги, хліб", "solodke": "Торти, солодке", "solinnia": "Соління", "bez-svitla": "Без світла"}
 COVER = {"kherson": "perets-farsh", "persha": "borshch", "druha": "holubtsi", "zakusky": "vinehret", "vypichka": "pyrizhky", "solodke": "medivnyk", "solinnia": "ohirky", "bez-svitla": "kasha-termos"}      # the dish on the tile of a section
 
+# «Стіл на свято»: ready menus of our own recipes (01.01.2027), the sweet and the drink at the end
+MENUS = [("sviatvechir", "kutia", "Святвечір", "12 пісних страв, 24 грудня", "kutia borshch-hryby varenyky-kapusta varenyky horokhlianyky hrechka-hryby kapusta-tushkovana ryba-marynad oseledets vinehret kapusta-kvashena uzvar"),
+         ("velykden", "paska", "Великдень", "Кошик і святковий сніданок", "paska kovbasa pidcherevyna yaitsia-farsh buriak-khrin kholodets kachka salat-kapusta makivnyk medivnyk"),
+         ("masnytsia", "mlyntsi", "Масниця", "Тиждень млинців і сиру", "mlyntsi nalysnyky linyvi syrnyky varenyky-vyshni mandryky banosh vatrushky"),
+         ("hosti", "napoleon", "День народження", "Гості прийшли, стіл накритий", "olivie shuba yaitsia-farsh kotleta-kyiv kachka piure ohirky biskvit-rulet napoleon kompot-svizhyi")]
+MENU_TIP = {"sviatvechir": '<p class="tp"><b>Порада.</b> Щоб вареники були пісні, подавайте їх з олією й смаженою цибулею, без масла й сала.</p>'}
+
 
 def load(text=None):
     """[{id, h, p, items: [{id, t, time, n, flags, sub, need: [(quantity, product)], steps, tip}]}]"""
@@ -67,8 +74,11 @@ def body(chat):
     secs, ph = load(), photos()
     n = sum(len(s["items"]) for s in secs)
     tiles = "".join(f'<a class="box" href="#s-{s["id"]}" data-c="{s["id"]}"><img src="img/food/{COVER[s["id"]]}.jpg" alt="" width="500" height="340"><b>{E(SHORT.get(s["id"], s["h"]))}</b><small>{len(s["items"])} {_pl(len(s["items"]))}</small></a>' for s in secs)
+    name = {r["id"]: r["t"] for s in secs for r in s["items"]}
+    menus = "".join(f'<details class="fold mn" id="stil-{k}"><summary><img class="th" src="img/food/s/{p}.jpg" alt="" width="64" height="64" loading="lazy"><span>{E(t)}<small>{E(x)}</small></span></summary><div class="in"><div class="ml">'
+                    + "".join(f'<a href="#{i}"><img src="img/food/s/{i}.jpg" alt="" width="48" height="48" loading="lazy">{E(name[i])}</a>' for i in ids.split()) + f'</div>{MENU_TIP.get(k, "")}</div></details>' for k, p, t, x, ids in MENUS)
     return (f'<article class="lead"><b class="big">{n} {_pl(n)}</b><p>Те, що варили й пекли наші бабусі: від борщу до торта.</p><p data-js hidden><button type="button" class="btn" id="rnd">Що приготувати сьогодні?</button></p></article>'
-            f'<h2>Оберіть розділ</h2><div class="g2 w4 cv">{tiles}</div><div data-js hidden><input class="find" id="find" type="search" placeholder="Борщ, яблука, курка…" aria-label="Пошук страви або продукту" autocomplete="off"></div>'
+            f'<h2>Стіл на свято</h2><div class="mns">{menus}</div><h2>Оберіть розділ</h2><div class="g2 w4 cv">{tiles}</div><div data-js hidden><input class="find" id="find" type="search" placeholder="Борщ, яблука, курка…" aria-label="Пошук страви або продукту" autocomplete="off"></div>'
             '<p class="none" id="none" hidden>Такого рецепта поки немає. Спробуйте інше слово.</p>' +
             "".join(f'<section class="gr0"><h2 id="s-{s["id"]}">{E(s["h"])}</h2><p>{E(s["p"])}</p>{"".join(one(r, s["id"], ph) for r in s["items"])}</section>' for s in secs) +
             '<article class="lead bad"><span class="ico">⚠️</span><b class="big">Домашні банки</b><p>М’ясо, рибу й гриби вдома не закручуйте: у банці може з’явитися ботулізм, а на смак і запах його не чути. Здуту банку викидайте, не куштуючи. '
@@ -86,6 +96,8 @@ CSS = """.cv .box,.big .g2.cv .box{padding:0 0 10px;gap:4px;overflow:hidden}.cv 
 .rc h3{margin:16px 0 0}.rc .pr{grid-template-columns:repeat(3,minmax(0,1fr))!important}.pr .chip{padding:4px;font-size:16px;border-radius:14px}.rc .nd{gap:0;margin-top:8px}.rc .nd li{padding:7px 4px;background:none;border-radius:0;border-bottom:1px solid var(--line)}.nd li:last-child{border-bottom:0}.nd b{white-space:nowrap}
 .st{list-style:none;counter-reset:s;margin:20px 0 0;padding:0;display:grid;gap:22px}.rc .st li{position:relative;counter-increment:s;padding:20px 12px 12px;text-wrap:pretty}.st li::before{content:counter(s);position:absolute;left:50%;top:-15px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;font-size:17px;line-height:30px}
 .rc .in>.tp{margin:14px 0 0;padding:10px 12px;border-radius:12px;border:2px solid var(--c2)}.rc .sh{width:100%;margin-top:12px}.rc .in>.src{font-size:15px;color:var(--mute);margin:10px 0 0}.box[aria-current]{background:linear-gradient(135deg,var(--c),var(--c2));border-color:transparent;color:#fff}.box[aria-current] small{color:#fff}
+.mns{display:grid;gap:10px;align-items:start}.mn{padding:0 10px;margin:0!important}.mn>summary{gap:10px;padding:8px 0}.ml{display:grid;gap:8px}.ml a{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 10px;border-radius:14px;background:var(--bg);color:var(--ink);font-weight:700;text-align:left;text-decoration:none}.ml img{flex:none;width:48px;height:48px;border-radius:10px;object-fit:cover}
+@media(min-width:800px){.mns{grid-template-columns:repeat(2,minmax(0,1fr))}.mns:has([open]){grid-template-columns:minmax(0,1fr)}.ml{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.big .th,.big .ico.th{width:52px;height:52px}.big .pr .chip{font-size:13.5px}.big .rc>summary::after,.big .rc[open]>summary::after{margin-left:8px;margin-right:8px}}"""
 
 JS = """(function(){var $=function(i){return document.getElementById(i)},A=[].slice.call(document.querySelectorAll('.rc')),G=[].slice.call(document.querySelectorAll('.gr0')),T=[].slice.call(document.querySelectorAll('[data-c]')),f=$('find'),c='',

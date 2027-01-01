@@ -1,5 +1,6 @@
 """City rubrics: at most one a day, only in their hours, never during an accident; two years are planned; texts are complete and safe;
 Viber and Facebook get a picture; the page shows only what is already out."""
+import gzip
 import datetime, json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import bot, misto, rubric, sunday, viber
@@ -77,7 +78,7 @@ root = pathlib.Path(__file__).parent.parent
 early, old0 = misto.build(datetime.date(2027, 1, 12))
 page, old = misto.build(datetime.date(2028, 10, 10))
 assert "Слово тижня" in early and "Сьогодні, 12 січня" in early and D["city"][1]["t"] in early and D["city"][20]["t"] not in early + old0      # not ahead of time
-assert all(x["t"] in page + old for i, x in enumerate(D["city"][:40])) and len(page) < 80_000 and "misto-arkhiv.html#zagadky" in page
+assert all(x["t"] in page + old for i, x in enumerate(D["city"][:40])) and len(page) < 105_000 and len(gzip.compress(page.encode())) < 36_000 and "misto-arkhiv.html#zagadky" in page
 assert 'id="sohodni"' not in misto.build(datetime.date(2027, 2, 24))[0]
 assert all((root / f).exists() for f in ("misto.html", "misto-arkhiv.html")) and "<!--DAY-->" in (root / "index.html").read_text(encoding="utf-8")
 assert "Відгадаєте" not in misto.day_line(datetime.date(2027, 1, 5)) and "загадка" in misto.day_line(datetime.date(2027, 1, 8)).lower()

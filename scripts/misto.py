@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import city_look as look
 import extra_pages  # noqa: E402
+import cityhist  # noqa: E402
 import quiz  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -81,7 +82,7 @@ article>ul+.tl{border-top:0;padding-top:16px}article .big+h3,article .big+p+h3{m
 CSS_P = """/* малюнок історії: на всю ширину картки, підпис і автор під ним */
 article:has(>.pic){border-top:2px solid var(--line)!important}article>.pic,article>.pic:first-child{margin:-16px -14px 12px!important}.pic img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:16px 16px 0 0;background:var(--line)}.pic figcaption{padding:7px 14px 0;font-size:15px;line-height:1.35;color:var(--mute);text-wrap:balance}.pic a{color:inherit;display:inline-block}
 """
-CSS_M = """nav.tabs:not(.city){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}nav.n4.tabs:not(.city),nav.n2.tabs:not(.city){grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs:not(.city) a{flex-direction:column;gap:5px;padding:12px 4px;background:var(--card);border-radius:16px;min-height:96px}nav.tabs a[aria-current]{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff}nav.tabs a[aria-current] small{color:#fff}
+CSS_M = """nav.tabs:not(.city){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}nav:is(.n2,.n4,.n8).tabs:not(.city){grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs:not(.city) a{flex-direction:column;gap:5px;padding:12px 4px;background:var(--card);border-radius:16px;min-height:96px}nav.tabs a[aria-current]{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff}nav.tabs a[aria-current] small{color:#fff}
 .tab article,#day-1{position:relative;padding-top:18px;border-top:5px solid var(--c2)}details[open] p{animation:up .3s ease-out}
 """
 # one section at a time; a link to a card or a section opens the section it is in
@@ -255,10 +256,14 @@ def page(d, links, today):
     out = out_by(today)
     parts = [p for p in PARTS if out[p[3]]]
     nav = "".join(f'<a class="box" href="#{i}"><span class="ico">{h.split(" ")[0]}</span><b>{E(n)}</b><small>{len(out[k])}</small></a>' for i, h, _, k, n in parts)
+    tab = lambda i, h, n, c: f'<a class="box" href="#{i}"><span class="ico">{h.split(" ")[0]}</span><b>{E(n)}</b><small>{c}</small></a>'  # noqa: E731
+    first, rest = nav.split("</a>", 1)
+    nav = first + "</a>" + "".join(tab(i, h, n, c()) for i, h, _, n, _, c in cityhist.TABS) + rest      # right after the stories
+    extra = "".join(f'<section class="tab ch"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n{f()}</section>\n' for i, h, p, _, f, _ in cityhist.TABS)
     more = lambda i, k: f'<p class="old"><a class="btn" href="misto-arkhiv.html#{i}">Показати старіші</a></p>\n' if len(out[k]) > SHOW else ""  # noqa: E731
     rnd = f'<p data-js hidden><button type="button" class="btn" id="rnd" data-n="{[n + 1 for n in out["city"]]}">Випадкова історія</button></p>\n'
-    body = today_block(today) + look.intro("misto", quiz.block()) + f'\n<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else rnd if i == "istorii" else "") +
-                                          "\n".join(card(f"{k}-{n + 1}", d[k][n], pic(k, n)) for n in out[k][:SHOW]) + "\n" + more(i, k) + "</section>" for i, h, p, k, _ in parts)
+    body = today_block(today) + look.intro("misto", quiz.block()) + f'\n<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts) + len(cityhist.TABS)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else rnd if i == "istorii" else "") +
+                                          "\n".join(card(f"{k}-{n + 1}", d[k][n], pic(k, n)) for n in out[k][:SHOW]) + "\n" + more(i, k) + "</section>" for i, h, p, k, _ in parts) + "\n" + extra
     desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
     return look.line(f"""<!DOCTYPE html>
 <html lang="uk">
@@ -274,7 +279,7 @@ def page(d, links, today):
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 {THEME}
 <style>
-{CSS}{CSS_M}{CSS_P}{quiz.CSS}</style>
+{CSS}{CSS_M}{CSS_P}{quiz.CSS}{cityhist.CSS}</style>
 </head>
 <body class="k-misto full">
 {look.top('misto')}
@@ -298,6 +303,7 @@ def page(d, links, today):
 {TABS}
 {JS}
 {quiz.JS}
+{cityhist.JS}
 </script>
 </body>
 </html>
