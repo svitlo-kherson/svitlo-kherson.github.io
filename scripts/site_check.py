@@ -886,8 +886,10 @@ def main(names=()):
     announce_vs_table_check()
     found, typed = list(PROBLEMS), []
     PROBLEMS.clear()
-    # several at a time, one core is left free: the checks wait for the page by the clock
-    with cf.ProcessPoolExecutor(max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=multiprocessing.get_context("spawn")) as ex:
+    # several at a time, one core is left free: the checks wait for the page by the clock.
+    # On GitHub one by one: three browsers at once (7 GB and all the cores) and GitHub switched the machine off after a minute (01.01.2027, twice)
+    workers = 1 if os.environ.get("GITHUB_ACTIONS") else max(1, min(3, (os.cpu_count() or 2) - 1))
+    with cf.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as ex:
         for f in cf.as_completed([ex.submit(run_one, n, url) for n in todo]):
             out, probs, typo = f.result()
             print(out, end="", flush=True)

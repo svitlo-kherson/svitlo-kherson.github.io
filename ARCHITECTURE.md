@@ -74,7 +74,7 @@ E
 
 `site_check` и все `scripts/test_*.py` запускаются и в Actions на push в `index.html`, `sw.js`, `scripts/**`. Если он падает, GitHub открывает Issue «Сайт: перевірка не пройшла» и бот пишет владельцу.
 
-**Перед слиянием** любой правки `index.html`, `sw.js` или `scripts/**` прогнать оба: `python3 scripts/site_check.py` и `python3 scripts/run_tests.py`. Иначе ошибку первым узнаёт владелец, из письма GitHub (1.01.2027 — пять писем за вечер). Части `site_check` идут одновременно, в своих процессах; одна часть — `python3 scripts/site_check.py midnight clock` (имена — список `CHECKS`).
+**Перед слиянием** любой правки `index.html`, `sw.js` или `scripts/**` прогнать оба: `python3 scripts/site_check.py` и `python3 scripts/run_tests.py`. Иначе ошибку первым узнаёт владелец, из письма GitHub (1.01.2027 — пять писем за вечер). Части `site_check` локально идут одновременно, в своих процессах (около 7 ГБ памяти), а на GitHub по очереди: там машина этого не выдержала; одна часть — `python3 scripts/site_check.py midnight clock` (имена — список `CHECKS`).
 **Проверка не зависит от живых данных:** слова соседей (`reports.json`) меняются весь день. Если проверяется конкретное слово на плитке, подставить свои данные через `pg.route`, как в `midnight_check`. Новую проверку прогнать и на копии сайта с аварией и спорящими соседями в `reports.json`.
 
 ## 7. Прочие workflows (ручной запуск)
