@@ -1393,6 +1393,12 @@ html body .hchips a.hc2::after,html body .fab a.fc2::after,html body .thxr-b a::
 html body .dnC .dnam.dnbig a,html body .dnmini .dq a{border-color:#ffc400!important;box-shadow:0 0 12px #ffc40044!important}
 html body .accl{margin:12px 14px 4px;padding:12px 14px;border-radius:14px;background:#c62828;color:#fff;text-align:center;font-size:16px;line-height:1.4;box-shadow:0 3px 12px #c6282855}html body .accl b{display:block;font-size:18px}html body .accl a{color:#fff;font-weight:800;text-decoration:underline;white-space:nowrap}
 html.citydark .sky .fwr [fill]:not([fill="none"]):not([fill="#6b7488"]):not([fill="#5b6472"]):not([fill="#4a5263"]):not([fill="#8a93a6"]){fill:#3a4150!important}html.citydark .sky .fwr [stroke="#ffd23f"],html.citydark .sky .fwr [stroke="#ffe680"]{stroke:#3a4150!important}html.citydark body .river i::after{display:none!important}html.citydark .lamps{filter:grayscale(1) brightness(.4)}html.citydark .sky [fill="url(#gl)"]{opacity:0!important}html.citydark .sky [fill="#ffe680"],html.citydark .sky [fill="#ffd23f"],html.citydark .sky [fill="#fff3c4"],html.citydark .sky [fill="#ffd21f"]{fill:#252b36!important}html.citydark .sky [stroke="#ffd23f"]:not(.hzn circle){stroke:#3a4150!important}html.citydark .sky .lamp circle{opacity:.25}
+/* 01.01: the thin red bar (details); opened — who said it, the phones, «Як у вас зараз?» */
+.accb summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;text-align:left;min-height:44px}.accb summary::-webkit-details-marker{display:none}
+.accb summary .acct,.accb summary .accs{display:block}.accm{flex:none;display:inline-flex;align-items:center;gap:4px;font-style:normal;font-weight:800;font-size:15px;background:#fff;color:#b71c1c;border-radius:12px;padding:9px 11px;min-height:24px}
+.accb[open] .accm svg{transform:rotate(180deg)}.accb summary:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:10px}
+@media(max-width:999px){#accb{width:100%;box-sizing:border-box}#accb .accb{padding:9px 12px;width:100%;box-sizing:border-box}#accb .accb[open]{padding-bottom:14px}#accb .acct{font-size:16px;line-height:1.2}#accb .accm{padding:8px 9px;gap:3px}#accb .accs{font-size:14.5px;margin-top:2px;line-height:1.25}
+ #accb .acct .nw{display:none}.accon #wish{display:none}.accon #fw .askq{font-size:clamp(18px,5.3vw,22px)!important}}   /* the address field without scrolling */
 html body .accb .ask{margin:14px 0 0;background:#fff;border-color:#fff}html body .accb .ask small{color:#444}html body .accb .ask.done b{color:#1b1b1f}
 html body .now.accn a{color:inherit;font-weight:800;text-decoration:underline}
 @keyframes dnneon{0%,100%{box-shadow:0 4px 0 #9c1c00,0 0 0 3px #fff20066,0 0 18px #ffb300aa}50%{box-shadow:0 4px 0 #9c1c00,0 0 0 7px #fff20033,0 0 38px #ff7a00ee}}
@@ -4176,12 +4182,14 @@ function accAsk(){const sb=accSub();return sb?askBox(sb):''}   /* 27.12: without
 function showAcc(a){const el=document.getElementById('accb');if(!el)return;const live=a&&a.why&&Date.now()<Date.parse(a.until||0)&&!window.ALERT;
  try{document.documentElement.classList.toggle('citydark',!!(a&&a.why==='official'&&Date.now()<Date.parse(a.until||0)))}catch(e){}   /* the whole city: street lamps go out too */
  document.documentElement.classList.toggle('noask',!!(live||window.ALERT));   /* no asks for money during an accident */
+ document.documentElement.classList.toggle('accon',!!live);
  if(!live){if(!el.hidden&&window.gcEvent)try{gcEvent('Аварійна смуга: зникла')}catch(e){}el.hidden=true;el.innerHTML='';return}
  const ad=String(a.at_date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/), when=ad?`від ${ad[3]}.${ad[2]}.${ad[1]} ${ob(esc(a.at||''))}`:`${ob(esc(a.at||''))}`;
  const who=a.why==='official'?`За офіційним повідомленням ${when}${a.url?` <a href="${esc(a.url)}" target="_blank" rel="noopener">читати&nbsp;›</a>`:''}`
   :`Так пишуть сусіди${a.subs&&a.subs.length?` з підчерг ${esc(a.subs.slice(0,6).join(', '))}`:''}`;
- const was=el.hidden;el.innerHTML=`<div class="accb"><div class="acct">⚡ Аварійні відключення <span class="nw">в Херсоні</span></div><div class="accs">Графік зараз може не діяти.</div><div class="accw">${who}</div>`+
-  `<div class="accq">Світла немає не за графіком? Херсонобленерго:</div><div class="accp"><a href="tel:1549">📞 1549</a><a href="tel:+380552480620">📞 (0552) 48-06-20</a></div>${accAsk()}</div>`;el.hidden=false;
+ const was=el.hidden,od=el.querySelector('details'),open=od?od.open:innerWidth>=1000;   /* 01.01: a thin bar on a phone, or the address field goes off the screen; the rest opens by a tap and stays open when the data refreshes */
+ el.innerHTML=`<details class="accb"${open?' open':''}><summary><span><b class="acct">⚡ Аварійні відключення <span class="nw">в Херсоні</span></b><span class="accs">Графік зараз може не діяти</span></span><i class="accm">Телефони <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i></summary><div class="accw">${who}</div>`+
+  `<div class="accq">Світла немає не за графіком? Херсонобленерго:</div><div class="accp"><a href="tel:1549">📞 1549</a><a href="tel:+380552480620">📞 (0552) 48-06-20</a></div>${accAsk()}</details>`;el.hidden=false;
  if(was&&window.gcEvent)try{gcEvent('Аварійна смуга: показана')}catch(e){}}
 /* reports from people via the Telegram bot (reports.json: counts per підчерга for the last 30 minutes, no personal data) */
 var REPMIN=10;
