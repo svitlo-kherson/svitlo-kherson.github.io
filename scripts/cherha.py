@@ -27,12 +27,19 @@ CSS = city_pages.CSS + look.CSS + """
 .k-svitlo .lead{background:linear-gradient(135deg,#6b4500,#8a5a00)}
 .dayl{display:grid;gap:8px;margin:14px 0;padding:0;list-style:none}@media(min-width:620px){.dayl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .dayl li{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;padding:8px 12px;border-radius:16px;font-size:20px;line-height:1.25}.dayl b{font-size:23px;white-space:nowrap}
-.dayl .n{background:#23272f;color:#fff}.dayl .y{background:#ffd21f;color:#141519}
+.dayl .n{background:#23272f;color:#fff}.dayl .y{background:#ffe08a;color:#141519}
 .st{list-style:none;margin:12px 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.st li{padding:7px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);line-height:1.35;font-size:17px;overflow-wrap:anywhere}
+.st li{padding:7px 12px;border-radius:12px;background:var(--box);border:1px solid var(--line);line-height:1.35;font-size:17px;overflow-wrap:anywhere}
 .subs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.subs a{display:grid;place-items:center;min-height:56px;padding:4px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;font-weight:700;text-decoration:none}.subs a:last-child{grid-column:auto!important}.subs a[aria-current]{background:#8a5a00;border-color:#8a5a00;color:#fff}
 .subs{display:grid;gap:8px;margin:12px 0}.go{display:flex;justify-content:center;margin:14px 0}.go .btn{min-height:58px;padding:8px 22px;font-size:20px;justify-content:center;text-align:center;line-height:1.25}
-article .hrs{font-size:20px;font-weight:700}
+@media(max-width:699px){header h1{font-size:25px!important;margin-top:0!important}header p{font-size:17px!important}header .skl{zoom:.62;margin-top:6px}main{padding-top:4px!important}#nowq{margin-top:8px!important}.q6{margin-top:8px!important}main>h2:first-child::before{display:none!important}}
+.q6{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}@media(min-width:800px){.q6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.s18 a,.subs a:not([aria-current]){background:var(--box)!important}.q6 a{display:flex;flex-direction:column;align-items:center;padding:10px 6px 12px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;text-align:center;line-height:1.3}
+.q6 h3{margin:0;font-size:21px}.q6 em{display:block;font-style:normal;font-weight:800;font-size:18px;min-height:1.3em;white-space:nowrap}@media(max-width:340px){.q6 em{font-size:17px}}.q6 b{font-size:18px;white-space:nowrap}
+.q6 .on{background:#ffe08a;border-color:#ffe08a;color:#141519}.q6 .off{background:#a3261c;border-color:#a3261c;color:#fff}
+#nowq{text-align:center;font-size:19px;font-weight:700;margin:14px 0 0}#nowq:empty{display:none}.same{text-align:center;margin:0 0 14px;color:var(--mute)}
+.dayl .cur{outline:4px solid #2d8fe0;outline-offset:2px}.dayl .n.cur{background:#a3261c}.dayl li{flex-wrap:wrap;gap:0 12px}@media(max-width:619px){.dayl{grid-template-columns:minmax(0,1fr)}}.dayl .cur::before{content:"Зараз";font-weight:800}
+.s18{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px;margin:12px 0}.s18 a{display:grid;place-items:center;min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:19px;font-weight:700;text-decoration:none}
 """
 
 
@@ -139,6 +146,17 @@ NOTE = ("<article><h3>Час може змінитися</h3><p>Буває, що
         "Що зараз, показує головна сторінка.</p></article>")
 
 
+# the list of the six: who has no light by the schedule this minute. Only the schedule, and the line above says so; a day with an accident has no colours.
+# A number of the phone's clock, never written into the page itself: a search engine keeps the page for days
+NOW_JS = """(function(){var A=document.querySelectorAll('.q6 a'),D=document.querySelectorAll('.dayl li'),L=document.getElementById('nowq'),acc=0;
+function now(){var h=new Date().getHours(),m=new Date().getMinutes();try{var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());p.forEach(function(x){if(x.type==='hour')h=+x.value;if(x.type==='minute')m=+x.value})}catch(e){}return h*60+m}
+function M(t){var a=t.split(':');return a[0]*60+ +a[1]}
+function inn(t,n){var p=t.split('–');return n>=M(p[0])&&n<M(p[1])}
+function draw(){var n=now();[].forEach.call(D,function(e){e.classList.toggle('cur',!acc&&inn(e.dataset.t,n))});if(L)L.textContent=acc?'⚡ Аварія в місті: графік зараз може не діяти':!A.length?'':'Зараз '+('0'+Math.floor(n/60)).slice(-2)+':'+('0'+n%60).slice(-2)+'. За графіком:';
+[].forEach.call(A,function(a){var off=!!a.dataset.t&&a.dataset.t.split(',').some(function(x){return inn(x,n)});a.className=acc?'':off?'off':'on';a.querySelector('em').textContent=acc?'':off?'Світла немає':'Світло є'})}
+draw();setInterval(draw,30000);try{fetch('../reports.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(r){var a=r.acc;acc=a&&a.why&&Date.now()<Date.parse(a.until||0)?1:0;draw()}).catch(function(){})}catch(e){}})()"""
+
+
 def build(data):
     """{file name: text}"""
     out, subs = {}, [(s["id"], q["times"], s["blocks"]) for q in data["queues"] for s in q["subs"]]
@@ -150,7 +168,7 @@ def build(data):
         if any(not a.startswith("с. ") for a in areas) and "Херсон" not in places:
             places.insert(0, "Херсон")      # «Центр, Забалка» are parts of Kherson, «с. Чорнобаївка» is not
         where, town = ", ".join(places), places[0] if places else "Херсон"
-        day = "".join(f'<li class="{"y" if lit else "n"}"><b>{span(a, b)}</b> {"має бути світло" if lit else "без світла"}</li>' for a, b, lit in parts(times))
+        day = "".join(f'<li class="{"y" if lit else "n"}" data-t="{span(a, b)}"><b>{span(a, b)}</b> {"має бути світло" if lit else "без світла"}</li>' for a, b, lit in parts(times))
         lists = ""
         for b in blocks:
             village = re.sub(r"^с\. ", "", b["d"]) + ": "
@@ -163,22 +181,31 @@ def build(data):
             f"Графік відключень світла, черга {sid[0]}, підчерга {sid}. {where}. {'Без світла ' + ', '.join(hrs) if hrs else 'Відключень немає'}. Список вулиць і будинків."[:170],
             f"Графік відключень світла. {where}",
             f"""<h2>Коли немає світла за графіком</h2><p>Однаково щодня</p>
+<p id="nowq" aria-live="polite"></p>
 <ul class="dayl">{day}</ul>
 <p class="go"><a class="btn" href="./?q={sid}">Що зараз у підчерзі {sid}?</a></p>
 {NOTE}
 {lists}<article><h3>Немає вашої вулиці?</h3><p>Напишіть адресу на головній, і сайт покаже вашу підчергу.</p><p class="go"><a class="btn" href="./">Знайти за адресою</a></p></article>
 <h2>Інші підчерги</h2>
-{chooser(ids, sid)}""")
-    cards = ""
-    for q in data["queues"]:
-        cards += f"<article><h3>Черга {q['q']}</h3><p>Без світла</p><p class=\"hrs\">{'<br>'.join(hours(q['times'])) or 'немає відключень'}</p>{chooser([s['id'] for s in q['subs']])}</article>\n"
+{chooser(ids, sid)}
+<script>{NOW_JS}</script>""")
+    cards = "".join(f'<a href="./?q={q["q"]}" data-t="{",".join(hours(q["times"]))}"><h3>Черга {q["q"]}</h3><em></em>'
+                    + "".join(f"<b>{x}</b>" for x in hours(q["times"])) + "</a>\n" for q in data["queues"])
+    # by rows: 1.1 2.1 … 6.1 under the houses of the main page; the order in the code stays 1.1, 1.2 …
+    grid = "".join(f'<a href="cherha/{s.replace(".", "-")}.html" style="grid-column:{s[0]};grid-row:{s[2]}">{s}</a>' for s in ids)
     out["index.html"] = page(
         f"{misto.SITE}cherha/", "Черги відключень світла в Херсоні: години всіх підчерг", "Черги відключень світла",
         "Графік відключень світла в Херсоні за чергами: години для кожної черги й підчерги, список вулиць і будинків. Не знаєте свою підчергу? Знайдіть за адресою.",
         "Години для кожної черги в Херсоні",
-        f"""<article><h3>Не знаєте свою чергу?</h3><p>Напишіть вулицю й будинок.</p><p class="go"><a class="btn" href="./">Знайти за адресою</a></p></article>
-<h2>Години за графіком</h2><p>Натисніть підчергу, щоб побачити вулиці</p>
-{cards}{NOTE}""")
+        f"""<p id="nowq" aria-live="polite"></p>
+<div class="q6">
+{cards}</div>
+<p class="same">Це години без світла, однакові щодня</p>
+<article><h3>Не знаєте свою чергу?</h3><p>Напишіть вулицю й будинок.</p><p class="go"><a class="btn" href="./">Знайти за адресою</a></p></article>
+<h2>Вулиці</h2><p>Натисніть свій номер</p>
+<div class="s18" role="navigation" aria-label="Підчерги">{grid}</div>
+{NOTE}
+<script>{NOW_JS}</script>""")
     return out
 
 
