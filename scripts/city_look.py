@@ -8,9 +8,11 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-PAGES = [("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("haz", "Газ"), ("teplo", "Опалення"), ("taryfy", "Тарифи"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення"), ("retsepty", "Рецепти")]
+PAGES = [("svitlo", "Світло"), ("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("haz", "Газ"), ("teplo", "Опалення"), ("lift", "Ліфт"), ("taryfy", "Тарифи"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення"), ("retsepty", "Рецепти")]
 MENU = PAGES + [("kalendar", "Календар"), ("misto", "Історії")]      # kalendar.html is made by its own script (kalendar.py)
 ICONS = {
+    "svitlo": '<path d="M9 18h6M10 21h4M8 14.500a6 6 0 1 1 8 0c-.7.7-1 1.500-1 2.500H9c0-1-.3-1.800-1-2.500z" fill="#fff" fill-opacity=".25"/>',
+    "lift": '<rect x="4" y="3" width="16" height="18" rx="2.500" fill="#fff" fill-opacity=".25"/><path d="M12 3v18M7 13l1.500 2L10 13M14 11l1.500-2L17 11"/>',
     "voda": '<path d="M12 3s6.5 6.8 6.5 11.3a6.5 6.5 0 0 1-13 0C5.500 9.800 12 3 12 3z" fill="#fff" fill-opacity=".25"/><path d="M9 14.500a3 3 0 0 0 3 3"/>',
     "transport": '<rect x="4" y="4" width="16" height="13" rx="3" fill="#fff" fill-opacity=".25"/><path d="M4 11h16M12 4v7M7 17v2.500M17 17v2.500M7.500 14h.01M16.500 14h.01"/>',
     "robota": '<rect x="3" y="8" width="18" height="12" rx="2.500" fill="#fff" fill-opacity=".25"/><path d="M8.500 8V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M3 13h18M12 12v2.500"/>',
@@ -27,6 +29,7 @@ ICONS = {
 
 
 LINE = {
+    "📅": "<path d=\"M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z\"/>",
     "🌬": "<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2\"/><path d=\"M17.5 8a2.5 2.5 0 1 1 2 4H2\"/><path d=\"M9.8 4.4A2 2 0 1 1 11 8H2\"/>",
     "🛏": "<path d=\"M2 4v16\"/><path d=\"M2 8h18a2 2 0 0 1 2 2v10\"/><path d=\"M2 17h20\"/><path d=\"M6 8v9\"/>",
     "🪟": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 12h18M12 3v18\"/>",
@@ -133,7 +136,7 @@ CSS = """
 :root{--c:#3a5cc7;--c2:#5c80e8;--sk1:#cbe6f9;--sk2:#eef7fd;--hi:#14233a;--far:#b9d2e6;--gr:#8fa5ba;--ge:#dfeaf4;--road:#5b6679;--day:1;--night:0;--beam:0;--riv:#2c74b8;--win:#dff1ff}
 :root[data-theme=dark]{--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sk1:#0d1230;--sk2:#27315f;--hi:#f6f4ec;--far:#202a52;--gr:#141b38;--ge:#3a4672;--road:#1a2036;--day:0;--night:1;--beam:.16;--riv:#173a70;--win:#ffd977}}
-.k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-retsepty{--c:#5b6a1e;--c2:#74852a}.k-haz{--c:#7b4b8a;--c2:#9c68ac}.k-teplo{--c:#2f5f78;--c2:#43819f}.k-taryfy{--c:#96491a;--c2:#b0602a}.k-misto,.k-arkhiv{--c:#6b4a9e;--c2:#9a72cc}
+.k-voda{--c:#1f6fbd;--c2:#2d8fe0}.k-transport{--c:#1a7a52;--c2:#27a06e}.k-robota{--c:#6249c4;--c2:#8a70ea}.k-vyplaty{--c:#0f757f;--c2:#1a9ea6}.k-telefony{--c:#3a5cc7;--c2:#5c80e8}.k-oholoshennia{--c:#ad3a71;--c2:#d25c95}.k-retsepty{--c:#5b6a1e;--c2:#74852a}.k-haz{--c:#7b4b8a;--c2:#9c68ac}.k-svitlo{--c:#8a5a00;--c2:#b07a10}.k-lift{--c:#4a5568;--c2:#6b7890}.k-teplo{--c:#2f5f78;--c2:#43819f}.k-taryfy{--c:#96491a;--c2:#b0602a}.k-misto,.k-arkhiv{--c:#6b4a9e;--c2:#9a72cc}
 header{position:relative;overflow:hidden;background:linear-gradient(var(--sk1),var(--sk2) 75%);color:var(--hi);padding:14px 16px 0}
 header h1{margin:12px 0 4px}header a.back{border-color:var(--hi);color:var(--hi);padding:7px 16px;font-size:16px}
 @media (prefers-reduced-motion:no-preference){.off::after{animation-play-state:paused!important}}

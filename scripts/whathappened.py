@@ -16,6 +16,9 @@ CASES = [("pohano", "🚑", "Людині погано", [("sos", "Швидка"
          ("predmet", "⚠️", "Підозрілий предмет", [("sos", "Пожежна"), ("sos", "Єдиний")]),
          ("shahrai", "💳", "Шахраї, картка", [("sos", "Поліція")])]
 
+# the page with all about it
+MORE = {"zapah": ("haz.html", "Усе про газ"), "voda": ("voda.html", "Усе про воду"), "truba": ("voda.html", "Усе про воду"), "lift": ("lift.html", "Усе про ліфт"), "providi": ("svitlo.html", "Усе про світло")}
+
 
 def steps(k):
     num = {"101": "101", "102": "102", "103": "103", "104": "104", "112": "112"}
@@ -28,7 +31,7 @@ def body(ph):
     for k, i, name, tels in CASES:
         pick += f'<button type="button" class="box" data-v="{k}" aria-pressed="false"><span class="ico">{i}</span><b>{E(name)}</b></button>'
         rows = "".join(c.tel(*x) for lst, n in tels for x in [y for y in ph[lst] if y[0].startswith(n)][:1])
-        extra = '<div class="row"><a href="#t7">Телефони банків</a></div>' if k == "shahrai" else ""
+        extra = '<div class="row"><a href="#t7">Телефони банків</a></div>' if k == "shahrai" else f'<div class="row"><a href="{MORE[k][0]}">{MORE[k][1]}</a></div>' if k in MORE else ""
         cards += f'<article class="way" id="{k}"><h3>{E(name)}</h3><ol class="stp1">{steps(k)}</ol>{rows}{extra}</article>'
     return (f'<section data-js hidden><h2 id="shcho">Що сталося?</h2><p>Натисніть, і побачите, що робити.</p><div class="g2 wh">{pick}</div><div aria-live="polite">{cards}</div></section>')
 
