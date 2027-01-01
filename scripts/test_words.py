@@ -50,7 +50,8 @@ bot.api = lambda m, **k: (sent.append((m, k)), {"message_id": 100 + len(sent)})[
 bot.forward_to_admins = lambda msg, st=None, note="": sent.append(("note", {"text": note})) or True
 bot.AB_NOW = {}
 bot._news = lambda: {}
-bot.sched_now = lambda sub, now=None: ("on", "18:00", "sched")
+LATER = f"{(time.gmtime().tm_hour + 6) % 24:02d}:00"      # the next outage is hours away at any time of the run (1.01: at 17:30 «18:00» meant «switched off a little early»)
+bot.sched_now = lambda sub, now=None: ("on", LATER, "sched")
 bot.ended_recently = lambda sub, now=None, mins=40: ""
 TP = {"light": 8, "general": 6, "talk": 16, "util": 1816}
 now = int(time.time())
