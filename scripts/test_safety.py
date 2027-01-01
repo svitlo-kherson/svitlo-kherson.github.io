@@ -82,7 +82,7 @@ for i, t in enumerate(["Прилетіло на Шуменський", "Вибу
     bot.handle_group({"chat": {"id": -100}, "message_id": 50 + i, "message_thread_id": 8, "from": {"id": 7}, "text": t}, st)
 dels = [k["message_id"] for m, k in sent if m == "deleteMessage"]
 notes = [k for m, k in sent if m == "sendMessage"]
-if dels != [50, 51] or len(notes) != 1 or notes[0].get("message_thread_id") != 8 or "ворог" not in notes[0]["text"]:
+if dels != [50, 51] or len(notes) != 1 or notes[0].get("message_thread_id") != 8 or "воєнного стану" not in notes[0]["text"]:
     bad.append(("chat", sent))
 sent.clear()
 st["tmp_del"][0][2] = 0
