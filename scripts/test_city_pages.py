@@ -17,7 +17,7 @@ TR = {"bus": ["3", "4"], "trol": ["9"], "nb": 35, "nt": 7, "url": "https://t.me/
 JOB = {"org": "КП «Парки»", "title": "водій <b>", "pay": "20 000 грн", "id": 1, "url": "https://t.me/robotaKS/1", "d": T}
 NJ = {"date": T, "city": [], "transport": TR, "jobs": [JOB, dict(JOB, id=2, src="rk", title="швачка")]}
 P = c.build(NJ, T)
-assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia", "retsepty", "taryfy"}
+assert set(P) == {"voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia", "retsepty", "taryfy", "teplo"}
 import city_look  # noqa: E402
 assert all((ROOT / f"img/skyline-{x}.svg").exists() for x in "ndx") and all(city_look.SKYLINE in t for t in P.values()), "node scripts/skyline.js"
 XM = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -33,7 +33,7 @@ for k, t in P.items():
 
 # the old postcard at the bottom: one for every page, a real picture, three places to look at, a guess with a source
 OP = json.loads((ROOT / "old-places.json").read_text(encoding="utf-8"))
-assert {x["k"] for x in OP} >= set(P) | {"misto"} and len({x["k"] for x in OP}) == len(OP) and len({x["f"] for x in OP}) == len(OP)
+assert {x["k"] for x in OP} >= set(P) - {"teplo"} | {"misto"} and len({x["k"] for x in OP}) == len(OP) and len({x["f"] for x in OP}) == len(OP)
 for f in ROOT.glob("*.html"):
     h = f.read_text(encoding="utf-8")
     assert 'content="notranslate"' in h, f.name
@@ -104,7 +104,7 @@ assert "водій <b>" not in P["robota"] and "Швачка" in P["robota"] and
 ph = c.phones(); assert [len(ph[f"pg{i}"]) for i in range(1, 7)] == [13, 15, 3, 10, 3, 7] and len(ph["city"]) == 6, {k: len(v) for k, v in ph.items()}
 assert all(re.sub(r"\D", "", v)[-6:] == re.sub(r"\D", "", n)[-6:] for k in ph for _, _, n, v in ph[k])
 idx = (ROOT / "index.html").read_text(encoding="utf-8"); assert all(x[2] in idx for k in ("sos", "power") for x in ph[k])
-for k in ("voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia", "retsepty", "taryfy"):
+for k in ("voda", "transport", "robota", "vyplaty", "telefony", "oholoshennia", "retsepty", "taryfy", "teplo"):
     assert f"'{k}" in idx or f'"{k}.html' in idx or f"{k}.html#" in idx, k
 # payments: official sources only, a date of the check, old terms disappear
 aid = json.loads((ROOT / "scripts/city_aid.json").read_text(encoding="utf-8"))
@@ -144,7 +144,13 @@ news.fetch = boom
 o = [dict(JOB, id=9, src="rk", title="швачка"), dict(JOB, id=8, src="rk", title="пекар", d="2026-12-01"), JOB]
 assert [x["id"] for x in news.rk_jobs(now, [JOB], o)] == [9]
 # the tiles of «Місто» on the main page lead to places that exist
-for u, h in re.findall(r"['\"](voda|transport|robota|vyplaty|oholoshennia|retsepty|taryfy)\.html#([\w-]+)", idx):
+for u, h in re.findall(r"['\"](voda|transport|robota|vyplaty|oholoshennia|retsepty|taryfy|teplo)\.html#([\w-]+)", idx):
     b = {"k": f'data-f="{h[2:]}"', "w": f'data-w="{h[2:]}"', "s": f'id="{h}"'}.get(h[0]) if h[1] == "-" else f'id="{h}"'
     assert b in P[u] or (h[:2] == "k-" and h[2:] in c.JOBS), (u, h)
+# heating: after the season the page does not promise heaters; every number is one from the lists or the official one for firewood; nothing about the heat plant
+import cold  # noqa: E402
+W, S = c.build(NJ, "2027-01-02")["teplo"], c.build(NJ, "2027-05-02")["teplo"]
+assert "обігрівача ви ще не отримували" in W and "обігрівача ви ще не отримували" not in S and "чи видають обігрівачі зараз" in S
+know = {x[2] for xs in ph.values() for x in xs} | {cold.WOOD[2], "103", "104"}
+assert set(re.findall(r'href="tel:([^"]+)"', W)) <= know and len(re.findall(r'class="way" id=', W)) == 4 and not re.search(r"ТЕЦ|авіаудар|пошкодж", W)
 print("city pages: all OK")

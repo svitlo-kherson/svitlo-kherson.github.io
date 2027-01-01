@@ -40,11 +40,19 @@ OK += ["підкажіть підчергу за адресою вул. Садо
        "Коли збираються дати світло на вул. Перекопській 20?", "Приехали энергетики, наши ребята молодцы"]
 GATHER += ["Завтра збираємося на площі", "черга за хлібом біля магазину", "Збираються люди біля школи"]
 MIL += ["Наші хлопці заїхали, стоять біля школи"]
+# 01.01: what the check of 1 January found (made-up phrases)
+MIL += ["За мостом стоїть наша техніка", "де наші стоять, знає хтось?"]
+WAR += ["де було гучно?", "Громко было сейчас", "чути було сильно на Таврійському", "гул над містом", "Летить щось над Таврійським"]
+DAMAGE += ["Всё в дыму на Острове"]
+GATHER += ["завтра збираємось на площі о 12"]
+CRIT = ["Генератор стоїть в лікарні на Кримській", "насосна станція без світла", "Водоканал без світла, води нема", "У лікарні нема світла", "больница на генераторе"]
+OK += ["у нас біля лікарні нема світла, 4.3", "Який номер водоканалу?", "Продам генератор, 9000 грн", "Генератор у квартирі вмикати не можна?", "Котельня не гріє, холодно в будинку",
+       "немає світла, як записатися в лікарню?", "наша вулиця без світла", "де наші сусіди з 4.3?", "Яка черга за адресою Кримська 20?"]
 bad = []
-for name, texts in (("mil", MIL), ("damage", DAMAGE), ("geo", GEO), ("tck", TCKS)):
+for name, texts in (("crit", CRIT), ("mil", MIL), ("damage", DAMAGE), ("geo", GEO), ("tck", TCKS)):
     for t in texts:
         k = bot.war_kind({"text": t}, TP)
-        if not k or name in ("geo", "mil") and k != name:
+        if not k or name in ("geo", "mil", "crit") and k != name:
             bad.append((name, t, k))
 if bot.war_kind({"text": "ось", "quote": {"text": "Прилетіло на Шуменський"}}, TP) != "war":
     bad.append("quoted text")
@@ -98,7 +106,7 @@ if not seen:
 for th, cap, gone in ((8, "", 1), (None, "", 1), (10, "", 0), (14, "", 0), (None, "Продам шафу", 0), (20, "ремонт", 1)):
     if bot.photo_off({"photo": [{}], "caption": cap, **({"message_thread_id": th} if th else {})}, dict(TP, move_ads=True)) != bool(gone):
         bad.append(("photo", th, cap))
-for k in ("war", "mil", "damage", "gather", "tck", "geo", "photo", "audio"):
+for k in ("war", "mil", "damage", "gather", "tck", "crit", "geo", "photo", "audio"):
     if not bot.SAFE_NOTE.get(k):
         bad.append(("note", k))
 print("safety: all OK" if not bad else "safety: FAIL\n  " + "\n  ".join(map(str, bad)))

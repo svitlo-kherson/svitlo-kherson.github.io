@@ -1,6 +1,6 @@
 """How people write streets — kept for all time — and whether every spelling still finds a street in a schedule file.
 
-queries.json: {"q": {"spelling (normalized words of a street, no house numbers)": {"to": "street as the file had it", "n": times, "d": "last day",
+queries.json: {"q": {"spelling (normalized words of a street, no house numbers)": {"to": "street as the file had it", "n": 0, 1 or 2 (two or more),
                                                                                "src": "people" | "file" | "alias"}}}
 No people, no house numbers, no sentences: only the words of a street name.
 
@@ -13,7 +13,6 @@ Used by:
 Run:  python scripts/spell.py            → checks the current data.json, prints what is not found
       python scripts/spell.py --seed     → adds the file's street names and the renamed-street names (src file/alias)
 """
-import datetime
 import json
 import re
 import sys
@@ -25,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import addr  # noqa: E402
 
 ABOUT = ("How people wrote streets (all time) and the street each spelling found. Only words of street names: no house numbers, "
-         "no names, no sentences. Before a new schedule file is used, every spelling here must still find a street in it.")
+         "no names, no sentences, no dates; n is 0, 1 or 2 (two or more). Before a new schedule file is used, every spelling here must still find a street in it.")
 WORD = re.compile(r"[А-Яа-яІіЇїЄєҐґA-Za-z'’ʼ\-]{2,}")
 NOISE = {"було", "был", "было", "хв", "хвл", "мин", "минут", "це", "що", "шо", "дали",
          "вимкнули", "включили", "увімкнули", "повернули", "выключили", "підчерга", "черга", "графік", "график"}
@@ -50,8 +49,11 @@ def load():
 def save(d):
     d["about"] = ABOUT
     q = d["q"]
+    for e in q.values():
+        e.pop("d", None)
+        e["n"] = min(2, e.get("n", 0))
     if len(q) > 5000:                                   # people's spellings first, then the most used
-        keep = sorted(q, key=lambda k: (q[k].get("src") == "people", q[k].get("n", 0), q[k].get("d", "")), reverse=True)[:5000]
+        keep = sorted(q, key=lambda k: (q[k].get("src") == "people", q[k].get("n", 0)), reverse=True)[:5000]
         d["q"] = {k: q[k] for k in sorted(keep)}
     else:
         d["q"] = {k: q[k] for k in sorted(q)}
@@ -63,17 +65,16 @@ def add(found, src="people", times=None):
     if not found:
         return
     d = load()
-    today = datetime.date.today().isoformat()
     for raw_k, street in found.items():
         k = key_of(raw_k) if raw_k else ""
         if not k or len(k.split(" ")) > 3:
             continue
-        e = d["q"].setdefault(k, {"to": street, "n": 0, "d": today, "src": src})
-        e["to"], e["d"] = street or e.get("to", ""), today
+        e = d["q"].setdefault(k, {"to": street, "n": 0, "src": src})
+        e["to"] = street or e.get("to", "")
         typed = re.sub(r"\s+", " ", " ".join(WORD.findall(raw_k))).strip()[:40]
         if typed and src == "people":
             e["t"] = typed                               # as people wrote it (no numbers): the site is checked with this
-        e["n"] = e.get("n", 0) + ((times or {}).get(raw_k, 1) if src == "people" else 0)
+        e["n"] = min(2, e.get("n", 0) + ((times or {}).get(raw_k, 1) if src == "people" else 0))     # the file is public: no count of who looks for what
         if src == "people":
             e["src"] = "people"
     save(d)
@@ -212,19 +213,18 @@ def learn_renames(new_data, old_data, keys=None):
 def seed(data=None):
     """The file's own street names and the renamed streets' names: they must keep working with the next file too."""
     d = load()
-    today = datetime.date.today().isoformat()
     R = Resolver(data)
     names = {re.sub(r"\s*\(.*?\)", "", r["street"]).strip(" -.,") for r in R.R}
     for nm in names:
         k = key_of(nm) if "/" not in nm else ""
         if k and k not in d["q"] and R.streets(k):
-            d["q"][k] = {"to": nm, "t": nm, "n": 0, "d": today, "src": "file"}
+            d["q"][k] = {"to": nm, "t": nm, "n": 0, "src": "file"}
     for a, b in addr.aliases() or []:
         for x in (a, b):
             k = key_of(x)
             hit = R.streets(k) if k else set()
             if hit and k not in d["q"]:
-                d["q"][k] = {"to": sorted(hit)[0], "n": 0, "d": today, "src": "alias"}
+                d["q"][k] = {"to": sorted(hit)[0], "n": 0, "src": "alias"}
     save(d)
     return len(d["q"])
 

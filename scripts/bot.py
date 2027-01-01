@@ -31,6 +31,7 @@ import feedback  # noqa: E402
 import helpme  # noqa: E402
 import masters  # noqa: E402
 import growth  # noqa: E402
+import accuracy  # noqa: E402
 import lively  # noqa: E402
 import letters  # noqa: E402
 import ads  # noqa: E402
@@ -222,7 +223,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl", "lt")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl", "lt", "cmp", "lrm", "reports", "ask", "askn", "gpend", "mk")
 
 
 def _prv_stream(raw, nonce):
@@ -2220,6 +2221,7 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/alert ТЕКСТ — 🔴 червона смуга на сайті (3 год) + «ТЕРМІНОВО» в каналі\n"
               "/alert 12 ТЕКСТ — те саме на 12 год (можна від 1 до 48: 6, 12, 24…)\n"
               "/alert off — прибрати смугу з сайту і пост «ТЕРМІНОВО» з каналу й чату\n"
+              "/zvirka — де графік розійшовся зі словами сусідів за 7 днів (у неділю приходить сама)\n"
               "/miss — що люди писали, а бот не зрозумів (без імен) — просто подивитися\n"
               "<i>Приклад:</i> /alert 6 ⚠️ У частині міста немає світла не за графіком. Причину з'ясовують — стежте за оголошеннями ХМВА.\n"
               "/news ТЕКСТ — 📢 новина на сайті (12 год) + у каналі · /news off — прибрати з сайту\n\n"
@@ -2651,6 +2653,9 @@ def handle_admin(chat, text, st=None, photo=None):
         rep_ = miss_report()
         for i in range(0, len(rep_), 3800):
             api("sendMessage", chat_id=chat, text=rep_[i:i + 3800])
+        return
+    if cmd0 == "zvirka":
+        api("sendMessage", chat_id=chat, text=accuracy.report(st if st is not None else {}, now))
         return
     if cmd0 == "post":
         body = re.sub(r"^/post(?:@\w+)?\s*", "", text, flags=re.S).strip()
@@ -3103,7 +3108,7 @@ def city_answer(st, chat):
     except Exception as e:  # noqa: BLE001
         print("bot: city answer failed", e)
         return False
-    txt = re.sub(r"\n📍 <b>Напишіть тут свою адресу</b>.*?(?=\n)", "\n📍 Напишіть свою адресу, наприклад «Перекопська 146» — скажу саме про ваш будинок.", txt, flags=re.S)
+    txt = re.sub(r"\n📍 <b>Напишіть тут свою підчергу</b>.*?(?=\n)", "\n📍 Напишіть свою адресу, наприклад «Перекопська 146» — скажу саме про ваш будинок.", txt, flags=re.S)
     api("sendMessage", chat_id=chat, text=txt, disable_web_page_preview=True, reply_markup=feedback.add("city"))
     return True
 
@@ -4417,7 +4422,7 @@ TCK_WHERE = re.compile(r"(?<![\w])(?:стоять|стоїть|стоит|сто
 TCK_OK = re.compile(r"облік\w*|учет\w*|відстрочк\w*|отсрочк\w*|документ\w*|довідк\w*|справк\w*|військово-облік\w*|ВОД|Резерв\+|графік\s+роботи|години\s+прийому|прийом\w*", re.I)
 GATHER = re.compile(r"пункт\w*\s+незламн\w*|незламн\w*|укритт\w*|укрыт\w*|бомбосхов\w*|бомбоубеж\w*|сховищ\w*|гуманітар\w*|гуманитар\w*|гумк\w*"
                     r"|видач\w*|видають|роздач\w*|раздач\w*|роздають|раздают|видаватим\w*|(?<!\w)(?:черг|очеред)\w*\s+за\s+(?!адрес|граф[іи]к|годин|номер|розклад|список)"
-                    r"|(?:збираємо?ся|збираються|собираемся)(?!\s+(?:\w+\s+){0,2}(?:да(?:ва)?ти|дать|давать|в?вімк|увімк|вмик|включ|вимк|вимик|відключ|выключ|отключ|віднов|восстан|ремонт|полагод|почин)\w*)", re.I)
+                    r"|(?:збираємо?с[яь]|збираються|собираемся)(?!\s+(?:\w+\s+){0,2}(?:да(?:ва)?ти|дать|давать|в?вімк|увімк|вмик|включ|вимк|вимик|відключ|выключ|отключ|віднов|восстан|ремонт|полагод|почин)\w*)", re.I)
 PLACE = re.compile(r"(?<![\w])(?:вул|ул|просп|пр-т|пров|пер|бульв|пл|площ\w*|мкр|мікрорайон\w*|район\w*|школ\w*|садочк\w*|садик\w*|магазин\w*|аптек\w*|церкв\w*|храм\w*|ринк\w*|рынк\w*|АТБ|Сільпо|Епіцентр\w*)(?![\w])"
                    r"|[А-ЯІЇЄҐ][а-яіїєґ'’ʼ]{3,}\w*\s*,?\s*\d{1,3}(?!\d|[:.]\d)", re.I)
 SAFE_NOTE = {
@@ -4433,6 +4438,8 @@ SAFE_NOTE = {
     "photo": "📷 Прибрав фото: у відкритому чаті воно може показати ворогу місце. Фото можна в темі «Оголошення», без вулиць і будинків 💛",
     "link": "🔗 Прибрав повідомлення: схоже на рекламу або є посилання. Якщо це помилка, напишіть те саме без посилання 💛",
     "audio": "🎤 Голосові, аудіо, відео, кружечки й файли в чаті вимкнені — так у чаті немає спаму й чужих записів. Напишіть, будь ласка, текстом 💛",
+    "crit": "🛡 Прибрав повідомлення: чи є світло, вода й генератор у лікарнях, котельнях та інших важливих об’єктах, у відкритому чаті не пишемо — це може стати в пригоді ворогу.\n"
+            "Про своє світло пишіть просто підчергу й «немає» 💛",
     "geo": "🛡 Прибрав геолокацію: точне місце у відкритому чаті може побачити ворог. Пишіть просто вулицю без номера будинку 💛",
 }
 
@@ -5192,13 +5199,12 @@ def light_reply(st, msg, tp):
                 react(msg, "👀")
                 return True
             g["nf"] = int(time.time())
-            body = (("💡 Добре, що світло є! Щоб сусіди побачили, де саме, допишіть" if on else "😔 Прикро. Щоб сусіди побачили, де немає світла, допишіть") + " <b>підчергу</b> (наприклад «4.3») "
-                    "або <b>вулицю з номером</b> (наприклад «Кулика 114»).\n"
-                    "Не знаєте підчергу? Натисніть «Графік на сайті» нижче.")
+            body = (("💡 Добре, що світло є! Щоб сусіди побачили, де саме, допишіть" if on else "😔 Прикро. Щоб сусіди побачили, де немає світла, допишіть") + " <b>підчергу</b> (наприклад «4.3»).\n"
+                    "Не знаєте підчергу? Натисніть «Графік на сайті» нижче або напишіть адресу мені в особисті. У чаті номер будинку краще не писати.")
     else:
         lines = []
         if r:
-            lines.append(f"📍 <b>{html.escape(r['street'])} {html.escape(r['num'])}</b> — підчерга <b>{r['sub']}</b>")
+            lines.append(f"📍 <b>{html.escape(r['street'])}</b> — підчерга <b>{r['sub']}</b>")
         for sb in use:
             if off or on:
                 add_report(st, uid, sb, off)
@@ -5958,8 +5964,8 @@ def light_board_text(st, now=None):
     lines += [f"{k.split(' ', 1)[0]} <b>{', '.join(v)}</b> — {k.split(' ', 1)[1]}" for k, v in rows]
     if warn:
         lines += [""] + warn
-    lines += ["", "📍 <b>Напишіть тут свою адресу</b>, наприклад «Кулика 114», або «немає світла» / «дали світло» з адресою — "
-              "бот відповість, що з вашою підчергою, а сусіди побачать.",
+    lines += ["", "📍 <b>Напишіть тут свою підчергу</b>, наприклад «4.3 немає» або «4.3 дали»: бот відповість, а сусіди побачать. "
+              "Не знаєте її? Напишіть адресу боту в особисті: @svitlokherson_bot. У чаті номер будинку краще не писати.",
               "<i>Час орієнтовний: графік Херсонобленерго й оголошення ХМВА.</i>",
               f"❤️ Це повідомлення і бот без реклами — тримаються на донатах сусідів: <a href=\"{JAR}\">підтримати</a>"]
     return "\n".join(lines)
@@ -7760,8 +7766,8 @@ def misses_out(st):
         except Exception:  # noqa: BLE001
             continue
         if len(e["u"]) >= 2 and age <= 14:
-            rows.append({"q": k, "users": len(e["u"]), "last": e["d"], "status": e.get("s", "not checked yet"), **({"fixed_as": e["to"]} if e.get("to") else {})})
-    rows.sort(key=lambda r: (-r["users"], r["last"]), reverse=False)
+            rows.append({"q": k, "status": e.get("s", "not checked yet"), **({"fixed_as": e["to"]} if e.get("to") else {})})
+    rows.sort(key=lambda r: r["q"])
     return {"about": "Streets that people wrote and the bot could not find (two or more different people, last 14 days). No house numbers, no names.",
             "streets": rows[:60]}
 
@@ -9033,7 +9039,7 @@ def greet_new(st, now=None):
     who_ = ", ".join(html.escape(n) for n in names[:15]) + (f" та ще {len(names) - 15}" if len(names) > 15 else "")
     text = (f"👋 <b>Вітаємо нових сусідів: {who_}!</b>\n\n"
             "Розкажіть, з якого ви району 🙂\n\n"
-            "💡 Немає світла? Напишіть підчергу або адресу — бот одразу скаже, це за графіком чи аварія\n"
+            "💡 Немає світла? Напишіть підчергу — бот одразу скаже, це за графіком чи аварія\n"
             "🛒 Щось продаєте чи шукаєте — тема «Оголошення»\n"
             "🤝 Потрібна допомога — просто напишіть тут")
     try:
@@ -9269,7 +9275,7 @@ def wait(seconds):
             print("bot: support post failed", type(e).__name__)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
+            ups = run_jobs(st, (web_reports, accuracy.note, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, accuracy.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)

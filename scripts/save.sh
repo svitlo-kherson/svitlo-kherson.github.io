@@ -7,7 +7,7 @@ NOW=$(TZ=Europe/Kyiv date '+%Y-%m-%d %H:%M')
 git config user.name "gpv-bot"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-PAGES="voda.html transport.html robota.html vyplaty.html telefony.html oholoshennia.html retsepty.html taryfy.html"      # city pages made from the news: they go with the commit of the news
+PAGES="voda.html transport.html robota.html vyplaty.html telefony.html oholoshennia.html retsepty.html taryfy.html teplo.html"      # city pages made from the news: they go with the commit of the news
 python3 scripts/phonefix.py || echo "телефони на сторінках не оновились"      # the numbers the owner changed with /telefon
 python3 scripts/city_pages.py || git checkout -q -- $PAGES
 
