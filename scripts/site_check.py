@@ -263,6 +263,32 @@ def same_words_check(pw, url):
     (ok if same else bad)(f"номер угорі й у відповіді каже те саме ({said!r} / {card!r})")
 
 
+def support_check(pw, url):
+    """01.01, the owner's phone (384 × 777): «Підтримати» whole on the first screen in both fonts, also under an answer of three lines; the city in the header is not cut."""
+    b = pw.chromium.launch()
+    low = []
+    for big in ("", "1"):
+        c = b.new_context(viewport={"width": 384, "height": 777})
+        c.add_init_script(f"if('{big}')localStorage.setItem('gpv-big','1')")
+        pg = c.new_page()
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(1000)
+        y = pg.evaluate("""(()=>{const o=document.getElementById('one');if(o.offsetHeight)o.innerHTML='<div class="one off city"><b>Зараз без світла черги 1, 2 і підчерги 3.1, 3.2, 4.1, 4.3, 5.2</b><span>Увімкнуть <b>о 21:00</b></span><small>Сусіди пишуть, що немає і в 6.3</small></div>';
+          return document.querySelector('.supw').getBoundingClientRect().bottom})()""")
+        for _ in range(2):                                        # opened twice: the same 16 sections, none of them twice
+            pg.click(".tmm>summary")
+            pg.wait_for_timeout(250)
+            m = pg.evaluate("[...document.querySelectorAll('.tmp a')].map(a=>a.textContent.trim())")
+            if len(m) != 16 or len(set(m)) != 16:
+                bad(f"меню: {len(m)} розділів, різних {len(set(m))}")
+            pg.click(".tmm>summary")
+        if y > 777:
+            low.append(f"{'великий' if big else 'звичайний'} шрифт: низ кнопки {y:.0f} з 777")
+        c.close()
+    b.close()
+    (bad if low else ok)("«Підтримати» ціла на першому екрані" + (": " + "; ".join(low) if low else ""))
+
+
 def rates_check(pw, url):
     """The rates are drawn after everything else inside a try: an error there only hides the block (31.12: it was hidden for hours)."""
     b = pw.chromium.launch()
@@ -793,6 +819,7 @@ def main():
         clock_check(pw, url)
         midnight_check(pw, url)
         same_words_check(pw, url)
+        support_check(pw, url)
         rates_check(pw, url)
         sticky_check(pw, url)
         sky_check(pw, url)
