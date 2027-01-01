@@ -62,7 +62,7 @@ for f, items in (("street", sunday.STREETS), ("phone", sunday.NUMBERS)):
 for n, p, c in every:
     pl = viber.plain(c)
     assert len(pl) <= sunday.LIMIT and not re.search(r"</?[bi]>", pl), (n, len(pl))
-    assert Image.open(io.BytesIO(p)).size == (1080, 1080), n
+    assert Image.open(io.BytesIO(p(1080) if callable(p) else p)).size == (1080, 1080), n
 # ---- numbers and streets are those the bot and the site know
 known = re.sub(r"[^\d]", "", bot.PHONES + "".join(x[1] for x in bot.DOCS))
 for what, num, _ in sunday.NUMBERS:

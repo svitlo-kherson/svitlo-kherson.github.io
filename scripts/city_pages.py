@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""voda.html, transport.html, robota.html, telefony.html, vyplaty.html, oholoshennia.html, retsepty.html, taryfy.html, teplo.html — a page of its own for each city question people type into Google.
+"""voda.html, transport.html, robota.html, telefony.html, vyplaty.html, oholoshennia.html, retsepty.html, taryfy.html, teplo.html, haz.html — a page of its own for each city question people type into Google.
 
 Made from news.json (water, transport, vacancies), from the phone lists of index.html (one place to correct a number) and from
 notices.json (what the owner has approved in the bot, see notices.py) and city_aid.json (payments and documents: official sources only, each with a link and the day it was checked). save.sh runs this before every
@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import city_look as look  # noqa: E402
 import cold  # noqa: E402
 import devices  # noqa: E402
+import homehelp  # noqa: E402
 import misto  # noqa: E402
 import seo_day  # noqa: E402
 import mova  # noqa: E402
@@ -41,7 +42,7 @@ CSS = misto.CSS + """
 .old{background:#ffd21f;color:#141519;border-radius:14px;padding:12px 16px;margin:12px 0}
 """
 CSS_OF = {
-    "voda": """.btl{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:5px;min-height:62px;margin:12px 0 4px}.btl svg{width:30px;height:58px}.btl .t{align-self:center;font-weight:700}
+    "voda": homehelp.CSS + """.btl{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:5px;min-height:62px;margin:12px 0 4px}.btl svg{width:30px;height:58px}.btl .t{align-self:center;font-weight:700}
 .stp{display:grid;grid-template-columns:54px 64px 54px;justify-content:center;align-items:center;gap:6px 14px;margin-top:12px;font-weight:600}.stp>span{grid-column:1/-1}.stp button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--link);font:inherit;font-size:28px;font-weight:700;line-height:1;cursor:pointer}.stp output{font-size:26px;font-weight:700}
 .sum{font-size:21px;margin-top:10px!important}.sum b{font-size:30px;color:var(--link)}""",
     "transport": """.st2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.st2>div{padding:12px 6px;border-radius:14px;background:#ffffff24;line-height:1.25}.st2 b{display:block;font-size:36px;line-height:1.1}
@@ -58,10 +59,11 @@ CSS_OF = {
     "vyplaty": """.chg .box{justify-content:space-between}.chg .box span,.chg .box small{text-wrap:balance}.chg .box b{font-size:24px;color:var(--link);white-space:nowrap}.chl ul{list-style:none;margin:6px 0 14px!important;padding:0}.chl ul+h3{margin-top:22px}.chl li{padding:3px 0;text-wrap:balance}""", "oholoshennia": """.note{position:relative;margin:22px 0 14px;padding-top:24px}.note::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 3px,var(--c2) 4px);box-shadow:0 3px 4px #0005}.stepn{counter-reset:n}.stepn .box::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;font-weight:700;font-size:21px}.stepn .box{font-size:16px;padding:12px 6px}""",
     "retsepty": recipes.CSS,
     "taryfy": tariffs.CSS + devices.CSS,
-    "teplo": cold.CSS,
+    "teplo": homehelp.CSS,
+    "haz": homehelp.CSS,
 }
 JS_OF = {
-    "voda": """(function(){var p=2,d=3,B='<svg viewBox="0 0 30 58"><path d="M11 9h8v5c5 2 8 5 8 10v28a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V24c0-5 3-8 8-10z" fill="#4aa3e8" fill-opacity=".55" stroke="#4aa3e8" stroke-width="2"/><path d="M4 28h22v23a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d8fe0"/><rect x="9" y="3" width="12" height="6" rx="2" fill="#1f6fb8"/></svg>',$=function(i){return document.getElementById(i)},w=function(n,a,b,c){var x=n%100,y=n%10;return x>10&&x<20?c:y==1?a:y>1&&y<5?b:c};
+    "voda": homehelp.JS + """(function(){var p=2,d=3,B='<svg viewBox="0 0 30 58"><path d="M11 9h8v5c5 2 8 5 8 10v28a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V24c0-5 3-8 8-10z" fill="#4aa3e8" fill-opacity=".55" stroke="#4aa3e8" stroke-width="2"/><path d="M4 28h22v23a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d8fe0"/><rect x="9" y="3" width="12" height="6" rx="2" fill="#1f6fb8"/></svg>',$=function(i){return document.getElementById(i)},w=function(n,a,b,c){var x=n%100,y=n%10;return x>10&&x<20?c:y==1?a:y>1&&y<5?b:c};
 function r(){var l=p*d*3,n=Math.ceil(l/6);$('wp').textContent=p;$('wd').textContent=d;$('wl').textContent=l+' '+w(l,'літр','літри','літрів');$('wn').textContent=n+' '+w(n,'бутель','бутлі','бутлів')+' по 6 літрів';$('wb').innerHTML=B.repeat(Math.min(n,14))+(n>14?'<span class="t">і ще '+(n-14)+'</span>':'')}
 $('calc').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var k=+b.dataset.n;if(b.dataset.k=='p')p=Math.max(1,Math.min(8,p+k));else d=Math.max(1,Math.min(7,d+k));r()});r()})();""",
     "transport": """(function(){var K='gpv-route',m=document.getElementById('mine'),D=m.dataset,bs=[].slice.call(document.querySelectorAll('.r')),F=function(){return D.back&&bs.some(function(b){return b.dataset.r==v&&b.classList.contains('off')})},nm=function(v){return(v[0]=='t'?'Тролейбус':'Автобус')+' №'+v.slice(1)},v='';
@@ -90,7 +92,8 @@ if(f.value)f.oninput()})();""" + whathappened.JS,
     "oholoshennia": """(function(){var B=[].slice.call(document.querySelectorAll('[data-k]')),G=[].slice.call(document.querySelectorAll('[data-g]')),k='';B.forEach(function(b){b.onclick=function(){k=k==b.dataset.k?'':b.dataset.k;B.forEach(function(x){x.setAttribute('aria-pressed',x.dataset.k==k)});G.forEach(function(g){g.hidden=!!k&&g.dataset.g!=k})}});var X=[].slice.call(document.querySelectorAll('[data-x]')),S=[].slice.call(document.querySelectorAll('.smp')),sh=function(k){X.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.x==k)});S.forEach(function(e){e.hidden=e.dataset.s!=k;e.classList.toggle('pop',!e.hidden)})};X.forEach(function(b){b.onclick=function(){sh(b.dataset.x)}});if(X.length)sh(X[0].dataset.x)})();""",
     "retsepty": recipes.JS,
     "taryfy": tariffs.js() + devices.js(tariffs.price()),
-    "teplo": cold.JS,
+    "teplo": homehelp.JS,
+    "haz": homehelp.JS,
 }
 # the only script: a page opened from memory says so, and a page left open is loaded again when the person comes back to it
 JS = """(function(){var d=document.body.dataset.day,t=Date.now(),k=function(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv'}).format(new Date())};
@@ -167,8 +170,9 @@ def voda(nj, today, ph):
         top = '<article class="lead"><b class="big">Немає води?</b><p>Телефонуйте у водоканал: там знають, що сталося і коли дадуть воду.</p></article>'
     heat = latest(nj, "heat")
     return top + f"""
-<h2>Куди дзвонити</h2><p>Натисніть на номер, і телефон сам його набере.</p>
-<article>{rows(ph["city"], "Водоканал", "Тепло")}{"".join(tel(n, "показники й рахунки, щодня 8:00–17:00", t, v) for n, _, t, v in ph["pg1"] if n.startswith("Водоканал"))}</article>
+{homehelp.water(ph)}
+<h2>Телефони водоканалу</h2><p>Натисніть на номер, і телефон сам його набере.</p>
+<article>{rows(ph["city"], "Водоканал")}{"".join(tel(n, "показники й рахунки, щодня 8:00–17:00", t, v) for n, _, t, v in ph["pg1"] if n.startswith("Водоканал"))}</article>
 <h2 id="zapas">Скільки води запасти?</h2><p>3 літри питної води на людину на день.</p>
 <article><div id="calc" data-js hidden><div class="stp"><span>Людей</span><button type="button" data-k="p" data-n="-1" aria-label="Менше людей">−</button><output id="wp">2</output><button type="button" data-k="p" data-n="1" aria-label="Більше людей">+</button></div>
 <div class="stp"><span>Днів</span><button type="button" data-k="d" data-n="-1" aria-label="Менше днів">−</button><output id="wd">3</output><button type="button" data-k="d" data-n="1" aria-label="Більше днів">+</button></div>
@@ -180,7 +184,7 @@ def voda(nj, today, ph):
 <div class="g3"><a class="box" href="https://water.kherson.ua/new_cabinet/" target="_blank" rel="noopener"><span class="ico">💻</span><b>Кабінет</b><small>на сайті водоканалу</small></a>
 <a class="box" href="https://t.me/GKH_IN_UA_BOT" target="_blank" rel="noopener"><span class="ico">✈️</span><b>Бот</b><small>у Telegram</small></a>
 <a class="box" href="tel:+380956400907"><span class="ico">📞</span><b>Телефон</b><small>або Viber</small></a></div>
-""" + (("<h2>Опалення</h2><p>Остання офіційна новина.</p>" + post_card(heat, "Новина про тепло")) if heat else "")
+""" + homehelp.sources(homehelp.WATER_SRC) + (("<h2>Опалення</h2><p>Остання офіційна новина.</p>" + post_card(heat, "Новина про тепло")) if heat else "")
 
 
 def trol_stop(nj, today):
@@ -377,6 +381,10 @@ def taryfy(nj, today, ph):
     return t.replace('<h2 id="rah">', fuel.body(today) + '<h2 id="rah">', 1).replace('<h2>Подробиці</h2>', devices.body() + '<h2>Подробиці</h2>', 1)
 
 
+def haz(nj, today, ph):
+    return homehelp.gas(nj, today, ph)
+
+
 def teplo(nj, today, ph):
     heat = latest(nj, "heat")
     return (post_card(heat, "Новина про тепло") if heat else "") + cold.body(today, ph)
@@ -401,6 +409,9 @@ RULES = """
 """ + tiles([("💸", "Не платіть наперед", "незнайомим людям"), ("🔐", "Коди нікому", "код із SMS, CVV і PIN картки"), ("🏠", "Адресу не пишіть", "називайте лише тому, з ким домовилися"), ("🚩", "Щось не так?", "Натисніть «Відповісти через бота», там є «Поскаржитися»")], "g2 w4")
 
 HEAD = {
+    "haz": ("Газ у Херсоні: запах газу, немає газу, показники, телефони", "Газ у Херсоні",
+            "Запах газу, немає газу, зламалася плита, як передати показники в Херсоні. Кроки й телефони Херсонгазу, аварійна 104. З офіційних джерел.",
+            "Запах газу, немає газу, показники: що робити й куди дзвонити."),
     "teplo": ("Немає опалення в Херсоні: куди дзвонити, обігрівач, дрова", "Без опалення",
               "Холодно вдома в Херсоні: куди дзвонити, як отримати обігрівач і безкоштовні дрова, як грітися безпечно. З офіційних джерел.",
               "Куди дзвонити, коли вдома холодно, і як грітися безпечно."),

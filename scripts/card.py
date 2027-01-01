@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FONTS = Path(__file__).resolve().parent / "fonts"
 KYIV = ZoneInfo("Europe/Kyiv")
 W, H = 1080, 1410
+VB = 1.47          # Viber (phone screenshots of 1.01.2027): every channel picture stands in one frame, 1.47 times taller than wide; what does not fit is cut off
 INK, YEL, ORG, WHITE, GREY = "#141519", "#ffd23f", "#f2a541", "#ffffff", "#3b3d44"
 DAYS = ["Понеділок", "Вівторок", "Середа", "Четвер", "П'ятниця", "Субота", "Неділя"]
 MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
@@ -72,6 +73,17 @@ def hours(data, news, sub, now):
                     an.append(_iv(it["from"], it["to"]))
         an = _split(list(dict.fromkeys(an)))
     return segs, an, ad
+
+
+def viber_fit(im):
+    """The last guard before Viber: a picture of any other shape gets margins in the colour of its edge, so nothing is cut off."""
+    w, h = im.size
+    if abs(h / w - VB) < .02:
+        return im
+    nw, nh = (w, round(w * VB)) if h / w < VB else (round(h / VB), h)
+    out = Image.new("RGB", (nw, nh), im.getpixel((0, h // 2)))
+    out.paste(im, ((nw - w) // 2, (nh - h) // 2))
+    return out
 
 
 def render(sub, now=None, data=None, news=None, address=""):
@@ -284,8 +296,11 @@ def render_announce_tall(items, day, at=""):
         for x in it["subs"]:
             byq.setdefault(x.split(".")[0], []).append(x)
         rows.append((f"{it['from']} – {it.get('to', '')}", [(q, byq[q]) for q in sorted(byq, key=lambda q: int(q) if q.isdigit() else 99)]))
-    H = 420 + sum(166 + 118 * len(qs) for _, qs in rows) + 170
-    img = Image.new("RGB", (W, max(H, round(W * 1.1))), "#fffaf0")
+    need = 420 + sum(166 + 118 * len(qs) for _, qs in rows) + 170
+    W = max(W, round(need / VB))                               # a long list: wider too, so the shape stays the one Viber shows whole
+    H = round(W * VB)
+    k = min(1.5, 1 + (H - need) / max(1, need - 590) * .8)     # a short list: bigger letters instead of an empty place
+    img = Image.new("RGB", (W, H), "#fffaf0")
     d = ImageDraw.Draw(img)
     brand.top(img, 130)
     d.text((W / 2, 190), "ХМВА оголосила", font=_font(66, True), fill=INK, anchor="mm")
@@ -293,16 +308,17 @@ def render_announce_tall(items, day, at=""):
     y = 336
     d.text((W / 2, y), f"{DAYS[day.weekday()]}, {day.day} {MONTHS[day.month - 1]}" + (mova.ob(f" · о {at}") if at else ""), font=_font(36), fill=GREY, anchor="mm")
     y += 44
+    y += max(0, (H - 160 - y - (need - 590) * k) / 2)
     for t, qs in rows:
-        d.rounded_rectangle((36, y, W - 36, y + 120), 24, fill=INK)
-        d.text((W // 2, y + 28), "без світла", font=_font(32), fill="#f6f4ec", anchor="mm")
-        d.text((W // 2, y + 78), t, font=_font(64, True), fill=YEL, anchor="mm")
-        y += 146
+        d.rounded_rectangle((36, y, W - 36, y + 120 * k), 24, fill=INK)
+        d.text((W // 2, y + 28 * k), "без світла", font=_font(round(32 * k)), fill="#f6f4ec", anchor="mm")
+        d.text((W // 2, y + 78 * k), t, font=_font(round(64 * k), True), fill=YEL, anchor="mm")
+        y += 146 * k
         for q, subs in qs:
-            d.text((70, y + 28), f"{q} черга", font=_font(54, True), fill=INK, anchor="lm")
-            d.text((70, y + 82), ("підчерги " if len(subs) > 1 else "підчерга ") + ", ".join(subs), font=_font(40), fill=GREY, anchor="lm")
-            y += 118
-        y += 20
+            d.text((W // 2, y + 28 * k), f"{q} черга", font=_font(round(54 * k), True), fill=INK, anchor="mm")
+            d.text((W // 2, y + 82 * k), ("підчерги " if len(subs) > 1 else "підчерга ") + ", ".join(subs), font=_font(round(40 * k)), fill=GREY, anchor="mm")
+            y += 118 * k
+        y += 20 * k
     brand.foot(img, 160, note="Графік за адресою: ")
     buf = io.BytesIO()
     img.save(buf, "PNG")
@@ -345,7 +361,7 @@ def render_announce(items, day, at=""):
 
 
 def render_tomorrow_tall(day=None, data=None, news=None, title="Завтра"):
-    """The same as render_tomorrow, but TALL (900×≥1300) for Viber: Viber shows a picture in a tall frame and cuts off the sides
+    """The same as render_tomorrow, but TALL (1 : 1.47) for Viber: Viber shows a picture in a tall frame and cuts off the sides
     of a wide one (27.12: the черга numbers were cut). Each черга: its name on one line, its hours under it."""
     day = day or (datetime.datetime.now(KYIV) + datetime.timedelta(days=1)).date()
     data = data if data is not None else json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
@@ -374,10 +390,16 @@ def render_tomorrow_tall(day=None, data=None, news=None, title="Завтра"):
                 out.append(cur); cur = []
             cur.append(t)
         return out + ([cur] if cur else [])
-    layout = [[(w, c, ch) for w, segs, c in (("без світла", off, INK), ("можливо", mb, "#b5530f")) if segs for ch in [chunks(segs)]]
-              for _, off, mb in groups]
-    heights = [76 + 50 * max(1, sum(len(ch) for _, _, ch in L)) for L in layout]
-    HH = max(top + sum(heights) + 240, int(WW * 1.45))
+    while True:                                                # a long list: wider too, so the shape stays the one Viber shows whole
+        layout = [[(w, c, ch) for w, segs, c in (("без світла", off, INK), ("можливо", mb, "#b5530f")) if segs for ch in [chunks(segs)]]
+                  for _, off, mb in groups]
+        heights = [76 + 50 * max(1, sum(len(ch) for _, _, ch in L)) for L in layout]
+        HH = round(WW * VB)
+        if top + sum(heights) + 240 <= HH:
+            break
+        WW += 20
+    gap = min(40, (HH - 240 - top - sum(heights)) // max(1, len(heights)))      # a short list: the rows stand freer
+    heights = [h + gap for h in heights]
     img = Image.new("RGB", (WW, HH), "#fffaf0")
     d = ImageDraw.Draw(img)
     brand.top(img, 130)
@@ -416,7 +438,7 @@ def render_alarm(kind, now, subs=(), tall=False):
     tall: for Viber (it cuts the sides of a wide one); wide: Telegram and Facebook. No reason and no source here: they can change
     while the post is up, the text under the picture says them."""
     RED, DARK = "#c62828", "#8e1b1b"
-    W, H = (900, 1080) if tall else (1200, 675)
+    W, H = (900, round(900 * VB)) if tall else (1200, 675)
     img = Image.new("RGB", (W, H), RED)
     d = ImageDraw.Draw(img)
 

@@ -277,7 +277,7 @@ def newyear(year, w=1280, h=720, tall=False, thanks=False):
     thanks — the picture over the support post of 1 January (bot.support_post)."""
     import card
     if tall:
-        w, h = 900, 1080
+        w, h = 900, round(900 * card.VB)
     k = 720 if tall else h                                     # the size the letters are counted from
     im = night(w, h, "#0d1a3a", "#284a8c")
     bx, by, s = (w * .5, h * .07, round(h * .47)) if tall else (w * .22, h * .10, round(h * .74))

@@ -180,21 +180,22 @@ TOP = {"city": "Херсон, який ми любимо", "word": "Слово �
        "family": "Вихідні разом", "greet": "Світло Херсон"}
 
 
-def picture(kind, x):
-    """The square card for Viber and Facebook: the title in a coloured box, the words under it. A riddle never shows its answer."""
+def picture(kind, x, h=1080):
+    """The card for Facebook (square) and Viber (tall, h = sunday.viber_h()): the title in a coloured box, the words under it. A riddle never shows its answer."""
     import card
     import sunday
-    img, d = sunday._base(TOP[kind])
+    img, d = sunday._base(TOP[kind], h)
+    tall = h > 1080
     title, body = x.get("t") or "Відгадаєте?", x["b"]
-    f, ls, s = sunday._fit(d, title, 860, 2, 92, 44)
-    h = round(s * 1.2 * len(ls)) + 90
-    d.rounded_rectangle((60, 170, 1020, 170 + h), 36, fill=BOX[kind])
-    y = 170 + h / 2 - s * 1.2 * (len(ls) - 1) / 2
+    f, ls, s = sunday._fit(d, title, 860, 3 if tall else 2, 104 if tall else 92, 44)
+    box = round(s * 1.2 * len(ls)) + 90
+    d.rounded_rectangle((60, 170, 1020, 170 + box), 36, fill=BOX[kind])
+    y = 170 + box / 2 - s * 1.2 * (len(ls) - 1) / 2
     for line in ls:
         d.text((540, y), line, font=f, fill=card.INK, anchor="mm")
         y += s * 1.2
-    top, room = 170 + h, 980 - (170 + h) - 60
-    size = 72 if len(body) < 110 else 60
+    top, room = 170 + box, h - 100 - (170 + box) - 60
+    size = (88 if tall else 72) if len(body) < 110 else 76 if tall else 60
     while True:
         f = card._font(size, kind == "riddle")
         ls = sunday._wrap(d, body, f, 940)
@@ -211,9 +212,11 @@ def picture(kind, x):
 def mirror(st, kind, x, t, now):
     """Viber and Facebook: the picture with the text under it; if another picture is on its way or this one fails — the text alone."""
     import bot
+    import sunday
     import viber
     try:
-        if not st.get("vb_pic") and bot.vb_pic_queue(st, picture(kind, x), viber.plain(t), now.date(), now, prefix="rub-" + kind):
+        if not st.get("vb_pic") and bot.vb_pic_queue(st, picture(kind, x, sunday.viber_h()), viber.plain(t), now.date(), now, prefix="rub-" + kind,
+                                                     fb_png=picture(kind, x)):
             return
     except Exception as e:  # noqa: BLE001
         print("bot: rubric picture failed", type(e).__name__)

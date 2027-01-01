@@ -6976,6 +6976,17 @@ def tomorrow_channel(st, now=None, send=None):
 
 RAW = "https://raw.githubusercontent.com/svitlo-kherson/svitlo-kherson.github.io/main/"
 VB_IMG = "img/vb"
+VB_KEEP = 30          # days a posted picture stays online
+
+
+def vb_shape(png):
+    """PNG → the same picture in the shape of Viber's frame (card.viber_fit)."""
+    import io
+    import card
+    from PIL import Image
+    b = io.BytesIO()
+    card.viber_fit(Image.open(io.BytesIO(png)).convert("RGB")).save(b, "PNG")
+    return b.getvalue()
 
 
 def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallback_text=None, fb_png=None):
@@ -6985,8 +6996,12 @@ def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallba
         return
     d = ROOT / VB_IMG
     d.mkdir(parents=True, exist_ok=True)
+    # a phone loads the picture only when its owner opens the channel: a deleted file is an empty grey place in the post (1.01.2027)
     for old in list(d.glob("*.png")) + list(d.glob("*.jpeg")):
-        old.unlink()
+        m = re.search(r"(\d{4}-\d\d-\d\d)(?:-mini)?\.jpeg$", old.name)          # Facebook keeps its own copy: «-fb» is not needed any more
+        if not m or m.group(1) < (now.date() - datetime.timedelta(days=VB_KEEP)).isoformat():
+            old.unlink()
+    png = vb_shape(png)
     # Viber's channel posts take ONLY a JPEG (≤1 MB, the link ending in .jpeg) and a thumbnail JPEG ≤100 KB
     f = f"{VB_IMG}/{prefix}-{day.isoformat()}.jpeg"
     th = f"{VB_IMG}/{prefix}-{day.isoformat()}-mini.jpeg"
