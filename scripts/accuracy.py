@@ -36,7 +36,7 @@ def state(st, sub, t):
     why, at, _ = bot.why_dark(sub, now, st)
     if why == "early" and (bot._mins(at) - nm) % 1440 <= SKIP_BEFORE:
         return None
-    return (why, at) if why else (k[0], f"{k[1]}–{k[2]}" if k[0] == "maybe" else "")
+    return (why, at) if why in SAYS else (k[0], f"{k[1]}–{k[2]}" if k[0] == "maybe" else "")          # «official» is no state of the schedule: note() marks the hour itself
 
 
 def covered(sub, t, now):
