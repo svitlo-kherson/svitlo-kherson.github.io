@@ -5,10 +5,11 @@ is about, with the buttons «Відповісти» and «Заблокувати
 A letter waits in /cherga until it is answered, closed with «Закрити» or KEEP days old; QUICK — ready answers, one tap sends them.
 bot.json → "lt" (encrypted, bot.PRIVATE): {"w": {person: since when the bot waits for the text}, "n": {person: [day, letters]}, "ban": [persons],
 "q": {number: {"c": ID encrypted, "h": person, "nm": name, "t": text, "at": when, "chk": 1 — «Перевіримо» was sent}}}
-"p": {person: [text, when]} — a question about light the bot answered itself (LIGHT_SELF), kept a day for «Все одно надіслати».
+"p": {person: [text, when]} — what the bot answered itself (LIGHT_SELF, NEWS_SELF), kept a day for «Все одно надіслати».
 Buttons: lt:s — send that text to the administrator all the same, lt:w — write (once more), lt:x — cancel; for the administrator lt:r:ID — answer, lt:b:ID / lt:u:ID — block / unblock (ID encrypted),
 lt:d:N — close, lt:q:N:K — a ready answer."""
 import datetime
+import difflib
 import html
 import re
 import time
@@ -20,6 +21,8 @@ QUICK = {"fix": ("✅ Виправимо", "Дякуємо, що написал�
          "chk": ("🔎 Перевіримо", "Дякуємо за повідомлення! Ми це перевіримо."),        # the letter stays in /cherga
          "obl": ("⚡ До обленерго", "Дякуємо, що написали! Світло вмикає й вимикає Херсонобленерго, ми цього зробити не можемо. Зателефонуйте їм: (0552) 48-06-20 або 1549.")}
 LIGHT_SELF = True                                  # chosen by the owner 31.12.2026: a question about light is answered by the bot at once
+NEWS_SELF = True                                   # a copy of an official post that is published already: thanks at once
+NEWS_TXT = "Дякуємо! Це повідомлення ми вже опублікували. Якщо помітите щось нове про світло, пишіть."
 ASKS_LIGHT = re.compile(r"(?<!\w)(?:де|где|коли|когда|чому|почему)\s+(?:\w+\s+){0,3}?(?:світл|свет)|(?:світл|свет)\w*\s+(?:\w+\s+)?(?:де|где|коли|когда)(?!\w)|"
                         r"(?<!\w)(?:коли|когда)\s+(?:вже\s+|уже\s+)?(?:дадуть|дадут|увімкн|ввімкн|включ)", re.I)
 # about the site, the bot or the schedule itself: that is for the administrator
@@ -76,14 +79,43 @@ def _light(text):
     return LIGHT_SELF and len(text.split()) <= 15 and not OURS.search(text) and not bot.helpme.hot(text) and bool(ASKS_LIGHT.search(text) or bot.NOLIGHT.search(text))
 
 
+def _words(text):
+    """The words and numbers, without links and phone numbers (people copy those in many forms)."""
+    text = re.sub(r"(?:https?://|www\.|t\.me/)\S+", " ", text.lower().replace("\u02bc", "'").replace("’", "'"))
+    return re.findall(r"\d+(?:[.:]\d+)*|[^\W\d_]+(?:'[^\W\d_]+)*", re.sub(r"(?<![\d.:])\+?\d[\d\s()-]{8,}\d(?![.:]?\d)", " ", text))
+
+
+def _known(text):
+    """The letter is a copy (whole or a part) of an official post that the site shows now. Nothing of the person's own is in it: two words
+    at most («Добрий день»), no other numbers. A question, another hour or a place added to the copy is for the administrator."""
+    import bot
+    w = _words(text)
+    if not NEWS_SELF or len(w) < 8 or "?" in text or bot.helpme.hot(text):
+        return False
+    nj = bot._news() or {}
+    for p in [*(nj.get("posts") or []), *((nj.get("next") or {}).get("posts") or []), *(nj.get("city") or [])]:
+        own = set(range(len(w)))
+        for b in difflib.SequenceMatcher(None, w, _words(p.get("text") or ""), autojunk=False).get_matching_blocks():
+            if b.size >= 3:
+                own -= set(range(b.a, b.a + b.size))
+        if len(own) <= 2 and not any(w[i][0].isdigit() for i in own):
+            return True
+    return False
+
+
+def _hold(st, chat, h, text, say):
+    """The bot has an answer of its own: the letter is kept for a day and goes on only by the button."""
+    p = {k: v for k, v in (st["lt"].get("p") or {}).items() if time.time() - v[1] < 86400}
+    st["lt"]["p"] = {**p, h: [text[:LONG], int(time.time())]}
+    _say(chat, say, {"inline_keyboard": [[B("✍️ Все одно надіслати", "lt:s")]]})
+
+
 def _answer_light(st, msg, chat, h, text):
     import bot
     uid = msg["from"]["id"]
-    p = {k: v for k, v in (st["lt"].get("p") or {}).items() if time.time() - v[1] < 86400}
-    st["lt"]["p"] = {**p, h: [text, int(time.time())]}
     if ASKS_LIGHT.search(text) or not bot.nolight_answer(st, msg, chat, uid, text):
         bot.impatient_answer(st, chat, uid, text, city=True)
-    _say(chat, "Потрібен саме адміністратор? Натисніть «Все одно надіслати».", {"inline_keyboard": [[B("✍️ Все одно надіслати", "lt:s")]]})
+    _hold(st, chat, h, text, "Потрібен саме адміністратор? Натисніть «Все одно надіслати».")
 
 
 def private(st, msg):
@@ -101,6 +133,10 @@ def private(st, msg):
     if time.time() - since > WAIT or text.startswith("/") or text in bot.MENU_CMD or text and _other(text):
         drop(st, h)
         return False
+    if text and not banned(st, h) and _known(text):    # before the checks below: official posts come forwarded and with links
+        drop(st, h)
+        _hold(st, chat, h, text, NEWS_TXT)
+        return True
     if not text or any(msg.get(k) for k in ("forward_origin", "forward_from", "forward_from_chat")):
         _say(chat, "Напишіть, будь ласка, своїми словами: фото, голосові й переслані повідомлення не передаємо.", CANCEL)
         return True
