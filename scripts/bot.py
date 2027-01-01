@@ -8289,11 +8289,39 @@ AB_POST_ON = True      # the owner saw the texts and approved them on 27.12.2026
 AB_POST_DAY = 3
 
 
-def ab_post_text(a):
+def ab_takes(st, p, now):
+    """Will the red accident post carry this official message (so that no plain copy of it is posted)? 01.01.2027: the plain text came
+    out first, in Viber and Facebook 4 minutes before the red picture — the owner saw an accident post without a picture."""
+    if not (AB_ON and AB_POST_ON and AB_NOW.get("why") == "official") or p.get("kind") != "power" or st.get("auto_off") or not channel_name():
+        return False
+    q = st.get("abp") or {}
+    if not (q.get("mid") and q.get("since") == AB_NOW.get("since")):        # not up yet: will ab_channel post it?
+        if not 7 <= now.hour < 22 or q.get("d") == now.date().isoformat() and q.get("n", 0) >= AB_POST_DAY:
+            return False
+    try:
+        return (AB_NOW.get("at"), AB_NOW.get("at_date")) == (p.get("at"), p.get("d")) and bool(ab_official(now, {"city": [p]}))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def ab_src(st, a):
+    """The official message itself for the red post — only while it is the one the bar stands on."""
+    x = st.get("ab_src") or {}
+    return x if a.get("why") == "official" and (x.get("at"), x.get("d")) == (a.get("at"), a.get("at_date")) else {}
+
+
+def ab_viber_text(a, src=None):
+    return ab_post_text(a, src).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", "")
+
+
+def ab_post_text(a, src=None):
+    said = ""
+    if src:
+        said = src["text"] + (f' <a href="{html.escape(a["url"])}">джерело</a>' if a.get("url") else "") + "\n\n"
     who_ = f"за офіційним повідомленням {ab_when(a)}" if a.get("why") == "official" else \
         ("за повідомленнями сусідів" + (f": підчерги {', '.join(a['subs'][:6])}" if a.get("subs") else ""))
     return (f"🔴 <b>Зараз аварійні відключення в Херсоні — графік може не діяти</b>\n"
-            f"<i>{html.escape(who_)}</i>\n\n"
+            f"<i>{html.escape(who_)}</i>\n\n" + said +
             "Світла немає не за графіком? 📞 Херсонобленерго: 1549 або (0552) 48-06-20\n"
             f"🏠 Ваша підчерга і що пишуть сусіди: {SITE}\n\n"
             "<i>Це повідомлення зникне само, коли аварію усунуть.</i>")
@@ -8353,7 +8381,12 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
             else:
                 p["vb_back"] = bool(AB_BACK[0])
                 p["vb_end"] = f"{now:%H:%M}"      # ended at night: «✅» goes to Viber/Facebook at 7:00, not never
-        for k in ("mid", "since", "vb", "txt", "pic", "tries"):
+        if p.get("fw"):                           # its copy in the chat «Новини»
+            try:
+                send("deleteMessage", chat_id=p["fw"][0], message_id=p["fw"][1])
+            except Exception as e:  # noqa: BLE001
+                print("bot: acc bar copy delete failed", str(e)[:80])
+        for k in ("mid", "since", "vb", "txt", "pic", "tries", "fw", "src"):
             p.pop(k, None)
     if p.get("vb_end") and 7 <= now.hour < 22:
         if not up:
@@ -8362,7 +8395,8 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
         p.pop("vb_end", None)
     if not up or not name:
         return
-    txt = ab_post_text(AB_NOW)
+    src = ab_src(st, AB_NOW)
+    txt = ab_post_text(AB_NOW, src)
     if p.get("mid"):
         if RED_ON and repaint and not p.get("pic") and p.get("tries", 0) < 2:   # posted as text (before 30.12 17:25, or the picture failed): paint it red
             p["tries"] = p.get("tries", 0) + 1
@@ -8382,6 +8416,10 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
             except Exception as e:  # noqa: BLE001
                 if "not modified" not in str(e):
                     print("bot: acc bar edit failed", str(e)[:80])
+        if src and src["id"] != p.get("src") and 7 <= now.hour < 22:      # a further official message: Viber and Facebook can't be edited → a red post there
+            p["src"] = src["id"]
+            vb_red_drop(st, "city")
+            p["vb"] = bool(vb_red(st, "city", ab_viber_text(AB_NOW, src), now)) or p.get("vb", False)
         return
     if not 7 <= now.hour < 22 or p.get("n", 0) >= AB_POST_DAY:
         return
@@ -8390,7 +8428,7 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar post failed", str(e)[:80])
         return
-    p.update(mid=mid, pic=pic, since=AB_NOW.get("since"), txt=txt, n=p.get("n", 0) + 1)
+    p.update(mid=mid, pic=pic, since=AB_NOW.get("since"), txt=txt, n=p.get("n", 0) + 1, **({"src": src["id"]} if src else {}))
     bump(st, "ap_abar")
     try:
         send("pinChatMessage", chat_id="@" + name, message_id=mid, disable_notification=True)
@@ -8402,7 +8440,15 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
         print("bot: acc bar pin failed", str(e)[:80])
     big = (st.get("big") or {}).get("cur") or {}
     if TRUTH or not (big and now.timestamp() - big.get("t", 0) < 3600):       # the big-accident post went to Viber within the hour
-        p["vb"] = bool(vb_red(st, "city", ab_post_text(AB_NOW).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", ""), now))
+        p["vb"] = bool(vb_red(st, "city", ab_viber_text(AB_NOW, src), now))
+    cn, tp = re.search(r"t(?:elegram)?\.me/([A-Za-z0-9_]{4,})", links().get("chat") or ""), topics()
+    if src and cn and tp.get("news"):              # the chat's «Новини» had the plain copy; now it has the red one, deleted together with the post
+        try:
+            fw = send("forwardMessage", chat_id="@" + cn.group(1), message_thread_id=tp["news"], from_chat_id="@" + name, message_id=mid,
+                      disable_notification=True)
+            p["fw"] = ["@" + cn.group(1), fw["message_id"]]
+        except Exception as e:  # noqa: BLE001
+            print("bot: acc bar copy failed", str(e)[:80])
 
 
 def publish_streets(st, now=None):
@@ -8630,9 +8676,13 @@ def autopost(st, now=None):
     # outage announcements go to the one daily board post (edited quietly) and privately to subscribers;
     # only real city news (no water, gas, heat, a transport change) gets its own post — silently
     city = [] if st.get("stop") else [x for x in fresh if x[0] != "q"]      # /stop: the light only
-    if city and channel_name():
+    red = [x for x in city if ab_takes(st, x[2], now)]                       # an accident: the red post says it (ab_channel), no plain copy before it
+    for x in red:
+        st["ab_src"] = {"id": x[2].get("id"), "at": x[2]["at"], "d": x[2]["d"], "text": city_text(x[2], 300).replace(" Графік зараз може не діяти.", "")}
+    plain = [x for x in city if x not in red]
+    if plain and channel_name():
         parts, src = [], []
-        for kind, _, p, _ in city:
+        for kind, _, p, _ in plain:
             ic, lab = KIND.get(kind, ("📢", "Місто"))
             parts.append(f"{ic} <b>{lab}</b>\n\n{city_text(p)}")
             src.append(p.get("url", ""))
