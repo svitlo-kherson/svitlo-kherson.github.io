@@ -1613,6 +1613,7 @@ footer.foot{background:var(--bg)!important;border-top:0!important;overflow-x:cli
 .foot .fend{margin:26px -16px 0;padding:26px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#1b2033,#10131d);color:#e9e6dc;text-align:center;border-radius:26px 26px 0 0}
 @media(min-width:700px){.foot .fend{margin:26px 0 0;border-radius:26px 26px 0 0}}
 .fz>.fend{grid-column:1/-1}footer.foot{padding-bottom:0!important}body.has-fab .foot .fend{padding-bottom:calc(114px + env(safe-area-inset-bottom))}.fend .fbrand{display:grid;gap:4px;margin:0 0 16px}.fend a.wadm{display:flex;align-items:center;justify-content:center;min-height:56px;max-width:460px;margin:0 auto 6px;border-radius:14px;background:#2f6fd0;color:#fff;font-weight:700;font-size:18px;text-decoration:none}.fend .wadms{display:block;font-size:15px;opacity:.85;margin:0 0 20px}
+.foot .fz>.fend{padding-bottom:20px!important}.allp{background:#161a28;color:#e9e6dc;padding:4px 16px calc(28px + env(safe-area-inset-bottom));text-align:center}body.has-fab .allp{padding-bottom:calc(114px + env(safe-area-inset-bottom))}.allp h2{margin:0 0 10px;font-size:18px;color:inherit}.allp div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:760px;margin:0 auto}.allp a{display:flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:12px;background:#22283a;color:#e9e6dc;font-size:16px;text-decoration:none}
 .fend .fbrand b{font-size:22px;color:#fff}
 .fend .fbrand span{font-size:15px;color:#ffd23f;font-weight:700}
 .fend .finfo{list-style:none;margin:0 auto 18px;padding:0;max-width:560px;display:grid;gap:8px}
@@ -2201,7 +2202,9 @@ if(window.XMAS)document.documentElement.classList.add('xmas');
   </div>
 </section>
 </main>
-<footer class="foot"><div class="wrap" id="foot"></div></footer>
+<footer class="foot"><div class="wrap" id="foot"></div>
+<!-- plain links, not made by the script: Google finds the pages by them (test_seolinks.py) -->
+<nav class="allp" aria-labelledby="allph"><h2 id="allph">Усі сторінки</h2><div><a href="svitlo.html">Світло</a><a href="voda.html">Вода</a><a href="transport.html">Транспорт</a><a href="robota.html">Робота</a><a href="vyplaty.html">Виплати</a><a href="haz.html">Газ</a><a href="teplo.html">Опалення</a><a href="lift.html">Ліфт</a><a href="taryfy.html">Тарифи</a><a href="telefony.html">Телефони</a><a href="oholoshennia.html">Оголошення</a><a href="retsepty.html">Рецепти</a><a href="kalendar.html">Календар</a><a href="misto.html">Історії міста</a><a href="misto-arkhiv.html">Раніше на сайті</a><a href="privacy.html">Конфіденційність</a></div></nav></footer>
 <div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
 
