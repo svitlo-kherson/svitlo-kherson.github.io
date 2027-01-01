@@ -120,7 +120,7 @@ def check(pw, url, label, **ctx):
     card = pg.inner_text("#citynow .nwc")
     pg.locator("#citynow .nwc [data-qgo]").click()
     pg.wait_for_timeout(200)
-    (ok if st["ok"] and st["row"] and card.startswith("6.3") and "Сусіди" in card and not re.search(r"(є|немає) \d", pg.inner_text("#citynow")) and pg.locator("details.qc.flash").count() == 1 else bad)("вулиця «Світло зараз»: 6 будинків в один ряд, на плитці одне слово, натискання показує номер і слова сусідів без чисел, посилання відкриває чергу")
+    (ok if st["ok"] and st["row"] and card.startswith("6.3") and "Сусіди" in card and not re.search(r"(є|немає) \d|по-різному", pg.inner_text("#citynow")) and pg.locator("details.qc.flash").count() == 1 else bad)("вулиця «Світло зараз»: 6 будинків в один ряд, на плитці одне слово, натискання показує номер і слова сусідів без чисел, посилання відкриває чергу")
 
     if pg.locator("#mistow").is_visible():      # «🏙️ Місто»: ten rows, each has a line and opens; the light stays above it (on a computer — to the left)
         rows = pg.locator("#mstr>details:visible")      # «Без опалення» hides itself in the warm months
