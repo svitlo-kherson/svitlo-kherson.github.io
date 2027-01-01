@@ -23,7 +23,7 @@ assert not nj["posts"] and bot.ann_wait(now), nj
 for nj in ({"date": "2027-01-01", "posts": [], "ann_d": "2026-12-31"}, nj):
     assert bot.sched_now("1.1", now)[0] == "sched"                                  # a «немає» in these hours is no accident
     t = bot.status_text("1.1", now)
-    assert "точно невідомо" in t and "Зараз світла немає" not in t and "найімовірніше" not in t, t
+    assert "точно невідомо" in t and "Зараз світла немає" not in t and "поки є" not in t, t
     assert "може не бути до 03:00" in bot.sched_line("1.1", now)
     assert "Зараз світло є" in bot.status_text("2.1", now)
 bot.ann_ended = lambda sub, t: []                                                    # 2.1 by the schedule until 24:00, but not announced yesterday

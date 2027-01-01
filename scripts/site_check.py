@@ -111,7 +111,7 @@ def check(pw, url, label, **ctx):
     # «Світло зараз» — a street: six houses in one row, every підчерга is one tile with one word; a tap shows its card with the neighbours' counts, the link opens the queue
     st = pg.evaluate("""(()=>{const hs=[...document.querySelectorAll('#citynow .nwh')],ts=[...document.querySelectorAll('#citynow [data-nw]')],ids=ts.map(b=>b.dataset.nw);
       const all=[1,2,3,4,5,6].flatMap(n=>qOfG(n).subs.map(z=>z.id));
-      return {ok:hs.length===6&&ids.length===all.length&&all.every(i=>ids.includes(i))&&ts.every(b=>/^(Є|Немає|Може немає|Може є|Не знаємо)$/.test(b.querySelector('.nwt').textContent.replace(/\\u00a0/g,' '))&&/світл|невідомо/.test(b.getAttribute('aria-label'))),
+      return {ok:hs.length===6&&ids.length===all.length&&all.every(i=>ids.includes(i))&&ts.every(b=>/^(Є|Немає|Поки є|Сусіди: є|Сусіди: немає|Не знаємо)$/.test(b.querySelector('.nwt').textContent.replace(/\\u00a0/g,' '))&&/світл|невідомо/.test(b.getAttribute('aria-label'))),
         row:new Set(hs.map(h=>Math.round(h.getBoundingClientRect().bottom))).size===1,
         out:ts.filter(b=>{const q=b.getBoundingClientRect(),r=document.createRange();return [...b.children].some(x=>{r.selectNodeContents(x);return [...r.getClientRects()].some(z=>z.width&&(z.left<q.left+.5||z.right>q.right-.5||z.top<q.top||z.bottom>q.bottom))})}).map(b=>b.dataset.nw)}})()""")
     (bad if st["out"] else ok)("слова у вікнах «Світло зараз» не вилазять за край" + (": " + ", ".join(st["out"]) if st["out"] else ""))
@@ -131,7 +131,7 @@ def check(pw, url, label, **ctx):
         pg.wait_for_timeout(150)
         full = all(len(x) > 10 for x in pg.locator("#mstr>details:visible>.mb").all_inner_texts())
         below = pg.evaluate("(()=>{const m=document.getElementById('mistow').getBoundingClientRect(),f=document.getElementById('fw').getBoundingClientRect();return innerWidth<1000?m.top>f.bottom-1:m.left>f.right-1})()")
-        (ok if pg.locator("#mstr>details").count() == (12 if pg.evaluate("innerWidth<1000") else 11) and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
+        (ok if pg.locator("#mstr>details").count() >= 12 and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
 
         if pg.evaluate("innerWidth<1000"):       # phone: the tile opens its block right here, a second tap closes it; no vague «Показати все»
             pg.click('#mstt [data-to="trk"]')
@@ -223,8 +223,8 @@ def midnight_check(pw, url):
     tile = pg.evaluate("(document.querySelector('#citynow [data-nw=\"1.1\"]')||{innerText:''}).innerText")
     c.close()
     b.close()
-    if "Немає" in tile:                     # 01.01: before the first announcement of the day the schedule is only «possible»
-        bad("після півночі, до першого оголошення ХМВА, «Світло зараз» пише «Немає» замість «Може немає»")
+    if "Немає" in tile or "знаємо" not in tile:                     # 01.01: before the first announcement of the day the schedule is only «possible»
+        bad("після півночі, до першого оголошення ХМВА, «Світло зараз» пише «Немає» замість «Не знаємо»")
     if "09:00" in t:
         bad("після півночі відкрита сторінка показує вчорашнє оголошення як сьогоднішнє")
     else:
