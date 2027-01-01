@@ -1,11 +1,12 @@
 // Offline support: always try the network first (bypassing the browser cache),
 // fall back to the last saved copy when there is no internet, the server fails,
 // or — for the page itself — the network is too slow (mobile internet during an outage):
-// after SLOW ms the saved page opens, and the fresh one is still saved for the next time.
+// after SLOW ms the saved page opens, and the fresh one is still saved for the next time. «Too slow» means the whole page
+// (250 KB), not its first byte: on a weak connection the first byte is quick and the rest takes 5 to 10 seconds (01.01.2027).
 // The data files are never swapped for old ones because of slowness: the page asks for them itself.
-const C = 'grafik-v197';
+const C = 'grafik-v198';
 const DATA = './data.json';
-const SLOW = 4000;
+const SLOW = 1500;
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(['./', DATA, './manifest.webmanifest', './icon-192.png'])));
   self.skipWaiting();
@@ -25,6 +26,7 @@ self.addEventListener('fetch', e => {
   const answer = net.then(r => r.status >= 500 ? saved().then(c => c || r) : r, () => saved().then(c => c || Response.error()));
   if (e.request.mode !== 'navigate') { e.respondWith(answer); return; }
   e.waitUntil(answer.catch(() => {}));       // keep downloading after the saved page is shown
-  const late = new Promise(ok => setTimeout(ok, SLOW)).then(saved).then(c => c || answer);
-  e.respondWith(Promise.race([answer, late]));
+  const whole = answer.then(r => r.clone().arrayBuffer().then(() => r));
+  const late = new Promise(ok => setTimeout(ok, SLOW)).then(saved);
+  e.respondWith(saved().then(c => c ? Promise.race([whole.catch(() => c), late.then(s => s || c)]) : answer));
 });
