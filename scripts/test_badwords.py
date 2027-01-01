@@ -53,6 +53,25 @@ u5 = [k["until_date"] for m, k in s5 if m == "restrictChatMember"][0]
 u6 = [k["until_date"] for m, k in s6 if m == "restrictChatMember"][0]
 if not (u6 - u5 > 5 * 86400 and abs((until - u5)) < 100):
     bad.append(("2nd insult: 7 days instead of 24h", u5, u6))
+# 01.01, the owner's choice: a rude word about nobody in the chat stays and nobody is silenced
+def raw(text, **rt):
+    sent.clear()
+    bot.handle_group({"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 20, "first_name": "Олег"}, "message_id": 600, "message_thread_id": 8, "text": text,
+                      **({"reply_to_message": rt} if rt else {})}, {"reports": [], "sb": {}, "grp": {}})
+    return [m_ for m_, _ in sent]
+
+
+ROOT = {"message_id": 8, "from": {"id": 77}, "forum_topic_created": {"name": "Світло"}}
+PERSON, BOT = {"message_id": 400, "from": {"id": 8}}, {"message_id": 401, "from": {"id": 9, "is_bot": True}}
+for text, rt, hit in (("Цікаво, де сидить цей ідіот що вимикає світло?", {}, False), ("Цікаво, де сидить цей ідіот що вимикає світло?", ROOT, False),
+                      ("Цікаво, де сидить цей ідіот що вимикає світло?", PERSON, False), ("Сволочи, опять выключили", ROOT, False), ("Ідіоти в обленерго", BOT, False),
+                      ("Ви бачили, який ідіот вимикає світло?", ROOT, False), ("дебіл", PERSON, True), ("ти ідіот", ROOT, True), ("ви всі ідіоти", ROOT, True),
+                      ("ти ж той ідіот, що пише про світло", PERSON, True), ("адмін клоун", ROOT, True)):
+    got = raw(text, **rt)
+    if ("restrictChatMember" in got) != hit or ("deleteMessage" in got) != hit:
+        bad.append(("who the rude word is about", text, rt, got))
+if "deleteMessage" not in raw("бля, який ідіот вимкнув світло", **ROOT) or "restrictChatMember" in raw("бля, який ідіот вимкнув світло", **ROOT):
+    bad.append(("swearing is still removed, without silence",))
 calls, _ = say(9, "4.3 немає світла")
 if "deleteMessage" in calls or "restrictChatMember" in calls:
     bad.append(("ordinary message untouched", calls))

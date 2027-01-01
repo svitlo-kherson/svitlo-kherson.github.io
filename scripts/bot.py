@@ -1276,8 +1276,56 @@ def settings_view(e, st=None, h=""):
         [{"text": ("🌙 Писати й уночі" if e.get("nq") else "🌙 Не писати вночі"), "callback_data": "st_nq"},
          {"text": "🏷 Назвати підчерги", "callback_data": "st_nm"}],
         [{"text": "🏙️ Писати про воду, транспорт, роботу", "callback_data": "ci_n_top"}],
-        [{"text": "➕ Додати підчергу", "callback_data": "st_sub"}, {"text": "🔕 Вимкнути все", "callback_data": "st_off"}]]}
+        [{"text": "➕ Додати підчергу", "callback_data": "st_sub"}, *([{"text": "➖ Прибрати підчергу", "callback_data": "st_rm"}] if len(e.get("s", [])) > 1 else [])],
+        [{"text": "🔕 Вимкнути все", "callback_data": "st_off"}]]}
     return text, kb
+
+
+def drop_view(st, h, e):
+    """«➖ Прибрати підчергу»: which one; one tap takes it away."""
+    return ("➖ <b>Яку підчергу прибрати?</b>\nПро неї я більше не писатиму. Інші залишаться.",
+            {"inline_keyboard": [[{"text": "✖ " + named(st, h, x), "callback_data": f"st_rm_{x}"}] for x in e.get("s", [])] + [[{"text": "‹ Назад", "callback_data": "st_view"}]]})
+
+
+def drop_sub(st, h, sub):
+    """Take one підчерга out of the notifications, its name too. True when it was there."""
+    e = (st.get("sb") or {}).get(h) or {}
+    if sub not in (e.get("s") or []):
+        return False
+    e["s"] = [x for x in e["s"] if x != sub]
+    if label(st, h, sub):
+        set_name(st, h, sub, None)
+    if not e["s"]:
+        st["sb"].pop(h, None)
+    return True
+
+
+DROP_W = r"(?:видал\w*|прибрати|прибрать|прибер\w*|забрати|забер\w*|удал\w*|убрать|убер\w*|відпис\w*|отпис\w*|відпиш\w*|отпиш\w*)"
+DROP_RE = re.compile(r"(?<!\w)" + DROP_W + r"\W+(?:(?:мене|мені|меня|мне|будь|ласка|пожалуйста|від|от|з|із|зі|из|с|бот[ауі]?|сповіщен\w*|уведомлен\w*|(?:під|под)?черг\w*|(?:под)?очеред\w*|для|про|по)\W+)*"
+                     r"([1-6])\s*[.,]\s*([1-3])(?![\d.,]?\d)", re.I)
+DROP_ASK = re.compile(r"(?<!\w)" + DROP_W + r"\W+(?:\w+\W+){0,4}?(?:(?:під|под)?черг\w*|(?:под)?очеред\w*)(?!\w)", re.I)
+
+
+def drop_answer(st, chat, uid, text):
+    """01.01: «Як видалити чергу? В мене там 6.2 і 5.2, треба видалити 5.2» — done at once; without the number — the buttons."""
+    h = who(uid)
+    e = (st.get("sb") or {}).get(h) or {}
+    asked = list(dict.fromkeys(f"{a}.{b}" for a, b in DROP_RE.findall(text)))
+    if not asked and not DROP_ASK.search(text) or not e.get("s"):
+        return False
+    gone = [x for x in asked if drop_sub(st, h, x)]
+    left = ((st.get("sb") or {}).get(h) or {}).get("s") or []
+    if gone:
+        api("sendMessage", chat_id=chat, text=f"👌 <b>Прибрав {', '.join(gone)}</b> з ваших сповіщень." + (f" Залишились: <b>{', '.join(named(st, h, x) for x in left)}</b>." if left else
+                                                                                                       " Інших підчерг у вас немає, тож про світло я більше не писатиму."),
+            reply_markup={"inline_keyboard": [[{"text": "↩️ Повернути " + x, "callback_data": f"sub_{x}"}] for x in gone] + [[{"text": "⚙️ Налаштування", "callback_data": "st_view"}]][:len(left)]})
+    elif len(left) > 1:
+        t, kb = drop_view(st, h, e)
+        api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
+    else:
+        t, kb = settings_view(e, st, h)
+        api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
+    return True
 
 
 def settings_tap(st, cb, data):
@@ -1301,6 +1349,15 @@ def settings_tap(st, cb, data):
             pass
         return
     say, h = "", who(cb["from"]["id"])
+    rm_ = re.fullmatch(r"st_rm(?:_([\d.]+))?", data)
+    if rm_:
+        sub = rm_.group(1)
+        if sub and len(e.get("s", [])) > 1 and drop_sub(st, h, sub):        # the last one goes by «Вимкнути все»
+            answer_cb(cb, text=f"➖ {sub} прибрано")
+        else:
+            answer_cb(cb)
+        redraw(chat, mid, *(drop_view(st, h, e) if not sub and len(e.get("s", [])) > 1 else settings_view(e, st, h)))
+        return
     nm_ = re.fullmatch(r"st_nm(?:_([\d.]+)(?:_(\d{1,2}|x))?)?", data)
     if nm_:
         sub, i = nm_.group(1) or "", nm_.group(2)
@@ -3822,6 +3879,8 @@ def handle_private(st, msg):
             api("sendMessage", chat_id=chat, text="🔕 Сповіщення про світло у вас вимкнені: сам я вам про нього не пишу.", reply_markup={"inline_keyboard": [
                 [{"text": "🏙️ Повідомлення про місто", "callback_data": "ci_n_top"}]]})
             return
+    if not text.startswith("/") and drop_answer(st, chat, (msg.get("from") or {}).get("id"), text):
+        return
     if re.search(r"[A-Za-z]{4}", text) and not text.startswith("/"):
         try:                                       # «Perekopska 146», «Gthtrjgcmrf 146» — the same as «Перекопська 146»
             import addr
@@ -4547,6 +4606,10 @@ MAT = re.compile(
 INSULT = re.compile(_B + r"(?:гандон\w*|гондон\w*|підор\w*|пидор\w*|пидар\w*|педик\w*|дебіл\w*|дебил\w*|ідіот\w*|идиот\w*|придур\w*|урод(?!ж)\w*|"
                     r"ублюд\w*|чмо|мраз\w*|твар[ьі]|сволоч\w*|скотин\w*|мудак\w*|сука|сучар\w*|клоун\w*|лох|козел|козлин\w*)(?![а-яіїєґё])", re.I)
 ADDR = re.compile(_B + r"(?:адмін\w*|админ\w*|модер\w*|бот\w*|ти|ты|ви|вы|тебе|тебя|вас|тобі|тобой|тобою|твій|твой|твоя|ваш\w*)(?![а-яіїєґё])", re.I)
+# 01.01, the owner's choice: «Цікаво, де сидить цей ідіот що вимикає світло?» is about nobody in the chat: it stays, nobody is silenced
+THIRD = re.compile(_B + r"(?:цей|цього|той|того|ці|ті|тих|цих|який\w*|які|якийсь|хто|этот|этого|тот|эти|те|тех|какой\w*|какие|кто)\s+(?:\w+\s+)?(?:" + INSULT.pattern[len(_B):] + ")", re.I)
+POWER = re.compile(r"вимика|вимкн|відключ|отключ|выключ|вируб|обленерго|энерг|енерг|світл|свет", re.I)
+TO_YOU = re.compile(_B + r"(?:адмін\w*|админ\w*|модер\w*|бот\w*|ти|ты|тебе|тебя)(?![а-яіїєґё])", re.I)
 MAT_NOTE = "{name}, будь ласка, без лайки 🙏 Чат читають і діти, і старші сусіди."
 DAY, WEEK = 86400, 7 * 86400
 
@@ -4564,15 +4627,25 @@ def mute(chat, uid, secs):
         return False
 
 
+def at_person(msg, uid, t):
+    """Is the rude word said to somebody in the chat: «ти / адмін…» is there, or it answers a neighbour and is not about a third person."""
+    rt = msg.get("reply_to_message") or {}
+    frm = rt.get("from") or {}
+    # every message in a topic «answers» the topic's first one in Telegram: that is not an answer to a person
+    reply = bool(frm) and frm.get("id") != uid and not frm.get("is_bot") and rt.get("message_id") != msg.get("message_thread_id") and "forum_topic_created" not in rt
+    third = bool(THIRD.search(t))
+    if ADDR.search(t):
+        return not (third and POWER.search(t) and not TO_YOU.search(t))      # «Ви бачили, який ідіот вимикає світло?»
+    return reply and not third
+
+
 def bad_words(st, msg, chat, uid, thread, text):
     """Swearing: delete + a short note that disappears (the 3rd time in a week — 7 days read-only).
     Calling a person or the admins names: delete + 24 hours read-only at once (the 2nd time in a week — 7 days), and the owner
     gets a copy with «🔇 7 днів» / «⛔ Заблокувати назавжди». The bot never bans for good by itself."""
     t = re.sub(r"\s+", " ", text or "")
-    reply_other = bool((msg.get("reply_to_message") or {}).get("from")) and \
-        (msg["reply_to_message"]["from"].get("id") != uid)
     mat = bool(MAT.search(t))
-    insult = bool(INSULT.search(t)) and (bool(ADDR.search(t)) or reply_other) or \
+    insult = bool(INSULT.search(t)) and at_person(msg, uid, t) or \
         mat and bool(re.search(_B + r"(?:адмін\w*|админ\w*|модер\w*|бот\w*)", t, re.I))
     if not (mat or insult):
         return False
