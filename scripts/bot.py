@@ -3694,12 +3694,34 @@ def noaddr_answer(st, msg, chat, text):
     return True
 
 
+# houses of the December files (10, 14, 15.12) that the file of 21.12 does not have: they stood in another підчерга than the houses next
+# to them, so the neighbours' підчерга must not be offered. The same list is in index.html (WAS_APART), test_houses.py compares the two
+WAS_APART = json.loads("""{"сторчеусаруслана":[[45,45],[51,51]],
+    "бойка":[[186,187]],
+    "говардаджона":[[217,217],[219,219],[221,221],[225,232]],
+    "достоєвського":[[45,45],[47,84]],
+    "космічна":[[1,25],[28,28],[34,34],[45,45]],
+    "огарьова":[[39,39],[41,65]],
+    "оленипчілки":[[41,63]],
+    "польова1":[[168,168],[170,189]],
+    "ракетна":[[1,35]],
+    "фонвізіна":[[51,72]],
+    "чубинськогопавла":[[42,64]]}""")
+
+
+def was_apart(hits, num):
+    """True for a house that the file dropped and that was never in one підчерга with its neighbours («Кольцова 51»)."""
+    k, _, n = house_key(hits, str(num or "")).partition("|")
+    m = re.match(r"\d+", n)
+    return bool(m) and any(a <= int(m.group(0)) <= b for a, b in WAS_APART.get(k, ()))
+
+
 def neighbour_guess(hits, num):
     """The file skips some houses («48-50, 54-62» — no 51…): the neighbours on the same side of the street (±2, ±4, ±6),
     both in one підчерга (or one at ±2 when the other side has none) → (підчерга, «Сусідні будинки № 49 і № 55»). Like the site."""
     import addr
     m = re.match(r"\d+", str(num or ""))
-    if not m:
+    if not m or was_apart(hits, num):
         return None
     n = int(m.group(0))
 
@@ -3839,7 +3861,8 @@ def addr_answer(chat, text, st=None):
                        "<blockquote expandable>Усі будинки цієї вулиці у файлі:\n" + "\n".join(lines) + "</blockquote>") if guess else
                       (f"📍 Вулицю <b>{html_escape(name or st_)}</b> знайшов, але будинку <b>{html_escape(num_)}</b> у файлі Херсонобленерго немає.\n\n"
                        "На цій вулиці записані:\n" + "\n".join(lines) +
-                       "\n\nЯкщо ваш будинок поруч із якимось із них — найімовірніше, у вас та сама підчерга. "
+                       ("\n\nУ попередньому графіку ваш будинок був, але в іншій підчерзі, ніж сусідні. Тому вгадувати не буду. " if was_apart(hits, num_) else
+                        "\n\nЯкщо ваш будинок поруч із якимось із них — найімовірніше, у вас та сама підчерга. ") +
                        "Точно скаже Херсонобленерго: <b>(0552) 48-06-20</b>.")) +
                       ("\n\n✋ <b>Знаєте свою підчергу?</b> Натисніть «У мене …» — так бот підкаже сусідам з вашого будинку." if k and st is not None else "")),
                 reply_markup={"inline_keyboard": rows})
