@@ -388,13 +388,18 @@ def weather_post(st, now=None):
 
 
 HOWTO_ON = True       # weekly «how to find your підчерга» (approved by the owner 26.12)
-MONTH_ON = True       # the month in numbers
+STATS_ON = False      # our own totals of the past: hours without light (week, month), «світло давали вчасно N з M», accidents per week. Off since 01.01.2027,
+                      # the owner's word: a wrong sum brings complaints. Announcements, the schedule and neighbours' reports of now are not touched
+MONTH_ON = True       # the month in numbers (needs STATS_ON too)
 MONTHS_NOM = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"]
 HOWTO = ("❓ <b>Як дізнатися свою підчергу за 10 секунд</b>\n\n"
          "1️⃣ Відкрийте сайт svitlo-kherson.github.io\n"
          "2️⃣ Напишіть вулицю й номер будинку (можна стару назву) — або натисніть «📍 Знайти мою адресу»\n"
          "3️⃣ Натисніть «⭐ Запам’ятати адресу» — наступного разу графік відкриється сам\n\n"
          "🔔 Щоб бот сам попереджав про відключення саме у вашій підчерзі — Telegram-бот @svitlokherson_bot, безкоштовно.")
+
+
+WEEK_OFF = "🗓 Підсумок тижня більше не надсилаємо."
 
 
 def howto_text(i):
@@ -426,6 +431,8 @@ def sunday_post(st, now=None, send=None):
 
 
 def _light_week(st, now):
+    if not STATS_ON:
+        return ""
     try:
         import sunday
         return sunday.light_text(st, now)
@@ -452,7 +459,7 @@ def weekly_extra(st, now=None):
         i = w.get("howto_i", 0)
         w["howto_i"] = i + 1
         to_channel(howto_text(i), silent=True)
-    if MONTH_ON and now.day == 1 and 12 <= now.hour < 13 and w.get("month") != day:
+    if STATS_ON and MONTH_ON and now.day == 1 and 12 <= now.hour < 13 and w.get("month") != day:
         w["month"] = day
         t = month_text(st, now)
         if t:
@@ -1236,8 +1243,7 @@ def settings_view(e, st=None, h=""):
             f"🌙 Не писати вночі (22:00–6:30): <b>{yn(e.get('nq'))}</b>\n"
             f"💡 «Світло дали?» після відключення (раз на день): <b>{yn(e.get('bk', True))}</b>\n"
             f"🌅 Графік щоранку о 6:30: <b>{yn(e.get('mo'))}</b>\n"
-            f"🗓 Підсумок тижня в неділю: <b>{yn(e.get('wk', False))}</b>\n\n"
-            + ("Оголошення ХМВА, що вийшли вночі, надішлю о 6:30.\n" if e.get("nq") else
+            + (f"🗓 Підсумок тижня в неділю: <b>{yn(e.get('wk', False))}</b>\n\n" if STATS_ON else "\n") + ("Оголошення ХМВА, що вийшли вночі, надішлю о 6:30.\n" if e.get("nq") else
                "Оголошення ХМВА про відключення для вашої підчерги приходять завжди — для цього ви й підписані.\n") +
             "Натисніть, що змінити 👇")
     mark = lambda on, t: ("✓ " if on else "") + t  # noqa: E731
@@ -1247,7 +1253,7 @@ def settings_view(e, st=None, h=""):
         [{"text": ("🔕 Вимкнути звук" if e.get("snd") else "🔔 Увімкнути звук"), "callback_data": "st_snd"},
          {"text": ("💡 Не питати «дали?»" if e.get("bk", True) else "💡 Питати «дали?»"), "callback_data": "st_bk"}],
         [{"text": ("🌅 Вимкнути ранок" if e.get("mo") else "🌅 Увімкнути ранок"), "callback_data": "st_mo"},
-         {"text": ("🗓 Вимкнути тиждень" if e.get("wk", False) else "🗓 Увімкнути тиждень"), "callback_data": "st_wk"}],
+         *([{"text": ("🗓 Вимкнути тиждень" if e.get("wk", False) else "🗓 Увімкнути тиждень"), "callback_data": "st_wk"}] if STATS_ON else [])],
         [{"text": ("🌙 Писати й уночі" if e.get("nq") else "🌙 Не писати вночі"), "callback_data": "st_nq"},
          {"text": "🏷 Назвати підчерги", "callback_data": "st_nm"}],
         [{"text": "🏙️ Писати про воду, транспорт, роботу", "callback_data": "ci_n_top"}],
@@ -1307,6 +1313,8 @@ def settings_tap(st, cb, data):
     elif data == "st_nq":
         e["nq"] = not e.get("nq")
         say = "🌙 З 22:00 до 6:30 не писатиму" if e["nq"] else "🌙 Писатиму й уночі, без звуку"
+    elif data == "st_wk" and not STATS_ON:          # a button of an old message
+        say = WEEK_OFF
     elif data == "st_wk":
         e["wk"] = not e.get("wk", False)
         say = "🗓 Підсумок тижня — так" if e["wk"] else "🗓 Підсумку тижня не буде"
@@ -4013,6 +4021,9 @@ def handle_private(st, msg):
             api("sendMessage", chat_id=chat, text="🖼 <b>Для якої підчерги зробити картинку?</b>",
                 reply_markup={"inline_keyboard": [[{"text": x, "callback_data": f"pic_{x}"} for x in subs()[i:i + 3]] for i in range(0, len(subs()), 3)]})
         return
+    if cmd == "tyzhden" and not STATS_ON:
+        api("sendMessage", chat_id=chat, text=WEEK_OFF)
+        return
     if cmd in ("ranok", "tyzhden"):
         e = (st.get("sb") or {}).get(who(uid))
         if not e:
@@ -4337,6 +4348,8 @@ def handle_callback(st, cb):
             e["mo"] = data == "mo_on"
             api("sendMessage", chat_id=chat, text="🌅 Добре! Щоранку о 6:30 надсилатиму коротко, коли сьогодні може не бути світла. Вимкнути: /ranok"
                 if e["mo"] else "🌅 Ранкові повідомлення вимкнено. Увімкнути знову: /ranok")
+        elif not STATS_ON:
+            api("sendMessage", chat_id=chat, text=WEEK_OFF)
         else:
             e["wk"] = data == "wk_on"
             api("sendMessage", chat_id=chat, text="🗓 Підсумок тижня в неділю " + ("надсилатиму." if e["wk"] else "більше не надсилатиму. Увімкнути: /tyzhden"))
@@ -5470,7 +5483,7 @@ def weekly_channel(st, now=None):
         return
     rows = [("🔎 Підказок підчерги й графіка за адресою", c.get("ans", 0)),
             ("🔌 Повідомлень «немає світла» від сусідів — так видно, де аварія", c.get("rep", 0)),
-            ("⚠️ Разом знайшли аварій", c.get("acc", 0))]
+            ("⚠️ Разом знайшли аварій", c.get("acc", 0) if STATS_ON else 0)]
     text = ("📊 <b>Підсумки тижня</b>\n\n" + "\n".join(f"{t}: <b>{n}</b>" for t, n in rows if n) + _light_week(st, now) + week_facts_text(st, now) +
             "\n\n" + (WHATS_NEW[d].replace("{a}", f'<a href="{jar_link(DN_CHAN)}">') if (d := now.date().isoformat()) in WHATS_NEW
                       else sunday_ask(now, DN_CHAN, c.get("ans", 0))))
@@ -5481,6 +5494,8 @@ def weekly_channel(st, now=None):
 
 def week_facts_text(st, now=None):
     """For the Sunday post: how the schedule came true this week, by черга, from what neighbours wrote."""
+    if not STATS_ON:
+        return ""
     try:
         f = facts(st, now)
     except Exception:  # noqa: BLE001
@@ -7323,7 +7338,7 @@ def week_minutes(st, sub, now):
 def weekly_personal(st, now=None):
     now = now or datetime.datetime.now(KYIV)
     w = now.strftime("%G-W%V")
-    if st.get("auto_off") or now.weekday() != 6 or not 18 <= now.hour < 21:
+    if not STATS_ON or st.get("auto_off") or now.weekday() != 6 or not 18 <= now.hour < 21:
         return
     fct = saved_facts()
     for h, e in list((st.get("sb") or {}).items()):
@@ -8048,7 +8063,7 @@ def facts(st, now=None):
 
 def fact_line(f):
     """One plain line: «За тиждень (зі слів сусідів): світло давали вчасно 5 разів з 7, пізніше — 2 (в середньому на 30 хв)»."""
-    if not f:
+    if not f or not STATS_ON:
         return ""
     parts = []
     if f["n"] >= 3:
@@ -8436,7 +8451,7 @@ def write_out(st, me):
     for sb_, v_ in by.items():
         v_["off"], v_["on"] = live_users(st, sb_, now)
     try:
-        fct = facts(st)
+        fct = facts(st) if STATS_ON else {}
     except Exception as e:  # noqa: BLE001
         print("bot: facts failed", e)
         fct = {}
@@ -8450,7 +8465,7 @@ def write_out(st, me):
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar failed", e)
         ab = None
-    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"week": wk} if (wk := week_all(st)) else {}), **({"acc": ab} if ab else {}), "subs": {
+    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"week": wk} if STATS_ON and (wk := week_all(st)) else {}), **({"acc": ab} if ab else {}), "subs": {
         k: {**dict(zip(("off", "on"), rough(len(v["off"]), len(v["on"])))),
             "last": datetime.datetime.fromtimestamp(v["last"] // 600 * 600, KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {}),
             **({"soon": w_[1]} if (w_ := why_dark(k, st=st))[0] == "early" else {})}

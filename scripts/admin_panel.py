@@ -110,7 +110,7 @@ def week(st, now, days=7):
         what = [w for w in ("❓ Як дізнатися свою підчергу" if bot.HOWTO_ON and wd == 0 and wx.get("howto") != iso and not hol and not (rubric.ON and (rubric.week_dates(d) or rubric.greeting(d))) else "",) if w]
         if what:
             add(10, 11, "weekly_extra", what[0])
-        if bot.MONTH_ON and d.day == 1 and wx.get("month") != iso:
+        if bot.STATS_ON and bot.MONTH_ON and d.day == 1 and wx.get("month") != iso:
             add(12, 13, "weekly_extra", "📊 Місяць у цифрах")
         if d.day == 1:
             add(11, 13, "monthly_thanks", "💛 Подяка в бот тим, хто повідомляв про світло")
@@ -134,7 +134,8 @@ def week(st, now, days=7):
         if wd == 6:
             if sunday.ON and not own and not hol and not (rubric.ON and rubric.greeting(d)):
                 add(sunday.FROM, sunday.TILL, "sunday_post", "🖼 Недільна картинка", (st.get("sun") or {}).get("d") == iso)
-            add(18, 21, "weekly_personal", "📊 Тиждень у цифрах: у бот тим, хто просив")
+            if bot.STATS_ON:
+                add(18, 21, "weekly_personal", "📊 Тиждень у цифрах: у бот тим, хто просив")
             add(19, 22, "weekly_channel", "📣 Підсумок тижня в каналі", st.get("wc_w") == d.strftime("%G-W%V"))
             if not hol:
                 add(19, 21, "remind_donate", "💛 Прохання про підтримку в чаті", now.timestamp() + i * DAY - st.get("don_t", 0) < 5 * DAY)

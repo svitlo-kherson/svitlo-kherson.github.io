@@ -33,6 +33,7 @@ bot.to_channel = lambda t, **k: posted.append(t) or ""
 bot.channel_name = lambda: "svitlokherson"
 mon = datetime.datetime(2026, 12, 28, 10, 5, tzinfo=K)
 st = {}
+bot.STATS_ON = True      # off since 01.01.2027 (test_stats_off.py): the code must still work if it is switched on
 bot.HOWTO_ON = bot.MONTH_ON = False
 bot.weekly_extra(st, mon); assert not posted                          # the switch works
 bot.HOWTO_ON = bot.MONTH_ON = True
