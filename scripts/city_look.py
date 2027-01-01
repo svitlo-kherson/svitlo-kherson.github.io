@@ -11,6 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = [("svitlo", "Світло"), ("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("haz", "Газ"), ("teplo", "Опалення"), ("lift", "Ліфт"), ("taryfy", "Тарифи"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення"), ("retsepty", "Рецепти")]
 MENU = PAGES + [("kalendar", "Календар"), ("misto", "Історії")]      # kalendar.html is made by its own script (kalendar.py)
 ICONS = {
+    "cherha": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    "palne": '<path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-7a2 2 0 0 0-.59-1.42L18 5M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16M2 21h13M3 9h11"/>',
     "svitlo": '<path d="M9 18h6M10 21h4M8 14.500a6 6 0 1 1 8 0c-.7.7-1 1.500-1 2.500H9c0-1-.3-1.800-1-2.500z" fill="#fff" fill-opacity=".25"/>',
     "lift": '<rect x="4" y="3" width="16" height="18" rx="2.500" fill="#fff" fill-opacity=".25"/><path d="M12 3v18M7 13l1.500 2L10 13M14 11l1.500-2L17 11"/>',
     "voda": '<path d="M12 3s6.5 6.8 6.5 11.3a6.5 6.5 0 0 1-13 0C5.500 9.800 12 3 12 3z" fill="#fff" fill-opacity=".25"/><path d="M9 14.500a3 3 0 0 0 3 3"/>',
@@ -125,7 +127,7 @@ def icon(k):
 
 def nav(cur=""):
     return '<nav class="city" aria-label="Місто">' + "".join(
-        f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f"><i>{icon(k)}</i>{n}</a>" for k, n in MENU) + "</nav>"
+        f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f"><i>{icon(k)}</i>{n}</a>" for k, n in MENU) + f'<a class="k-palne" href="taryfy.html#palne"><i>{icon("palne")}</i>Пальне</a></nav>'      # 15 tiles: five full rows of three
 
 
 # the header of every page: img/skyline-{n,d}.svg (scripts/skyline.js), the same houses as on the main page
@@ -217,9 +219,11 @@ var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURI
 def top(cur=""):
     """The blue bar at the very top: back to the main page, the main sections on a computer, and «Меню» with all the pages (works without JavaScript)"""
     a = lambda k, n, x="": f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f">{x}{n}</a>"  # noqa: E731
+    # 16 in all, so that every row is full (the owner, 1.01: «щоб симетрично»): 2 x 8 on a phone, 4 x 4 on a computer
+    b = lambda k, u, n: f'<a class="k-{k}" href="{u}"><i>{icon(k)}</i>{n}</a>'  # noqa: E731
     short = [x for x in MENU if x[0] in ("voda", "transport", "robota", "vyplaty", "telefony", "misto")]
     return (f'<div class="tm" id="tm"><div>{HOME}<nav aria-label="Головні сторінки">' + "".join(a(k, n) for k, n in short) + '</nav><details class="tmm"><summary>Меню</summary><div class="tmp"><div>'
-            + "".join(a(k, n, f"<i>{icon(k)}</i>") for k, n in MENU) + "</div></div></details></div></div>")
+            + "".join([b("cherha", "cherha/", "Черги й години"), *(a(k, n, f"<i>{icon(k)}</i>") for k, n in MENU), b("palne", "taryfy.html#palne", "Пальне")]) + "</div></div></details></div></div>")
 
 
 # the pages that have no big card of their own at the top: a name and a line for the card beside the cover
@@ -248,6 +252,7 @@ PORTAL_CSS = """
 .tm nav{display:none;margin:0}.tm nav a{padding:10px 11px;border:0;border-radius:12px;background:none;font-size:17px;min-height:0;white-space:nowrap}.tm nav a:hover{background:#ffffff24}.tm nav a[aria-current]{background:#ffffff2e}
 .tmm>summary{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 15px;border:2px solid #ffffff8c;border-radius:13px;font-size:18px;list-style:none;cursor:pointer;box-sizing:border-box}.tmm>summary::-webkit-details-marker{display:none}
 .tmm>summary::before{content:"";width:19px;height:14px;background:linear-gradient(#fff,#fff) 0 0/100% 2.6px,linear-gradient(#fff,#fff) 0 50%/100% 2.6px,linear-gradient(#fff,#fff) 0 100%/100% 2.6px;background-repeat:no-repeat}.tmm[open]>summary{background:#fff;color:#12355f}.tmm[open]>summary::before{filter:invert(1)}
+.k-palne{--c:#4a566e;--c2:#7685a3}.tmp .k-cherha{--c:#8a6a00;--c2:#c29a1c}
 .tmp{position:absolute;left:0;right:0;top:100%;max-height:calc(100vh - 70px);overflow:auto;padding:14px;background:#12355f;box-shadow:0 14px 30px #0007}.tmp>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:1188px;margin:0 auto}
 .tmp a{display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 10px;border-radius:14px;background:#ffffff1c;font-size:17px;line-height:1.2;text-align:left}.tmp a[aria-current]{background:#ffffff3d}.tmp i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c2),var(--c))}
 .big .tm a.back{font-size:15px;padding-inline:10px;gap:6px}.big .tmm>summary{font-size:16px;padding-inline:11px}.big .tmp a{font-size:15px;gap:7px;padding-inline:7px}@media(max-width:400px){.tmp a{font-size:15px;gap:7px;padding-inline:7px}.tmp i{width:32px;height:32px}}@media(max-width:420px){.big .tmp>div{grid-template-columns:minmax(0,1fr)}.big .tmp a{font-size:17px}}@media(max-width:340px){nav.city a{font-size:13.5px!important}.big nav.city a{font-size:11px!important}}
@@ -257,7 +262,7 @@ header h1{margin-top:2px}.tmm{margin:0}@media(max-width:699px){header>.hsky :is(
 .qcov .cov{margin-top:16px;border-radius:22px}
 @media(min-width:800px){.intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.intro>.cov{height:auto;min-height:250px}.intro>.lead{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:22px 26px}.intro>.lead>*{max-width:100%}.intro>.lead>.ico{margin:0 auto 10px}}
 /* computer: the parts of the page stand in two columns, no empty sides (BASE_JS) */
-@media(min-width:1100px){.tm{position:sticky;top:0}.tm nav{display:flex}.tmm{margin-left:6px}.tmp>div{grid-template-columns:repeat(5,minmax(0,1fr))}html{scroll-padding-top:72px}:is(.wide,.full) main{max-width:1216px}.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:start}.part.w{grid-column:1/-1}.part.w :has(>.j){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.part.w :has(>.j)>:not(.j){grid-column:1/-1}.part.w .j{display:flex;flex-direction:column;justify-content:center}.part.w .j[hidden]{display:none}.full .tab:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.full .tab>:not(article){grid-column:1/-1}.full .tab>article{margin-top:0}.full nav.tabs.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.k-arkhiv main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.k-arkhiv main>:not(article){grid-column:1/-1}.qcov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:stretch}.qcov .cov{height:auto;min-height:250px;margin-bottom:12px}:is(.wide,.full) nav.city{grid-template-columns:repeat(7,minmax(0,1fr))}:is(.wide,.full) nav.city a,:is(.wide,.full) nav.city a:nth-last-child(n):nth-child(n){grid-column:auto;flex-direction:column}.wide .toc{display:flex;gap:8px}.wide .toc>b{display:none}.wide .toc>a{flex:1}}
+@media(min-width:1100px){.tm{position:sticky;top:0}.tm nav{display:flex}.tmm{margin-left:6px}.tmp>div{grid-template-columns:repeat(4,minmax(0,1fr))}html{scroll-padding-top:72px}:is(.wide,.full) main{max-width:1216px}.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:start}.part.w{grid-column:1/-1}.part.w :has(>.j){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.part.w :has(>.j)>:not(.j){grid-column:1/-1}.part.w .j{display:flex;flex-direction:column;justify-content:center}.part.w .j[hidden]{display:none}.full .tab:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.full .tab>:not(article){grid-column:1/-1}.full .tab>article{margin-top:0}.full nav.tabs.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.k-arkhiv main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.k-arkhiv main>:not(article){grid-column:1/-1}.qcov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:stretch}.qcov .cov{height:auto;min-height:250px;margin-bottom:12px}:is(.wide,.full) nav.city{grid-template-columns:repeat(5,minmax(0,1fr))}:is(.wide,.full) nav.city a,:is(.wide,.full) nav.city a:nth-last-child(n):nth-child(n){grid-column:auto;flex-direction:column}.wide .toc{display:flex;gap:8px}.wide .toc>b{display:none}.wide .toc>a{flex:1}}
 """
 CSS += PORTAL_CSS
 # two columns on a computer: every h2 with what follows is a part; the first two stand at the top, the rest go where the columns end most evenly.

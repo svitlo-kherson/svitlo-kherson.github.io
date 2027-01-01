@@ -32,10 +32,15 @@ for name, t in T.items():
     bar = t[t.index('<div class="tm"'):t.index("<header>")]
     assert 'class="back"' in bar and t.count('class="back"') == 1 and "<details" in bar, name
     assert all(f'{k}.html"' in bar for k, _ in look.MENU), name
+    assert bar[bar.index('class="tmp"'):].count("<a ") == 16, name      # full rows: 2 x 8 on a phone, 4 x 4 on a computer
 assert '<div class="tm"' in MAIN and "tmm" in MAIN
 # «tm» is also the hours of an outage on the main page: the rules of the bar must name the bar
 assert not re.search(r"(?<!\w)\.tm\{position", MAIN) and "div.tm{position:sticky" in MAIN
 
+# the main page: 15 tiles at the bottom (rows of three), the menu adds «Пальне»; the font and theme buttons stand in the bar
+foot = MAIN[MAIN.index('<nav class="allp"'):]
+assert foot[:foot.index("</div>")].count("<a ") == 15 and "k-palne" in MAIN
+assert MAIN.index('id="tm"') < MAIN.index('id="fsz"') < MAIN.index('class="tmm"') < MAIN.index("<header")
 # the cover at the top of the section, and no second big card of the same name
 for k, _ in look.PAGES:
     t = T[k + ".html"]
