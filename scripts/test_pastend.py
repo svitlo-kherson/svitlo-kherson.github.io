@@ -28,6 +28,7 @@ assert n("4.3", at(30, 20, 55)) == 40
 # reports.json: no line for a підчерга with nothing left, «last» only of what counts
 st["reports"] = rep("2.2", 2, at(30, 23, 45)) + rep("5.3", 17, at(30, 23, 50)) + rep("5.3", 6, at(31, 0, 5), w="n")
 bot.OUT = pathlib.Path(tempfile.mkdtemp()) / "reports.json"
+bot.STATE = bot.OUT.with_name("bot.json")        # write_out writes the state too: never over the real bot.json
 real, bot.time.time = bot.time.time, lambda: now
 try:
     bot.write_out(st, "b")
