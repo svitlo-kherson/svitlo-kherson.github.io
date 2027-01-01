@@ -125,9 +125,14 @@ def icon(k):
     return f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{ICONS[k]}</svg>'
 
 
+def pic(k):
+    """The coloured thing on a white circle (scripts/icons.py): the menu and the tiles of the pages"""
+    return f'<i><img src="img/i/{k}.svg" alt="" width="32" height="32" loading="lazy"></i>'
+
+
 def nav(cur=""):
     return '<nav class="city" aria-label="Місто">' + "".join(
-        f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f"><i>{icon(k)}</i>{n}</a>" for k, n in MENU) + f'<a class="k-palne" href="taryfy.html#palne"><i>{icon("palne")}</i>Пальне</a></nav>'      # 15 tiles: five full rows of three
+        f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f">{pic(k)}{n}</a>" for k, n in MENU) + f'<a class="k-palne" href="taryfy.html#palne">{pic("palne")}Пальне</a></nav>'      # 15 tiles: five full rows of three
 
 
 # the header of every page: img/skyline-{n,d}.svg (scripts/skyline.js), the same houses as on the main page
@@ -220,10 +225,10 @@ def top(cur=""):
     """The blue bar at the very top: back to the main page, the main sections on a computer, and «Меню» with all the pages (works without JavaScript)"""
     a = lambda k, n, x="": f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f">{x}{n}</a>"  # noqa: E731
     # 16 in all, so that every row is full (the owner, 1.01: «щоб симетрично»): 2 x 8 on a phone, 4 x 4 on a computer
-    b = lambda k, u, n: f'<a class="k-{k}" href="{u}"><i>{icon(k)}</i>{n}</a>'  # noqa: E731
+    b = lambda k, u, n: f'<a class="k-{k}" href="{u}">{pic(k)}{n}</a>'  # noqa: E731
     short = [x for x in MENU if x[0] in ("voda", "transport", "robota", "vyplaty", "telefony", "misto")]
     return (f'<div class="tm" id="tm"><div>{HOME}<nav aria-label="Головні сторінки">' + "".join(a(k, n) for k, n in short) + '</nav><details class="tmm"><summary>Меню</summary><div class="tmp"><div>'
-            + "".join([b("cherha", "cherha/", "Черги й години"), *(a(k, n, f"<i>{icon(k)}</i>") for k, n in MENU), b("palne", "taryfy.html#palne", "Пальне")]) + "</div></div></details></div></div>")
+            + "".join([b("cherha", "cherha/", "Черги й години"), *(a(k, n, f"{pic(k)}") for k, n in MENU), b("palne", "taryfy.html#palne", "Пальне")]) + "</div></div></details></div></div>")
 
 
 # the pages that have no big card of their own at the top: a name and a line for the card beside the cover
@@ -263,6 +268,10 @@ header h1{margin-top:2px}.tmm{margin:0}@media(max-width:699px){header>.hsky :is(
 @media(min-width:800px){.intro{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.intro>.cov{height:auto;min-height:250px}.intro>.lead{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:22px 26px}.intro>.lead>*{max-width:100%}.intro>.lead>.ico{margin:0 auto 10px}}
 /* computer: the parts of the page stand in two columns, no empty sides (BASE_JS) */
 @media(min-width:1100px){.tm{position:sticky;top:0}.tm nav{display:flex}.tmm{margin-left:6px}.tmp>div{grid-template-columns:repeat(4,minmax(0,1fr))}html{scroll-padding-top:72px}:is(.wide,.full) main{max-width:1216px}.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:start}.part.w{grid-column:1/-1}.part.w :has(>.j){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.part.w :has(>.j)>:not(.j){grid-column:1/-1}.part.w .j{display:flex;flex-direction:column;justify-content:center}.part.w .j[hidden]{display:none}.full .tab:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.full .tab>:not(article){grid-column:1/-1}.full .tab>article{margin-top:0}.full nav.tabs.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.k-arkhiv main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.k-arkhiv main>:not(article){grid-column:1/-1}.qcov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:stretch}.qcov .cov{height:auto;min-height:250px;margin-bottom:12px}:is(.wide,.full) nav.city{grid-template-columns:repeat(5,minmax(0,1fr))}:is(.wide,.full) nav.city a,:is(.wide,.full) nav.city a:nth-last-child(n):nth-child(n){grid-column:auto;flex-direction:column}.wide .toc{display:flex;gap:8px}.wide .toc>b{display:none}.wide .toc>a{flex:1}}
+/* bright tiles, a coloured thing on a white circle (scripts/icons.py); the owner's choice */
+.tmp a,nav.city a,nav.city a:not([aria-current]){background:linear-gradient(135deg,var(--c2),var(--c))!important;color:#fff!important;border:0!important}:is(.tmp,nav.city) a[aria-current]{outline:3px solid #ffd23f;outline-offset:-3px}
+.tmp i,nav.city i,nav.city a[aria-current] i{background:#fff;border-radius:50%;box-shadow:0 2px 5px #0004}:is(.tmp,nav.city) img{display:block;width:72%;height:72%;margin:auto}nav.city i{width:50px;height:50px}nav.city a{min-height:96px!important}.tmp i{width:42px;height:42px}@media(max-width:400px){.tmp i{width:38px;height:38px}}
+.k-cherha{--c:#8a6a00;--c2:#a88212}
 """
 CSS += PORTAL_CSS
 # two columns on a computer: every h2 with what follows is a part; the first two stand at the top, the rest go where the columns end most evenly.
