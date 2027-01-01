@@ -239,6 +239,7 @@ def archive(d, today):
 <main>
 <nav aria-label="Розділи"><a href="misto.html">Нові історії</a>{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
+{look.ABOUT}
 </main>
 {look.live("arkhiv")}
 {look.BAR}
@@ -284,7 +285,8 @@ def page(d, links, today):
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
 <div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
 <p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
-<p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p></section>
+<p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p>
+{look.ABOUT}</section>
 </main>
 {look.live("misto")}
 {look.BAR}

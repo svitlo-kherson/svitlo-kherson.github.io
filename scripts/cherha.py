@@ -118,7 +118,8 @@ def page(url, title, h1, desc, sub, body):
 {body}
 <h2>Ще корисне</h2>
 {look.nav()}
-<section class="end"><p>Помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>. Сайт неофіційний, за даними Херсонобленерго.</p></section>
+<section class="end"><p>Помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
+{look.ABOUT}</section>
 </main>
 {look.live("svitlo")}
 {look.BAR}
