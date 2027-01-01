@@ -9,7 +9,7 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 PAGES = [("voda", "Вода"), ("transport", "Транспорт"), ("robota", "Робота"), ("vyplaty", "Виплати"), ("teplo", "Опалення"), ("taryfy", "Тарифи"), ("telefony", "Телефони"), ("oholoshennia", "Оголошення"), ("retsepty", "Рецепти")]
-MENU = PAGES + [("kalendar", "Календар")]      # kalendar.html is made by its own script (kalendar.py)
+MENU = PAGES + [("kalendar", "Календар"), ("misto", "Історії")]      # kalendar.html is made by its own script (kalendar.py)
 ICONS = {
     "voda": '<path d="M12 3s6.5 6.8 6.5 11.3a6.5 6.5 0 0 1-13 0C5.500 9.800 12 3 12 3z" fill="#fff" fill-opacity=".25"/><path d="M9 14.500a3 3 0 0 0 3 3"/>',
     "transport": '<rect x="4" y="4" width="16" height="13" rx="3" fill="#fff" fill-opacity=".25"/><path d="M4 11h16M12 4v7M7 17v2.500M17 17v2.500M7.500 14h.01M16.500 14h.01"/>',
@@ -20,6 +20,7 @@ ICONS = {
     "telefony": '<path d="M7.200 3.500 9.800 8 7.700 10.200a13 13 0 0 0 6.100 6.100L16 14.200l4.500 2.600c-.2 2.300-1.700 3.900-4 3.700C9.600 19.900 4.100 14.400 3.500 7.500c-.2-2.300 1.400-3.800 3.700-4z" fill="#fff" fill-opacity=".25"/>',
     "oholoshennia": '<path d="M8.500 3h7l-1 6 3.500 4.500H6L9.500 9z" fill="#fff" fill-opacity=".25"/><path d="M12 13.500V21"/>',
     "kalendar": '<rect x="3.500" y="5" width="17" height="16" rx="2.500" fill="#fff" fill-opacity=".25"/><path d="M8 2.500V7M16 2.500V7M3.500 10.500h17M8 14.500h.01M12 14.500h.01M16 14.500h.01M8 17.500h.01M12 17.500h.01"/>',
+    "misto": '<path d="M4 9h16L12 4z" fill="#fff" fill-opacity=".25"/><path d="M6 9v9M10 9v9M14 9v9M18 9v9M3 20h18"/>',
     "retsepty": '<path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/>',
 }
 
@@ -44,6 +45,10 @@ LINE = {
     "🚒": "<path d=\"M15 6.5V3a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3.5\"/><path d=\"M9 18h8\"/><path d=\"M18 3h-3\"/><path d=\"M11 3a6 6 0 0 0-6 6v11\"/><path d=\"M5 13h4\"/><path d=\"M17 10a4 4 0 0 0-8 0v10a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2Z\"/>",
     "🚓": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>",
     "👃": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
+    "🫖": "<path d=\"M5 10h11l1.5 10h-14z\"/><path d=\"M7.500 10a3 3 0 0 1 6 0\"/><path d=\"M10.500 7V4.500\"/><path d=\"M16.500 12c4-1 5 3 1 5\"/>",
+    "🧺": "<path d=\"M3 6h3\"/><path d=\"M17 6h.01\"/><rect width=\"18\" height=\"20\" x=\"3\" y=\"2\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"5\"/><path d=\"M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5\"/>",
+    "📺": "<path d=\"m17 2-5 5-5-5\"/><rect width=\"20\" height=\"15\" x=\"2\" y=\"7\" rx=\"2\"/>",
+    "🔆": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M6.300 17.700l-1.400 1.400M19.100 4.900l-1.400 1.400\"/>",
     "🔥": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
     "🛗": "<path d=\"m21 16-4 4-4-4\"/><path d=\"M17 20V4\"/><path d=\"m3 8 4-4 4 4\"/><path d=\"M7 4v16\"/>",
     "🔌": "<path d=\"M12 22v-5\"/><path d=\"M15 8V2\"/><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\"/><path d=\"M9 8V2\"/>",
@@ -136,7 +141,7 @@ nav.city i,.ico{display:grid;place-items:center;width:38px;height:38px;border-ra
 .ic{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav a[aria-current]{background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;border-color:transparent}nav.city a[aria-current] i{background:#ffffff33}
 /* eight tiles: 3 + 3 + 2 on a phone, 4 + 4 on a computer */
-nav.city,nav.city:not(.x){grid-template-columns:repeat(6,minmax(0,1fr))}nav.city a{grid-column:span 2}nav.city a:last-child:nth-child(3n+1){grid-column:3/span 2}@media(min-width:620px){nav.city a{flex-direction:row;gap:10px;min-height:58px}}.k-kalendar{--c:#8a3b2e;--c2:#b8584a}
+nav.city,nav.city:not(.x){grid-template-columns:repeat(6,minmax(0,1fr))}nav.city a{grid-column:span 2}nav.city a:last-child:nth-child(3n+1){grid-column:3/span 2}nav.city a:nth-last-child(2):nth-child(3n+1){grid-column:2/span 2}@media(min-width:620px){nav.city a{flex-direction:row;gap:10px;min-height:58px}}.k-kalendar{--c:#8a3b2e;--c2:#b8584a}
 .lead{position:relative;overflow:hidden;border:0;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;padding:18px 16px}.lead a:not(.btn){color:#fff}.lead .when{color:#fff}
 .k-voda .lead,.k-transport .lead,.k-robota .lead,.k-vyplaty .lead,.k-oholoshennia .lead,.k-retsepty .lead{background:linear-gradient(135deg,var(--c) 45%,var(--c2))}
 .lead::after{content:"";position:absolute;right:-50px;top:-60px;width:170px;height:170px;border-radius:50%;box-shadow:0 0 0 18px #ffffff12,0 0 0 40px #ffffff0d;pointer-events:none}
@@ -163,7 +168,7 @@ button.box,button.chip{cursor:pointer}.chips{display:flex;flex-wrap:wrap;justify
 /* 31.12, власник: «строго отцентровано». Кружок ліворуч, така сама порожня ширина праворуч, підпис рівно посередині */
 .tl,article>.tl:first-child,article>.tl:last-child{text-align:center;gap:8px}.tl strong{text-align:center}.tl :is(b,small){text-wrap:balance}.tl::after{content:"";flex:none;width:50px}
 .big .tl{flex-direction:column}.big .tl::after{display:none}.big .tl>span{flex:none}
-.fold>summary{text-align:center}.fold>summary>span:not(.ico){text-wrap:balance}.fold>summary::after,.fold[open]>summary::after{margin-left:13px;margin-right:14px}@media(max-width:370px){.big .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.big .g2 .box{padding-inline:3px;font-size:15px}.big .g2 .box small{font-size:13px;overflow-wrap:anywhere}}@media(max-width:420px){.big .g3 .box small{font-size:12.5px}}.fold .tag{margin-inline:auto;border-radius:14px;text-wrap:balance}
+.fold>summary{text-align:center}.fold>summary>span:not(.ico){text-wrap:balance}.fold>summary::after,.fold[open]>summary::after{margin-left:13px;margin-right:14px}@media(max-width:370px){.big .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.big .g3>:last-child:nth-child(odd){grid-column:1/-1}.big .g2 .box{padding-inline:3px;font-size:15px}.big .g2 .box small{font-size:13px;overflow-wrap:anywhere}}@media(max-width:420px){.big .g3 .box small{font-size:12.5px}}.fold .tag{margin-inline:auto;border-radius:14px;text-wrap:balance}
 .big .fold>summary::after,.big .fold[open]>summary::after{margin-left:6px;margin-right:6px}
 [hidden]{display:none!important}
 """

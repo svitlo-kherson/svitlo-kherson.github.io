@@ -241,6 +241,10 @@ CSS = """.tar .box{color:#fff;border:0;gap:4px;padding:16px 6px;background:linea
 """
 
 
+def price(k="light"):
+    return json.loads(OUT.read_text(encoding="utf-8"))["items"][k]["v"]
+
+
 def js(d=None):
     v = {k: x["v"] for k, x in (d or json.loads(OUT.read_text(encoding="utf-8")))["items"].items()}
     p = [v["light"], round(v["water"] + v["sewer"], 3), v["gas"], round(v["gas_dist"] / 12, 6)]

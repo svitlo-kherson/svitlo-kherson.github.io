@@ -71,7 +71,7 @@ nav.city i,.ico{display:grid;place-items:center;width:38px;height:38px;border-ra
 .ic{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav a[aria-current]{background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;border-color:transparent}nav.city a[aria-current] i{background:#ffffff33}
 /* eight tiles: 3 + 3 + 2 on a phone, 4 + 4 on a computer */
-nav.city,nav.city:not(.x){grid-template-columns:repeat(6,minmax(0,1fr))}nav.city a{grid-column:span 2}nav.city a:last-child:nth-child(3n+1){grid-column:3/span 2}@media(min-width:620px){nav.city a{flex-direction:row;gap:10px;min-height:58px}}.k-kalendar{--c:#8a3b2e;--c2:#b8584a}
+nav.city,nav.city:not(.x){grid-template-columns:repeat(6,minmax(0,1fr))}nav.city a{grid-column:span 2}nav.city a:last-child:nth-child(3n+1){grid-column:3/span 2}nav.city a:nth-last-child(2):nth-child(3n+1){grid-column:2/span 2}@media(min-width:620px){nav.city a{flex-direction:row;gap:10px;min-height:58px}}.k-kalendar{--c:#8a3b2e;--c2:#b8584a}
 .lead{position:relative;overflow:hidden;border:0;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;padding:18px 16px}.lead a:not(.btn){color:#fff}.lead .when{color:#fff}
 .k-voda .lead,.k-transport .lead,.k-robota .lead,.k-vyplaty .lead,.k-oholoshennia .lead,.k-retsepty .lead{background:linear-gradient(135deg,var(--c) 45%,var(--c2))}
 .lead::after{content:"";position:absolute;right:-50px;top:-60px;width:170px;height:170px;border-radius:50%;box-shadow:0 0 0 18px #ffffff12,0 0 0 40px #ffffff0d;pointer-events:none}
@@ -98,7 +98,7 @@ button.box,button.chip{cursor:pointer}.chips{display:flex;flex-wrap:wrap;justify
 /* 31.12, власник: «строго отцентровано». Кружок ліворуч, така сама порожня ширина праворуч, підпис рівно посередині */
 .tl,article>.tl:first-child,article>.tl:last-child{text-align:center;gap:8px}.tl strong{text-align:center}.tl :is(b,small){text-wrap:balance}.tl::after{content:"";flex:none;width:50px}
 .big .tl{flex-direction:column}.big .tl::after{display:none}.big .tl>span{flex:none}
-.fold>summary{text-align:center}.fold>summary>span:not(.ico){text-wrap:balance}.fold>summary::after,.fold[open]>summary::after{margin-left:13px;margin-right:14px}@media(max-width:370px){.big .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.big .g2 .box{padding-inline:3px;font-size:15px}.big .g2 .box small{font-size:13px;overflow-wrap:anywhere}}@media(max-width:420px){.big .g3 .box small{font-size:12.5px}}.fold .tag{margin-inline:auto;border-radius:14px;text-wrap:balance}
+.fold>summary{text-align:center}.fold>summary>span:not(.ico){text-wrap:balance}.fold>summary::after,.fold[open]>summary::after{margin-left:13px;margin-right:14px}@media(max-width:370px){.big .g3{grid-template-columns:repeat(2,minmax(0,1fr))}.big .g3>:last-child:nth-child(odd){grid-column:1/-1}.big .g2 .box{padding-inline:3px;font-size:15px}.big .g2 .box small{font-size:13px;overflow-wrap:anywhere}}@media(max-width:420px){.big .g3 .box small{font-size:12.5px}}.fold .tag{margin-inline:auto;border-radius:14px;text-wrap:balance}
 .big .fold>summary::after,.big .fold[open]>summary::after{margin-left:6px;margin-right:6px}
 [hidden]{display:none!important}
 h2{margin-top:26px}main{padding-bottom:4px}.end{margin-top:20px;padding-top:0}.end h2,.old-k h2{margin-top:16px}.end p{margin:12px 0 0}.end h2+p{margin-top:0}
@@ -114,6 +114,11 @@ header a.back{display:inline-flex;align-items:center;justify-content:center;gap:
 @media(max-width:350px){.old-k .zs{grid-template-columns:1fr}}@media(max-width:699px){.big .old-k .zs{grid-template-columns:1fr}}@media(min-width:700px){.old-k .qs{grid-template-columns:repeat(3,minmax(0,1fr))}.old-k .pic,.old-k .zs{max-width:720px;margin-inline:auto}}@media (prefers-reduced-motion:reduce){.old-k .pic img{transition:none}}
 /* малюнок історії: на всю ширину картки, підпис і автор під ним */
 article:has(>.pic){border-top:2px solid var(--line)!important}article>.pic,article>.pic:first-child{margin:-16px -14px 12px!important}.pic img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:16px 16px 0 0;background:var(--line)}.pic figcaption{padding:7px 14px 0;font-size:15px;line-height:1.35;color:var(--mute);text-wrap:balance}.pic a{color:inherit;display:inline-block}
+#qz .big{position:relative;display:block;font-size:25px;line-height:1.25;margin-bottom:6px}.quiz{scroll-margin-top:10px;margin-top:20px}.quiz .btn{min-height:56px;padding:8px 34px;font-size:20px}#qz:not(.lead){padding:0 0 18px;overflow:hidden}#qz>img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;object-position:50% 30%;background:var(--line)}#qz .in{padding:14px 14px 0}#qz h3{font-size:23px;margin:10px 0 0}
+.qd{display:flex;justify-content:center;gap:8px;align-items:center;font-size:17px;color:var(--mute)}.qd i{width:16px;height:16px;border-radius:50%;border:2px solid var(--mute)}.qd .y{background:#1f7a4d;border-color:#1f7a4d}.qd .n{background:#b5651d;border-color:#b5651d}.qd .c{border-color:var(--c2);border-width:5px}
+.qa{display:grid;gap:10px;margin-top:14px}.qa button{min-height:56px;padding:8px 10px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:19px;line-height:1.25;cursor:pointer}.qa .ok{background:#1f7a4d;border-color:#1f7a4d;color:#fff}.qa .no{background:#b5651d;border-color:#b5651d;color:#fff}.qa .x{opacity:.5}
+.qf{margin:14px 0!important}.qf b{display:block;font-size:21px}.qs5{font-size:54px!important;line-height:1.1!important}.qb{display:grid;gap:10px;justify-items:center;margin-top:14px}.qb .l{background:none;border:2px solid #fff;color:#fff}
+.hint{display:inline-flex;align-items:center;min-height:48px;margin-top:10px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--link);font:inherit;font-weight:700;cursor:pointer}.hint:disabled{color:var(--ink);border-style:dashed;letter-spacing:.06em;opacity:1}#rnd{margin:0 auto 4px}
 </style>
 </head>
 <body class="k-arkhiv">
@@ -130,8 +135,8 @@ article:has(>.pic){border-top:2px solid var(--line)!important}article>.pic,artic
 <article id="home-9"><h3>Холодильнику потрібне повітря</h3><p>Не ставте його впритул до стіни, плити чи батареї і не кладіть усередину гаряче. Так він рідше вмикається й довше служить.</p></article>
 <article id="home-10"><h3>Хтось просить встановити програму на телефон?</h3><p>«Щоб допомогти» або «щоб повернути гроші» — не встановлюйте. Так чужа людина побачить ваш екран і банк. Уже встановили — вимкніть інтернет і зателефонуйте в банк.</p></article>
 <h2 id="zagadky">🧩 Загадки</h2>
-<article id="riddle-9"><p>Зубів багато, а нічого не їсть. Що це?</p><details><summary>Показати відповідь</summary><p>Гребінець</p></details></article>
-<article id="riddle-10"><p>Учора воно було завтра, а завтра буде вчора. Що це?</p><details><summary>Показати відповідь</summary><p>Сьогодні</p></details></article>
+<article id="riddle-9"><p>Зубів багато, а нічого не їсть. Що це?</p><button type="button" class="hint" data-js hidden data-h="Г _ _ _ _ _ _ _ _">Підказка</button><details><summary>Показати відповідь</summary><p>Гребінець</p></details></article>
+<article id="riddle-10"><p>Учора воно було завтра, а завтра буде вчора. Що це?</p><button type="button" class="hint" data-js hidden data-h="С _ _ _ _ _ _ _">Підказка</button><details><summary>Показати відповідь</summary><p>Сьогодні</p></details></article>
 <article id="riddle-11"><p>Дві мами й дві доньки з’їли три яблука, і кожній дісталося ціле. Як так?</p><details><summary>Показати відповідь</summary><p>Їх було троє: бабуся, мама й донька</p></details></article>
 <article id="riddle-12"><p>Що належить вам, але інші користуються цим частіше?</p><details><summary>Показати відповідь</summary><p>Ваше ім’я</p></details></article>
 </main>
@@ -140,6 +145,7 @@ article:has(>.pic){border-top:2px solid var(--line)!important}article>.pic,artic
 <script>(function(){var B=document.getElementById('bar'),bs=function(){B.classList.toggle('h',scrollY<400)};if(B){addEventListener('scroll',bs,{passive:true});bs();B.querySelector('.up').onclick=function(e){e.preventDefault();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
 var h=document.querySelector('header');if(h&&'IntersectionObserver'in window)new IntersectionObserver(function(e){h.classList.toggle('off',!e[0].isIntersecting)}).observe(h);
 document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});
-var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e&&e.tagName=='DETAILS'){e.open=true;e.scrollIntoView()}};addEventListener('hashchange',o);o()})();</script>
+var o=function(){var e=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e&&e.tagName=='DETAILS'){e.open=true;e.scrollIntoView()}};addEventListener('hashchange',o);o()})();
+document.querySelectorAll('.hint').forEach(function(b){b.onclick=function(){b.textContent=b.dataset.h;b.disabled=true}})</script>
 </body>
 </html>
