@@ -267,21 +267,31 @@ def midnight_check(pw, url):
 
 
 def same_words_check(pw, url):
-    """01.01: «Сусіди пишуть: світла немає» on top and «Світло поки є» in the card of the same number: reports.json came after the card was drawn."""
-    now = datetime.datetime.now(KYIV)
+    """01.01: «Сусіди пишуть: світла немає» on top and «Світло поки є» in the card of the same number: reports.json came after the card was drawn.
+    02.01, 00:31: the same only after midnight, before the first announcement: so the clock is set, every run checks the night and the day."""
     b = pw.chromium.launch()
-    pg = b.new_page(viewport={"width": 384, "height": 777}, timezone_id="Europe/Kyiv")
+    for h, m in ((0, 20), (14, 0)):
+        now = datetime.datetime.now(KYIV).replace(hour=h, minute=m)
+        pg = b.new_page(viewport={"width": 384, "height": 777}, timezone_id="Europe/Kyiv")
+        pg.clock.install(time=now)
+        body = json.dumps({"window": 60, "subs": {"4.2": {"off": 12, "on": 0, "last": (now - datetime.timedelta(minutes=3)).strftime("%H:%M")}}})
 
-    def late(r):
-        time.sleep(3)
-        r.fulfill(status=200, content_type="application/json", body=json.dumps({"window": 60, "subs": {"4.2": {"off": 12, "on": 0, "last": (now - datetime.timedelta(minutes=3)).strftime("%H:%M")}}}))
-    pg.route("**/reports.json*", late)
-    pg.goto(url + "?q=4.2", wait_until="domcontentloaded")
-    pg.wait_for_timeout(7000)
-    said, card = pg.evaluate("[NWSAY['4.2'].h,document.querySelector('#ans .now .w').innerText.replace(/\\s+/g,' ')]")
+        def late(r, _q, body=body):
+            time.sleep(2)
+            r.fulfill(status=200, content_type="application/json", body=body)
+        pg.route("**/reports.json*", late)
+        pg.goto(url + "?q=4.2", wait_until="domcontentloaded")
+        try:
+            pg.wait_for_function("window.REP&&window.NWSAY&&document.querySelector('#ans .now .w')", timeout=30000)
+        except Exception:  # noqa: BLE001
+            bad(f"о {h:02d}:{m:02d} немає відповіді за номером")
+            continue
+        pg.wait_for_timeout(1000)
+        said, card = pg.evaluate("[NWSAY['4.2'].h,document.querySelector('#ans .now .w').innerText.replace(/\\s+/g,' ')]")
+        pg.close()
+        same = said.startswith("Сусіди") == card.startswith("Сусіди") and ("немає" in said) == ("немає" in card)
+        (ok if same else bad)(f"о {h:02d}:{m:02d} номер угорі й у відповіді каже те саме ({said!r} / {card!r})")
     b.close()
-    same = said.startswith("Сусіди") == card.startswith("Сусіди") and ("немає" in said) == ("немає" in card)
-    (ok if same else bad)(f"номер угорі й у відповіді каже те саме ({said!r} / {card!r})")
 
 
 def support_check(pw, url):
