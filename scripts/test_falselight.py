@@ -77,13 +77,14 @@ if not sent:
 
 bot.windows_over = lambda *a, **k: []      # an outage of the real schedule that has just ended must not drop the reports of this test
 
-bot.why_dark = lambda *a, **k: ("", "")      # the same for the board: 01.01, 12:10, a real outage that ended at 12:00 changed its words
+why, bot.why_dark = bot.why_dark, lambda *a, **k: ("", "", "")      # the same for the board: 01.01, 12:10, a real outage that ended at 12:00 changed its words
 # the pinned board does not say «є» for a підчерга whose neighbours sit in the dark
 now = time.time()
 st = {"sb": {}, "reports": [{"u": f"a{i}", "s": "1.1", "off": True, "t": int(now) - 60} for i in range(4)]}
 rows = [x for x in bot.light_board_text(st).split("\n") if "<b>" in x and "1.1" in x]
 if not rows or any(x.startswith("💡") for x in rows) or not any("пишуть, що немає" in x for x in rows):
     bad.append(("board", rows))
+bot.why_dark = why
 
 # «Сусіди дізналися»: not a question
 if bot.light_info(st, {"chat": {"id": -1}, "message_id": 5, "message_thread_id": 8, "text": "5.2 А как это работает? Сначала график, потом авария?"}, {"light": 8}):
