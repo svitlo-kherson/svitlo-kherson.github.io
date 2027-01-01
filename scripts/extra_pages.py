@@ -1,6 +1,7 @@
 """privacy.html and 404.html in the look of the city pages: the living Kherson in the header and at the bottom (31.12, the owner: «хочу красоту везде про Херсон»).
 Run by misto.py. The text of the privacy page is in privacy.txt: change it there, with the date below."""
 import pathlib
+import re
 
 import city_look as look
 
@@ -44,13 +45,27 @@ def page(css, theme, cls, title, head, h1, lead, body, scene, js, bar=True):
 """)
 
 
+# section of privacy.txt → its icon and what it is about; the whole text is in the page, folded
+PARTS = {"Сайт": ("💻", "адреси, пошук, місцезнаходження"), "Telegram-бот і чат": ("✈️", "сповіщення, повідомлення, оголошення"), "Facebook і Viber": ("📱", "сторінка й канал"),
+         "Інші служби": ("🌐", "шрифт, погода, статистика, донати"), "Як видалити свої дані": ("🔐", "на сайті й у боті"), "Зміни й питання": ("📄", "куди написати")}
+SHORT = [("🪪", "Без реєстрації", "імені й телефону не просимо"), ("🏠", "Ваша адреса", "збережена лише у вашому телефоні"), ("💸", "Не продаємо", "і не показуємо реклами"), ("🔐", "Можна стерти", "нижче написано як")]
+
+
+def privacy(text):
+    """The short answers first, then every section of privacy.txt folded under its name."""
+    intro, *parts = re.split(r"<h2>(.*?)</h2>", text)
+    tiles = "".join(f'<div class="box"><span class="ico">{i}</span><span><b>{b}</b> <small>{t}</small></span></div>' for i, b, t in SHORT)
+    folds = "".join(f'<details class="fold"><summary><span class="ico">{PARTS[h][0]}</span><span>{h}<small>{PARTS[h][1]}</small></span></summary><div class="in">{b.strip()}</div></details>\n' for h, b in zip(parts[::2], parts[1::2]))
+    return f'<h2>Коротко</h2><p>Головне за пів хвилини.</p>\n<div class="g2">{tiles}</div>\n<h2>Докладно</h2><p>Натисніть на розділ, і він відкриється.</p>\n{folds}{intro.strip()}'
+
+
 def build(css, theme, site):
     icon = '<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">'
     return {
         "privacy.html": page(css, theme, "k-privacy", "Політика конфіденційності | Світло Херсон",
                              '<meta name="description" content="Які дані використовують сайт, Telegram-бот і сторінки «Світло Херсон» та як їх видалити.">\n'
                              f'<link rel="canonical" href="{site}privacy.html">\n{icon}',
-                             "Політика конфіденційності", "«Світло Херсон». Діє з&nbsp;29&nbsp;грудня 2026&nbsp;року.", (HERE / "privacy.txt").read_text(encoding="utf-8").strip(), "kruchi", ""),
+                             "Політика конфіденційності", "«Світло Херсон». Оновлено 1&nbsp;січня 2027&nbsp;року.", privacy((HERE / "privacy.txt").read_text(encoding="utf-8").strip()), "kruchi", ""),
         # shown at any wrong address, so every path starts from the root
         "404.html": page(css, theme, "k-nema", "Сторінки немає — Світло Херсон", f'<base href="/">\n<meta name="robots" content="noindex">\n<link rel="canonical" href="{site}">\n{icon}',
                          "Такої сторінки немає", "Трохи заблукали? Буває.",

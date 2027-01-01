@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import city_look as look
 import extra_pages  # noqa: E402
+import quiz  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "https://svitlo-kherson.github.io/"
@@ -112,7 +113,7 @@ def card(aid, x, img=""):
     ans = f"<details><summary>Показати відповідь</summary><p>{E(x['a'][:1].upper() + x['a'][1:])}</p></details>" if "a" in x else ""
     src = f'<a href="{E(urllib.parse.quote(x["s"], safe=":/()%"))}" target="_blank" rel="noopener">Джерело</a>' if x.get("s") else ""
     head = f"<h3>{E(x['t'])}</h3>" if x.get("t") else ""
-    return (f'<article id="{aid}">{img}{head}<p>{E(x["b"])}</p>{ans}'
+    return (f'<article id="{aid}">{img}{head}<p>{E(x["b"])}</p>{quiz.hint(x["a"]) if "a" in x else ""}{ans}'
             f'<div class="row"><button type="button" data-sh="{aid}" hidden>Переслати</button>{src}</div></article>')
 
 
@@ -200,6 +201,10 @@ def today_card(d, today):
         out += row("kalendar.html", "kalendar", f'<span class="tdd"><small>{kalendar.MON[today.month - 1][:3]}</small><b>{today.day}</b></span>', k, "", t)
     except Exception as e:  # noqa: BLE001
         print("today card: no tip", repr(e)[:80])
+    try:
+        out += quiz.day_row(today, img)
+    except Exception as e:  # noqa: BLE001
+        print("today card: no question", repr(e)[:80])
     return f'<div class="tdy"><h2>Сьогодні</h2>{out}</div>'
 
 
@@ -211,7 +216,7 @@ def archive(d, today):
         old = out[k][SHOW:]
         if old:
             rows.append(f'<h2 id="{i}">{h}</h2>\n' + "\n".join(
-                f'<article id="{k}-{n + 1}">{pic(k, n)}' + (f"<h3>{E(d[k][n]['t'])}</h3>" if d[k][n].get("t") else "") + f"<p>{E(d[k][n]['b'])}</p>" +
+                f'<article id="{k}-{n + 1}">{pic(k, n)}' + (f"<h3>{E(d[k][n]['t'])}</h3>" if d[k][n].get("t") else "") + f"<p>{E(d[k][n]['b'])}</p>" + (quiz.hint(d[k][n]["a"]) if "a" in d[k][n] else "") +
                 (f"<details><summary>Показати відповідь</summary><p>{E(d[k][n]['a'][:1].upper() + d[k][n]['a'][1:])}</p></details>" if "a" in d[k][n] else "") + "</article>" for n in old))
     desc = "Усі історії про Херсон, слова, поради, загадки й ігри, які вже виходили."
     return look.line(f"""<!DOCTYPE html>
@@ -226,7 +231,7 @@ def archive(d, today):
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 {THEME}
 <style>
-{CSS}{CSS_P}</style>
+{CSS}{CSS_P}{quiz.CSS}</style>
 </head>
 <body class="k-arkhiv">
 <header><div>{look.HOME}
@@ -237,7 +242,8 @@ def archive(d, today):
 </main>
 {look.live("arkhiv")}
 {look.BAR}
-<script>{look.BASE_JS}</script>
+<script>{look.BASE_JS}
+document.querySelectorAll('.hint').forEach(function(b){{b.onclick=function(){{b.textContent=b.dataset.h;b.disabled=true}}}})</script>
 </body>
 </html>
 """)
@@ -248,7 +254,8 @@ def page(d, links, today):
     parts = [p for p in PARTS if out[p[3]]]
     nav = "".join(f'<a class="box" href="#{i}"><span class="ico">{h.split(" ")[0]}</span><b>{E(n)}</b><small>{len(out[k])}</small></a>' for i, h, _, k, n in parts)
     more = lambda i, k: f'<p class="old"><a class="btn" href="misto-arkhiv.html#{i}">Показати старіші</a></p>\n' if len(out[k]) > SHOW else ""  # noqa: E731
-    body = today_block(today) + f'<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else "") +
+    rnd = f'<p data-js hidden><button type="button" class="btn" id="rnd" data-n="{[n + 1 for n in out["city"]]}">Випадкова історія</button></p>\n'
+    body = today_block(today) + quiz.block() + f'\n<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else rnd if i == "istorii" else "") +
                                           "\n".join(card(f"{k}-{n + 1}", d[k][n], pic(k, n)) for n in out[k][:SHOW]) + "\n" + more(i, k) + "</section>" for i, h, p, k, _ in parts)
     desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
     return look.line(f"""<!DOCTYPE html>
@@ -265,7 +272,7 @@ def page(d, links, today):
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 {THEME}
 <style>
-{CSS}{CSS_M}{CSS_P}</style>
+{CSS}{CSS_M}{CSS_P}{quiz.CSS}</style>
 </head>
 <body class="k-misto">
 <header><div>{look.HOME}
@@ -273,7 +280,7 @@ def page(d, links, today):
 <main>
 {body}
 {look.old_kherson("misto", links['chat'])}
-{look.nav()}
+{look.nav("misto")}
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
 <div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
 <p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
@@ -286,6 +293,7 @@ def page(d, links, today):
 {look.OLD_JS}
 {TABS}
 {JS}
+{quiz.JS}
 </script>
 </body>
 </html>
