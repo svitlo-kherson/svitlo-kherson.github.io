@@ -223,7 +223,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl", "lt", "cmp", "lrm", "reports", "ask", "askn", "gpend", "mk")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl", "lt", "cmp", "lrm", "reports", "ask", "askn", "gpend", "mk", "web", "acc", "day", "cv")
 
 
 def _prv_stream(raw, nonce):
@@ -843,20 +843,20 @@ def status_text(sub, now=None):
                   f"\nХМВА для {sub} ще нічого не оголошувала.") +
                  f" За графіком найближче можливе відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])})." if maybe else
                  f"\nНаступне відключення — о <b>{nxt[0][1]}</b> ({_left(nxt[0][0])}).") if nxt else ""))
-    no, last, aft = neighbours_off(sub) if lines[1].startswith("💡") else (0, "", "")
+    no, _, aft = neighbours_off(sub) if lines[1].startswith("💡") else (0, "", "")
     if no:                                 # «Зараз світло є» while neighbours say there is none: say it is the schedule, and warn
         lines[1] = lines[1].replace("💡 <b>Зараз світло є</b>", "💡 <b>За графіком світло є</b>", 1).replace(
             "💡 <b>Світло, найімовірніше, є</b>", "💡 <b>За графіком світло, найімовірніше, є</b>", 1)
         lines.insert(2, (f"⚠️ <b>Але після {aft} світло, схоже, не повернули:</b> {neigh(no)} з {sub} написали, що світла немає"
                          if aft else f"⚠️ <b>Але {neigh(no)} з {sub} за останню годину написали, що світла немає</b>") +
-                        f"{f' (востаннє о {last})' if last else ''}{'' if aft or why_dark(sub, now)[0] == 'early' else ' — схоже на аварію'}.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
+                        f"{'' if aft or why_dark(sub, now)[0] == 'early' else ' — схоже на аварію'}.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
     if lines[1].startswith("❔"):
         no, yes = neighbours_off(sub)[0], neighbours_back(sub)
         if no or yes:
             lines.insert(2, f"👥 {neigh(no or yes)} з {sub} за останню годину написали, що світл{'а немає' if no else 'о є'}.")
     nb = neighbours_back(sub) if lines[1].startswith("🔌") else 0
     if nb:
-        lines.insert(2, f"👥 Сусіди повідомляють, що світло <b>вже є</b> ({nb}) — можливо, відключення закінчилось раніше.")
+        lines.insert(2, "👥 Сусіди повідомляють, що світло <b>вже є</b> — можливо, відключення закінчилось раніше.")
     rows = _plan_rows(times, ann, nm, maybe)
     if rows:
         lines.append("\n🕐 <b>Сьогодні по годинах</b> (клітинка = 1 година):\n" + hour_grid(times, ann, nm, maybe))
@@ -1517,7 +1517,7 @@ def split_sub(st, sub, now=None):
 def split_line(st, sub):
     """One sentence for an answer about a divided підчерга, «» when it is not."""
     x = split_sub(st, sub)
-    return (f"⚠️ <b>У {sub} світло не в усіх</b>: за годину {x[0]} написали, що є, і {x[1]}, що немає. "
+    return (f"⚠️ <b>У {sub} світло не в усіх</b>: за годину одні написали, що є, інші — що немає. "
             "Будинки однієї підчерги можуть бути на різних лініях, тож у сусідів може бути інакше.") if x else ""
 
 
@@ -1832,14 +1832,13 @@ def big_text(items, closed="", sure=True):
         head.append("Офіційного повідомлення про аварію поки немає.")
     elif acc:
         head.append(f"⚠️ <b>Світла немає не за графіком: {', '.join(s_ for s_, _ in acc)}</b>")
-    who_ = ", ".join(f"{s_} — {n}" for s_, n, _ in items)
-    text = ("\n".join(head) + f"\n\nЗа останню годину так написали сусіди: {who_}.\n"
+    text = ("\n".join(head) + "\n\nТак за останню годину написали сусіди.\n"
             "📞 Аварійна Херсонобленерго: (0552) 48-06-20\n\n"
             "У вас так само або вже дали? Натисніть у боті «Немає світла» чи на сайті (після пошуку адреси) «Як у вас зараз?» — так усі бачать, де насправді немає світла.")
     if closed and not sure:
-        text += f"\n\nℹ️ <b>{closed} — нових повідомлень «немає світла» майже немає.</b>"      # it went quiet: not the same as «світло є»
+        text += "\n\nℹ️ <b>Нових повідомлень «немає світла» майже немає.</b>"      # it went quiet: not the same as «світло є»
     elif closed:
-        text += f"\n\n✅ <b>{closed} — сусіди пишуть, що світло повернули.</b>"
+        text += "\n\n✅ <b>Сусіди пишуть, що світло повернули.</b>"
     return text
 
 
@@ -1948,6 +1947,8 @@ def big_acc_channel(st, now=None, send=None, photo=None):
         grew = [y for y in cur["items"] if cnt.get(y[0], 0) >= y[1] + 5]
         if (new or grew) and 8 <= now.hour < 21:
             cur["items"] = [(y[0], max(y[1], cnt.get(y[0], 0)), *y[2:]) for y in cur["items"] if y[0] in subs_now or y not in gone] + new
+            if not new:
+                return                                  # only more people: the text has no numbers, nothing to change
             try:
                 red_edit(send, name, cur["mid"], big_text(cur["items"]), cur.get("pic"))
             except Exception as e:  # noqa: BLE001
@@ -1964,7 +1965,7 @@ def big_acc_channel(st, now=None, send=None, photo=None):
             try:
                 red_edit(send, name, cur["mid"], big_text(cur["items"], cur["closed"], sure), cur.get("pic"))
                 if not TRUTH and not vb_red_drop(st, "subs"):
-                    vb(f"✅ {cur['closed']} — сусіди пишуть, що світло повернули: {', '.join(x[0] for x in cur['items'])}.", st)
+                    vb(f"✅ Сусіди пишуть, що світло повернули: {', '.join(x[0] for x in cur['items'])}.", st)
             except Exception as e:  # noqa: BLE001
                 print("bot: big accident close failed", str(e)[:80])
         return
@@ -2041,7 +2042,7 @@ def after_report(sub, off, st=None, invite=True):
                      "Аварійна служба Херсонобленерго: <b>(0552) 48-06-20</b>.")
         except Exception:  # noqa: BLE001
             pass
-        mid = (f"\n\n👥 За останню годину так повідомили: <b>{n}</b>." if n > 1 else "") + \
+        mid = (f"\n\n👥 За останню годину так написали {neigh(n)}." if n > 1 else "") + \
               "\n\nКоли багато сусідів з однієї підчерги повідомлять одне й те саме, сайт покаже це всім 💛"
         btn = [{"text": "💡 Світло вже є", "callback_data": f"on_{sub}"}]
     else:
@@ -3139,13 +3140,13 @@ def impatient_answer(st, chat, uid, text, city=False):
     for sb in mine[:2]:
         k, n = sched_now(sb), count_off(st, sb)
         if k[0] == "sched" and ann_wait():
-            parts.append(f"❔ <b>{sb}</b>: {sched_line(sb).split(' ', 2)[2]}." + (f"\n👥 Немає світла, написали за годину: <b>{n}</b>." if n else ""))
+            parts.append(f"❔ <b>{sb}</b>: {sched_line(sb).split(' ', 2)[2]}." + (f"\n👥 За годину {neigh(n)} написали, що світла немає." if n else ""))
         elif k[0] in ("ann", "sched"):
             parts.append(f"🔌 <b>{sb}</b>: відключення {'за оголошенням ХМВА' if k[0] == 'ann' else 'за графіком'} — світло мають дати орієнтовно о <b>{k[2]}</b>.")
         elif not ab_affects(sb) and (w := why_dark(sb, st=st))[0] and (n or w[0] == "late"):      # 31.12, 21:22: «Час відключення вже пройшов. Де світло»
-            parts.append(f"⏳ <b>{sb}</b>: {why_text(w)}" + (f"\n👥 Так написали за годину: <b>{n}</b>." if n > 1 else ""))
+            parts.append(f"⏳ <b>{sb}</b>: {why_text(w)}" + (f"\n👥 Так за годину написали {neigh(n)}." if n > 1 else ""))
         elif n:
-            parts.append(f"⚠️ <b>{sb}</b>: світла немає <b>не за графіком</b> — так написали <b>{n}</b> {'сусід' if n == 1 else 'сусідів'} за годину. Схоже на аварію.")
+            parts.append(f"⚠️ <b>{sb}</b>: світла немає <b>не за графіком</b> — так за годину написали {neigh(n)}. Схоже на аварію.")
         elif ab_affects(sb):
             parts.append(f"⚡ <b>{sb}</b>: зараз <b>аварійні відключення</b> — світла може не бути, хоч за графіком воно мало б бути.")
         else:
@@ -3351,7 +3352,7 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
             why = "За графіком зараз <b>має бути світло</b> і ХМВА нічого не оголошувала — схоже на аварійне відключення."
         few = "людини" if 2 <= ACC_MIN <= 4 else "людей"
         out.append(f"🔌 <b>Підчерга {sb}</b>: записали, що немає світла. Дякуємо — це бачать сусіди на сайті й у боті.\n{why}" +
-                   (f"\n👥 За останню годину так повідомили: <b>{n}</b>." if n > 1 else
+                   (f"\n👥 За останню годину так написали {neigh(n)}." if n > 1 else
                     (f"\n👥 Поки що ви перший. Розкажіть сусідам: коли повідомлять {ACC_MIN} {few}, ми покажемо, що це аварія." if k[0] in ("on", "maybe") and not w[0] else "")))
     out += [x for x in (split_line(st, sb) for sb in use) if x]
     tail = (LONG_OFF_TXT if LONG_OFF.search(text or "") else
@@ -3695,7 +3696,7 @@ def addr_answer(chat, text, st=None):
             st.setdefault("hsp", {})[who_in(chat, "hsp")] = {"k": k, "t": int(time.time())}
             kb["inline_keyboard"].insert(-1, [{"text": "✋ У мене інша підчерга", "callback_data": "hvx"}])
             api("sendMessage", chat_id=chat, text=f"{head}\n\n📍 <b>{html_escape(text.strip()[:60])}</b> — підчерга <b>{sub}</b>\n\n"
-                                                  f"👥 Цього будинку немає у файлі Херсонобленерго — підчергу підказали сусіди з нього ({n}).\n\n"
+                                                  f"👥 Цього будинку немає у файлі Херсонобленерго — підчергу підказали сусіди з нього.\n\n"
                                                   f"<blockquote expandable>{details}</blockquote>", reply_markup=kb)
             return {"sub": sub, "street": text.strip(), "num": num_}
         if hits:
@@ -4630,6 +4631,8 @@ def handle_edit(msg, st):
     tp = topics()
     danger = war_kind(msg, tp) or ("photo" if photo_off(msg, tp) else None)
     if not danger and not is_admin(chat, uid):
+        if addr_off(st, msg, tp, edited=True):
+            return
         fix_sub(st, msg, tp)
     if not danger or is_admin(chat, uid):
         return
@@ -4637,6 +4640,88 @@ def handle_edit(msg, st):
     st["mk"] = [x for x in st.get("mk") or [] if x[0] != msg["message_id"]]      # nor in the evening post with the ads
     safe_note(st, chat, msg.get("message_thread_id"), uid, danger)
     bump(st, "safe")
+
+
+# ---------- 01.01, the owner's choice: a house number next to a person's name does not stay in the open chat ----------
+ADDR_OK = ("market", "masters", "jobs", "rent", "ride", "auto", "docs", "pets", "school")       # ads, offices: an address there is not «I live here»
+
+
+def house_in(text):
+    """(street, house) written in a message, None when there is none: a number right after a street that exists («о 12», «3 години» are not)."""
+    try:
+        import addr
+        text = re.sub(r"(?<!\w)(?:кв|квартир\w*)\.?\s*№?\s*\d+", " ", text, flags=re.I)
+        text = re.sub(r"\d+(?:-?\w{1,2})?\s+(?:мікрорайон|микрорайон|район|мкр|квартал)", " ", text, flags=re.I)        # «Таврійський 3 мікрорайон»: a part of the city
+        for run, house in addr.sentence_candidates(text):
+            if not re.search(re.escape(run[-1]) + r"[\s,.№«»\"-]*(?:(?:вул|вулиця|улица|ул|буд|будинок|дом|д|б)[\s.,№]*)*" + re.escape(house), text, re.I):
+                continue                                    # «З суботи на 2 Таврійському»: the number does not stand next to the name
+            for k in range(len(run)):
+                w = " ".join(run[k:])
+                if addr.street_only(w) or addr.find(f"{w} {house}"):
+                    return w, house
+        return None
+    except Exception as e:  # noqa: BLE001
+        print("bot: house in the chat", type(e).__name__)
+        return None
+
+
+def addr_off(st, msg, tp, edited=False):
+    """The message with a house number goes, the person gets the підчерга at once (without the address) and the word about light is counted.
+    True when it was so. Never in the topics with ads and offices."""
+    text, chat, thread = (msg.get("text") or msg.get("caption") or ""), msg["chat"]["id"], msg.get("message_thread_id")
+    if not text or len(text) > 600 or thread and thread in {tp.get(k) for k in ADDR_OK if tp.get(k)} or ad_kind(msg, tp):
+        return False
+    hs = house_in(text)
+    if not hs:
+        return False
+    try:
+        import addr
+        r = addr_in(text, sentence=True) or addr.find(" ".join(hs))
+        ss = [r["sub"]] if r else list(dict.fromkeys(o[2] for o in addr.options(" ".join(hs))))[:4]
+    except Exception:  # noqa: BLE001
+        ss = []
+    said = subs_in(text)
+    ss = said[:1] or ss
+    uid = (msg.get("from") or {}).get("id")
+    if thread and thread == tp.get("ideas") and not edited:          # a mistake in an address is for the owner: passed on first
+        try:
+            forward_to_admins(msg, st, "🛠 тема «Ідеї, побажання, помилки»")
+        except Exception as e:  # noqa: BLE001
+            print("bot: ideas topic", e)
+    util = bool(thread) and thread == tp.get("util")
+    if util and not edited and ut_reply(st, msg, tp):                # counted by the street, answered with the phone
+        ss = []
+    try_delete(chat, msg["message_id"])
+    nm = re.sub(r"[<>&@]", "", ((msg.get("from") or {}).get("first_name") or "").strip())[:20] or "Сусіде"
+    why = "номер будинку в чаті не пишіть, його бачать усі"
+    light = not util and not NOT_LIGHT.search(text)
+    off, on = bool(NOLIGHT.search(text) or re.search(r"(?<!\w)(?:немає|нема|нет|нету)(?!\w)", text, re.I)), bool(ONLIGHT.search(text))
+    asks = "?" in text
+    if len(ss) == 1:
+        body = f"📍 <b>{html.escape(nm)}</b>, ваша підчерга — <b>{ss[0]}</b>."
+        if light and off != on and not asks and not edited:
+            add_report(st, uid, ss[0], off)
+            remember_sub(st, who(uid), ss[0])
+            body += " Записали, що світл" + ("а немає." if off else "о є.")
+        body += f"\n{sub_line(st, ss[0], text)}." if light and not on else ""
+        body += f"\n\n🏠 Ваше повідомлення прибрали: {why}. Достатньо підчерги."
+    elif ss:
+        body = (f"📍 <b>{html.escape(nm)}</b>, ваш будинок записано в кількох підчергах: <b>{', '.join(ss)}</b>. Ваша та, чиї години збігаються з вашими відключеннями.\n\n"
+                f"🏠 Ваше повідомлення прибрали: {why}.")
+    else:
+        body = f"🏠 <b>{html.escape(nm)}</b>, ваше повідомлення прибрали: {why}." + ("" if util else " Напишіть адресу мені в особисті, і я скажу підчергу.")
+    try:
+        p = {"chat_id": chat, "disable_notification": True, "text": body,
+             "reply_markup": {"inline_keyboard": [[{"text": "✍️ Написати боту", "url": "https://t.me/svitlokherson_bot"}]]}}
+        if thread:
+            p["message_thread_id"] = thread
+        st.setdefault("tmp_del", []).append([chat, api("sendMessage", **p)["message_id"], int(time.time()) + 1800])
+    except Exception as e:  # noqa: BLE001
+        print("bot: address note failed", type(e).__name__)
+    bump(st, "addr_off")
+    accidents(st)
+    st["lb_dirty"] = 1
+    return True
 
 
 def ent_text(text, e):
@@ -4715,6 +4800,9 @@ def handle_group(msg, st=None):
         too_many_ads = len(u["k"]) >= 3
         if not too_many_ads:
             u["k"].append(int(now))
+    if not (junk or flood or repeat or too_many_ads or has_link or spam) and addr_off(st, msg, tp):
+        bump(st, "msg")
+        return
     if not (junk or flood or repeat or too_many_ads or has_link or spam):
         bump(st, "msg")                             # what stayed in the chat (city_week.py)
         try:
@@ -5006,7 +5094,7 @@ def city_chat_text(st, now=None):
         elif len(b) > len(a):
             on.append(sb)
         elif a:
-            off.append(f"{sb} ({len(a)})")
+            off.append(sb)
         if k[0] in ("ann", "sched"):
             (maybe_ if k[0] == "sched" and ann_wait(now) else planned).append(f"{sb} до {k[2]}")
     return ("💡 <b>Світло в місті зараз</b>\n"
@@ -5222,7 +5310,7 @@ def light_reply(st, msg, tp):
                        "або аварію. 📞 <b>1549</b> або <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
                        "😔 світла немає, хоча за графіком мало б бути — схоже на <b>аварійне відключення</b>.\n"
                        "📞 Залиште заявку: <b>1549</b> або <b>(0552) 48-06-20</b> — що більше заявок, то швидше бачать масштаб.")
-                lines.append(f"🔌 {head}{why}" + (f"\n👥 Без світла в {sb} повідомили: <b>{n}</b>" if n > 1 else ""))
+                lines.append(f"🔌 {head}{why}" + (f"\n👥 Без світла в {sb} — так написали {neigh(n)}" if n > 1 else ""))
             elif on:
                 lines.append(f"💡 {head}записали, що світло є. " + ((f"ХМВА оголосила наступне відключення — о {k[1]}." if k[2] == "ann" else
                                                                        f"Наступне можливе за графіком — о {k[1]}.") if k[0] == "on" and k[1] else ""))
@@ -5555,8 +5643,33 @@ def _msgs(n):
 
 
 def neigh(n):
-    """«4 сусіди», «5 сусідів», «21 сусід»."""
-    return f"{n} " + ("сусід" if n % 10 == 1 and n % 100 != 11 else "сусіди" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "сусідів")
+    """Words, never a number: «один сусід», «кілька сусідів», «багато сусідів» (01.01, the owner's choice: how many people wrote is not shown to anybody)."""
+    return "один сусід" if n == 1 else "кілька сусідів" if n < 5 else "багато сусідів"
+
+
+def near_time(hm):
+    """«17:08» → «близько 17:00»: the minute when neighbours saw the light change is not shown."""
+    try:
+        h, m = map(int, hm.split(":"))
+    except (AttributeError, ValueError):
+        return hm
+    q = (h * 60 + m + 15) // 30 * 30 % 1440
+    return f"близько {q // 60:02d}:{q % 60:02d}"
+
+
+def rough(off, on):
+    """The numbers for the public file: steps 0, 1, 2, 5, 10 that answer every question of the site and the bot as the real ones do
+    (2+, 5+, 10+, more than the other side, more than twice as many), but do not say how many people wrote."""
+    st_ = lambda n: max(x for x in (0, 1, 2, 5, 10) if x <= n)  # noqa: E731
+    if off == on:
+        return st_(off), st_(on)
+    a, b = max(off, on), min(off, on)
+    a_, b_ = st_(a), st_(b)
+    if a > 2 * b:
+        b_ = min(b_, (a_ - 1) // 2)
+    else:
+        b_ = max((a_ + 1) // 2, min(b_, a_ - 1))
+    return (a_, b_) if off > on else (b_, a_)
 
 
 def month_ask(e, now, ask=True):
@@ -5724,12 +5837,12 @@ def accidents(st, now=None):
                 if ons and tp.get("light") and chat:
                     try:
                         api("sendMessage", chat_id=chat, message_thread_id=tp["light"], disable_notification=True,
-                            text=f"💡 <b>{sub}</b>: сусіди повідомляють, що світло дали ({a['end']}). Дякуємо всім, хто писав!",
+                            text=f"💡 <b>{sub}</b>: сусіди повідомляють, що світло дали. Дякуємо всім, хто писав!",
                             reply_parameters={"message_id": a["mid"], "allow_sending_without_reply": True})
                     except Exception as e:  # noqa: BLE001
                         print("bot: accident end failed", e)
                 if ons:
-                    tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали ({a['end']}). Дякуємо всім, хто повідомляв!",
+                    tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали. Дякуємо всім, хто повідомляв!",
                               joy=True)        # the moment of relief: one tap, the sum is filled in
                 day = st.get("day") or {}
                 if day.get("d") == now.date().isoformat():
@@ -5757,7 +5870,7 @@ def early_back(st, now=None):
             continue
         seen[key] = 1
         # not «закінчилось раніше»: 31.12 nobody in 4.3 had written «немає» at all, perhaps the light was never switched off
-        text = (f"💡 <b>{sub}</b>: сусіди пишуть, що світло <b>є</b> ({on}), хоча "
+        text = (f"💡 <b>{sub}</b>: сусіди пишуть, що світло <b>є</b>, хоча "
                 f"{'ХМВА оголосила відключення' if k[0] == 'ann' else 'за графіком мало б бути відключення'} до {k[2]}.")
         try:
             api("sendMessage", chat_id=chat, message_thread_id=tp["light"], text=text, disable_notification=True)
@@ -5891,11 +6004,11 @@ def evening_summary(st, now=None):
     accs = [x[:4] for x in accs if x not in late]
     if late:
         lines.append("⏳ <b>Світло не повернули вчасно (пишуть сусіди):</b>")
-        lines += [f"• <b>{sb}</b> — мали дати о {af}, " + ("досі немає" if e == "досі" else f"дали о {e}" if e else "коли дали — не писали") +
+        lines += [f"• <b>{sb}</b> — мали дати о {af}, " + ("досі немає" if e == "досі" else f"дали {near_time(e)}" if e else "коли дали — не писали") +
                   (f" ({neigh(n)})" if n else "") for sb, _, e, n, af in late]
     if accs:
         lines.append("⚠️ <b>Аварії за повідомленнями сусідів:</b>")
-        lines += [f"• <b>{sb}</b> — з {f}" + ("" if e else ",") + " " + ("і досі" if e == "досі" else f"до {e}" if e else "далі нових повідомлень не було") + (f" ({neigh(n)})" if n else "") for sb, f, e, n in accs]
+        lines += [f"• <b>{sb}</b> — з {near_time(f).split()[-1]}" + ("" if e else ",") + " " + ("і досі" if e == "досі" else (f"до {near_time(e).split()[-1]}" if near_time(e) != near_time(f) else "недовго") if e else "далі нових повідомлень не було") + (f" ({neigh(n)})" if n else "") for sb, f, e, n in accs]
     elif not late:
         lines.append("✅ Аварій не за графіком сусіди сьогодні не помічали.")
     nj = _news()
@@ -5908,7 +6021,7 @@ def evening_summary(st, now=None):
     lines += ["", "📆 <b>Завтра (ХМВА):</b>"] + (list(dict.fromkeys(tomorrow)) or ["поки оголошень немає — бот напише, щойно з’являться"])
     n = day.get("n", 0)
     if n:
-        lines += ["", f"🙏 Сьогодні сусіди надіслали <b>{n}</b> {_msgs(n)} про світло — так інші бачать, де аварія. Дякуємо!"]
+        lines += ["", "🙏 Дякуємо всім, хто сьогодні писав про світло: так інші бачать, де аварія."]
     if now.weekday() == 2:                     # a donate line on Wednesday only (Sunday has its own calm reminder) — not every evening
         lines += ["", f"❤️ Сайт і бот — без реклами, працюють на ваших донатах: <a href=\"{JAR}\">підтримати</a>"]
     try:
@@ -5930,7 +6043,7 @@ def light_board_text(st, now=None):
         if split_sub(st, sb, now.timestamp()):
             key = "⚠️ світло не в усіх: одні сусіди пишуть «є», інші «немає»"
         elif early:
-            key = f"💡 є — пишуть сусіди ({early}), хоча відключення мало бути до {k[2]}"
+            key = f"💡 є — пишуть сусіди, хоча відключення мало бути до {k[2]}"
         elif k[0] == "ann":
             key = f"🔌 немає до {k[2]} (ХМВА)"
         elif k[0] == "sched":
@@ -5955,7 +6068,7 @@ def light_board_text(st, now=None):
             if n and not split_sub(st, sb, now.timestamp()):
                 warn.append(f"⚠️ <b>{sb}</b> — " + (f"вимкнути мали о {w[1]}, але " if w[0] == "early" else f"світло мали дати о {w[1]}, але " if w[0] else
                                                     "відключення не оголошували, але ") +
-                            f"{neigh(n)} {'повідомив' if n % 10 == 1 and n % 100 != 11 else 'повідомили'}, що світла {'вже' if w[0] == 'early' else 'ще' if w[0] else ''} немає".replace("  ", " "))
+                            f"{neigh(n)} {'повідомив' if n == 1 else 'повідомили'}, що світла {'вже' if w[0] == 'early' else 'ще' if w[0] else ''} немає".replace("  ", " "))
         groups.setdefault(key, []).append(sb)
     rows = sorted(groups.items(), key=lambda kv: (not kv[0].startswith("🔌"), kv[1][0]))
     lines = [f"💡 <b>Світло зараз у Херсоні</b> · станом на {now:%H:%M}", ""]
@@ -6147,7 +6260,7 @@ def util_board_text(st, now):
             b = len([x for x in e["on"].values() if t - x < UT_WINDOW])
             n_off, n_on, streets = n_off + a, n_on + b, streets + (1 if a > b else 0)
         if n_off or n_on:
-            rows.append(f"{ic} немає {what}: {neigh(n_off)}" + (f" (вулиць: {streets})" if streets > 1 else "") + (f" · ✅ знову є: {neigh(n_on)}" if n_on else ""))
+            rows.append(f"{ic} немає {what}: {neigh(n_off)}" + (" (на кількох вулицях)" if streets > 1 else "") + (f" · ✅ знову є: {neigh(n_on)}" if n_on else ""))
     lines += rows or ["поки нічого — і це добре 🙂"]
     lines.append("<i>Адреси не показуємо: ворог читає відкриті чати.</i>")
     lines += ["", "✍️ Немає води, тепла чи газу? Напишіть сюди: <i>вулиця (без номера будинку) — що сталося</i>, напр. «Перекопська — немає води».",
@@ -8316,15 +8429,15 @@ def write_out(st, me):
     for k in (st.get("hv") or {}):
         h_ = house_hint(st, k)
         if h_:
-            houses[k] = list(h_)
+            houses[k] = [h_[0]]
     try:
         ab = acc_bar(st)
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar failed", e)
         ab = None
     out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"week": wk} if (wk := week_all(st)) else {}), **({"acc": ab} if ab else {}), "subs": {
-        k: {"off": len(v["off"]), "on": len(v["on"]),
-            "last": datetime.datetime.fromtimestamp(v["last"], KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {}),
+        k: {**dict(zip(("off", "on"), rough(len(v["off"]), len(v["on"])))),
+            "last": datetime.datetime.fromtimestamp(v["last"] // 600 * 600, KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {}),
             **({"soon": w_[1]} if (w_ := why_dark(k, st=st))[0] == "early" else {})}
         for k, v in sorted(by.items())}}
     old = None
@@ -8971,7 +9084,7 @@ def chat_vote(st, cb):
     for s_, o in v.values():
         c = cnt.setdefault(s_, [0, 0])
         c[0 if o else 1] += 1
-    lines = [f"{s_} — 💡 {c[0]} · 🔌 {c[1]}" for s_, c in sorted(cnt.items())]
+    lines = [f"{s_} — " + ("💡 світло є" if c[0] > c[1] else "🔌 ще немає" if c[1] > c[0] else "в одних світло є, в інших немає") for s_, c in sorted(cnt.items())]
     try:
         api("editMessageText", chat_id=cb["message"]["chat"]["id"], message_id=cv["mid"],
             text=cv["base"] + "\n\n👥 <b>Відповіли сусіди:</b>\n" + "\n".join(lines), reply_markup=cv.get("kb"))

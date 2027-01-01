@@ -68,7 +68,7 @@ try:
     for t in (chat(st, "4.3 где свет??"), chat(new(rep("4.3", 3, 21, 2)), "4.3 світла немає"), bot.after_report("4.3", True, st)[0]):
         assert "21:00" in t and "15–40" in t and "аварію" not in t and "аварійне" not in t, t
     b = bot.light_board_text(st)
-    assert "⏳" in b and "не оголошували" not in b and "світло мали дати о 21:00, але 11 сусідів" in b, b
+    assert "⏳" in b and "не оголошували" not in b and "світло мали дати о 21:00, але багато сусідів" in b, b
     # 21:45: still nothing — «не повернули після 21:00», never «ХМВА не оголошувала»
     clock(21, 45)
     st = new(rep("1.3", 9, 21, 30), rep("4.3", 20, 21, 30))
@@ -94,7 +94,7 @@ try:
     bot.evening_summary({"reports": [], "day": {"d": D, "acc": [["3.1", "18:40", "18:44", 28, "18:00"], ["2.1", "13:50", "14:20", 9]]},
                          "acc": {"3.2": {"mid": 1, "at": "18:40", "n": 17, "af": "18:00"}}})
     x = texts()[0]
-    assert "3.1</b> — мали дати о 18:00, дали о 18:44 (28" in x and "3.2</b> — мали дати о 18:00, досі немає" in x and "2.1</b> — з 13:50 до 14:20" in x, x
+    assert "3.1</b> — мали дати о 18:00, дали близько 18:30 (багато" in x and "3.2</b> — мали дати о 18:00, досі немає" in x and "2.1</b> — з 14:00 до 14:30" in x, x
     # the channel: «є» just began → wait; ten minutes later → «світло повернули» with the true time
     clock(18, 41)
     st = new(rep("6.2", 20, 18, 5))
@@ -108,7 +108,7 @@ try:
     assert not st["big"]["cur"].get("closed") and not any("майже немає" in x for x in texts()), texts()
     clock(18, 54)
     bot.big_acc_channel(st)
-    assert "18:42 — сусіди пишуть, що світло повернули" in texts()[-1], texts()
+    assert "Сусіди пишуть, що світло повернули" in texts()[-1], texts()
     # «5.3 вимкнули» corrected to «5.2»: the report and the answer follow
     clock(14, 0)
     st = new()

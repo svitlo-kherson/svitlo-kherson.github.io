@@ -25,6 +25,6 @@ bot.early_back(st, at(21, 20)); bot.early_back(st, at(21, 40))
 assert not sent                                          # the light was just switched off late
 st["reports"] += rep(4, 21, 12, off=True) + rep(5, 22, 30)
 bot.early_back(st, at(22, 32))
-assert len(sent) == 1 and "світло <b>є</b>" in sent[0] and "раніше" not in sent[0] and "(5)" in sent[0] and told == ["2.1"], sent
+assert len(sent) == 1 and "світло <b>є</b>" in sent[0] and "раніше" not in sent[0] and "5)" not in sent[0] and told == ["2.1"], sent
 bot.early_back(st, at(22, 40)); assert len(sent) == 1    # once per outage
 print("early back ok")

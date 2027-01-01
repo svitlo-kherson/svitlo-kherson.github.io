@@ -52,7 +52,7 @@ for fn in (bot.util_board_text, bot.warm_board_text):
     if len(t) > 3800 or t.count("<b>") != t.count("</b>"):
         bad.append((fn.__name__, len(t)))
 u = bot.util_board_text(st, now)
-if "немає води: 2 сусіди" not in u or re.search(r"Перекопськ|Ушаков", u.split("✍️")[0]):
+if "немає води: кілька сусідів" not in u or re.search(r"Перекопськ|Ушаков", u.split("✍️")[0]):
     bad.append(("util board: counts, no streets", u[:400]))
 sent.clear()
 bot.topic_boards(st, now)
