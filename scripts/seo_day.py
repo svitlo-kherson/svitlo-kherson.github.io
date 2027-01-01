@@ -31,7 +31,7 @@ def sitemap(d):
             f'  <url><loc>https://svitlo-kherson.github.io/misto.html</loc><lastmod>{d.isoformat()}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>\n'
             + "".join(f'  <url><loc>https://svitlo-kherson.github.io/{p}.html</loc>{m}<changefreq>{f}</changefreq><priority>0.8</priority></url>\n' for p, m, f in (
                 ("voda", f"<lastmod>{d.isoformat()}</lastmod>", "daily"), ("transport", f"<lastmod>{d.isoformat()}</lastmod>", "daily"),
-                ("robota", f"<lastmod>{d.isoformat()}</lastmod>", "daily"), ("vyplaty", "", "weekly"), ("telefony", "", "monthly"), ("oholoshennia", f"<lastmod>{d.isoformat()}</lastmod>", "daily"), ("retsepty", "", "monthly"), ("taryfy", "", "weekly"), ("kalendar", f"<lastmod>{d.isoformat()}</lastmod>", "daily"))) +
+                ("robota", f"<lastmod>{d.isoformat()}</lastmod>", "daily"), ("vyplaty", "", "weekly"), ("telefony", "", "monthly"), ("oholoshennia", f"<lastmod>{d.isoformat()}</lastmod>", "daily"), ("retsepty", "", "monthly"), ("taryfy", "", "weekly"), ("teplo", "", "weekly"), ("kalendar", f"<lastmod>{d.isoformat()}</lastmod>", "daily"))) +
             '</urlset>\n')
 
 
