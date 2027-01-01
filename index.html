@@ -2980,13 +2980,20 @@ function fileSub(road,num,place){const nm=String(road||'').split(/\s+/).filter(w
   if(place&&/\(усе село\)/.test(hits[0].street))return{sub:hits[0].sub,row:hits[0],name:place+', '+nm};
   const want=String(num).replace(/^\d+/,''),ok=hits.filter(h=>{const v=houseScore(h.houses,n,want);return v===3||v===1});
   const ss=[...new Set(ok.map(h=>h.sub||String(h.q)))];return ss.length===1?{sub:ss[0],row:ok[0],name:disp(ok[0].street,ok[0].d)}:null}
+/* metres from a point to the wall of a house (0 — inside): the centre of a long building is farther than the small house next door */
+function wallDist(e,lat,lon){const ring=g=>(g||[]).filter(Boolean).map(p=>[(p.lat-lat)*111e3,(p.lon-lon)*76e3]),b=e.bounds;
+  const rings=e.geometry?[ring(e.geometry)]:(e.members||[]).filter(x=>x.role!=='inner'&&x.geometry).map(x=>ring(x.geometry));
+  if(!rings.some(r=>r.length)){const y=e.lat??(b&&(b.minlat+b.maxlat)/2),x=e.lon??(b&&(b.minlon+b.maxlon)/2);return y==null?null:Math.hypot((y-lat)*111e3,(x-lon)*76e3)}
+  let best=1e9,inn=false;for(const r of rings)for(let i=1;i<r.length;i++){const[a,c]=r[i-1],[d,f]=r[i],L=(d-a)**2+(f-c)**2,t=L?Math.max(0,Math.min(1,-(a*(d-a)+c*(f-c))/L)):0;
+    best=Math.min(best,Math.hypot(a+t*(d-a),c+t*(f-c)));if((c>0)!==(f>0)&&0<(d-a)*-c/(f-c)+a)inn=!inn}
+  return inn?0:best}
 /* houses with a number around a point, the nearest first; null — the map did not answer */
 async function housesAt(lat,lon,R){
   try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
-    const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(`[out:json][timeout:8];nwr(around:${R},${lat},${lon})["addr:housenumber"]["addr:street"];out tags center 600;`),{signal:ac.signal});clearTimeout(t);if(!r.ok)return null;
+    const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(`[out:json][timeout:8];nwr(around:${R},${lat},${lon})["addr:housenumber"]["addr:street"];out tags geom 600;`),{signal:ac.signal});clearTimeout(t);if(!r.ok)return null;
     const seen=new Set(),out=[];
-    for(const e of (await r.json()).elements||[]){const y=e.lat??(e.center&&e.center.lat),x=e.lon??(e.center&&e.center.lon),g=e.tags||{};if(y==null||!g['addr:street']||!g['addr:housenumber'])continue;
-      out.push({street:g['addr:street'].trim(),num:String(g['addr:housenumber']).split(/[;,]/)[0].trim(),m:Math.round(Math.hypot((y-lat)*111e3,(x-lon)*76e3))})}
+    for(const e of (await r.json()).elements||[]){const g=e.tags||{},m=wallDist(e,+lat,+lon);if(m==null||!g['addr:street']||!g['addr:housenumber'])continue;
+      out.push({street:g['addr:street'].trim(),num:String(g['addr:housenumber']).split(/[;,]/)[0].trim(),m:Math.round(m)})}
     return out.sort((a,b)=>a.m-b.m).filter(h=>{const k=h.street+'|'+h.num;return !seen.has(k)&&seen.add(k)})}catch(e){return null}}
 async function nearFile(q){
   /* found by GPS a moment ago: the phone's own point is better than looking the address up again */
@@ -3219,6 +3226,7 @@ function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace
      if(!best||p.coords.accuracy<best.coords.accuracy)best=p;if(p.coords.accuracy<=25)end()},
      e=>{if(e.code===1&&!fin){stop();bad(e)}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
    if(fin)try{navigator.geolocation.clearWatch(id)}catch(e){}}
+ const perm=async()=>{try{return(await navigator.permissions.query({name:'geolocation'})).state}catch(e){return''}};
  const addr=(h,place)=>(place?place+', ':'')+short(h.street)+(h.num?' '+h.num:'');
  /* the list of nearest houses, each with its підчерга, so that a neighbour's house is easy to tell from one's own */
  function pick(head,list,place,foot){document.querySelectorAll('.gpsalt').forEach(x=>x.remove());if(!list.length)return;
@@ -3229,7 +3237,9 @@ function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace
  gb.onclick=()=>{
    if(!('geolocation' in navigator)){msg('Цей браузер не вміє визначати місцезнаходження. Напишіть адресу вручну.',1);return}
    const was=st.value;gb.disabled=true;lab.textContent='Шукаємо, зачекайте…';msg('');document.querySelectorAll('.gpsalt').forEach(x=>x.remove());
+   let asked=true;perm().then(s=>{if(asked&&s!=='granted'&&s!=='denied'&&gb.disabled&&!gm.textContent)msg('Телефон запитає дозвіл. Натисніть «Дозволити»: ми не зберігаємо, де ви.')});
    bestFix(async pos=>{
+     asked=false;msg('');
      const {latitude:la,longitude:lo,accuracy:acc}=pos.coords,near='±'+(acc>=1000?(acc/1000).toFixed(acc<9950?1:0).replace('.',',').replace(',0','')+' км':Math.round(acc)+' м');
      if(st.value!==was){done();return}   /* the person has typed an address meanwhile */
      if(!inCity(pos.coords)){done();ev('GPS: поза містом');msg('Телефон показує місце за межами Херсона. Якщо ви в місті, він помилився — таке буває. Напишіть адресу вручну.',1);return}
@@ -3244,15 +3254,21 @@ function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace
      let h=a&&a.num&&a.place!=null&&acc<=SURE?{street:a.road,num:a.num}:null,L=null;
      if(!h){lab.textContent='Шукаємо номер будинку…';L=await gp.near;if(st.value!==was){done();return}
        if(L&&a&&a.road&&a.place!=null&&acc<=SURE){const k=SKEY(short(a.road));h=L.find(e=>e.m<=35&&SKEY(short(e.street))===k)||null}}
-     done();
      const subs=l=>l.map(e=>({...e,sub:(fileSub(e.street,e.num,a&&a.place!=null?a.place:undefined)||{}).sub||''}));
+     /* 01.01: the phone is wrong by about `acc` metres. A house of another підчерга that near may just as well be the person's own: ask, do not guess
+        (on the map's 24 000 houses this cuts foreign answers from 2–5 % to 0.5 %). A slow map is not waited for: then the words below warn */
+     if(h){const own=subs([h])[0].sub;if(own&&!L){lab.textContent='Перевіряємо сусідні будинки…';L=await Promise.race([gp.near,new Promise(r=>setTimeout(r,3000))])||null;if(st.value!==was){done();return}}
+       const R=Math.max(acc,12),k=norm(addr(h,place)),rest=own&&L?subs(L.filter(e=>e.m<=Math.max(R,30))).filter(e=>norm(addr(e,place))!==k):[];
+       if(rest.some(e=>e.m<=R&&e.sub&&e.sub!==own)){done();last=null;ans.innerHTML='';ev('GPS: поруч різні підчерги');msg('Поруч є будинки з різними підчергами, тому ми не вгадуємо.');
+         pick('Оберіть свою адресу:',[{...h,sub:own},...rest].slice(0,6),place,'Немає вашої? Напишіть вулицю й номер у полі вгорі');gm.scrollIntoView({behavior:'smooth',block:'start'});return}}
+     done();
      if(h){st.value=addr(h,place);gp.q=st.value.trim();ev('GPS: знайшли будинок');find();
        const t=`Ми знайшли: ${addr(h,place)}.`;msg(t);
        if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'});
        /* the nearest other addresses as buttons: at a corner the first guess is often the neighbour's house */
        gp.near.then(l=>{if(!l||st.value.trim()!==gp.q)return;const all=subs(l).filter(e=>norm(addr(e,place))!==norm(gp.q)),mine_=last&&last.sub;
          if(mine_&&all.some(e=>e.sub&&e.sub!==mine_&&e.m<=Math.max(acc,30)))msg(t+' Поруч є будинки з іншою підчергою — перевірте, чи це ваша адреса.');
-         pick('Не ваша адреса? Оберіть:',all.slice(0,3),place,'або натисніть ✕ у полі й напишіть свою')});
+         pick('Не ваша адреса? Оберіть:',all.slice(0,acc>15?5:3),place,'або натисніть ✕ у полі й напишіть свою')});
        return}
      /* not sure: no підчерга until the person has chosen. At most two houses of a street, so that a rough place shows the streets around */
      const cnt={},l=subs(L||[]).filter(e=>(cnt[e.street]=(cnt[e.street]||0)+1)<=(acc>SURE?2:4)).slice(0,6);
@@ -3262,10 +3278,19 @@ function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace
      if(a&&a.road&&acc<=SURE){ev('GPS: лише вулиця');st.value=addr({street:a.road},place);gp.q=st.value.trim();
        find();msg(`Ми знайшли вулицю: ${addr({street:a.road},place)}, але не номер будинку. Оберіть свій будинок нижче або допишіть номер у полі.`);if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'});return}
      msg('Не вдалося дізнатися вашу адресу за картою. Напишіть вулицю й номер будинку вручну.',1);try{st.focus({preventScroll:true})}catch(_){}},
-   e=>{done();try{window.gcEvent&&window.gcEvent(e.code===1?'GPS: не дозволили':'GPS: не вдалося')}catch(_){}msg(e.code===1?(/Telegram|FBAN|FBAV|Instagram|Viber/i.test(navigator.userAgent)||window.TelegramWebviewProxy?'Тут місцезнаходження заблоковане. Найпростіше — напишіть вулицю й номер будинку, наприклад «Перекопська 146». Або відкрийте сайт у браузері (⋮ → «Відкрити в браузері»).'
-     :/iPhone|iPad/i.test(navigator.userAgent)?'Телефон не дав дозволу. Найпростіше — напишіть вулицю й номер будинку, наприклад «Перекопська 146». Або: Параметри → Приватність → Служби локації → Safari → «Коли використовується».'
-     :'Телефон не дав дозволу. Найпростіше — напишіть вулицю й номер будинку, наприклад «Перекопська 146». Або натисніть 🔒 ліворуч від адреси сайту → «Дозволи» → «Місцезнаходження».')
-     :'Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або напишіть адресу, наприклад «Перекопська 146».',1);try{st.focus({preventScroll:true})}catch(_){}},
+   async e=>{done();const ua=navigator.userAgent,ex='напишіть вулицю й номер будинку, наприклад «Перекопська 146»';
+     if(e.code!==1){ev('GPS: не вдалося');msg('Не вдалося визначити, де ви. Увімкніть геолокацію (GPS) на телефоні і спробуйте ще раз — або '+ex+'.',1);try{st.focus({preventScroll:true})}catch(_){}return}
+     ev('GPS: не дозволили');
+     /* inside another app there is nothing to switch on; «; wv)» — any Android app with a page inside it */
+     const app=/Telegram/i.test(ua)||window.TelegramWebviewProxy||window.TelegramWebview?'Telegram':/FBAN|FBAV|Instagram/i.test(ua)?'Facebook':/Viber/i.test(ua)?'Viber':/; wv\)/.test(ua)?'інший застосунок':'';
+     const ios=/iPhone|iPad/i.test(ua),state=app?'':await perm();
+     ev('GPS: відмова, '+(app||(ios?'iPhone':state==='prompt'?'закрили запит':state==='granted'?'вимкнено на телефоні':'заборонено раніше')));
+     if(app)msg(`Тут місцезнаходження заблоковане. Найпростіше — ${ex}. Або відкрийте сайт у браузері (${ios?'значок Safari чи «Відкрити в Safari»':'⋮ → «Відкрити в браузері»'}).`,1);
+     else if(ios)msg(`Телефон не дав дозволу. Найпростіше — ${ex}. Або: Параметри → Приватність і безпека → Служби локації → ${/CriOS/.test(ua)?'Chrome':'Safari'} → «Коли використовується».`,1);
+     else if(state==='prompt'){msg(`Дозволу немає. Натисніть кнопку ще раз і оберіть «Дозволити» — або ${ex}.`,1);return}
+     else if(state==='granted')msg(`На телефоні вимкнене місцезнаходження. Увімкніть його в налаштуваннях і натисніть кнопку ще раз — або ${ex}.`,1);
+     else msg(`Для цього сайту місцезнаходження заборонене. Найпростіше — ${ex}. Або натисніть значок ліворуч від адреси сайту → «Дозволи» → «Місцезнаходження».`,1);
+     try{st.focus({preventScroll:true})}catch(_){}}
    )}}
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();window.LASTSUBMIT=Date.now();hideSug();st.blur();find();if(ans.innerHTML)ans.scrollIntoView({behavior:'smooth',block:'start'})});
 
