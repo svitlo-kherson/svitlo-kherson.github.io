@@ -2812,7 +2812,7 @@ function bigAnswer(h){try{if(h&&h.sub){window.ACCSUB=h.sub;setTimeout(()=>{try{s
   setTimeout(()=>{try{const nw=document.querySelector('#ans .big .now.on');if(!nw||!document.documentElement.classList.contains('citydark'))return;
    const t=nw.querySelector('.t'),c=nw.querySelector('.c'),sch=(t?t.textContent:'').replace(/^(Вимкнуть|Увімкнуть|Наступне)/,x=>x.toLowerCase());
    nw.classList.remove('on');nw.classList.add('off','accn');
-   nw.innerHTML=`${bulb(false)}<div><div class="w">⚡ Аварійні відключення</div><div class="t">Світла може не бути — графік зараз не діє</div><div class="c">За графіком${sch?' '+esc(sch):''} · немає світла? 📞 <a href="tel:1549">1549</a></div></div>`}catch(e){}},0);try{LRN.found(h)}catch(e){}
+   nw.innerHTML=`${bulb(false)}<div><div class="w">⚡ Аварійні відключення</div><div class="t">Світла може не бути — графік зараз може не діяти</div><div class="c">За графіком${sch?' '+esc(sch):''} · немає світла? 📞 <a href="tel:1549">1549</a></div></div>`}catch(e){}},0);try{LRN.found(h)}catch(e){}
   {const f=fixOf(h);if(f)h={...h,sub:f.sub,q:+f.sub.split('.')[0],fix:f}}
   last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst||window.MYDIST!==(h.d||'');window.MYSTREET=myst;window.MYDIST=h.d||'';if(chg){window.MYSUB=h.sub||'';try{drawNews();drawAll()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;const cur=(now>=x&&now<y)||(now+1440>=x&&now+1440<y);return {a,b:b24(b),cur,past:!cur&&y<=now}});
@@ -3520,7 +3520,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const any=!city||Object.keys(R).length||offQ.size||offSubs.size;
     const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);window.nwSky&&nwSky();   /* snow on the roofs: December–February */
     cn.innerHTML=`<span class="cnh">💡 Світло зараз <small>${fmt(now%1440)}</small></span>`+
-      (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз не діє.${any?(Object.keys(R).length?' Ось що пишуть сусіди:':' Без світла за оголошенням ХМВА:'):' Світла може не бути в жодній черзі.'}</span>`:'')+
+      (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз може не діяти.${any?(Object.keys(R).length?' Ось що пишуть сусіди:':' Без світла за оголошенням ХМВА:'):' Світла може не бути в жодній черзі.'}</span>`:'')+
       (city?'':nbH)+NWD+`<span class="nwa6w"><span class="nwa6">${cards}</span></span>`+card+nbL;
     cn.querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>{window.NWSEL=b.dataset.nw;drawAll();const f=document.querySelector(`#citynow [data-nw="${window.NWSEL}"]`);f&&f.focus({preventScroll:true})});
     cn.querySelectorAll('[data-nwf]').forEach(b=>b.onclick=()=>{const s=document.getElementById('st');if(s){s.scrollIntoView({block:'center'});s.focus()}});
@@ -3528,7 +3528,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     cn.querySelectorAll('[data-qgo]').forEach(b=>b.onclick=()=>{const el=qcard(b.dataset.qgo);if(!el)return;
       el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')});
     cn.hidden=false}}catch(e){try{console.error('citynow',e)}catch(_){}}
-  box.innerHTML=D.queues.map(q=>{const s0=qState(q,now),s=(!s0.off&&document.documentElement.classList.contains('citydark'))?{...s0,w:'⚡ Аварійні відключення',t:'графік зараз не діє'}:sayQ(q,s0);const me=q.q===myQ;   /* 28.12: no «вимкнуть о 09:00» while the city is dark */
+  box.innerHTML=D.queues.map(q=>{const s0=qState(q,now),s=(!s0.off&&document.documentElement.classList.contains('citydark'))?{...s0,w:'⚡ Аварійні відключення',t:'графік зараз може не діяти'}:sayQ(q,s0);const me=q.q===myQ;   /* 28.12: no «вимкнуть о 09:00» while the city is dark */
     const sh=t=>t.endsWith(':00')?t.slice(0,2):t;const tt=[...q.times].sort((x,y)=>toM(x[0])-toM(y[0]));
     const hrs=tt.map(([a,b])=>`<span class="pl"><span class="z">з</span> ${a} <span class="z">до</span> ${b24(b)}</span>`).join('');
     const ad=annDay(),anq=[];if(ad)for(const[x,y]of annIv(q.subs.map(z=>z.id),q.q)){if(y>1440){anq.push([x,1440]);anq.push([0,y-1440])}else anq.push([x,y])}
@@ -3569,7 +3569,7 @@ function qAllLbl(){if(!window.CMP)return;const box=document.getElementById('qs')
   const cls=off?'off':nb.length||ac?'nb':'on',txt=off?(part.length?`🔌 немає в ${part.join(', ')}`:'🔌 немає світла'):ac?'⚡ аварійні<br><small>відключення</small>':nb.length?`⚠️ немає в ${nb.join(', ')}`:'💡 є світло<br><small>за графіком</small>';
   return `<button type="button" data-q="${n}" class="${cls}"><small>черга</small><b>${n}</b><span>${txt}</span></button>`}).join('');
  {const q=w.querySelector('.qpn'),hasW=/⚠️/.test(w.querySelector('.qpg').innerHTML),hasA=/⚡ аварійні/.test(w.querySelector('.qpg').innerHTML);q.hidden=!hasW&&!hasA;
-  q.innerHTML=[hasW?'⚠️ — так пишуть сусіди в боті й на сайті за останню годину':'',hasA?'⚡ — аварійні відключення: світла може не бути, графік зараз не діє':''].filter(Boolean).join('<br>')}
+  q.innerHTML=[hasW?'⚠️ — так пишуть сусіди в боті й на сайті за останню годину':'',hasA?'⚡ — аварійні відключення: світла може не бути, графік зараз може не діяти':''].filter(Boolean).join('<br>')}
  t.innerHTML=all?'<b>Згорнути черги\u00a0▴</b>':'<b>Показати всі черги\u00a0▾</b>'}
 /* saved queue without an address: "1.1" (підчерга) or "3" (whole queue) */
 let savedQ=null;try{savedQ=String(store.get('gpv-q')||'').trim()||null}catch(e){}
@@ -3688,7 +3688,7 @@ function skyPlay(el){const GG=()=>[...el.querySelectorAll('.hz')];let touched=0,
   const mine=typeof savedQ==='string'&&savedQ&&savedQ.split('.')[0]===String(n)?' (ваша)':'';
   const ann=!!(st&&st.ann)||!!window.ALERT,tu=st&&st.until!=null?hm(st.until):'',tf=st&&st.from!=null&&isFinite(st.from)?hm(st.from):'';   /* only ХМВА's announcement is sure; the schedule says «можливо» */
   const A=window.ANN_OFF,part=off&&A&&!A.q.has(String(n))?[...A.s].filter(y=>y.split('.')[0]===String(n)).sort():[];
-  if(acc)return say(x,`🏠 Черга ${n}${mine}: ⚡ аварійні відключення — світла може не бути, графік зараз не діє`);
+  if(acc)return say(x,`🏠 Черга ${n}${mine}: ⚡ аварійні відключення — світла може не бути, графік зараз може не діяти`);
   say(x,`🏠 Черга ${n}${mine}: `+(off?(ann?`🔌 ${part.length?'немає в '+part.join(', '):'світла немає'}${tu?' до '+tu:''}`:`🔌 за графіком можливе відключення${tu?' до '+tu:''}`):(ann?`💡 світло є${tf?' · вимкнуть '+ob(tf):''}`:`💡 світло є${tf?' · за графіком можливе з '+tf:''}`)))};
  let hintN=0;try{hintN=+(localStorage.getItem('gpv-skyhint')||0)}catch(e){}
  const noHint=()=>{el.classList.remove('hint');try{localStorage.setItem('gpv-skyhint','9')}catch(e){}};

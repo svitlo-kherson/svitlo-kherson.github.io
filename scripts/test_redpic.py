@@ -111,4 +111,65 @@ import re, html
 assert not pic or len(html.unescape(re.sub(r"<[^>]+>", "", bot.tel_fix(bot.big_text(items, "18:00"))))) <= 1024
 bot.RED_ON = False
 assert bot.red_send(send, "x", "city", "t", now, photo=photo) == (900, False)
+bot.RED_ON = True
+
+# 01.01.2027: an official accident message → ONE red post with its text, no plain copy before it
+t0 = datetime.datetime(2027, 1, 1, 13, 51, tzinfo=bot.KYIV)
+P = {"id": 10009039, "url": "https://t.me/yaroslavshanko/9039", "at": "13:49", "d": "2027-01-01", "kind": "power",
+     "text": "💡 У громаді фіксуються перебої з електропостачанням через перевантаження електромережі.\n\nЗа потреби ви можете скористатися "
+             "пунктами незламності. Адресу найближчого можна дізнатися за номером єдиного контакт-центру: 0800 101 102."}
+BUS = {"id": 2, "url": "https://t.me/yaroslavshanko/9040", "at": "13:50", "d": "2027-01-01", "kind": "transport", "text": "Тролейбуси дочасно припиняють роботу."}
+import json
+def news_is(*city):
+    nj = {"date": "2027-01-01", "posts": [], "city": list(city), "grid": []}
+    (bot.ROOT / "news.json").write_text(json.dumps(nj, ensure_ascii=False), encoding="utf-8")
+    bot._news = lambda: nj
+news_is(P, BUS)
+plain = []
+bot.to_channel = lambda t, **k: plain.append(t) or ""
+bot.notify_subs = lambda st, fresh, now: len(fresh)
+bot.citymenu.fresh = lambda st, city, now: None
+bot.topics = lambda: {"news": 18}
+bot.links = lambda: {"chat": "https://t.me/thechat", "channel": "https://t.me/svitlokherson"}
+def run(st, now):
+    bot.acc_bar(st, now)
+    bot.autopost(st, now)
+    bot.ab_channel(st, now, send, photo)
+calls.clear(); pics.clear(); vbs.clear()
+st = {"auto": [], "reports": [], "web": []}
+run(st, t0)
+assert len(plain) == 1 and "Тролейбуси" in plain[0] and "перебої" not in plain[0], plain
+assert len(pics) == 1 and "перевантаження електромережі" in pics[0][2] and 'yaroslavshanko/9039">джерело' in pics[0][2], pics[0][2]
+assert st["vb_pic"]["red"] == "city" and "перевантаження електромережі" in st["vb_pic"]["t"] and not vbs
+assert len(viber.plain(st["vb_pic"]["t"])) <= 768 and len(viber.plain(pics[0][2])) <= 900       # else Viber would drop the picture
+assert calls[-1][0] == "forwardMessage" and calls[-1][1]["message_thread_id"] == 18
+# the longest text and link still fit
+long_ = {"id": 1, "at": "13:49", "d": "2027-01-01", "text": bot.city_text(dict(P, text="Без світла частина міста, працюють фахівці. " * 30), 300)}
+a_ = dict(bot.AB_NOW, url="https://t.me/kherson_miskrada/123456")
+assert len(viber.plain(bot.ab_viber_text(a_, long_))) <= 768, len(viber.plain(bot.ab_viber_text(a_, long_)))
+assert len(viber.plain(bot.ab_post_text(a_, long_))) <= 900
+# nothing twice; then a further official message: Telegram is edited, Viber/Facebook get one more red post
+st.pop("vb_pic"); n = len(calls)
+run(st, t0 + datetime.timedelta(minutes=2))
+assert len(plain) == 1 and len(calls) == n and not st.get("vb_pic") and not vbs
+news_is(P, BUS, dict(P, id=3, at="14:10", text="Перебої з електропостачанням у громаді тривають."))
+run(st, t0 + datetime.timedelta(minutes=21))
+assert len(plain) == 1 and len(pics) == 1 and calls[-1][0] == "editMessageCaption" and "тривають" in calls[-1][1]["caption"]
+assert "тривають" in st["vb_pic"]["t"] and st["vb_pic"]["red"] == "city"
+# the end: the post and its copy in the chat go away
+calls.clear()
+bot.AB_NOW = {}
+bot.ab_channel(st, t0 + datetime.timedelta(minutes=30), send, photo)
+assert [k.get("chat_id") for m, k in calls if m == "deleteMessage"] == ["@svitlokherson", "@thechat"], calls
+# no red post possible (the day's limit is spent; 22:30) → the plain text, nothing is lost
+for kw, when, at_ in (({"abp": {"d": "2027-01-01", "n": 3}}, t0, "13:49"), ({}, t0.replace(hour=22, minute=30), "22:20")):
+    plain.clear()
+    news_is(dict(P, at=at_))
+    run({"auto": [], "reports": [], "web": [], **kw}, when)
+    assert len(plain) == 1 and "перебої" in plain[0], (kw, plain)
+# «відновлено» is not an accident: a plain post, as before
+plain.clear(); pics.clear()
+news_is(dict(P, text="Електропостачання в Херсоні відновлено."))
+run({"auto": [], "reports": [], "web": []}, t0)
+assert len(plain) == 1 and not pics
 print("red picture ok")
