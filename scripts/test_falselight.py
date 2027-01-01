@@ -77,6 +77,7 @@ if not sent:
 
 bot.windows_over = lambda *a, **k: []      # an outage of the real schedule that has just ended must not drop the reports of this test
 
+bot.why_dark = lambda *a, **k: ("", "")      # the same for the board: 01.01, 12:10, a real outage that ended at 12:00 changed its words
 # the pinned board does not say «є» for a підчерга whose neighbours sit in the dark
 now = time.time()
 st = {"sb": {}, "reports": [{"u": f"a{i}", "s": "1.1", "off": True, "t": int(now) - 60} for i in range(4)]}
