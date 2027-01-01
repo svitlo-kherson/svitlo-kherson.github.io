@@ -8732,7 +8732,7 @@ def write_out(st, me):
     out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"week": wk} if STATS_ON and (wk := week_all(st)) else {}), **({"acc": ab} if ab else {}), "subs": {
         k: {**dict(zip(("off", "on"), rough(len(v["off"]), len(v["on"])))),
             "last": datetime.datetime.fromtimestamp(v["last"] // 600 * 600, KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {}),
-            **({"soon": w_[1]} if (w_ := why_dark(k, st=st))[0] == "early" else {})}
+            **({"soon": w_[1]} if (w_ := why_dark(k, datetime.datetime.fromtimestamp(now, KYIV), st))[0] == "early" else {})}
         for k, v in sorted(by.items())}}
     old = None
     try:
