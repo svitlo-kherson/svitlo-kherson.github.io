@@ -124,5 +124,52 @@ _t = _v[0] if isinstance(_v, tuple) else str(_v)
 if "Підсумок тижня в неділю: <b>✅" in _t:
     bad.append(("weekly shown as on by default", _t[-200:]))
 
+# 01.01: one підчерга out of two can be taken away, by a button and in words
+def two(*ss):
+    s5 = {"sb": {}, "reports": []}
+    for x_ in ss:
+        bot.subscribe(s5, UID, x_)
+    return s5
+
+
+def words(s5, text):
+    sent.clear()
+    bot.handle_private(s5, {"chat": {"id": UID, "type": "private"}, "from": {"id": UID, "first_name": "x"}, "text": text, "message_id": 1})
+    return " ".join(k.get("text") or "" for _, k in sent), str([k.get("reply_markup") for _, k in sent])
+
+
+def tap(s5, data):
+    sent.clear()
+    bot.handle_callback(s5, {"id": "q", "from": {"id": UID}, "data": data, "message": {"chat": {"id": UID, "type": "private"}, "message_id": 7}})
+    return " ".join(k.get("text") or "" for _, k in sent), str([k.get("reply_markup") for _, k in sent])
+
+
+ME = bot.who(UID)
+have = lambda s5: (s5["sb"].get(ME) or {}).get("s")  # noqa: E731
+for t_ in ("А як видалити з боту чергу  ? В мене там 6.2 і 5.2 , треба видалити 5.2", "прибрати 5.2", "Видали 5,2", "відписатися від 5.2", "удалить очередь 5.2", "приберіть, будь ласка, підчергу 5.2"):
+    s5 = two("6.2", "5.2")
+    a_, b_ = words(s5, t_)
+    if have(s5) != ["6.2"] or "Прибрав 5.2" not in a_ or "6.2" not in a_ or "sub_5.2" not in b_:
+        bad.append(("take one away in words", t_, have(s5), a_))
+s5 = two("6.2", "5.2")
+if "st_rm_5.2" not in words(s5, "Як видалити чергу?")[1] or have(s5) != ["6.2", "5.2"]:
+    bad.append(("no number: the buttons", sent))
+if "'st_rm'" not in str(bot.settings_view(s5["sb"][ME], s5, ME)[1]) or "'st_rm'" in str(bot.settings_view({"s": ["1.1"]})[1]):
+    bad.append(("the button is there for two, not for one",))
+bot.set_name(s5, ME, "5.2", 0)
+if "st_rm_5.2" not in tap(s5, "st_rm")[1]:
+    bad.append(("which one", sent))
+a_, b_ = tap(s5, "st_rm_5.2")
+if have(s5) != ["6.2"] or "6.2" not in a_ or "5.2" in a_.replace("5.2 прибрано", "") or s5.get("nm"):
+    bad.append(("taken away by the button", have(s5), a_, s5.get("nm")))
+tap(s5, "st_rm_6.2")
+if have(s5) != ["6.2"]:
+    bad.append(("an old button never takes the last one",))
+for t_ in ("5.2 прибрали світло", "видалити 5.3", "світло забрали 5.2", "прибрати воду з підвалу"):
+    s5 = two("6.2", "5.2")
+    words(s5, t_)
+    if have(s5) != ["6.2", "5.2"]:
+        bad.append(("not a wish to take away", t_, have(s5)))
+
 print("settings: all OK" if not bad else "settings: FAIL\n  " + "\n  ".join(map(str, bad)))
 sys.exit(1 if bad else 0)
