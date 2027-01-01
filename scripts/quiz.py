@@ -31,6 +31,8 @@ def questions():
     import misto
     days, out = first_days(), []
     for x in json.loads((ROOT / "old-places.json").read_text(encoding="utf-8")):
+        if x["f"] == "hovard":
+            continue                           # about a grave: not for a game
         out.append({"q": x["q"], "a": x["a"], "ok": x["ok"], "f": x["fact"], "p": f"img/old/{x['f']}.jpg", "d": "", "u": f"misto.html?foto={x['f']}#old-k"})
     for s in (ROOT / "scripts/quiz.txt").read_text(encoding="utf-8").splitlines():
         if not s.strip() or s.startswith("#"):
