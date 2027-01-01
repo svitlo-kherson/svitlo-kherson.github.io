@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import adminids  # noqa: E402
 import bot  # noqa: E402
+import letters as L  # noqa: E402
 
 OWN, ANN, BOB = 111222333, 700800900, 700800901
 sent, bad = [], []
@@ -166,6 +167,29 @@ for t in ("Дякую за такий новий рік", "На сайті св�
     st["lt"].update(n={})
     letter(ANN, t)
     ok(f"still a letter: {t}", t in to(OWN))
+st["lt"].update(q={}, n={})
+
+# ---- a copy of an official post that is published already
+CITY = "💡 У громаді фіксуються перебої з електропостачанням через перевантаження електромережі.\n\nЗа потреби ви можете скористатися пунктами незламності. Адресу найближчого можна дізнатися за номером єдиного контакт-центру: 0800 101 102."
+PLAN = "За інформацією АТ \"Херсонобленерго\" сьогодні, 01.01, планується відключення електроенергії черги 1 (підчерга 1.3), черги 4 (підчерга 4.3).\n\nОрієнтовний час відключення: з 09:30 до 12:00.\n\nДетальніше - за посиланням: https://ksoe.com.ua/disconnection/"
+GRID = "Унаслідок обстрілу пошкоджено обладнання на одному з об'єктів, фахівці працюють над відновленням живлення"
+news = {"posts": [{"id": 1, "text": PLAN}], "city": [{"id": 2, "kind": "power", "text": CITY}], "grid": [{"id": 3, "text": GRID}]}
+bot._news = lambda: news
+for t, k in ((CITY.replace("0800 101 102", "+380800101102"), {}), ("Добрий день! " + CITY, {}), (CITY.split("\n")[0], {}), (PLAN, {}), (PLAN, {"forward_origin": {"type": "channel"}})):
+    st["lt"].update(q={}, n={})
+    say(ANN, "/lyst")
+    say(ANN, t, **k)
+    ok(f"a copy is answered by the bot: {t[:40]} {k}", not to(OWN) and to(ANN) == L.NEWS_TXT and "lt:s" in str(sent) and not Q() and not st["lt"]["w"])
+press(ANN, "lt:s")
+ok("and goes on by the button", "планується відключення" in to(OWN) and len(Q()) == 1)
+for t in (CITY + " А коли дадуть світло?", CITY + " У нас на Острові теж немає", "Орієнтовний час відключення: з 09:30 до 14:00 для підчерги 4.3", "У громаді перебої з електропостачанням, знову сидимо в темряві, зробіть щось на сайті", GRID):
+    st["lt"].update(q={}, n={})
+    letter(ANN, t)
+    ok(f"something new is a letter: {t[-60:]}", to(OWN) and len(Q()) == 1)
+news.clear()
+st["lt"].update(q={}, n={})
+letter(ANN, CITY)
+ok("not published yet: a useful hint, it goes to the administrator", "перевантаження" in to(OWN))
 st["lt"].update(q={}, n={})
 
 # ---- old records and admins.txt
