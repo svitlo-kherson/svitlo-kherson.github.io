@@ -3669,7 +3669,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       return nOff(id)?nb(0,af?`Мали увімкнути <b>${when(hm(af))}</b>`:'За графіком світло є'):S('on','Світло є',T!=null?tm(o.g==='sure'?'Вимкнуть':'Можуть вимкнути',T):'')};
     const ALL={},cards=D.queues.slice(0,6).map((q,i)=>nwCard(q.subs.map(({id})=>(ALL[id]={...say(q,id),q:q.q,ids:[id],my:id===myS})),i,isMe(q.q,q.subs.map(z=>z.id)))).join('');window.NWSAY=ALL;   /* the only verdict about a number: the tile, the answer, the lists and «Усі черги» say the same */
     /* 01.01: the neighbours' words came after the card of the address was drawn (a slow reports.json): draw it again at once, or the card says «Світло поки є» under «Сусіди пишуть: світла немає» */
-    {const k=last&&last.sub&&ALL[last.sub]&&ans.querySelector('.big')?last.sub+ALL[last.sub].l:'';if(k&&window.ANSAY&&k!==window.ANSAY)setTimeout(()=>{const o=last&&last.sub&&(window.NWSAY||{})[last.sub];if(o&&last.sub+o.l!==window.ANSAY&&ans.querySelector('.big'))bigAnswer(last)},0)}
+    {const k=last&&last.sub&&ALL[last.sub]&&ans.querySelector('.big')?last.sub+ALL[last.sub].l:'';if(k&&window.ANSAY&&k!==window.ANSAY)queueMicrotask(()=>{const o=last&&last.sub&&(window.NWSAY||{})[last.sub];if(o&&last.sub+o.l!==window.ANSAY&&ans.querySelector('.big'))bigAnswer(last)})}   /* before the next paint: nobody sees the two disagree */
     try{oneLine(ALL,city)}catch(e){try{console.error('one',e)}catch(_){}}
     /* the card of one number: the tapped one, else the saved one; without a choice — the way to find one's number */
     /* 01.01, the owner: no numbers of messages and no minutes, only what the neighbours say; one message is not «the neighbours» */
