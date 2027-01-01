@@ -32,7 +32,7 @@ def run():
             head, details = bot.status_parts(sub, now)
             text = f"{head}\n\n📍 <b>X 1</b> — підчерга <b>{sub}</b>\n\n<blockquote expandable>{details}</blockquote>"
             unsure = bot.ann_wait(now) and "точно невідомо" in head and "За графіком" in head      # nothing announced yet: test_annwait.py
-            if not unsure and not re.search(r"Зараз світл|Світло, найімовірніше", head):
+            if not unsure and not re.search(r"Зараз світл|Світло поки є", head):
                 bad.append(f"{sub} {hh}:15 — the answer does not say if there is light: {head[:60]!r}")
             if len(head) > 260 or head.count("\n") > 3:
                 bad.append(f"{sub} {hh}:15 — the answer is too long ({len(head)} characters)")
