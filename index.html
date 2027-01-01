@@ -2039,7 +2039,11 @@ html body .shr .sf{background:#1877f2!important;color:#fff!important}html body .
 html body .tdy{background:light-dark(#fff,#1b2535);border-color:light-dark(#bcd3ee,#364154)}html body .tdy>a+a,html body .tdq{border-color:light-dark(#d5e2f2,#364154)!important}html body .tdy>a{text-align:center}
 html body .qc .hr2 .pls{display:grid!important;grid-template-columns:max-content!important;justify-content:center}html body .qc .qlb{flex-direction:column;align-items:center}
 html body .tdq button{background:light-dark(#fff,#24304a);border-color:light-dark(#bcd3ee,#44557a)}html body .tdq button.ok{background:#1f7a4d;border-color:#1f7a4d}html body .tdq button.no{background:#b5651d;border-color:#b5651d}
-html body .allp i{flex:none}html body #shr-site-slot #shr-site.shr a{width:auto!important}@media(max-width:420px){html body[style*='1.22'] .allp>div a{font-size:13.5px!important;gap:5px!important;padding:5px 3px!important}html body[style*='1.22'] .allp i{width:32px!important;height:32px!important}
+/* 01.01, 21:55, the owner: «все отцентрированы чтобы были»: icon above the word, both in the middle of the tile; the same in the menu and on the city pages (scripts/city_look.py, TILE) */
+html body :is(.allp,.tmp)>div a{flex-direction:column!important;justify-content:center;gap:4px!important;text-align:center;padding:7px 4px!important}html body .allp>div a{min-height:78px!important}html body .tmp>div a{min-height:66px;gap:2px!important;padding-block:5px!important;font-size:16px}html body .tmp>div{gap:7px}html body .allp>div a>i{width:42px;height:42px}html body .tmp>div a>i{width:34px;height:34px}
+body[style*='1.22'] .tmp>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}html body[style*='1.22'] .tmp>div a{min-height:57px;font-size:15px;gap:1px!important;padding-block:3px!important}html body[style*='1.22'] .tmp>div a>i{width:31px;height:31px}html body[style*='1.22'] .tmp{padding-block:8px}
+@media(min-width:1000px){html body .tmp>div,html body[style*='1.22'] .tmp>div{grid-template-columns:repeat(4,minmax(0,1fr))}html body .tmp>div a{min-height:78px;font-size:17px}html body .tmp>div a>i{width:42px;height:42px}}
+html body .allp i{flex:none}html body #shr-site-slot #shr-site.shr a{width:auto!important}@media(max-width:420px){
  html body .thx-sh .shx>*{flex-direction:column!important;padding:10px 4px!important;gap:4px!important;min-width:0}html body[style*='1.22'] .thx-sh .shx :is(b,small){font-size:13px!important}}
 @media(min-width:1000px){#tiles4{align-items:stretch!important}html body #tiles4>.wrap{padding:0!important}#allsv{order:10}#tiles4>.wrap:not(:has(details[open]))>details{height:100%;margin:0!important;box-sizing:border-box}}
 html body #shr-site-slot #shr-site.shr{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body .stl li{text-align:center}
@@ -3948,7 +3952,7 @@ function skyChat(el){const T=[
 /* the "up" button steps aside while the bottom of the footer is on screen */
 (function(){const tt=document.getElementById('totop'),f=document.querySelector('.foot');if(!tt||!f||!window.IntersectionObserver)return;
  const on=new Set(),io=new IntersectionObserver(es=>{for(const e of es)on[e.isIntersecting?'add':'delete'](e.target);tt.classList.toggle('away',[...on].some(x=>x.id!=='mstr'||innerWidth<1000))});   /* on a phone never over the tiles of «Місто» */
- {const m=document.getElementById('mstr');if(m)io.observe(m)}
+ {const m=document.getElementById('mstr');if(m)io.observe(m)}{const m=document.querySelector('.allp');if(m)io.observe(m)}
  const watch=()=>{const t=document.querySelector('.foot .fend');if(t){io.observe(t)}else setTimeout(watch,400)};watch()})();   /* the footer has its own «Нагору»: the round one steps aside */
 /* visit counter: GoatCounter (no cookies, no personal data). Loads after the page, only on the real site.
    Stats: https://svitlo-kherson.goatcounter.com — visits plus clicks on the main buttons (events, no addresses) */
