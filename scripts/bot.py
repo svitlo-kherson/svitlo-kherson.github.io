@@ -31,6 +31,7 @@ import feedback  # noqa: E402
 import helpme  # noqa: E402
 import masters  # noqa: E402
 import growth  # noqa: E402
+import accuracy  # noqa: E402
 import lively  # noqa: E402
 import letters  # noqa: E402
 import ads  # noqa: E402
@@ -222,7 +223,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl", "lt", "lrm", "reports", "ask", "askn", "gpend", "mk")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl", "lt", "cmp", "lrm", "reports", "ask", "askn", "gpend", "mk")
 
 
 def _prv_stream(raw, nonce):
@@ -2220,6 +2221,7 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/alert ТЕКСТ — 🔴 червона смуга на сайті (3 год) + «ТЕРМІНОВО» в каналі\n"
               "/alert 12 ТЕКСТ — те саме на 12 год (можна від 1 до 48: 6, 12, 24…)\n"
               "/alert off — прибрати смугу з сайту і пост «ТЕРМІНОВО» з каналу й чату\n"
+              "/zvirka — де графік розійшовся зі словами сусідів за 7 днів (у неділю приходить сама)\n"
               "/miss — що люди писали, а бот не зрозумів (без імен) — просто подивитися\n"
               "<i>Приклад:</i> /alert 6 ⚠️ У частині міста немає світла не за графіком. Причину з'ясовують — стежте за оголошеннями ХМВА.\n"
               "/news ТЕКСТ — 📢 новина на сайті (12 год) + у каналі · /news off — прибрати з сайту\n\n"
@@ -2651,6 +2653,9 @@ def handle_admin(chat, text, st=None, photo=None):
         rep_ = miss_report()
         for i in range(0, len(rep_), 3800):
             api("sendMessage", chat_id=chat, text=rep_[i:i + 3800])
+        return
+    if cmd0 == "zvirka":
+        api("sendMessage", chat_id=chat, text=accuracy.report(st if st is not None else {}, now))
         return
     if cmd0 == "post":
         body = re.sub(r"^/post(?:@\w+)?\s*", "", text, flags=re.S).strip()
@@ -9270,7 +9275,7 @@ def wait(seconds):
             print("bot: support post failed", type(e).__name__)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
+            ups = run_jobs(st, (web_reports, accuracy.note, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, accuracy.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
