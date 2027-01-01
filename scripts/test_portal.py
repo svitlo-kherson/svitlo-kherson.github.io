@@ -51,6 +51,7 @@ assert not re.search(r"(?<!\w)\.tm\{position", MAIN) and "div.tm{position:sticky
 # the main page: 16 tiles at the bottom (even rows), the menu adds «Пальне»; the font and theme buttons stand in the bar
 foot = MAIN[MAIN.index('<nav class="allp"'):]
 assert foot[:foot.index("</div>")].count("<a ") == 16 and "k-palne" in MAIN
+assert "f.className='k-palne'" not in MAIN      # the menu copies this list; «Пальне» stood there twice (01.01)
 assert MAIN.index('id="tm"') < MAIN.index('id="fsz"') < MAIN.index('class="tmm"') < MAIN.index("<header")
 # the cover at the top of the section, and no second big card of the same name
 for k, _ in look.PAGES:
