@@ -206,6 +206,8 @@ BAR = ('<div class="bar" id="bar"><a href="./"><svg class="ic" viewBox="0 0 24 2
        '<a href="#" class="up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>Вгору</a></div>').replace("9.500", "9.5")
 # a filled yellow button at the top of every page (31.12, the owner: the white outline did not look like a button)
 HOME = '<a class="back" href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg>На головну</a>'
+# 01.01.2027: at the bottom of every page, so that nobody takes the site for an official one; the whole text is «Про сайт» on the main page
+ABOUT = '<p class="unof">Це неофіційний сайт. Ми не ХМВА і не Херсонобленерго. Графік і оголошення беремо з їхніх відкритих джерел. <a href="./#pro-sait">Про сайт</a></p>'
 BASE_JS = """(function(){var B=document.getElementById('bar'),bs=function(){B.classList.toggle('h',scrollY<400)};if(B){addEventListener('scroll',bs,{passive:true});bs();B.querySelector('.up').onclick=function(e){e.preventDefault();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
 var h=document.querySelector('header');if(h&&'IntersectionObserver'in window)new IntersectionObserver(function(e){h.classList.toggle('off',!e[0].isIntersecting)}).observe(h);
 document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});

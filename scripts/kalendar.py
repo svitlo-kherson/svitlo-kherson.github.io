@@ -270,7 +270,8 @@ def page(d, dat, links):
 {look.nav("kalendar")}
 <section class="end"><h2>Маєте свою пораду?</h2><p>Поділіться нею в <a href="{E(links["chat"])}">чаті сусідів</a>.</p>
 <div class="btns"><a class="btn" href="{E(links["channel"])}">Telegram</a><a class="btn" href="{E(links["viber"])}">Viber</a><a class="btn" href="misto.html">Історії Херсона</a></div>
-<p>Сайт неофіційний, безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p></section>
+<p>Сайт безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p>
+{look.ABOUT}</section>
 </main>
 {look.live("sad")}
 {look.BAR}

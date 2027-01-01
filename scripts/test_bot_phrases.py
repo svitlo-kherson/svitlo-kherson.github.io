@@ -34,6 +34,12 @@ def main():
         bad.append(("bot description too long", f"{len(_b.DESCRIPTION)}/512, {len(_b.SHORT_DESCRIPTION)}/120"))
     if "Неофіційн" not in _b.DESCRIPTION + _b.WELCOME:
         bad.append(("unofficial", "the bot must say it is unofficial"))
+    import chat_setup
+    from pathlib import Path
+    if len(chat_setup.CHANNEL_ABOUT) > 255:         # Telegram's limit for the description of a channel
+        bad.append(("channel description too long", str(len(chat_setup.CHANNEL_ABOUT))))
+    root = Path(__file__).resolve().parent.parent
+    bad += [("no «Про сайт»", f.name) for f in [*root.glob("*.html"), *(root / "cherha").glob("*.html")] if "pro-sait" not in f.read_text(encoding="utf-8")]
     for kind, t in bad:
         print("✗", kind, "—", t)
     print("bot phrases:", "all OK" if not bad else f"{len(bad)} failed")

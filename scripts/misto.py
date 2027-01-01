@@ -225,7 +225,7 @@ def archive(d, today):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate">
-<title>Херсон: усі історії, загадки й поради | Світло Херсон</title>
+<title>Історії та загадки Херсона, поради для дому | Світло Херсон</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{SITE}misto-arkhiv.html">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -235,10 +235,11 @@ def archive(d, today):
 </head>
 <body class="k-arkhiv">
 <header><div>{look.HOME}
-<h1>Раніше на сайті</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
+<h1>Історії та загадки Херсона</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
 <main>
 <nav aria-label="Розділи"><a href="misto.html">Нові історії</a>{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
+{look.ABOUT}
 </main>
 {look.live("arkhiv")}
 {look.BAR}
@@ -284,7 +285,8 @@ def page(d, links, today):
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
 <div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
 <p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
-<p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p></section>
+<p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p>
+{look.ABOUT}</section>
 </main>
 {look.live("misto")}
 {look.BAR}
