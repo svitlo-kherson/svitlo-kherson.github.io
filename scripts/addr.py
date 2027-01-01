@@ -527,6 +527,28 @@ def d_groups(ds):
     return {d: f(i) for i, d in enumerate(ds)}
 
 
+def num_name(v):
+    """A name with its own number, which is not a house: «40 лет Октября», «21 Січня», «Січня 9», «8 Марта 5» → (street, house), else None."""
+    H = r"(?:[,\s]+(?:№\s*)?(\d+)\s*([а-яіїєa-z])?(?:\s*/\s*\d+)?)?$"
+    m = re.match(r"^(\d+)\s*-?\s*(лет|років|рокив|летия|летие|річчя)\s+(жовтня|октября|срср|ссср|перемоги|победы)" + H, v, re.I)
+    if m:
+        w, years = m.group(3).lower(), m.group(2).lower() in ("лет", "років", "рокив")
+        st = f"{m.group(1)} років Жовтня" if w[:2] in ("жо", "ок") else f"{m.group(1)}-річчя СРСР" if w[0] == "с" else f"{m.group(1)}{' років' if years else '-річчя'} Перемоги"
+        return st, m.group(4) + (m.group(5) or "") if m.group(4) else ""
+    m = re.match(r"^(49|295)\s*-?\s*(?:ї|ої|ой|й|а|я)?\s+((?:гвард|херсонс\S*\s+стр)[^\d]*?)" + H, v, re.I)
+    if m:
+        return f"{m.group(1)} {ru_name(m.group(2))}", m.group(3) + (m.group(4) or "") if m.group(3) else ""
+    m = re.match(r"^(8|9|21)(?:\s*-?\s*(?:го|ого|є|е|а))?\s*(січня|января|березня|марта)" + H, v, re.I)
+    d, n = (m.group(1), m.group(2)) if m else ("", "")
+    if not m:
+        m = re.match(r"^(січня|января|березня|марта)\s*(8|9|21)" + H, v, re.I)
+        if not m:
+            return None
+        n, d = m.group(1), m.group(2)
+    b = n[0].lower() in "бм"
+    return (("Березня " if b else "Січня ") + d, m.group(3) + (m.group(4) or "") if m.group(3) else "") if b == (d == "8") else None
+
+
 def parse(text):
     v = re.sub(r"(^|[\s,])\d{5}(?=[\s,]|$)", " ", text.strip())          # postcode «73000»
     v = re.sub(r"(^|[\s,])(україна|украина|херсонськ[а-яії]*\s+(?:обл[а-яії]*|р-н|район[а-яії]*)|херсонск[а-яи]*\s+(?:обл[а-яи]*|р-н|район[а-яи]*))\.?(?=[\s,]|$)",
@@ -547,6 +569,9 @@ def parse(text):
     v = re.sub(r"(^|[\s,])(д|б|буд|будинок|дом)\.?\s*(?=\d)", r"\1", v, flags=re.I)
     v = re.sub(r"([а-яіїєґ’'ʼ.])(\d+)\s*([а-яіїєa-z]?)\s*$", r"\1 \2\3", v, flags=re.I)
     v = " ".join(w for w in v.split() if w and w.lower().replace(".", "").replace(",", "") not in TYPEW).strip(", ")
+    own = num_name(v)
+    if own:
+        return own
     num = ""
     m = re.match(r"^(.*?\S)[,\s]+(?:№\s*)?(\d+)\s*([а-яіїєa-z])?(?:\s*/\s*\d+)?$", v, re.I)
     if m and not re.search(r"[a-zа-яіїєґ]", m.group(1), re.I):
@@ -557,7 +582,7 @@ def parse(text):
         m = re.match(r"^(\d+)\s*([а-яіїєa-z])?[,\s]+(\D.*)$", v, re.I)
         if m:
             num, v = m.group(1) + (m.group(2) or ""), m.group(3)
-    return v.rstrip(", "), num
+    return ru_name(v.rstrip(", ")), num
 
 
 def looks_like_address(text):
@@ -596,6 +621,10 @@ def street_only(text, data=None):
     t = (text or "").strip()
     if gone_village(t, data):
         return []
+    own = num_name(parse(t)[0])
+    if own and not parse(t)[1]:            # «21 Січня», «40 лет Октября»: the number is the name's own
+        w = [x for x in ns_of(own[0]).split(" ") if len(x) > 1 or x.isdigit()]
+        return [r for r in rows(data) if all(x in r["tk"] for x in w)]
     named = re.sub(r"(?<!\S)\d+\s*-\s*[а-яіїєґ’']+|(?<!\S)\d+(?=[а-яіїєґ])", "", t, flags=re.I)   # «200-річчя Херсона», «28-ї армії», «40років Жовтня»
     if not (3 <= len(t) <= 40) or re.search(r"\d", named) or len(t.split()) > 4 or t.startswith("/") or "?" in t:
         return []
@@ -690,15 +719,82 @@ def street_only(text, data=None):
     return hits
 
 
-RUW = {"улица": "", "ул": "", "переулок": "провулок", "пер": "провулок", "площадь": "площа", "шоссе": "шосе", "набережная": "набережна",
-       "независимости": "незалежності", "героев": "героїв", "мира": "миру", "победы": "перемоги", "строителей": "будівельників",
-       "рабочая": "робоча", "школьная": "шкільна", "полевая": "польова", "лесная": "лісова", "речная": "річкова",
-       "железнодорожная": "залізнична", "дорожная": "дорожня", "черноморская": "чорноморська", "молодежная": "молодіжна",
-       "северная": "північна", "южная": "південна", "восточная": "східна", "западная": "західна", "светлая": "світла",
-       "зеленая": "зелена", "новая": "нова", "старая": "стара", "украинской": "української", "армии": "армії",
-       "днепровская": "дніпровська", "днепровский": "дніпровський", "университетская": "університетська", "лавренева": "лавреньова",
-       "октябрьской": "жовтневої", "октябрьская": "жовтнева", "октябрьский": "жовтневий",
-       "нефтяников": "нафтовиків", "нефтяной": "нафтовий"}
+RUW = {"улица": "", "ул": "", "переулок": "провулок", "пер": "провулок", "площадь": "площа", "шоссе": "шосе", "суворова": "суворова"}
+_RU = []
+
+
+def ru_table():
+    """Russian street names → the file's Ukrainian ones: const RU_RAW in index.html, one list for the site and the bot."""
+    if not _RU:
+        t = {"adj": {}, "word": {}, "phrase": {}}
+        try:
+            m = re.search(r"^const RU_RAW=(\{.*\});$", (ROOT / "index.html").read_text(encoding="utf-8"), re.M)
+            raw = json.loads(m.group(1))
+            t = {"adj": dict(x.split("=") for x in raw["adj"].split()), "word": dict(x.split("=") for x in raw["word"].split()), "phrase": raw["phrase"]}
+        except Exception as e:  # noqa: BLE001
+            print("addr: ru", e)
+        _RU.append(t)
+    return _RU[0]
+
+
+def ru_word(w, many=False):
+    """One word, the same as ruWord on the site: «Полевая» → «польова», «Северной» → «північна»; not Russian → as it was."""
+    T, k = ru_table(), norm(w)
+    if k in T["word"]:
+        return w if T["word"][k] == w.lower() else T["word"][k]
+    if len(k) < 4:
+        return w
+    m = re.match(r"^(.+?)(ая|яя|ои|ую|юю|еи|ое|ее|и|е|а)$", k)
+    a = m and T["adj"].get(m.group(1))
+    if a:
+        u, e = a.replace("!", ""), m.group(2)
+        if e == "ои" and a == u:
+            if w.lower().endswith("ої"):
+                return w
+            if many:                       # «Украинской армии»: the genitive
+                return u + "ої"
+        so = u == "літн"
+        r = u + (("ій" if so else "ий") if e == "и" or e == "ои" and a != u else ("є" if so else "е") if e in ("ое", "ее", "е") else "я" if so else "а")
+        return w if norm(r) == k else r
+    if len(w) < 5:
+        return w
+    for a_, b_ in ((r"([сц])кая$", r"\1ька"), (r"([а-яіїєґ])ая$", r"\1а"), ("яя$", "я"), (r"([сц])кое$", r"\1ьке"), (r"([сц])кой$", r"\1ької"), (r"([сц])ка$", r"\1ька"),
+                   (r"([сц])кий$", r"\1ький"), ("ый$", "ий")):
+        w = re.sub(a_, b_, w, flags=re.I)
+    return w
+
+
+def ru_name(s):
+    """The typed street name, read as Russian when it is Russian; «Польовій» is «Польова», not the lane «Польовий»."""
+    if not re.search("[а-яё]", s, re.I):
+        return s
+    p = ru_table()["phrase"].get(norm(s))
+    if p:
+        return p
+
+    many = sum(len(w) > 2 and not re.search(r"\d", w) for w in s.split()) > 1
+
+    def one(w):
+        r = ru_word(w, many)
+        if r != w or not re.search("[а-яіїєґ]{3}ій$", w, re.I):
+            return r
+        f = w[:-2] + "а"
+        return f if norm(f) in _tokens() else w
+    o = "".join(one(w) for w in re.split(r"(\s+)", s))
+    return s if o == s else o[:1].upper() + o[1:]
+
+
+_TOK = {}
+
+
+def _tokens():
+    """All the words of the file's street names."""
+    k = DATA.stat().st_mtime_ns
+    if _TOK.get("k") != k:
+        _TOK.update(k=k, v={t for r in rows() for t in r["tk"]})
+    return _TOK["v"]
+
+
 RU_HINT = re.compile(r"ая\b|ой\b|ое\b|ский\b|ское\b|ый\b|ы|э|ё|улица|ул\.|независим|победы|мира\b|строител|переулок|площадь|шоссе|никола|нефтяник", re.I)
 
 
@@ -709,6 +805,10 @@ def from_ru(v):
         k = re.sub(r"[,.]+$", "", w)
         if k in RUW:
             out.append(RUW[k])
+            continue
+        u = ru_word(k, len(v.split()) > 1)
+        if u != k:
+            out.append(u)
             continue
         w = re.sub(r"^никола", "микола", w)
         for a_, b_ in (("ское$", "ське"), ("ский$", "ський"), ("аевськ|аевск", "аївськ"), ("аев$", "аїв"), ("ый$", "ий"), ("ская$", "ська"), ("цкая$", "цька"),
@@ -966,13 +1066,25 @@ def find_loose(text, data=None):
     if not num or len(norm(street)) < 3 or gone_village(text, data):
         return None
     words = [w for w in ns_of(street).split(" ") if len(w) > 1 and w not in PREP_NS]
-    if not words or alias_name(street):
+    if not words or alias_name(street) or num_name(street):
         return None                                            # a renamed street by its real name: not a typo of another one
     canon = learned().get(" ".join(words))                     # a spelling that people have taught the bot
     if canon:
         r = find(f"{canon} {num}", data)
         if r:
             return dict(r, street=canon, fuzzy=street.strip(), learned=True)
+    vil = village(text, data)
+    if vil:                                # «Чорнобаївка, Шкільна 5»: a typo is looked for in that village only, never in the city
+        d, rest, R = vil
+        street, num = parse(rest)
+        words = [w for w in ns_of(street).split(" ") if len(w) > 1 and w not in PREP_NS]
+        if not num or not words:
+            return None
+        for r in R:
+            r.setdefault("ns", " ".join(r["tk"]))
+        canon = best_name(words, loose_rows(words, R))
+        r = canon and find(f"{d}, {canon} {num}", data)
+        return dict(r, street=canon, fuzzy=street.strip()) if r and r.get("village") == d else None
     if real_name(street, data):
         return None                                            # find() has already read it by its nearest real name
     R = rows(data)
