@@ -310,6 +310,41 @@ def support_check(pw, url):
     (bad if low else ok)("«Підтримати» ціла на першому екрані" + (": " + "; ".join(low) if low else ""))
 
 
+def dock_check(pw, url):
+    """01.01, the owner: «Підтримати» must not vanish. Below the big pair one «Підтримати» button is always whole on the screen, in both fonts;
+    the bar at the bottom is centred, never there while the search or the answer is, and ✕ hides it till tomorrow."""
+    b = pw.chromium.launch()
+    wrong = []
+    for big in ("", "1"):
+        c = b.new_context(viewport={"width": 384, "height": 777}, reduced_motion="reduce")
+        c.add_init_script(f"if('{big}')localStorage.setItem('gpv-big','1')")
+        pg = c.new_page()
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(1000)
+        H = pg.evaluate("document.documentElement.scrollHeight")
+        for y in list(range(0, H, 400)) + [1500]:                 # down the page, then back up
+            pg.evaluate(f"scrollTo(0,{y})")
+            pg.wait_for_timeout(80)
+            bar, hi, n = pg.evaluate("""[!document.getElementById('fab').hidden,document.querySelector('.supw').getBoundingClientRect().bottom,
+              [...document.querySelectorAll('a[href*="send.monobank"]')].filter(a=>{const q=a.getBoundingClientRect();return q.height>=40&&q.top>=0&&q.bottom<=innerHeight}).length]""")
+            if bar and hi > 0:
+                wrong.append(f"плашка внизу видна разом із пошуком ({y})")
+            if hi < 0 and not n:
+                wrong.append(f"немає «Підтримати» на екрані ({y})")
+        lr = pg.evaluate("(()=>{const r=document.querySelector('.dockr').getBoundingClientRect();return [r.left,document.documentElement.clientWidth-r.right]})()")
+        if abs(lr[0] - lr[1]) > 1:
+            wrong.append(f"плашка не посередині: {lr}")
+        pg.click(".dock .fx")
+        pg.reload(wait_until="load")
+        pg.evaluate("scrollTo(0,1500)")
+        pg.wait_for_timeout(300)
+        if not pg.evaluate("document.getElementById('fab').hidden"):
+            wrong.append("хрестик не сховав плашку")
+        c.close()
+    b.close()
+    (bad if wrong else ok)("«Підтримати» завжди на екрані" + (": " + "; ".join(wrong[:6]) if wrong else ""))
+
+
 def rates_check(pw, url):
     """The rates are drawn after everything else inside a try: an error there only hides the block (31.12: it was hidden for hours)."""
     b = pw.chromium.launch()
@@ -858,7 +893,7 @@ def computer_check(pw, url):
 
 
 CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
-          computer_check, clock_check, midnight_check, same_words_check, support_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
+          computer_check, clock_check, midnight_check, same_words_check, support_check, dock_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
           spelling_check, village_check, look_alike_check, suggest_check, tools_check, lessons_check, gps_check)
 
 

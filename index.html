@@ -246,20 +246,7 @@ main>#day{width:100%;box-sizing:border-box}
 .hchips a:hover,.hchips a:active{transform:translateY(-2px) scale(1.03)}
 @media(max-width:420px){.hchips{gap:8px}.hchips a{padding:9px 14px!important}.hcs{display:none}}
 @media(max-width:350px){.hchips a{padding:8px 11px!important;font-size:15px!important}.hchips a i{font-size:17px}}
-.fab .fc1{background:linear-gradient(135deg,#37b9f5,#1c8ad0)!important;box-shadow:0 2px 10px #2aabee66}
-.fab .fc2{background:linear-gradient(135deg,#ffe066,#ffc21a)!important;box-shadow:0 2px 10px #ffc21a66}
-.fab .beat{font-size:18px}
 @media(prefers-reduced-motion:reduce){.shine::before,.beat{animation:none}}
-.fab{position:fixed;z-index:19;left:max(10px,env(safe-area-inset-left));right:84px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;padding:6px;border-radius:18px;background:light-dark(#fff,#1c222c);box-shadow:0 6px 24px #0004,0 0 0 1.5px var(--line);max-width:480px;animation:fabin .35s ease-out}
-.fab[hidden]{display:none}.fab a{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;min-height:48px;padding:4px 8px;border-radius:13px;font-weight:800;font-size:16px;line-height:1.1;text-align:center;text-decoration:none}
-.fab .fc1{background:#2aabee;color:#fff}.fab .fc2{background:#ffd23f;color:#141519}
-.fab .fx{position:absolute;top:-14px;left:-8px;width:32px;height:32px;border:0!important;box-shadow:0 1px 6px #0003!important;min-height:0!important;padding:0!important;border-radius:50%;background:light-dark(#fff,#2a313d);color:var(--ink);font-size:14px;line-height:32px;cursor:pointer}
-@keyframes fabin{from{transform:translateY(120%);opacity:0}}
-@media(max-width:420px){.fab{right:70px;gap:6px}.fab a{font-size:15px;padding:4px 5px;letter-spacing:-.01em}}
-@media(max-width:440px){body[style*='1.22'] .fab a{flex-direction:column;gap:1px;font-size:14px;min-height:52px}}
-@media(max-width:340px){.fab a{flex-direction:column;gap:1px;font-size:14px;min-height:52px;padding-inline:2px!important;letter-spacing:-.02em}body[style*='1.22'] .fab a{font-size:12.5px}}
-@media(min-width:1000px){.fab{left:50%;right:auto;transform:translateX(-50%);width:440px}@keyframes fabin{from{transform:translate(-50%,120%);opacity:0}}}
-@media(prefers-reduced-motion:reduce){.fab{animation:none}}
 body.has-fab .foot{padding-bottom:90px}
 .alertw{margin-top:14px}.alertb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d}
 .alertb .ai{font-size:28px;line-height:1;flex:none}.accb{padding:14px 16px 16px;border-radius:16px;background:#c62828;color:#fff;box-shadow:0 4px 16px #c628284d;text-align:center}.acct{font-size:21px;font-weight:800;line-height:1.25}.accs{font-size:17px;margin-top:4px;font-weight:600}.accw{font-size:14px;margin-top:6px;opacity:.92}.accw a{color:#fff;font-weight:700;white-space:nowrap;text-decoration:underline}.accq{font-size:14px;margin-top:10px;opacity:.92}.accp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}.accp a{flex:1 1 auto;background:#fff;color:#b71c1c;font-weight:800;font-size:17px;padding:10px 12px;border-radius:12px;text-decoration:none;white-space:nowrap}.accp a:active{transform:scale(.97)}.alertb b{display:block;font-size:20px;line-height:1.3}.alertb small{display:block;margin-top:4px;font-size:14px;opacity:.9}
@@ -1080,19 +1067,16 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .thx1 a.hb svg{color:#d7361f}
 /* donate has its own colour (rose) so it never blends into the yellow site; a slow ring and a beating heart draw the eye.
    No flashing: one soft ring every 2.8 s; everything stops for people who turn off motion */
-.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a{background:linear-gradient(135deg,var(--dn1),var(--dn2))!important;color:#fff!important;border-color:transparent!important;outline:3px solid #0000;animation:dnring 2.8s ease-out infinite}
+.hchips a.hc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a{background:linear-gradient(135deg,var(--dn1),var(--dn2))!important;color:#fff!important;border-color:transparent!important;outline:3px solid #0000;animation:dnring 2.8s ease-out infinite}
 .hchips a.hc2{box-shadow:0 3px 0 var(--dnsh),0 0 22px color-mix(in srgb,var(--dnr) 60%,transparent)!important}
-.fab .fc2{box-shadow:0 2px 12px color-mix(in srgb,var(--dn1) 40%,transparent)!important}
 .thx1 a.hb.dn{order:-1;border:0!important;min-height:58px!important;font-size:19px!important;box-shadow:0 3px 0 var(--dnsh)}
 .thx-a>a{box-shadow:0 4px 0 var(--dnsh)!important}
 .thx-a>a:active,.thx1 a.hb.dn:active{box-shadow:0 1px 0 var(--dnsh)!important}
 .thx-a>a svg,.thx1 a.hb.dn svg{color:#fff!important}
 .thxr-b a{box-shadow:0 3px 0 var(--dnsh)}
-.fab .fc2 .beat,.hchips a.hc2 .beat{filter:drop-shadow(0 0 3px #fff8)}
-.fab .fc2{animation-delay:.6s}.thx-a>a{animation-delay:1.2s}
 @keyframes dnring{0%{outline-color:color-mix(in srgb,var(--dnr) 90%,transparent);outline-offset:0}70%,100%{outline-color:#0000;outline-offset:12px}}
-.fab .fc2{outline-width:2px}@keyframes dnring2{0%{outline-color:color-mix(in srgb,var(--dnr) 90%,transparent);outline-offset:0}70%,100%{outline-color:#0000;outline-offset:6px}}.fab .fc2{animation-name:dnring2}
-@media(prefers-reduced-motion:reduce){.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a{animation:none}}
+.thx-a>a{animation-delay:1.2s}
+@media(prefers-reduced-motion:reduce){.hchips a.hc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a{animation:none}}
 .dnq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dnq a{display:flex;align-items:center;justify-content:center;min-height:60px;padding:4px;border-radius:12px;border:2px solid var(--dn1);background:var(--dnbg);color:var(--dnfg);font-size:19px;font-weight:800;text-decoration:none;flex-direction:column;gap:2px;line-height:1.1;text-align:center;transition:transform .12s}.dnq a i{font-style:normal;font-size:18px;line-height:1}.dnq a b{white-space:nowrap}
 .dnq a:active{transform:scale(.96)}.dnq a:hover{background:var(--dnhv)}
@@ -1383,13 +1367,13 @@ html[data-dnv='1']{--dn1:#f57c00;--dn2:#d84315;--dnsh:#8a2c0b;--dnr:#ffb74d;--dn
 html[data-dnv]:not([data-dnv='0']) .dnC a.dnbtn,html[data-dnv]:not([data-dnv='0']) .thx1 .dnmini a.dnbtn{background:linear-gradient(135deg,var(--dn1),var(--dn2))!important;box-shadow:0 4px 0 var(--dnsh),0 0 22px color-mix(in srgb,var(--dn1) 45%,transparent)!important;--wv:var(--dn1)}
 /* 27.12 «вирви око»: every «Підтримати» is one loud neon — acid yellow → orange → red, black text, a glow that breathes and a shine
    that runs across. The same in light and dark themes; the variant texts (DNV) still rotate */
-html body .hchips a.hc2,html body .fab a.fc2,html body .thxr-b a,html body .thx1 a.hb.dn,html body .dnC a.dnbtn,html body .thx1 .dnmini a.dnbtn,
+html body .hchips a.hc2,html body .thxr-b a,html body .thx1 a.hb.dn,html body .dnC a.dnbtn,html body .thx1 .dnmini a.dnbtn,
 html[data-dnv]:not([data-dnv='z']) body .dnC a.dnbtn,html[data-dnv]:not([data-dnv='z']) body .thx1 .dnmini a.dnbtn{
  background:linear-gradient(120deg,#fff200 0%,#ffc400 38%,#ff7a00 72%,#ff2d55 100%)!important;color:#111!important;border:0!important;
  box-shadow:0 4px 0 #9c1c00,0 0 0 3px #fff20066,0 0 26px #ffb300cc!important;position:relative;overflow:hidden;isolation:isolate;
  animation:dnneon 1.6s ease-in-out infinite,dnbeat 3.2s ease-in-out infinite!important;text-shadow:0 1px 0 #fff8;transform-origin:50% 50%;will-change:transform}
-html body .hchips a.hc2 *,html body .fab a.fc2 *,html body .thx1 a.hb.dn *,html body .dnC a.dnbtn *,html body .thx1 .dnmini a.dnbtn *,html[data-dnv]:not([data-dnv='z']) body .dnC a.dnbtn *,html[data-dnv]:not([data-dnv='z']) body .thx1 .dnmini a.dnbtn *{color:#111!important}
-html body .hchips a.hc2::after,html body .fab a.fc2::after,html body .thxr-b a::after,html body .thx1 a.hb.dn::after,html body .dnC a.dnbtn::after,html body .thx1 .dnmini a.dnbtn::after{
+html body .hchips a.hc2 *,html body .thx1 a.hb.dn *,html body .dnC a.dnbtn *,html body .thx1 .dnmini a.dnbtn *,html[data-dnv]:not([data-dnv='z']) body .dnC a.dnbtn *,html[data-dnv]:not([data-dnv='z']) body .thx1 .dnmini a.dnbtn *{color:#111!important}
+html body .hchips a.hc2::after,html body .thxr-b a::after,html body .thx1 a.hb.dn::after,html body .dnC a.dnbtn::after,html body .thx1 .dnmini a.dnbtn::after{
  content:"";position:absolute;inset:-40% auto -40% -60%;width:40%;background:linear-gradient(100deg,#fff0,#fffc,#fff0);transform:skewX(-20deg);
  animation:dnshine 2.8s ease-in-out infinite;z-index:-1;pointer-events:none}
 html body .dnC .dnam.dnbig a,html body .dnmini .dq a{border-color:#ffc400!important;box-shadow:0 0 12px #ffc40044!important}
@@ -1408,9 +1392,9 @@ html body .now.accn a{color:inherit;font-weight:800;text-decoration:underline}
 /* a heartbeat (two beats), then a short shake — every 3.2 s; the header button too (27.12: the owner wants it seen) */
 @keyframes dnbeat{0%{transform:scale(1)}7%{transform:scale(1.08)}14%{transform:scale(1)}21%{transform:scale(1.05)}28%{transform:scale(1)}
  68%{transform:rotate(0)}72%{transform:rotate(-3deg) scale(1.03)}76%{transform:rotate(3deg) scale(1.03)}80%{transform:rotate(-2deg)}84%{transform:rotate(2deg)}88%,100%{transform:rotate(0) scale(1)}}
-html body p.hchips a.hc2,html body div.fab a.fc2{animation:dnneon 1.6s ease-in-out infinite,dnbeat 3.2s ease-in-out infinite!important}
-@media (prefers-reduced-motion:reduce){html body p.hchips a.hc2,html body div.fab a.fc2,html body .hchips a.hc2,html body .fab a.fc2,html body .thxr-b a,html body .thx1 a.hb.dn,html body .dnC a.dnbtn,html body .thx1 .dnmini a.dnbtn,html[data-dnv]:not([data-dnv='z']) body .dnC a.dnbtn,html[data-dnv]:not([data-dnv='z']) body .thx1 .dnmini a.dnbtn{animation:dnneon 1.6s ease-in-out infinite!important}
- html body .hchips a.hc2::after,html body .fab a.fc2::after,html body .thxr-b a::after,html body .thx1 a.hb.dn::after,html body .dnC a.dnbtn::after,html body .thx1 .dnmini a.dnbtn::after{display:none}}
+html body p.hchips a.hc2{animation:dnneon 1.6s ease-in-out infinite,dnbeat 3.2s ease-in-out infinite!important}
+@media (prefers-reduced-motion:reduce){html body p.hchips a.hc2,html body .hchips a.hc2,html body .thxr-b a,html body .thx1 a.hb.dn,html body .dnC a.dnbtn,html body .thx1 .dnmini a.dnbtn,html[data-dnv]:not([data-dnv='z']) body .dnC a.dnbtn,html[data-dnv]:not([data-dnv='z']) body .thx1 .dnmini a.dnbtn{animation:dnneon 1.6s ease-in-out infinite!important}
+ html body .hchips a.hc2::after,html body .thxr-b a::after,html body .thx1 a.hb.dn::after,html body .dnC a.dnbtn::after,html body .thx1 .dnmini a.dnbtn::after{display:none}}
 html body .tgk-h{justify-content:center}html body .tgk-h>span:last-child{text-align:left}
 html body .tgk-live{justify-content:center;text-align:center;line-height:1.35}html body .tgk-live i{align-self:center}
 html body #nowc>.citynow{max-width:none;margin-left:0;margin-right:0}
@@ -1461,8 +1445,6 @@ html body .citynow .cr.on{background:radial-gradient(120% 90% at 50% 0%,light-da
 html body .trd{margin:4px 0 6px;text-align:center}html body .trd>summary{display:inline-block;cursor:pointer;font-weight:700;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);list-style:none}html body .trd>summary::-webkit-details-marker{display:none}html body .trd[open]>summary{margin-bottom:8px}html body .nbr{margin:12px 14px 0;padding:10px 12px;border-radius:12px;background:light-dark(#eef3fb,#1f2a3a);text-align:center;font-size:1rem;line-height:1.45}html body .nbr.warn{background:light-dark(#fff1d6,#3a2f12)}html body .nbr small{opacity:.75}html body .rep3 small a{color:inherit;text-decoration:underline}html body .rep2 a.r2b{box-shadow:inset 0 0 0 2px light-dark(#8a8d95,#8a8d95)}
 html body .hvote{margin:14px auto 4px;padding:12px;border-radius:14px;background:light-dark(#fff8dc,#22252c);text-align:center;max-width:560px}html body .hvote p{margin:0 0 10px;font-size:16px}
 html body .hvote a.hvb{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 16px;border-radius:14px;font-weight:800;font-size:17px;text-decoration:none;background:#ffd23f;color:#1c1e24}
-/* the bottom bar slides away while one reads down the page */
-html body .fab{transition:translate .25s ease,opacity .25s ease}html body .fab.away{translate:0 160%;opacity:0;pointer-events:none}
 /* queue cards: the hours look the same in every card (a light panel; yellow = light, black ✕ = no light), whatever the card's colour */
 html body .qc .hgr{background:light-dark(#fff,#0f1116)!important;padding:6px!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px light-dark(#0002,#ffffff26)!important}
 html body .qc .hgr .hl{color:light-dark(#4a4d55,#c3c6ce)!important;opacity:1!important}
@@ -1699,11 +1681,10 @@ html.noask .dnl,html.noask #thxr{display:none}
 /* «Підтримати» (22.12): a heartbeat and a ring that spreads out — noticed at once, wants a tap */
 @keyframes dnheart{0%,56%,100%{transform:scale(1)}62%{transform:scale(1.09)}68%{transform:scale(1)}74%{transform:scale(1.06)}82%{transform:scale(1)}}
 @keyframes dnwave{0%,55%{outline-color:#0000;outline-offset:0}60%{outline-color:var(--wv);outline-offset:0}100%{outline-color:#0000;outline-offset:14px}}
-.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a{--wv:color-mix(in srgb,var(--dnr,#e8457a) 85%,transparent);outline:3px solid #0000;transform-origin:50% 50%;animation:dnheart 2.4s ease-in-out infinite,dnwave 2.4s ease-out infinite!important}
-.fab .fc2{--wv:color-mix(in srgb,var(--dnr,#e8457a) 70%,transparent)}
+.hchips a.hc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a{--wv:color-mix(in srgb,var(--dnr,#e8457a) 85%,transparent);outline:3px solid #0000;transform-origin:50% 50%;animation:dnheart 2.4s ease-in-out infinite,dnwave 2.4s ease-out infinite!important}
 a.dnbtn{--wv:#ffd23f;outline:3px solid #0000;transform-origin:50% 50%;animation:dnheart 2.4s ease-in-out infinite,dnwave 2.4s ease-out infinite,dnp 2.6s ease-in-out infinite!important}
 a.dnbtn svg{animation:hbeat 2.4s ease-in-out infinite;transform-origin:50% 55%}
-@media (prefers-reduced-motion:reduce){.hchips a.hc2,.fab .fc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a,a.dnbtn,a.dnbtn svg{animation:none!important}}html body .hchips a.hc2,html body .fab .fc2{animation:none!important}/* the header and the floating button stay still: one moving «Підтримати» (in the block) is noticed, three are ignored */
+@media (prefers-reduced-motion:reduce){.hchips a.hc2,.thx1 a.hb.dn,.thx-a>a,.thxr-b a,a.dnbtn,a.dnbtn svg{animation:none!important}}html body .hchips a.hc2{animation:none!important}/* the header and the floating button stay still: one moving «Підтримати» (in the block) is noticed, three are ignored */
 /* share buttons and the phone sections: text never spills out, also with the bigger font */
 .thx-sh .shx .hb.sh2,.thx-sh .shx .hb.qrb{height:auto!important;min-height:58px;padding:10px 12px!important;line-height:1.25!important}.thx-sh .shx .shl{gap:2px}
 .thx-sh .shx .shl small{white-space:normal}
@@ -2097,6 +2078,17 @@ html body .dnl-b.one{display:flex!important;justify-content:center;padding:0;bor
 @media(max-width:700px){html body .top p.unof{max-width:none;white-space:nowrap;letter-spacing:-.01em;font-size:clamp(10.5px,3.1vw,12px)}body[style*='1.22'] .top p.unof span{display:none}html body[style*='1.22'] .top p.unof{font-size:13px}
  html.xmas body[style*='1.22'] .top{padding-top:20px}body[style*='1.22'] main .wrap#one{padding-top:8px}body[style*='1.22'] main .wrap#fw{padding-top:8px!important}body[style*='1.22'] #fw .form{gap:8px!important;padding-block:9px!important}body[style*='1.22'] #hi{padding-top:9px}body[style*='1.22'] .sup{min-height:64px}}
 @media(max-width:700px){.supb i{display:none!important}}
+/* the bar at the bottom: the same two buttons, smaller and calmer; always there once the big pair is scrolled away */
+.dock{position:fixed;z-index:19;left:0;right:0;bottom:0;padding:9px 14px max(9px,env(safe-area-inset-bottom));background:light-dark(#fff,#10141d);box-shadow:0 -1px 0 var(--line),0 -6px 22px #0004;animation:dockin .35s ease-out}.dock[hidden]{display:none}
+.dockr{position:relative;display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:10px;max-width:480px;margin:0 auto}
+.dock .sup{min-height:52px;padding:3px;border-radius:17px;animation:dockb 9s ease-in-out infinite!important}.dock .supb{inset:3px;border-radius:14px}.dock .sup::before{animation-duration:6s}.dock .supb::after{animation-duration:9s}.dock .suph{animation:none;margin-right:6px}
+.dock .supt b{font-size:19px}.dock .supc .supt b{font-size:16.5px!important}
+.dock .fx{position:absolute;top:-31px;right:-6px;width:40px;height:40px;min-height:0!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:50%;background:radial-gradient(circle,light-dark(#e4e8ef,#39414f) 0 13px,#0000 14px);color:var(--ink);font-size:14px;line-height:40px;cursor:pointer}
+@keyframes dockin{from{transform:translateY(110%)}}@keyframes dockb{0%,8%,100%{transform:none}2%,6%{transform:scale(1.035)}4%{transform:none}}
+body[style*='1.22'] .dock .sup{min-height:46px}@media(max-width:400px){body[style*='1.22'] .dock .supt b{font-size:17px}body[style*='1.22'] .dock .supc .supt b{font-size:14.5px!important}}
+@media(max-width:340px){.dock{padding-inline:10px}.dockr{gap:8px}.dock .supt b{font-size:16px!important}.dock .supc .supt b{font-size:14px!important}}
+body.has-fab .totop{bottom:calc(98px + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:reduce){.dock,.dock .sup{animation:none!important}}
 @media(max-width:400px){body[style*='1.22'] .supw{gap:10px}body[style*='1.22'] .supt b{font-size:18px}body[style*='1.22'] .supc .supt b{font-size:15.5px!important}body[style*='1.22'] .suph{margin-right:4px}body[style*='1.22'] .supt small{font-size:12px}body[style*='1.22'] .supb i:nth-child(even){display:none}body[style*='1.22'] .supb i{font-size:14px}body[style*='1.22'] .supb i:nth-child(1){left:2%}body[style*='1.22'] .supb i:nth-child(3){right:2%}}
 #ans .big>.adrs{padding:7px 10px;background:light-dark(#e6effb,#101724);color:light-dark(#123a6b,#ffe27a);order:-3}
 #hi,#chatw,#wishw{text-align:center;padding-top:12px}#chatw .hchips{margin-block:0!important}#wishw .wish{margin:0;font-size:18px;line-height:1.35;color:light-dark(#7a5200,#ffe27a);text-wrap:balance}#hi .hchips{margin-inline:auto}
@@ -2321,7 +2313,7 @@ if(window.XMAS)document.documentElement.classList.add('xmas');
 <footer class="foot"><div class="wrap" id="foot"></div>
 <!-- plain links, not made by the script: Google finds the pages by them (test_seolinks.py) -->
 <nav class="allp" aria-labelledby="allph"><h2 id="allph">Усі сторінки</h2><div><a class="k-cherha" href="cherha/"><i><img src="img/i/cherha.svg" alt="" width="32" height="32" loading="lazy"></i>Черги</a><a class="k-svitlo" href="svitlo.html"><i><img src="img/i/svitlo.svg" alt="" width="32" height="32" loading="lazy"></i>Світло</a><a class="k-voda" href="voda.html"><i><img src="img/i/voda.svg" alt="" width="32" height="32" loading="lazy"></i>Вода</a><a class="k-transport" href="transport.html"><i><img src="img/i/transport.svg" alt="" width="32" height="32" loading="lazy"></i>Транспорт</a><a class="k-robota" href="robota.html"><i><img src="img/i/robota.svg" alt="" width="32" height="32" loading="lazy"></i>Робота</a><a class="k-vyplaty" href="vyplaty.html"><i><img src="img/i/vyplaty.svg" alt="" width="32" height="32" loading="lazy"></i>Виплати</a><a class="k-haz" href="haz.html"><i><img src="img/i/haz.svg" alt="" width="32" height="32" loading="lazy"></i>Газ</a><a class="k-teplo" href="teplo.html"><i><img src="img/i/teplo.svg" alt="" width="32" height="32" loading="lazy"></i>Опалення</a><a class="k-lift" href="lift.html"><i><img src="img/i/lift.svg" alt="" width="32" height="32" loading="lazy"></i>Ліфт</a><a class="k-taryfy" href="taryfy.html"><i><img src="img/i/taryfy.svg" alt="" width="32" height="32" loading="lazy"></i>Тарифи</a><a class="k-telefony" href="telefony.html"><i><img src="img/i/telefony.svg" alt="" width="32" height="32" loading="lazy"></i>Телефони</a><a class="k-oholoshennia" href="oholoshennia.html"><i><img src="img/i/oholoshennia.svg" alt="" width="32" height="32" loading="lazy"></i>Оголошення</a><a class="k-retsepty" href="retsepty.html"><i><img src="img/i/retsepty.svg" alt="" width="32" height="32" loading="lazy"></i>Рецепти</a><a class="k-kalendar" href="kalendar.html"><i><img src="img/i/kalendar.svg" alt="" width="32" height="32" loading="lazy"></i>Календар</a><a class="k-misto" href="misto.html"><i><img src="img/i/misto.svg" alt="" width="32" height="32" loading="lazy"></i>Історії</a><a class="k-palne" href="taryfy.html#palne"><i><img src="img/i/palne.svg" alt="" width="32" height="32" loading="lazy"></i>Пальне</a></div><p><a href="misto-arkhiv.html">Історії та загадки</a><a href="privacy.html">Конфіденційність</a></p></nav></footer>
-<div class="fab" id="fab" hidden><a class="tgl fc1 shine" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener">💬 <span>Чат сусідів</span></a><a class="fc2 shine" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><i class="beat" aria-hidden="true">💛</i> <span>Підтримати</span></a><button type="button" class="fx" aria-label="Сховати">✕</button></div>
+<div class="dock" id="fab" hidden><div class="dockr"><a class="sup" href="https://send.monobank.ua/jar/57vSCo5spS" target="_blank" rel="noopener"><span class="supb" aria-hidden="true"></span><span class="supt"><b><i class="suph" aria-hidden="true">💛</i>Підтримати</b></span></a><a class="sup supc" href="https://telegram.me/svitlo_kherson_chat" data-tg="tg://resolve?domain=svitlo_kherson_chat" target="_blank" rel="noopener"><span class="supb" aria-hidden="true"></span><span class="supt"><b>Чат сусідів</b></span></a><button type="button" class="fx" aria-label="Сховати до завтра">✕</button></div></div>
 <button class="totop" id="totop" type="button" aria-label="Нагору, до пошуку адреси"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg>Вгору</button>
 
 <script>
@@ -2909,7 +2901,7 @@ const dnLine=window.dnLine=()=>{const l=(x,t)=>`<a href="${JAR}${x?'?a='+x:''}" 
   return DNG?`<div class="dnl dnl-g"><p class="dnl-h">👋 Цей сайт робить ваш сусід</p><p>Один Херсонець, у вільний час, без реклами. Якщо графік допоміг — пригостіть кавою.</p>${sums}${any}</div>`
    :`<div class="dnl dnl-s"><p class="dnl-h">Сайт допоміг вам сьогодні?</p><div class="dnl-b one">${l(20,'❤️ Подякувати 20&nbsp;₴')}</div><p class="dnl-o">${l(0,'інша сума')}</p></div>`};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="send.monobank.ua/jar"]');if(!a)return;
-  const w=a.closest('.dnl')?DNRW:a.closest('.joy')?'після збереження':a.closest('#thxr')?'нагадування':a.closest('.fab')?'кнопка внизу':a.closest('.hchips,.supw')?'шапка':a.closest('.thx')?'головний блок':'інше';
+  const w=a.closest('.dnl')?DNRW:a.closest('.joy')?'після збереження':a.closest('#thxr')?'нагадування':a.closest('.dock')?'кнопка внизу':a.closest('.hchips,.supw')?'шапка':a.closest('.thx')?'головний блок':'інше';
   try{window.gcEvent&&gcEvent('Донат v'+dnV(w)+' · '+w)}catch(_){}},true);
 const dnV=w=>/головний|нагадування/.test(w)&&dnNY()?6:DNV[DNVI].v;   /* 6 — the New Year words */
 /* 30.12: how many people really saw each block — once a day per phone, a count only; without it taps cannot be judged */
@@ -3975,7 +3967,7 @@ window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{
 (function(){if(!location.hostname.endsWith('github.io'))return;
  addEventListener('load',()=>setTimeout(()=>{const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter='https://svitlo-kherson.goatcounter.com/count';document.body.appendChild(sc)},800));
  const EV=[['#thxr a','Підтримали з нагадування'],['#thxr .later','Баночка: «Не зараз»'],['#gps','Знайти мою адресу (GPS)'],['.shr .sv','Поділились у Viber'],['.shr .sw','Поділились у WhatsApp'],['.shr .st','Поділились у Telegram'],['.shr [data-copy]','Скопіювали посилання'],
-  ['#add,#addq','Запам’ятали адресу'],['.abot','Нагадування в боті з відповіді'],['.achat','Чат сусідів з відповіді'],['.supc','Чат сусідів: велика кнопка'],['.achan:not(.abot)','Канал з відповіді'],['.thxc a[href*="send.monobank"],.thx1 a[href*="send.monobank"]','Подякувати'],['#pwr>details>summary','Відкрили калькулятор'],['.up2','Нагору з підвалу']];
+  ['#add,#addq','Запам’ятали адресу'],['.abot','Нагадування в боті з відповіді'],['.achat','Чат сусідів з відповіді'],['.supw .supc','Чат сусідів: велика кнопка'],['.achan:not(.abot)','Канал з відповіді'],['.thxc a[href*="send.monobank"],.thx1 a[href*="send.monobank"]','Подякувати'],['#pwr>details>summary','Відкрили калькулятор'],['.up2','Нагору з підвалу']];
  document.addEventListener('click',e=>{const gc=window.goatcounter;if(!gc||!gc.count)return;for(const[sel,title]of EV){if(e.target.closest(sel)){
   try{gc.count({path:'click-'+title.toLowerCase().replace(/[^a-zа-яіїєґ0-9]+/gi,'-').replace(/^-|-$/g,''),title,event:true})}catch(_){}break}}},true);
 })();
@@ -4497,20 +4489,16 @@ function drawTgLinks(){const r=window.REP||{};const nm=u=>{const m=String(u||'')
    <span class="tgk-b">Відкрити у&nbsp;Facebook&nbsp;<span aria-hidden="true">→</span></span></a>`;
  const html=`<div class="tgk2">${chat}${chan}${vbr}${fbk}</div>`;
  document.querySelectorAll('.tgcom-slot').forEach(el=>{if(el.innerHTML!==html)el.innerHTML=html})}
-/* bottom bar «Чат сусідів · Підтримати»: appears after some scrolling, hides near the big donate block, ✕ hides it for 3 days */
-(function(){const f=document.getElementById('fab');if(!f)return;let off=0;try{off=+localStorage.getItem('gpv-fab-off')||0}catch(e){}
- if(Date.now()<off)return;let near=false;
- const thx=document.querySelector('main>.thx');if(thx&&'IntersectionObserver' in window)new IntersectionObserver(es=>{near=es[0].isIntersecting;upd()}).observe(thx);
- const big=()=>{try{return localStorage.getItem('gpv-big')==='1'}catch(e){return false}};
- let ly=scrollY,away=false;
- /* on a phone never over «Світло зараз» the weather picture with its button, the phone numbers or the rows of «Місто» */
- const allp=document.querySelector('.allp'),over=()=>allp&&allp.getBoundingClientRect().top<innerHeight-60||innerWidth<1000&&['citynow','wxwarn','phh','mstr'].some(i=>{let e=document.getElementById(i);if(i==='phh'&&e)e=e.parentNode;const b=e&&e.getBoundingClientRect();return b&&b.height&&b.bottom>innerHeight-100&&b.top<innerHeight});
- const upd=()=>{const y=scrollY,dy=y-ly;if(Math.abs(dy)>6){away=dy>0&&innerHeight+y<document.documentElement.scrollHeight-80;ly=y}   /* reading down: out of the way; a little up or the end of the page: back */
-  const show=y>1100&&!near&&!big();   /* big font (often older people): no bar over the text */f.hidden=!show;const aw=away||over();f.classList.toggle('away',show&&aw);document.body.classList.toggle('has-fab',show&&!aw)};
- addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
- f.querySelector('.fx').onclick=()=>{f.hidden=true;document.body.classList.remove('has-fab');try{localStorage.setItem('gpv-fab-off',Date.now()+3*864e5)}catch(e){};try{window.gcEvent&&gcEvent('fab-close')}catch(e){}};
- f.querySelector('.fc1').addEventListener('click',()=>{try{window.gcEvent&&gcEvent('fab-chat')}catch(e){}});
- f.querySelector('.fc2').addEventListener('click',()=>{try{window.gcEvent&&gcEvent('fab-donate')}catch(e){}})})();
+/* bottom bar «Підтримати · Чат сусідів»: once the big pair under the search is above the screen, it stays (01.01, the owner: it must not vanish),
+   so never over the search, the red plate or the address answer. Steps aside only for typing and while another «Підтримати» button is whole on the screen. ✕ hides it till tomorrow */
+(function(){const f=document.getElementById('fab'),hi=document.querySelector('#hi .supw');if(!f||!hi)return;let off=0;try{off=+localStorage.getItem('gpv-dock-off')||0}catch(e){}
+ if(Date.now()<off)return;let shut=false,tick=0;
+ const thx=document.querySelector('main>.thx'),same=()=>{if(!thx)return false;const t=thx.getBoundingClientRect();return t.bottom>0&&t.top<innerHeight&&[...thx.querySelectorAll('a[href*="send.monobank"]')].some(a=>{const b=a.getBoundingClientRect();return b.height>=40&&b.top>=0&&b.bottom<=innerHeight})};
+ const upd=()=>{tick=0;const ae=document.activeElement,typing=ae&&ae.matches('textarea,select,input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button])'),show=!shut&&!typing&&hi.getBoundingClientRect().bottom<0&&!same();if(f.hidden===show)f.hidden=!show;document.body.classList.toggle('has-fab',show)};
+ const ask=()=>{if(!tick)tick=requestAnimationFrame(upd)};addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);addEventListener('focusin',ask);addEventListener('focusout',ask);upd();
+ f.querySelector('.fx').onclick=()=>{shut=true;upd();try{const d=new Date();d.setHours(24,0,0,0);localStorage.setItem('gpv-dock-off',+d)}catch(e){};try{window.gcEvent&&gcEvent('fab-close')}catch(e){}};
+ f.querySelector('.supc').addEventListener('click',()=>{try{window.gcEvent&&gcEvent('fab-chat')}catch(e){}});
+ f.querySelector('.sup').addEventListener('click',()=>{try{window.gcEvent&&gcEvent('fab-donate')}catch(e){}})})();
 let FRESH_T=0;async function fresh(){if(Date.now()-FRESH_T<20000)return;FRESH_T=Date.now();   /* opening the page also fires «visible»: one load, not two */
   loadNews();loadAlert();loadReports();loadOwner();
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();
