@@ -124,14 +124,17 @@ def check(pw, url, label, **ctx):
 
     if pg.locator("#mistow").is_visible():      # «🏙️ Місто»: ten rows, each has a line and opens; the light stays above it
         rows = pg.locator("#mstr>details:visible")      # «Без опалення» hides itself in the warm months
-        lines = [x.strip() for x in pg.locator("#mstr>details:visible>summary small").all_inner_texts()]
+        few = rows.count() if pg.locator("#mstm").is_visible() else 8      # phone: eight main tiles, the others under «Ще … розділів»
+        if pg.locator("#mstm").is_visible():
+            pg.click("#mstm")
+        lines = [x.strip() for x in pg.locator("#mstr>details:visible>summary small").all_text_contents()]
         for i in range(rows.count()):
             if rows.nth(i).get_attribute("open") is None:      # not opened yet
                 rows.nth(i).locator("summary").first.click()
         pg.wait_for_timeout(150)
         full = all(len(x) > 10 for x in pg.locator("#mstr>details:visible>.mb").all_inner_texts())
         below = pg.evaluate("(()=>{const m=document.getElementById('mistow').getBoundingClientRect(),f=document.getElementById('fw').getBoundingClientRect();return m.top>f.bottom-1})()")
-        (ok if pg.locator("#mstr>details").count() >= 12 and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
+        (ok if pg.locator("#mstr>details").count() >= 12 and few == 8 and len(lines) > 12 and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
 
         if pg.evaluate("innerWidth<1000"):       # phone: the tile opens its block right here, a second tap closes it; no vague «Показати все»
             pg.click('#mstt [data-to="trk"]')
