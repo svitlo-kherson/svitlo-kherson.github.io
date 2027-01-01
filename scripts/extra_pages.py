@@ -9,7 +9,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 CSS = """
 .k-privacy{--c:#4a6a8a;--c2:#6b8fb3}.k-nema{--c:#b07a2a;--c2:#d39a44}
 main>p{margin:14px 0}main>ul{list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}main>ul li{margin:0;padding:14px;border-radius:18px;border:2px solid var(--line);background:var(--card)}
-.k-nema{padding:0}.k-nema main{min-height:calc(100vh - 512px);min-height:calc(100dvh - 512px);display:grid;align-content:center;width:100%;padding:18px 16px 22px}.k-nema main p{margin:0 0 14px}.k-nema main .btn{justify-self:center;min-height:58px;padding:8px 30px;font-size:21px}.k-nema main .m{margin:12px 0 0;font-size:17px;color:var(--mute)}
+.k-nema{padding:0}.k-nema main{min-height:calc(100vh - 512px);min-height:calc(100dvh - 512px);display:grid;align-content:center;width:100%;padding:18px 16px 22px}.k-nema main p{margin:0 0 14px}.k-nema main .unof{margin:24px 0 0;font-size:17px}.k-nema main .btn{justify-self:center;min-height:58px;padding:8px 30px;font-size:21px}.k-nema main .m{margin:12px 0 0;font-size:17px;color:var(--mute)}
 """
 JS_404 = """/* a wrong or old link: go to the main page, at once for an address, else in 7 seconds; a touch of the picture stops it; «/Ушакова-75» or «/Ушакова%2075» becomes a search for that address */
 (function(){var p='';try{p=decodeURIComponent(location.pathname.replace(/^\\/+|\\/+$/g,''))}catch(e){}
@@ -36,6 +36,7 @@ def page(css, theme, cls, title, head, h1, lead, body, scene, js, bar=True):
 <h1>{h1}</h1><p>{lead}</p></div>{look.SKYLINE}</header>
 <main>
 {body}
+{look.ABOUT}
 </main>
 {look.live(scene)}
 {look.BAR if bar else ""}

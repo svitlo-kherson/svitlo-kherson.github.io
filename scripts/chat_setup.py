@@ -126,8 +126,9 @@ CLOSE_V3 = ["talk", "meet", "school", "docs", "auto"]
 # 30.12: 18 topics → 8. The owner chose to delete the nine where people wrote 0–2 messages in 16 days; «Балачки» is only closed, its history stays
 GONE_V8 = ["help", "pets", "rent", "ride", "auto", "docs", "ideas", "school", "meet"]
 CHANNEL_NAME = "Світло Херсон · місто щодня"
-CHANNEL_ABOUT = ("Щоранку: світло, погода, транспорт. Увечері: коротко про місто, робота, корисні телефони.\n\n"
-                 "📅 Графік за адресою: svitlo-kherson.github.io\n💬 Чат сусідів: @svitlo_kherson_chat\n🤖 Немає світла? Напишіть: @svitlokherson_bot")
+CHANNEL_ABOUT = ("Щодня: світло, погода, транспорт, місто, робота.\n\n"
+                 "📅 Графік за адресою: svitlo-kherson.github.io\n💬 Чат: @svitlo_kherson_chat\n🤖 Немає світла? @svitlokherson_bot\n\n"
+                 "ℹ️ Неофіційний канал. Ми не ХМВА і не Херсонобленерго. Дані — з їхніх відкритих джерел.")
 CLOSE_NOTE = ("🔒 <b>Тему закрито, щоб усе було в одному місці.</b>\n\n"
               "Пишіть, будь ласка, у «💬 Загальне» — там вас побачать більше сусідів. Бот і там підкаже телефони й відповість 💛")
 
@@ -392,6 +393,12 @@ def main():
         a = same(call("setChatTitle", chat_id=ch, title=CHANNEL_NAME))
         b = same(call("setChatDescription", chat_id=ch, description=CHANNEL_ABOUT))
         done["channel_v1"] = bool(a and b)
+        save()
+    if not done.get("channel_v2"):
+        # 01.01.2027: the channel says it is not official (the owner's yes)
+        r = call("setChatDescription", chat_id="@" + links["channel"].rstrip("/").split("/")[-1], description=CHANNEL_ABOUT)
+        print("channel_v2: опис каналу", "оновлено" if r.get("ok") else r.get("description"))
+        done["channel_v2"] = bool(r.get("ok") or "not modified" in str(r.get("description")).lower())
         save()
     # members: may write, send photos and videos, invite; may NOT send voice/audio/round videos/files (spam, other people's
     # recordings, wartime safety), create topics, pin, change the chat, send polls or link previews
