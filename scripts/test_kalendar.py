@@ -40,6 +40,9 @@ except FileNotFoundError:
 links = json.loads((k.ROOT / "scripts" / "links.json").read_text(encoding="utf-8"))
 p = k.page(datetime.date(2027, 3, 21), d, links)
 assert 'class="leaf su"' in p and "березень 2027" in p and p.count('class="crop"') == len(t["c"]) and "notranslate" in p and k.look.BAR in p
+for x in ("vd", "vm", "vy", "v2", "vg"):
+    assert f'id="{x}"' in p, x
+assert 'href="#vichnyi"' in p and 'id="vichnyi"' in p
 for i in range(1, 13):
     assert (k.ROOT / "img" / "kal" / f"{i}.jpg").exists(), i
 assert "<!--STORY-->" in (k.ROOT / "index.html").read_text(encoding="utf-8") and "kalendar" in (k.ROOT / "sw.js").read_text(encoding="utf-8")
