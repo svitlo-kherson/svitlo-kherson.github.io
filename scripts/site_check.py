@@ -108,7 +108,7 @@ def check(pw, url, label, **ctx):
         pg.click(".go")
         pg.wait_for_timeout(500)
         t = pg.inner_text("#ans") if pg.locator("#ans").count() else ""
-        good = must.lower() in t.lower() and (must.startswith("немає") or pg.locator("#ans .now").count() == 1)
+        good = must.lower() in t.lower() and (must.startswith(("немає", "вгадувати")) or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
 
     # «Світло зараз» — a street: six houses in one row, every підчерга is one tile with one word; a tap shows its card with the neighbours' counts, the link opens the queue
