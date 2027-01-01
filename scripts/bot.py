@@ -955,6 +955,13 @@ def ab_head(sub, head):
             ("" if "48-06-20" in rest else "\n📞 Немає світла: 1549 або (0552) 48-06-20"))
 
 
+def status_full(sub, now=None):
+    """The whole answer unfolded. During an accident it must not say «Зараз світло є» either (01.01, «5.2 коли відключать»)."""
+    first, _, rest = status_text(sub, now).partition("\n")
+    head, sep, tail = rest.partition("\n\n")
+    return first + "\n" + ab_head(sub, head) + sep + tail
+
+
 def saved_facts():
     """The facts as the last loop wrote them to reports.json (the same the site shows)."""
     try:
@@ -3298,7 +3305,7 @@ def auto_reply(st, msg, chat, uid, text):
                     "або аварія: Херсонобленерго (0552) 48-06-20." if k[0] == "maybe" else
                     "за графіком зараз <b>має бути світло</b>. Якщо його немає — це, мабуть, аварія: "
                     "Херсонобленерго (0552) 48-06-20. Натисніть «🔌 Немає світла» — сусіди побачать."))
-            parts.append(status_text(sb))
+            parts.append(status_full(sb))
         api("sendMessage", chat_id=chat, text="\n\n".join(parts), reply_markup=feedback.add(kind, status_kb(mine[0])))
         return True, None
     if kind == "transport":
@@ -5238,6 +5245,11 @@ def city_chat_text(st, now=None):
             + "Повніше — у закріпленому повідомленні вгорі теми «Світло».")
 
 
+# 01.01: «5,2 коли відключать» asks when light goes off, not when it comes back
+WHEN_OFF_Q = re.compile(r"(?<!\w)(?:коли|когда|(?:о\s+котрій|во\s+сколько|в\s+скільки))\s+(?:[\w.,]+\s+){0,4}?(?:від?ключать|від?ключатимуть|вимкнуть|вимикатимуть|вирублять|отключат|отключать|выключат|выключать|вырубят|"
+                        r"не\s+буде|не\s+будет|(?:буде|будет|наступне|следующее)\s+(?:відключ|вимкн|отключ|выключ)\w*)(?!\w)", re.I)
+
+
 def sub_line(st, sb, text=""):
     """The answer about one підчерга when nobody reported anything. 30.12: «6.2 має бути світло» to people asking «де світло 6.2?»
     while 30 neighbours wrote «немає» made them angry — say what the neighbours write and who knows more."""
@@ -5250,6 +5262,12 @@ def sub_line(st, sb, text=""):
     w = why_dark(sb, st=st)
     if w[0] == "early" and (n > there or re.search(r"раніше|раньше", text, re.I)):
         return why_text(w).rstrip(".")
+    if WHEN_OFF_Q.search(text) and n <= there and w[0] in ("", "official", "early"):
+        if w[0] != "official":
+            return sched_line(sb)
+        nxt = f"ХМВА оголосила наступне відключення о <b>{k[1]}</b>" if k[0] == "on" and k[2] == "ann" else f"за графіком наступне можливе о <b>{k[1]}</b>" if k[0] == "on" and k[1] else \
+            f"за графіком можуть вимкнути до <b>{k[2]}</b>" if k[0] == "maybe" else "наступного відключення не оголошували"
+        return f"{nxt}. Але зараз <b>аварійні відключення в Херсоні</b>, графік може не діяти (офіційне повідомлення {ab_when(AB_NOW)})"
     if w[0] == "official" and (n > there or WHERE_Q.search(text)):
         return why_text(w).rstrip(".")
     if n >= 2 and n > there and w[0] in ("late", "after"):       # 31.12, 21:08: «схоже на аварію» eight minutes after the end
