@@ -252,8 +252,9 @@ def page(d, dat, links):
 <style>
 {misto.CSS}{CSS}</style>
 </head>
-<body class="k-kalendar">
-<header><div>{look.HOME}
+<body class="k-kalendar wide">
+{look.top('kalendar')}
+<header><div>
 <h1>{NAME}</h1><p>Щодня новий листок: поради для дому, городу й побуту.</p></div>{look.SKYLINE}</header>
 <main>
 <div class="kn" data-k2 hidden><button type="button">‹ Назад</button><button type="button">Сьогодні</button><button type="button">Далі ›</button></div>

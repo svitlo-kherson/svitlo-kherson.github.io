@@ -39,7 +39,7 @@ CSS = """:root{color-scheme:light dark;--bg:#fff;--ink:#141519;--mute:#4f535b;--
 *{box-sizing:border-box}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
 header{background:#141519;color:#f6f4ec;padding:20px 16px 26px}header>div,main{max-width:860px;margin:0 auto}
-header a.back{color:#ffd21f;display:inline-block;padding:10px 0}
+a.back{color:#ffd21f;display:inline-block;padding:10px 0}
 h1{font-size:clamp(30px,7vw,44px);line-height:1.15;margin:8px 0}header p{margin:0;max-width:34em}
 main{padding:8px 16px 48px}
 nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}
@@ -60,7 +60,7 @@ a{color:var(--link)}:focus-visible{outline:3px solid #ffd21f;outline-offset:3px}
 /* the look of the main page: everything in the middle, bordered cards, points as even boxes, every action a button */
 header,main{text-align:center}h1,h2,h3,p,li,.job b,.tl b,.tl small{text-wrap:balance}header p{margin-inline:auto}
 .old{margin:14px 0 0!important}
-header a.back{padding:10px 18px;border:2px solid #ffd21f;border-radius:14px;text-decoration:none;font-weight:700;font-size:17px;line-height:1.3}
+a.back{padding:10px 18px;border:2px solid #ffd21f;border-radius:14px;text-decoration:none;font-weight:700;font-size:17px;line-height:1.3}
 nav:not(.city){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav:not(.city) a{justify-content:center;padding:8px;font-size:17px;line-height:1.25;background:none}
 nav:not(.city) a:last-child:nth-child(odd){grid-column:1/-1}@media(min-width:620px){nav:not(.city){display:flex;justify-content:center}nav:not(.city) a{padding:8px 18px}}
 h2{font-size:26px;margin-top:36px}h3{font-size:21px}article{border:2px solid var(--line);padding:16px 14px}
@@ -233,8 +233,9 @@ def archive(d, today):
 <style>
 {CSS}{CSS_P}{quiz.CSS}</style>
 </head>
-<body class="k-arkhiv">
-<header><div>{look.HOME}
+<body class="k-arkhiv full">
+{look.top('misto')}
+<header><div>
 <h1>Історії та загадки Херсона</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
 <main>
 <nav aria-label="Розділи"><a href="misto.html">Нові історії</a>{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
@@ -256,7 +257,7 @@ def page(d, links, today):
     nav = "".join(f'<a class="box" href="#{i}"><span class="ico">{h.split(" ")[0]}</span><b>{E(n)}</b><small>{len(out[k])}</small></a>' for i, h, _, k, n in parts)
     more = lambda i, k: f'<p class="old"><a class="btn" href="misto-arkhiv.html#{i}">Показати старіші</a></p>\n' if len(out[k]) > SHOW else ""  # noqa: E731
     rnd = f'<p data-js hidden><button type="button" class="btn" id="rnd" data-n="{[n + 1 for n in out["city"]]}">Випадкова історія</button></p>\n'
-    body = today_block(today) + quiz.block() + f'\n<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else rnd if i == "istorii" else "") +
+    body = today_block(today) + look.intro("misto", quiz.block()) + f'\n<h2>Що почитати?</h2><p>Виберіть розділ.</p><nav class="tabs n{len(parts)}" aria-label="Розділи">{nav}</nav>\n' + "\n".join(f'<section class="tab"><h2 id="{i}">{h}</h2><p>{E(p)}</p>\n' + (TIPS if i == "dim" else rnd if i == "istorii" else "") +
                                           "\n".join(card(f"{k}-{n + 1}", d[k][n], pic(k, n)) for n in out[k][:SHOW]) + "\n" + more(i, k) + "</section>" for i, h, p, k, _ in parts)
     desc = "Історії Херсона, загадки для дітей і дорослих, ігри без світла та поради, як не попастися шахраям. Безкоштовно, без реклами."
     return look.line(f"""<!DOCTYPE html>
@@ -275,8 +276,9 @@ def page(d, links, today):
 <style>
 {CSS}{CSS_M}{CSS_P}{quiz.CSS}</style>
 </head>
-<body class="k-misto">
-<header><div>{look.HOME}
+<body class="k-misto full">
+{look.top('misto')}
+<header><div>
 <h1>Наш Херсон</h1><p>Історії міста, загадки, ігри й поради для дому. Читайте разом із дітьми та батьками.</p></div>{look.SKYLINE}</header>
 <main>
 {body}
