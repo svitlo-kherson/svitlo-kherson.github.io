@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""voda.html, transport.html, robota.html, telefony.html, vyplaty.html, oholoshennia.html, retsepty.html, taryfy.html, teplo.html, haz.html — a page of its own for each city question people type into Google.
+"""voda.html, transport.html, robota.html, telefony.html, vyplaty.html, oholoshennia.html, retsepty.html, taryfy.html, teplo.html, haz.html, svitlo.html, lift.html — a page of its own for each city question people type into Google.
 
 Made from news.json (water, transport, vacancies), from the phone lists of index.html (one place to correct a number) and from
 notices.json (what the owner has approved in the bot, see notices.py) and city_aid.json (payments and documents: official sources only, each with a link and the day it was checked). save.sh runs this before every
@@ -59,6 +59,8 @@ CSS_OF = {
     "taryfy": tariffs.CSS,
     "teplo": homehelp.CSS,
     "haz": homehelp.CSS,
+    "svitlo": homehelp.CSS,
+    "lift": homehelp.CSS,
 }
 JS_OF = {
     "voda": homehelp.JS + """(function(){var p=2,d=3,B='<svg viewBox="0 0 30 58"><path d="M11 9h8v5c5 2 8 5 8 10v28a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V24c0-5 3-8 8-10z" fill="#4aa3e8" fill-opacity=".55" stroke="#4aa3e8" stroke-width="2"/><path d="M4 28h22v23a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d8fe0"/><rect x="9" y="3" width="12" height="6" rx="2" fill="#1f6fb8"/></svg>',$=function(i){return document.getElementById(i)},w=function(n,a,b,c){var x=n%100,y=n%10;return x>10&&x<20?c:y==1?a:y>1&&y<5?b:c};
@@ -92,6 +94,8 @@ if(f.value)f.oninput()})();""",
     "taryfy": tariffs.js(),
     "teplo": homehelp.JS,
     "haz": homehelp.JS,
+    "svitlo": homehelp.JS,
+    "lift": homehelp.JS,
 }
 # the only script: a page opened from memory says so, and a page left open is loaded again when the person comes back to it
 JS = """(function(){var d=document.body.dataset.day,t=Date.now(),k=function(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv'}).format(new Date())};
@@ -167,9 +171,9 @@ def voda(nj, today, ph):
     else:
         top = '<article class="lead"><b class="big">Немає води?</b><p>Телефонуйте у водоканал: там знають, що сталося і коли дадуть воду.</p></article>'
     heat = latest(nj, "heat")
-    return top + f"""
+    return top + homehelp.toc(("#shcho", "Що робити"), ("#nomery", "Телефони"), ("#pokaznyky", "Показники"), ("#zapas", "Скільки запасти"), ("taryfy.html", "Ціна")) + f"""
 {homehelp.water(ph)}
-<h2>Телефони водоканалу</h2><p>Натисніть на номер, і телефон сам його набере.</p>
+<h2 id="nomery">Телефони водоканалу</h2><p>Натисніть на номер, і телефон сам його набере.</p>
 <article>{rows(ph["city"], "Водоканал")}{"".join(tel(n, "показники й рахунки, щодня 8:00–17:00", t, v) for n, _, t, v in ph["pg1"] if n.startswith("Водоканал"))}</article>
 <h2 id="zapas">Скільки води запасти?</h2><p>3 літри питної води на людину на день.</p>
 <article><div id="calc" data-js hidden><div class="stp"><span>Людей</span><button type="button" data-k="p" data-n="-1" aria-label="Менше людей">−</button><output id="wp">2</output><button type="button" data-k="p" data-n="1" aria-label="Більше людей">+</button></div>
@@ -383,6 +387,14 @@ def haz(nj, today, ph):
     return homehelp.gas(nj, today, ph)
 
 
+def svitlo(nj, today, ph):
+    return homehelp.light(ph)
+
+
+def lift(nj, today, ph):
+    return homehelp.lift(ph)
+
+
 def teplo(nj, today, ph):
     heat = latest(nj, "heat")
     return (post_card(heat, "Новина про тепло") if heat else "") + cold.body(today, ph)
@@ -398,6 +410,12 @@ RULES = """
 """ + tiles([("💸", "Не платіть наперед", "незнайомим людям"), ("🔐", "Коди нікому", "код із SMS, CVV і PIN картки"), ("🏠", "Адресу не пишіть", "називайте лише тому, з ким домовилися"), ("🚩", "Щось не так?", "Натисніть «Відповісти через бота», там є «Поскаржитися»")], "g2 w4")
 
 HEAD = {
+    "svitlo": ("Немає світла в Херсоні: куди дзвонити, обірваний провід, напруга", "Світло: що робити",
+               "Немає світла в будинку чи тільки у вас, скаче напруга, обірваний провід, як передати показники в Херсоні. Прості кроки й телефони.",
+               "Немає світла, блимає, обірваний провід: кроки й телефони."),
+    "lift": ("Застрягли в ліфті в Херсоні: що робити й куди дзвонити", "Ліфт",
+             "Застрягли в ліфті в Херсоні, хтось кличе на допомогу або ліфт не працює: прості кроки й телефони.",
+             "Застрягли або ліфт стоїть: що робити й куди дзвонити."),
     "haz": ("Газ у Херсоні: запах газу, немає газу, показники, телефони", "Газ у Херсоні",
             "Запах газу, немає газу, зламалася плита, як передати показники в Херсоні. Кроки й телефони Херсонгазу, аварійна 104. З офіційних джерел.",
             "Запах газу, немає газу, показники: що робити й куди дзвонити."),
