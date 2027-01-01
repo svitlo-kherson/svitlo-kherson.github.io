@@ -103,7 +103,7 @@ def check(pw, url, label, **ctx):
     (ok if cards == nq else bad)(f"розклад усіх черг: {cards} карток з {nq}")
     one = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),o=document.getElementById('one');return [o.innerText.trim(),r('#one').bottom<=r('#st').top,!r('#newsw').height||r('#nowc').bottom<=r('#newsw').top+1||innerWidth>=1000,r('#nowc').bottom<=r('#mistow').top+1]})()")
     (ok if all(one[1:]) and (one[0] or pg.evaluate("document.documentElement.classList.contains('accon')")) else bad)(f"спершу світло: відповідь, пошук, будинки, місто ({one[0][:60]!r})")
-    hi = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),h=r('#hi .hc2');return h.height>30&&h.top>=r('.go').bottom&&(innerWidth>=1000||h.bottom<=r('#nowc').top+14)})()")
+    hi = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),h=r('#hi .sup');return h.height>30&&h.top>=r('.go').bottom&&(innerWidth>=1000||h.bottom<=r('#nowc').top+14)})()")
     (ok if hi else bad)("«Підтримати» одразу під пошуком, перед будинками")
     wish = pg.inner_text("#wish").strip()
     (ok if wish else bad)("побажання в шапці")
@@ -121,12 +121,13 @@ def check(pw, url, label, **ctx):
                     # real streets the file does not have: never another street's hours («Ігоря Шпака» was answered with «Ігоря Сікорського»)
                     ("Ігоря Шпака 5", "немає в нинішньому графіку"), ("Привокзальна 5", "немає в нинішньому графіку"),
                     ("Дорофєєва 5", "немає в нинішньому графіку"), ("Молочна балка 5", "немає в нинішньому графіку"),
-                    ("Бородіна 5", "немає в нинішньому графіку"), ("Михайла Драгоманова 5", "немає у списку")]:
+                    ("Бородіна 5", "немає в нинішньому графіку"), ("Михайла Драгоманова 5", "немає у списку"),
+                    ("Кольцова 51", "вгадувати не будемо")]:
         pg.fill("#st", q)
         pg.click(".go")
         pg.wait_for_timeout(500)
         t = pg.inner_text("#ans") if pg.locator("#ans").count() else ""
-        good = must.lower() in t.lower() and (must.startswith("немає") or pg.locator("#ans .now").count() == 1)
+        good = must.lower() in t.lower() and (must.startswith(("немає", "вгадувати")) or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
         if q == "Ушакова 75":                             # both thank-you rows (each phone has one of them, and none while the light is off): the words stay inside the button (01.01: the blue one was cut)
             cut = pg.evaluate("""(()=>{const d=document.querySelector('#ans .dnl');const s=document.createElement('div');s.className='dnl dnl-s';s.innerHTML='<div class="dnl-b one"><a href="#">❤️ Подякувати 20&nbsp;₴</a></div>';document.querySelector('#ans .big').append(s);
