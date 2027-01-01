@@ -76,12 +76,12 @@ def private(text):
 
 many = {"sb": {}, "grp": {}, "reports": [{"u": f"a{i}", "s": "6.2", "off": True, "t": now - 60} for i in range(5)]}
 _, a = chat("Где свет 6.2?", st=many)
-if len(a) != 1 or "5 сусідів" not in a[0] or "має бути світло" in a[0] or "1549" not in a[0]:
+if len(a) != 1 or "багато сусідів" not in a[0] or "має бути світло" in a[0] or "1549" not in a[0]:
     bad.append(("where is the light, neighbours wrote «немає»", a))
 if [r for r in many["reports"] if r["u"] == bot.who(5)]:
     bad.append("a question became a report")
 _, a = chat("Напишіть будь ласка де зараз є світло!", st={"sb": {}, "grp": {}, "reports": list(many["reports"])})
-if len(a) != 1 or "Прикро" in a[0] or "6.2 (5)" not in a[0]:
+if len(a) != 1 or "Прикро" in a[0] or "немає: 6.2\n" not in a[0]:
     bad.append(("the whole city", a))
 # «вода» topic: «1.1 немає» there is about water; the general talk: about light
 if chat("6.2 немає", thread=1816)[0]["reports"] or not chat("6.2 немає", thread=None)[0]["reports"] or not chat("5.3 дали", thread=16)[0]["reports"]:

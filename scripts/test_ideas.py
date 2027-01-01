@@ -18,8 +18,8 @@ bot.handle_group({"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 5, 
 to_owner = [k for m, k in sent if m == "sendMessage" and k.get("chat_id") == 999]
 if not to_owner or "Залаегерсег" not in to_owner[0]["text"] or "/4000/77" not in to_owner[0]["text"]:
     bad.append(("to the owner with a link", to_owner))
-if not any(m == "setMessageReaction" for m, k in sent):
-    bad.append(("a 👍 for the person", [m for m, _ in sent]))
+if not any(m == "deleteMessage" for m, k in sent) or "12" in sent[-1][1].get("text", ""):
+    bad.append(("the address goes after the owner has it", [m for m, _ in sent]))
 sent.clear()
 bot.handle_group({"chat": {"id": -100, "type": "supergroup"}, "from": {"id": 6, "first_name": "Іван"}, "message_id": 78,
                   "message_thread_id": 8, "text": "Перекопська 20 немає світла"}, st)
