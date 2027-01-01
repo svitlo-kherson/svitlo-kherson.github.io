@@ -117,7 +117,6 @@ LINE = {
 
 def line(page):
     """Line icons (Lucide, ISC license) instead of the coloured emoji in the tiles of a finished page."""
-    import re
     svg = lambda m: m.group(1) + (f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{LINE[k]}</svg>' if (k := m.group(2).replace("\ufe0f", "")) in LINE else m.group(2)) + "</span>"  # noqa: E731
     return re.sub(r'(<span class="(?:ico|ico th|e)">)([^<]+)</span>', svg, page)
 
@@ -132,8 +131,8 @@ def pic(k):
 
 
 def nav(cur=""):
-    return '<nav class="city" aria-label="Місто">' + "".join(
-        f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f">{pic(k)}{n}</a>" for k, n in MENU) + f'<a class="k-palne" href="taryfy.html#palne">{pic("palne")}Пальне</a></nav>'      # 15 tiles: five full rows of three
+    return '<nav class="city" aria-label="Місто"><a class="k-cherha" href="cherha/">' + pic("cherha") + "Черги</a>" + "".join(
+        f'<a class="k-{k}" href="{k}.html"' + (' aria-current="page"' if k == cur else "") + f">{pic(k)}{n}</a>" for k, n in MENU) + f'<a class="k-palne" href="taryfy.html#palne">{pic("palne")}Пальне</a></nav>'      # 16 with «Черги»: 2 × 8 on a phone, 4 × 4 on a computer
 
 
 # the header of every page: img/skyline-{n,d}.svg (scripts/skyline.js), the same houses as on the main page
@@ -208,6 +207,12 @@ main>h2:not(.x)::before,main section:not(.try)>h2::before,.try>h2::before{conten
 """
 # 01.01, the owner («Чого так некрасиво», «приведи к одному виду»): every page has the ground of the main page, pale blue or dark blue,
 # and the same cards; the colour of the section stays in its first card, the icons and the thin lines
+# 01.01, the owner: «должно быть парное количество и отцентрировано»: no row with a single thing left, the words in the middle
+CSS += """html body nav.city:not(.x):not(.y){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html body nav.city a{grid-column:auto!important;flex-direction:row!important;gap:9px!important;min-height:64px!important;padding:6px 8px!important;font-size:16px!important}html body nav.city i{width:42px!important;height:42px!important}
+@media(min-width:620px){html body nav.city:not(.x):not(.y){grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:380px){html.big body nav.city a{font-size:13.5px!important;gap:5px!important;padding:5px 3px!important}html.big body nav.city i{width:32px!important;height:32px!important}}
+@media(max-width:619px){.chips{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}.chips>.chip{width:auto;justify-content:center;text-align:center}.chips>:first-child:nth-last-child(odd){grid-column:1/-1}}
+ol.stp1 li,.msg p{text-align:center}@media(max-width:420px){.big .st3{grid-auto-flow:row!important;grid-template-columns:minmax(0,1fr)!important}}.rs{display:flex!important;flex-wrap:wrap;justify-content:center}
+"""
 ONE = (":is(.g2,.g3):not(.tar)>.box:not([aria-pressed=true]),.fold,.chip:not([aria-pressed=true]),article.j,main article:not(.lead):not(.note),main .toc>a,#mine,nav.city a:not([aria-current])")
 CSS += ":root{--page:#f1f6fd;--box:#fff;--edge:45%}:root[data-theme=dark]{--page:#0c1018;--box:#1b2535;--edge:38%}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0c1018;--box:#1b2535;--edge:38%}}\n" + \
     "body{background:var(--page)}" + ONE + "{background:var(--box);border-color:color-mix(in srgb,var(--c2) var(--edge),var(--line))}\n"
@@ -217,7 +222,7 @@ BAR = ('<div class="bar" id="bar"><a href="./"><svg class="ic" viewBox="0 0 24 2
 # a filled yellow button at the top of every page (31.12, the owner: the white outline did not look like a button)
 HOME = '<a class="back" href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg>На головну</a>'
 # 01.01.2027: at the bottom of every page, so that nobody takes the site for an official one; the whole text is «Про сайт» on the main page
-ABOUT = '<p class="unof">Це неофіційний сайт. Ми не ХМВА і не Херсонобленерго. Графік і оголошення беремо з їхніх відкритих джерел. <a href="./#pro-sait">Про сайт</a></p>'
+ABOUT = '<p class="unof">Це неофіційний сайт, його робить один Херсонець у вільний час. Це не ХМВА і не Херсонобленерго. Графік і оголошення беремо з їхніх відкритих джерел. <a href="./#pro-sait">Про сайт</a></p>'
 BASE_JS = """(function(){var B=document.getElementById('bar'),bs=function(){B.classList.toggle('h',scrollY<400)};if(B){addEventListener('scroll',bs,{passive:true});bs();B.querySelector('.up').onclick=function(e){e.preventDefault();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
 var h=document.querySelector('header');if(h&&'IntersectionObserver'in window)new IntersectionObserver(function(e){h.classList.toggle('off',!e[0].isIntersecting)}).observe(h);
 document.querySelectorAll('[data-js]').forEach(function(e){e.hidden=false});
@@ -243,7 +248,6 @@ INTRO = {"telefony": ("Натисніть на номер", "Телефон на
 
 def intro(key, body):
     """The cover and the first card of the page as one block: the picture above on a phone, beside on a computer"""
-    import re
     cov = f'<div class="cov" aria-hidden="true" style="--d:url(img/p/{key}.svg);--n:url(img/p/{key}-n.svg)"></div>'
     m = re.match(r'\s*(<article class="lead(?: hot| bad)?">.*?</article>)', body, re.S)
     if m:

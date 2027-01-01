@@ -270,7 +270,7 @@ def page(d, dat, links):
 <article><h3>Дати приблизні</h3><p>Весна щороку інша, тому дивіться на тепло землі й прогноз на ніч. Приморозок біля землі на півдні буває ще на початку травня.</p><p>Сівба за місяцем — народна традиція, наука її не підтверджує. Копайте лише там, де безпечно: побачили підозрілий предмет, не чіпайте й телефонуйте 101 або 102.</p></article>
 {look.nav("kalendar")}
 <section class="end"><h2>Маєте свою пораду?</h2><p>Поділіться нею в <a href="{E(links["chat"])}">чаті сусідів</a>.</p>
-<div class="btns"><a class="btn" href="{E(links["channel"])}">Telegram</a><a class="btn" href="{E(links["viber"])}">Viber</a><a class="btn" href="misto.html">Історії Херсона</a></div>
+<div class="btns"><a class="btn" href="{E(links["channel"])}">Telegram</a><a class="btn" href="{E(links["viber"])}">Viber</a><a class="btn" href="{E(links["facebook"])}">Facebook</a><a class="btn" href="misto.html">Історії</a></div>
 <p>Сайт безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p>
 {look.ABOUT}</section>
 </main>

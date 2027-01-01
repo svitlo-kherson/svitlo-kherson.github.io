@@ -136,7 +136,7 @@ def check(pw, url, label, **ctx):
         pg.wait_for_timeout(150)
         full = all(len(x) > 10 for x in pg.locator("#mstr>details:visible>.mb").all_inner_texts())
         below = pg.evaluate("(()=>{const m=document.getElementById('mistow').getBoundingClientRect(),f=document.getElementById('fw').getBoundingClientRect();return m.top>f.bottom-1})()")
-        (ok if pg.locator("#mstr>details").count() >= 12 and few == 8 and len(lines) > 12 and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').is_visible() else bad)("розділ «Місто»")
+        (ok if pg.locator("#mstr>details").count() >= 12 and few == 8 and len(lines) > 12 and all(lines) and full and below and pg.locator('#mstr a[href="tel:103"]').first.is_visible() else bad)("розділ «Місто»")
 
         if pg.evaluate("innerWidth<1000"):       # phone: the tile opens its block right here, a second tap closes it; no vague «Показати все»
             pg.click('#mstt [data-to="trk"]')

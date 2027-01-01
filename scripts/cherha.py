@@ -25,20 +25,19 @@ SKIP = re.compile(r"військов|гараж№", re.I)
 
 CSS = city_pages.CSS + look.CSS + """
 .k-svitlo .lead{background:linear-gradient(135deg,#6b4500,#8a5a00)}
-.dayl{display:grid;gap:8px;margin:14px 0;padding:0;list-style:none}@media(min-width:620px){.dayl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dayl{display:grid;gap:8px;margin:14px 0;padding:0;list-style:none}
 .dayl li{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;padding:8px 12px;border-radius:16px;font-size:20px;line-height:1.25}.dayl b{font-size:23px;white-space:nowrap}
 .dayl .n{background:#23272f;color:#fff}.dayl .y{background:#ffe08a;color:#141519}
 .st{list-style:none;margin:12px 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .st li{padding:7px 12px;border-radius:12px;background:var(--box);border:1px solid var(--line);line-height:1.35;font-size:17px;overflow-wrap:anywhere}
-.subs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.subs a{display:grid;place-items:center;min-height:56px;padding:4px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;font-weight:700;text-decoration:none}.subs a:last-child{grid-column:auto!important}.subs a[aria-current]{background:#8a5a00;border-color:#8a5a00;color:#fff}
-.subs{display:grid;gap:8px;margin:12px 0}.go{display:flex;justify-content:center;margin:14px 0}.go .btn{min-height:58px;padding:8px 22px;font-size:20px;justify-content:center;text-align:center;line-height:1.25}
+.go{display:flex;justify-content:center;margin:14px 0}.go .btn{min-height:58px;padding:8px 22px;font-size:20px;justify-content:center;text-align:center;line-height:1.25}
 @media(max-width:699px){header h1{font-size:25px!important;margin-top:0!important}header p{font-size:17px!important}header .skl{zoom:.62;margin:6px -27px 0}header .skl :is(.say,.hsay){display:none!important}main{padding-top:4px!important}#nowq{margin-top:8px!important}.q6{margin-top:8px!important}main>h2:first-child::before{display:none!important}}
 .q6{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}@media(min-width:800px){.q6{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.s18 a,.subs a:not([aria-current]){background:var(--box)!important}.q6 a{display:flex;flex-direction:column;align-items:center;padding:7px 4px 8px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;text-align:center;line-height:1.3}
+.s18 a{background:var(--box)}.s18 a[aria-current]{background:#8a5a00;border-color:#8a5a00;color:#fff}.q6 a{display:flex;flex-direction:column;align-items:center;padding:7px 4px 8px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;text-align:center;line-height:1.3}
 .q6 h3{margin:0;font-size:21px}.q6 em{display:block;font-style:normal;font-weight:800;font-size:18px;min-height:1.3em;white-space:nowrap}@media(max-width:340px){.q6 em{font-size:17px}}.q6 b{font-size:18px;white-space:nowrap}
 .q6 small{font-size:16px;line-height:1.2;white-space:nowrap}.q6 .on{background:#ffe08a;border-color:#ffe08a;color:#141519}.q6 .may{background:#ffb66b;border-color:#ffb66b;color:#2b1400}.q6 .off{background:#a3261c;border-color:#a3261c;color:#fff}
 #nowq{text-align:center;font-size:19px;font-weight:700;margin:14px 0 0}#nowq:empty{display:none}.same{text-align:center;margin:0 0 14px;color:var(--mute)}
-.dayl .cur{outline:4px solid #2d8fe0;outline-offset:2px}.dayl .n.cur.sure{background:#a3261c}.dayl li{flex-wrap:wrap;gap:0 12px}@media(max-width:619px){.dayl{grid-template-columns:minmax(0,1fr)}}.dayl .cur::before{content:"Зараз";font-weight:800}
+.dayl .cur{outline:4px solid #2d8fe0;outline-offset:2px}.dayl .n.cur.sure{background:#a3261c}.dayl li{flex-wrap:wrap;gap:0 12px}.dayl{grid-template-columns:minmax(0,1fr);max-width:560px;margin-inline:auto}.dayl .cur::before{content:"Зараз";font-weight:800}
 .s18{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px;margin:12px 0}.s18 a{display:grid;place-items:center;min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:19px;font-weight:700;text-decoration:none}
 """
 
@@ -137,9 +136,10 @@ def page(url, title, h1, desc, sub, body):
 """)
 
 
-def chooser(subs, cur=""):
-    return '<nav class="subs" aria-label="Підчерги">' + "".join(
-        f'<a href="cherha/{s.replace(".", "-")}.html"' + (' aria-current="page"' if s == cur else "") + f">{s}</a>" for s in subs) + "</nav>"
+def table(subs, cur=""):
+    """6 × 3, by rows 1.1 2.1 … 6.1 as on the houses of the main page; the order in the code stays 1.1, 1.2 …"""
+    return '<div class="s18" role="navigation" aria-label="Підчерги">' + "".join(
+        f'<a href="cherha/{s.replace(".", "-")}.html" style="grid-column:{s[0]};grid-row:{s[2]}"' + (' aria-current="page"' if s == cur else "") + f">{s}</a>" for s in subs) + "</div>"
 
 
 NOTE = ("<article><h3>Час може змінитися</h3><p>Буває, що світло вимикають в інший час: через аварію чи за оголошенням міської адміністрації. "
@@ -197,12 +197,10 @@ def build(data):
 {NOTE}
 {lists}<article><h3>Немає вашої вулиці?</h3><p>Напишіть адресу на головній, і сайт покаже вашу підчергу.</p><p class="go"><a class="btn" href="./">Знайти за адресою</a></p></article>
 <h2>Інші підчерги</h2>
-{chooser(ids, sid)}
+{table(ids, sid)}
 <script>{NOW_JS}</script>""")
     cards = "".join(f'<a href="./?q={q["q"]}" data-q="{q["q"]}" data-t="{",".join(hours(q["times"]))}"><h3>Черга {q["q"]}</h3><em></em><small>Без світла:</small>'
                     + "".join(f"<b>{x}</b>" for x in hours(q["times"])) + "</a>\n" for q in data["queues"])
-    # by rows: 1.1 2.1 … 6.1 under the houses of the main page; the order in the code stays 1.1, 1.2 …
-    grid = "".join(f'<a href="cherha/{s.replace(".", "-")}.html" style="grid-column:{s[0]};grid-row:{s[2]}">{s}</a>' for s in ids)
     out["index.html"] = page(
         f"{misto.SITE}cherha/", "Черги відключень світла в Херсоні: години всіх підчерг", "Черги відключень світла",
         "Графік відключень світла в Херсоні за чергами: години для кожної черги й підчерги, список вулиць і будинків. Не знаєте свою підчергу? Знайдіть за адресою.",
@@ -213,7 +211,7 @@ def build(data):
 <p class="same">Години однакові щодня</p>
 <article><h3>Не знаєте свою чергу?</h3><p>Напишіть вулицю й будинок.</p><p class="go"><a class="btn" href="./">Знайти за адресою</a></p></article>
 <h2>Вулиці</h2><p>Натисніть свій номер</p>
-<div class="s18" role="navigation" aria-label="Підчерги">{grid}</div>
+{table(ids)}
 {NOTE}
 <script>{NOW_JS}</script>""")
     return out

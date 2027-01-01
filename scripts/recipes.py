@@ -57,7 +57,7 @@ def one(r, sec, ph):
     need = "".join(f'<li>{E(n)}, {b}</li>' if q.endswith("шт.") else f"<li>{b} {E(n)}</li>" for q, n in r["need"] for b in [f'<b data-q="{E(q)}">{E(q)}</b>'])      # «буряки, 2 шт.», but «700 г свинини»
     return (f'<details class="fold rc" id="{r["id"]}" data-s="{sec}"{" data-b" if "b" in r["flags"] else ""}><summary>{pic}<span>{E(r["t"])}<small>{E(r["sub"])}</small></span></summary><div class="in">{big}'
             f'<p class="mt"><span>⏱ {E(r["time"])}</span><span>{E(r["n"])}</span></p>'
-            f'<h3>Продукти</h3><div class="g3 pr" data-js hidden><button type="button" class="chip" data-m="0.5" aria-pressed="false">Половина</button><button type="button" class="chip" data-m="1" aria-pressed="true">Як у рецепті</button><button type="button" class="chip" data-m="2" aria-pressed="false">Удвічі</button></div>'
+            f'<h3>Продукти</h3><div class="g2 w4 pr" data-js hidden><button type="button" class="chip" data-m="0.5" aria-pressed="false">Половина</button><button type="button" class="chip" data-m="1" aria-pressed="true">Як у рецепті</button><button type="button" class="chip" data-m="2" aria-pressed="false">Удвічі</button><button type="button" class="chip" data-m="3" aria-pressed="false">Утричі</button></div>'
             f'<ul class="nd">{need}</ul><h3>Як готувати</h3><ol class="st">{"".join(f"<li>{E(s)}</li>" for s in r["steps"])}</ol>'
             + (f'<p class="tp"><b>Порада.</b> {E(r["tip"])}</p>' if r["tip"] else "") +
             f'<button type="button" class="btn sh" data-js hidden>Надіслати рідним</button>{credit}</div></details>')
