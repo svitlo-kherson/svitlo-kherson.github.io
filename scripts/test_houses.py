@@ -2,6 +2,7 @@
 everyone from that house with it; the codes stored for a house can not be linked to anything else; the site gets the result.
 Also «🌙 Завтра» from 20:00. Run: python scripts/test_houses.py"""
 import datetime
+import json
 import re
 import sys
 from pathlib import Path
@@ -124,9 +125,18 @@ if any(bot.who(u) in st3["wku"]["h"] for u in (1, 2, 3)):
 import addr as _a  # noqa: E402
 hs = _a.street_only("Кольцова")
 if any(r["street"].startswith("Сторчеуса") for r in hs):
-    g = bot.neighbour_guess(hs, "51")
+    g = bot.neighbour_guess(hs, "53")
     if not g or g[0] != "2.1" or "49" not in g[1] or "55" not in g[1]:
-        bad.append(("neighbours of Кольцова 51", g))
+        bad.append(("neighbours of Кольцова 53", g))
+    # 01.01.2027: 51 was in the December files, always apart from 49 and 55, and the file dropped it: no guess by the neighbours
+    if bot.neighbour_guess(hs, "51") or bot.neighbour_guess(_a.street_only("Космічна"), "45"):
+        bad.append("Кольцова 51, Космічна 45: no guess")
+    _, o51 = ask(909, "Кольцова 51")
+    if "вгадувати не буду" not in o51[-1]["text"] or "айімовірніше" in o51[-1]["text"] or "48-06-20" not in o51[-1]["text"]:
+        bad.append(("the answer for Кольцова 51", o51[-1]["text"]))
+page = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+if json.loads(re.search(r"const WAS_APART=(\{.*?\});", page).group(1)) != bot.WAS_APART:
+    bad.append("WAS_APART: the site and the bot have different lists")
 hs = _a.street_only("Перекопська")
 if hs and bot.neighbour_guess(hs, "999"):
     bad.append("no neighbours of Перекопська 999 — no guess")

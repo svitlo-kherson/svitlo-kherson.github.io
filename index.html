@@ -3225,16 +3225,17 @@ function find0(){ans.querySelectorAll('.fixn').forEach(x=>x.remove());
   const side=dir=>{for(const d of[2,4,6]){const r=at(num+dir*d);if(r)return{n:num+dir*d,r}}return null};
   const lo=side(-1),hi=side(1),sOf=x=>x?[...new Set(x.r.map(h=>h.sub||String(h.q)))]:[];
   const ls=sOf(lo),hs=sOf(hi);
-  let guess=null;
-  if(lo&&hi&&ls.length===1&&hs.length===1&&ls[0]===hs[0])guess={sub:ls[0],row:lo.r[0],why:`за сусідніми будинками № ${lo.n} і № ${hi.n}`,lead:`Сусідні будинки № ${lo.n} і № ${hi.n} — у підчерзі`};
+  let guess=null;const dropped=wasApart(houseKey(hits,hv));
+  if(dropped);
+  else if(lo&&hi&&ls.length===1&&hs.length===1&&ls[0]===hs[0])guess={sub:ls[0],row:lo.r[0],why:`за сусідніми будинками № ${lo.n} і № ${hi.n}`,lead:`Сусідні будинки № ${lo.n} і № ${hi.n} — у підчерзі`};
   else if(!lo!==!hi){const o=lo||hi,os=sOf(o);if(os.length===1&&Math.abs(o.n-num)===2)guess={sub:os[0],row:o.r[0],why:`за сусіднім будинком № ${o.n}`,lead:`Сусідній будинок № ${o.n} — у підчерзі`}}
-  groups(`Будинку № ${hv} немає в графіку`,guess?'':'Херсонобленерго не записало цей номер. Оберіть будинки, поруч з якими ваш, або подзвоніть (0552) 48\u201106\u201120.',hits);
+  groups(`Будинку № ${hv} немає в графіку`,guess?'':dropped?'У попередньому графіку він був, але в іншій підчерзі, ніж сусідні будинки. Тому вгадувати не будемо. Вашу підчергу скаже Херсонобленерго: (0552) 48\u201106\u201120.':'Херсонобленерго не записало цей номер. Оберіть будинки, поруч з якими ваш, або подзвоніть (0552) 48\u201106\u201120.',hits);
   const msg=ans.querySelector('.msg');if(!msg)return;
   const near=[lo,hi,...[-1,1].map(d=>{const r=at(num+d);return r?{n:num+d,r}:null})].filter(Boolean).sort((a,b)=>a.n-b.n);
   const nearH=near.length?`<p class="nearl">Поруч у файлі: ${[...new Map(near.map(x=>[x.n,x])).values()].map(x=>`№\u00a0${x.n}\u00a0— <b>${sOf(x).map(esc).join(' або ')}</b>`).join(' · ')}</p>`:'';
   const gH=guess?`<div class="guess"><p>${esc(guess.lead)} <b>${esc(guess.sub)}</b>. <b>Найімовірніше, у вас теж ${esc(guess.sub)}.</b></p><button type="button" class="btn gbt">Показати графік ${esc(guess.sub)} ›</button>${nearH}</div>`:nearH;
   const nh=window.REP&&REP.houses&&REP.houses[houseKey(hits,hv)];   /* neighbours' answer first: then no second guess to confuse */
-  if(!guess&&!nh)nearBox(msg,st.value.trim(),hv);
+  if(!guess&&!nh&&!dropped)nearBox(msg,st.value.trim(),hv);
   if(gH&&!nh){msg.querySelector('h2').insertAdjacentHTML('afterend',gH);const b=msg.querySelector('.gbt');if(b)b.onclick=()=>{bigAnswer({...guess.row,num:hv,guess:guess.why});ans.scrollIntoView({behavior:'smooth',block:'start'})}}
   /* 👥 neighbours from this very house told the bot their підчерга (3+ people) */
   if(nh){const [nsub]=nh,row=hits.find(x=>x.sub===nsub)||hits[0];
@@ -3277,6 +3278,10 @@ function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)
   const strong=nbStrong(sub,offNow);   /* the same rule as «Світла немає не за графіком»: likely an accident */
   return `<p class="nbr${strong?' warn':''}">${strong?`<b>⚠️ Схоже, у ${esc(sub)} ${x.after?`світло не повернули після ${esc(x.after)}`:x.soon?`світло вимкнули раніше: мали ${ob(esc(x.soon))}`:'немає світла не за графіком'}.</b> Аварійна: <a href="tel:+380552480620">(0552)&nbsp;48-06-20</a><br>`:''}👥 Сусіди з підчерги <b>${esc(sub)}</b> ${(window.REP.window||60)>=60?'за останню годину':`за останні ${+window.REP.window} хв`}:<br>${say}</p>`}
 /* the same key as the bot's house_key(): «бериславське|2Б» — the street as the file writes it (plain names before corners) */
+/* 01.01.2027: houses of the December files (10, 14, 15.12) that the file of 21.12 does not have. They stood in another підчерга than the houses next to
+   them, so the neighbours' підчерга must not be offered. The same list is in scripts/bot.py (WAS_APART), test_houses.py compares the two */
+const WAS_APART={"сторчеусаруслана":[[45,45],[51,51]],"бойка":[[186,187]],"говардаджона":[[217,217],[219,219],[221,221],[225,232]],"достоєвського":[[45,45],[47,84]],"космічна":[[1,25],[28,28],[34,34],[45,45]],"огарьова":[[39,39],[41,65]],"оленипчілки":[[41,63]],"польова1":[[168,168],[170,189]],"ракетна":[[1,35]],"фонвізіна":[[51,72]],"чубинськогопавла":[[42,64]]};
+const wasApart=k=>{const[s,n]=String(k||'').split('|'),h=parseInt(n,10);return !!(h&&WAS_APART[s]&&WAS_APART[s].some(([a,b])=>h>=a&&h<=b))};
 function houseKey(hits,num){const names=hits.map(h=>String(h.street||'').replace(/\s*\(.*?\)/g,''));const plain=names.filter(n=>!n.includes('/'));const pool=plain.length?plain:names;
   const cnt={};for(const n of pool)cnt[n]=(cnt[n]||0)+1;let best='',bn=0;for(const n of Object.keys(cnt).sort())if(cnt[n]>bn){best=n;bn=cnt[n]}
   const k=best.toLowerCase().replace(/[^a-zа-яіїєґ0-9]/g,'');return k&&num?k+'|'+String(num).toUpperCase():''}
