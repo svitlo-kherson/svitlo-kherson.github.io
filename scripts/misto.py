@@ -225,7 +225,7 @@ def archive(d, today):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate">
-<title>Херсон: усі історії, загадки й поради | Світло Херсон</title>
+<title>Історії та загадки Херсона, поради для дому | Світло Херсон</title>
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{SITE}misto-arkhiv.html">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -235,7 +235,7 @@ def archive(d, today):
 </head>
 <body class="k-arkhiv">
 <header><div>{look.HOME}
-<h1>Раніше на сайті</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
+<h1>Історії та загадки Херсона</h1><p>{E(desc)}</p></div>{look.SKYLINE}</header>
 <main>
 <nav aria-label="Розділи"><a href="misto.html">Нові історії</a>{"".join(f'<a href="#{i}">{E(n)}</a>' for i, _, _, k, n in PARTS if out[k][SHOW:])}</nav>
 {chr(10).join(rows)}
