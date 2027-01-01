@@ -5,6 +5,7 @@ Rules: no toy pictures (the owner, 31.12): one realistic skyline and line icons;
 import html
 import json
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -201,13 +202,15 @@ CSS += OLD_CSS
 # 01.01, the owner: «всё внутри как-то скучно и серо»: every tile and every row in a colour of its own, the same six in a row on all the pages
 HUES = [("#1f6fbd", "#2d8fe0"), ("#1a7a52", "#27a06e"), ("#a8481a", "#d9702e"), ("#6b4a9e", "#9a72cc"), ("#ad3a71", "#d25c95"), ("#8a5a00", "#b88718")]
 CSS += "".join(f":is(.g2,.g3)>.box:nth-child(6n+{i}),.fold:nth-of-type(6n+{i}),.toc>a:nth-of-type(6n+{i}),.chips>.chip:nth-child(6n+{i}),article.j:nth-of-type(6n+{i}){{--c:{a};--c2:{b}}}" for i, (a, b) in enumerate(HUES, 1)) + """
-:root{--tint:17%}:root[data-theme=dark]{--tint:30%}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tint:30%}}
-body{background:linear-gradient(color-mix(in srgb,var(--c2) 15%,var(--bg)),color-mix(in srgb,var(--c2) 7%,var(--bg)) 900px) var(--bg)}
-:is(.g2,.g3):not(.tar)>.box:not([aria-pressed=true]),.fold,.chip:not([aria-pressed=true]),article.j,main article:not(.lead):not(.note),main .toc>a,#mine,nav.city a:not([aria-current]){background:color-mix(in srgb,var(--c2) var(--tint),var(--card));border-color:color-mix(in srgb,var(--c2) 60%,var(--card))}
 :is(.g2,.g3)>.box{border-width:2px}.box .ico{box-shadow:0 3px 8px #0003}a.box,button.box,.fold>summary,nav.city a,.toc>a,.chip{transition:transform .15s,box-shadow .15s}@media(hover:hover){a.box:hover,button.box:hover,nav.city a:hover,.toc>a:hover,.chip:hover{transform:translateY(-3px);box-shadow:0 6px 14px color-mix(in srgb,var(--c2) 45%,transparent)}}:is(a.box,button.box,.chip):active{transform:scale(.97)}
 main>h2:not(.x)::before,main section:not(.try)>h2::before,.try>h2::before{content:"";display:block;width:54px;height:6px;margin:0 auto 9px;border-radius:6px;background:linear-gradient(90deg,var(--c),var(--c2))}
 .fold[open]>.in{--line:color-mix(in srgb,var(--c2) 40%,var(--card))}.fold li{background:var(--bg)}
 """
+# 01.01, the owner («Чого так некрасиво», «приведи к одному виду»): every page has the ground of the main page, pale blue or dark blue,
+# and the same cards; the colour of the section stays in its first card, the icons and the thin lines
+ONE = (":is(.g2,.g3):not(.tar)>.box:not([aria-pressed=true]),.fold,.chip:not([aria-pressed=true]),article.j,main article:not(.lead):not(.note),main .toc>a,#mine,nav.city a:not([aria-current])")
+CSS += ":root{--page:#f1f6fd;--box:#fff;--edge:45%}:root[data-theme=dark]{--page:#0c1018;--box:#1b2535;--edge:38%}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0c1018;--box:#1b2535;--edge:38%}}\n" + \
+    "body{background:var(--page)}" + ONE + "{background:var(--box);border-color:color-mix(in srgb,var(--c2) var(--edge),var(--line))}\n"
 # always at hand on a long page: back to the main page and up (31.12, the owner: «нужна кнопка наверх, и непонятно, как на главную вернуться»)
 BAR = ('<div class="bar" id="bar"><a href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.500V21h5v-6h4v6h5V9.500"/></svg>На головну</a>'
        '<a href="#" class="up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>Вгору</a></div>').replace("9.500", "9.5")
