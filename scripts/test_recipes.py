@@ -19,6 +19,9 @@ assert set(r.COVER) == {s["id"] for s in S} and set(r.COVER.values()) <= set(PH)
 for k, p in PH.items():
     assert (r.ROOT / f"img/food/{k}.jpg").exists() and (r.ROOT / f"img/food/s/{k}.jpg").exists(), k
     assert p["by"] and re.match(r"CC|суспільне", p["lic"]) and p["page"].startswith("https://commons.wikimedia.org/wiki/File:"), k
+for k, p, t, x, ids in r.MENUS:
+    assert p in PH and len(ids.split()) >= 8 and set(ids.split()) <= set(seen) and len(set(ids.split())) == len(ids.split()), (k, set(ids.split()) - set(seen))
+assert len(r.MENUS[0][4].split()) == 12
 T = (r.ROOT / "scripts/recipes.txt").read_text(encoding="utf-8")
 assert not re.search(r"свічк|наловіть|зловіть|назбирайте|закрутіть м.ясо", T, re.I)
 P = city_pages.build({}, "2026-12-31")["retsepty"]
