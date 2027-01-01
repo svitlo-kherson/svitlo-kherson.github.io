@@ -1306,6 +1306,13 @@ DROP_RE = re.compile(r"(?<!\w)" + DROP_W + r"\W+(?:(?:мене|мені|меня
 DROP_ASK = re.compile(r"(?<!\w)" + DROP_W + r"\W+(?:\w+\W+){0,4}?(?:(?:під|под)?черг\w*|(?:под)?очеред\w*)(?!\w)", re.I)
 
 
+def say_dropped(st, chat, h, gone):
+    left = ((st.get("sb") or {}).get(h) or {}).get("s") or []
+    api("sendMessage", chat_id=chat, text=f"👌 <b>Прибрав {', '.join(gone)}</b> з ваших сповіщень." + (f" Залишились: <b>{', '.join(named(st, h, x) for x in left)}</b>." if left else
+                                                                                                   " Інших підчерг у вас немає, тож про світло я більше не писатиму."),
+        reply_markup={"inline_keyboard": [[{"text": "↩️ Повернути " + x, "callback_data": f"sub_{x}"}] for x in gone] + [[{"text": "⚙️ Налаштування", "callback_data": "st_view"}]][:len(left)]})
+
+
 def drop_answer(st, chat, uid, text):
     """01.01: «Як видалити чергу? В мене там 6.2 і 5.2, треба видалити 5.2» — done at once; without the number — the buttons."""
     h = who(uid)
@@ -1316,9 +1323,7 @@ def drop_answer(st, chat, uid, text):
     gone = [x for x in asked if drop_sub(st, h, x)]
     left = ((st.get("sb") or {}).get(h) or {}).get("s") or []
     if gone:
-        api("sendMessage", chat_id=chat, text=f"👌 <b>Прибрав {', '.join(gone)}</b> з ваших сповіщень." + (f" Залишились: <b>{', '.join(named(st, h, x) for x in left)}</b>." if left else
-                                                                                                       " Інших підчерг у вас немає, тож про світло я більше не писатиму."),
-            reply_markup={"inline_keyboard": [[{"text": "↩️ Повернути " + x, "callback_data": f"sub_{x}"}] for x in gone] + [[{"text": "⚙️ Налаштування", "callback_data": "st_view"}]][:len(left)]})
+        say_dropped(st, chat, h, gone)
     elif len(left) > 1:
         t, kb = drop_view(st, h, e)
         api("sendMessage", chat_id=chat, text=t, reply_markup=kb)
@@ -3065,12 +3070,12 @@ def notsub_answer(st, msg, chat, uid, text):
         return False
     sb = f"{m.group(1)}.{m.group(2)}"
     e = (st.get("sb") or {}).get(who(uid)) or {}
-    had = sb in (e.get("s") or [])
-    if had:
-        e["s"] = [x for x in e["s"] if x != sb]
-        if not e["s"]:
-            (st.get("sb") or {}).pop(who(uid), None)
+    had = drop_sub(st, who(uid), sb)
     left = e.get("s") or []
+    if had and left and all(f"{a}.{b}" in [sb, *left] for a, b in re.findall(r"(?<![\d.,])([1-6])\s*[.,]\s*([1-3])(?!\d)", text)):
+        say_dropped(st, chat, who(uid), [sb])      # their own one is there already: nothing to look for
+        forward_to_admins(msg, st, f"прибрав {sb} зі сповіщень")
+        return True
     t = (f"👌 <b>Зрозумів — прибрав {sb}</b> з ваших сповіщень." + (f" Залишились: <b>{', '.join(left)}</b>." if left else " Інших підчерг у вас немає.")
          if had else f"👌 <b>Зрозумів — у вас не {sb}.</b>")
     t += ("\n\nЩоб дізнатися свою підчергу, напишіть <b>адресу</b> (наприклад «Перекопська 146») або оберіть підчергу нижче — "
