@@ -1990,7 +1990,15 @@ html body .opts.sh .opt .chip{justify-self:start;align-self:center;margin:2px 0 
 html body .opts.sh .opt .mine{grid-column:2!important;grid-row:1/span 5;align-self:center;margin:0!important;padding:10px 12px!important;font-size:15px!important;white-space:normal;max-width:6.2em;line-height:1.2}}
 /* the phones stand once: the row «Телефони» in «Місто». The lists below stay in the code: scripts/city_pages.py phones() reads telefony.html from them */
 html.misto #foot .phones{display:none}
-.wkl{margin:16px 0 0;padding:14px 8px;border:2px solid var(--line);border-radius:18px;background:var(--card);text-align:center}.wkl h3{margin:0;font-size:21px}.wkl p{margin:4px 0 10px;font-size:16px;color:var(--mute)}.wkl .wks{margin:10px 0 0;font-size:15px}.wkg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.wkg>div{display:grid;gap:5px}.wkg span{padding:6px 0;border-radius:10px;background:var(--bg);font-size:14px;line-height:1.3}.wkg b{display:block;font-size:17px}
+.wkl{margin:16px 0 0;border-radius:20px;overflow:hidden;text-align:center;background:light-dark(linear-gradient(#fff3d9,#ffe6cf),linear-gradient(#3a2b5c,#2b2450));box-shadow:0 0 0 2px light-dark(#f3c98a,#6a5496)}
+.wkh{padding:14px 8px 84px;background:url(img/skyline-n.svg) 50% 100%/auto 92px repeat-x,radial-gradient(circle at 50% 78%,#ffe08a 0 22px,#ffcf6b80 23px,#ffb35c00 120px),linear-gradient(#34438f,#8a5aa6 42%,#f08a6a 74%,#ffc46b);color:#fff;text-shadow:0 1px 4px #1a1440b0}.wkh h3{margin:0;font-size:25px;line-height:1.2}.wkh p{margin:2px 0 0;font-size:18px;font-weight:700}
+.wkq{margin:12px 8px 10px;font-size:19px;font-weight:700;text-wrap:balance}.wkg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:0 8px}.wkg>div{display:grid;gap:5px}
+.wkg span{padding:6px 0 7px;border-radius:12px;font-size:18.5px;font-weight:800;letter-spacing:-.3px;line-height:1.2;white-space:nowrap;color:#1d1710;background:linear-gradient(hsl(var(--h) 78% 79%),hsl(var(--h) 72% 65%))}.wkg b{display:block;font-size:16px;font-weight:700;opacity:.8}.wkg small{font-size:12px;font-weight:700}.wkg .my{box-shadow:0 0 0 3px #1e6fff}
+.wkm{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:10px 8px 0}.wkm span{padding:7px 4px 8px;border-radius:12px;font-size:18px;line-height:1.3;background:light-dark(#ffffffb0,#ffffff14);box-shadow:inset 0 0 0 2px hsl(var(--h) 75% 58%)}.wkm small{display:block;font-size:15px;font-weight:700}.wkm b{font-weight:900}
+.wks{margin:10px 8px 13px;font-size:15px;color:light-dark(#5b4630,#d9cdec);text-wrap:balance}
+@media(max-width:350px){.wkg{gap:4px;padding:0 5px}.wkg span{font-size:16px}.wkg small{font-size:10px;letter-spacing:-.3px}}
+html body .qhint,:root[data-theme=dark] body .qhint{border:0;background:linear-gradient(#ffe27a,#ffc93c);color:#1d1710;box-shadow:0 2px 0 #c98f12}
+#morew .mtel{margin:14px 0 0;padding:12px 10px 14px;border-radius:18px;font-size:18px;line-height:1.35;text-align:center;text-wrap:balance;color:light-dark(#5d1a0c,#ffe3da);background:light-dark(linear-gradient(#ffe6de,#ffd6ca),linear-gradient(#5a2230,#431a2c));box-shadow:0 0 0 2px light-dark(#f2a38d,#a04a4c)}#morew .mtel a{display:block;width:max-content;margin:9px auto 0;padding:9px 20px;border-radius:13px;background:#d8432a;color:#fff;font-size:21px;font-weight:800;text-decoration:none}
 </style>
 </head>
 <body>
@@ -3175,8 +3183,13 @@ window.nbHot=()=>{const AO=window.ANN_OFF||{q:new Set(),s:new Set()};return Obje
 /* «Світло за тиждень» (01.01, the owner's choice): hours without light in the last 7 days by ХМВА's announcements — reports.json → week (bot.py week_all) */
 window.drawWeek=()=>{const el=document.getElementById('wkl'),w=window.REP&&window.REP.week;if(!el)return;
   const ok=w&&w.m&&w.to&&(Date.parse(kyivISO())-Date.parse(w.to))/864e5<=1;el.hidden=!ok;if(!ok)return;
-  const D2=x=>{const[,m,d]=x.split('-');return`${+d}.${m}`},H=m=>`${Math.round(m/60)} год`;
-  el.innerHTML=`<h3>Світло за тиждень</h3><p>Скільки годин не було світла з ${D2(w.from)} до ${D2(w.to)}</p><div class="wkg">${[1,2,3,4,5,6].map(q=>`<div>${Object.keys(w.m).filter(i=>i[0]===String(q)).sort().map(i=>`<span><b>${esc(i)}</b>${H(w.m[i])}</span>`).join('')}</div>`).join('')}</div><p class="wks">За оголошеннями ХМВА й графіком, без аварій</p>`};
+  /* few hours — green, many — through gold to coral; half by the hours, half by the place among the others, so that near values differ too */
+  const ids=Object.keys(w.m).sort(),h=i=>Math.round(w.m[i]/60),V=[...new Set(ids.map(h))].sort((a,b)=>a-b),lo=V[0],hi=V[V.length-1],
+    hue=v=>{const k=hi===lo?.5:((v-lo)/(hi-lo)+V.indexOf(v)/(V.length-1))/2;return Math.round(k<.5?128-k*2*80:48-(k-.5)*2*40)},
+    MO=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'],[a,b]=[w.from,w.to].map(x=>x.split('-').map(Number)),
+    when=a[1]===b[1]?`${a[2]}–${b[2]} ${MO[b[1]-1]}`:`${a[2]} ${MO[a[1]-1]} – ${b[2]} ${MO[b[1]-1]}`,my=String(window.MYSUB||''),who=v=>ids.filter(i=>h(i)===v),
+    line=(n,v)=>who(v).length<4?`<span style="--h:${hue(v)}"><small>${n}</small><b>${who(v).join(', ')}</b> ${v} год</span>`:'',sum=hi>lo?line('Найменше',lo)+line('Найбільше',hi):'';
+  el.innerHTML=`<div class="wkh"><h3>Світло за тиждень</h3><p>${when}</p></div><p class="wkq">Скільки годин не було світла</p><div class="wkg">${[1,2,3,4,5,6].map(q=>`<div>${ids.filter(i=>i[0]===String(q)).map(i=>`<span style="--h:${hue(h(i))}"${i===my?' class="my"':''}><b>${esc(i)}</b>${h(i)}<small> год</small></span>`).join('')}</div>`).join('')}</div>${sum?`<div class="wkm">${sum}</div>`:''}<p class="wks">За оголошеннями ХМВА й графіком, без аварій</p>`};
 /* 👥 what neighbours of this підчерга told the bot during the last hour (reports.json: counts only, no personal data) */
 function nbStrong(sub,offNow){const x=repOf(sub);return !offNow&&!!x&&(x.off||0)>=5&&(x.off||0)>2*(x.on||0)}
 function neighLine(sub,offNow){const x=repOf(sub);if(!x||(x.off||0)+(x.on||0)<1)return'';
