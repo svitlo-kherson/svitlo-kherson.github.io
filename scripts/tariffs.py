@@ -83,7 +83,7 @@ def r_heat(t):
 
 MF = "https://index.minfin.com.ua/ua/tariff/"
 SOURCES = [(MF + "electric/", r_light), (MF + "gas/", r_gas), ("https://gaz.kherson.ua/?page_id=814", r_dist), (MF + "water/herson/", r_water), ("https://teplogen.ks.ua/", r_heat)]
-BY_HAND = ("water", "sewer")      # no page gives them reliably: the city's channel is watched instead (hint), and the owner is reminded on `recheck`
+BY_HAND = ("water", "sewer")      # no page gives them reliably: the city's channel is watched instead (hint), and the owner is reminded every quarter (official.py)
 
 
 def fetch(url):
@@ -150,9 +150,6 @@ def problems(today, d=None):
     said = d.get("said")
     if said and (today - datetime.date.fromisoformat(said["d"])).days < 3:
         out.append(f"Тарифи: ХМВА написала про ціну на воду чи тепло, {said['u']}. Якщо ціна змінилася, треба оновити сторінку «Тарифи»")
-    rc = d.get("recheck")
-    if rc and 0 <= (today - datetime.date.fromisoformat(rc)).days < 3:
-        out.append("Тарифи: час перевірити ціну на воду, автоматичного джерела для неї немає")
     return out
 
 

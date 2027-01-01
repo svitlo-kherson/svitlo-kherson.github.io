@@ -1,0 +1,40 @@
+name: Офіційні джерела (виплати, телефони, вода)
+
+# Раз на добу читає офіційні сторінки й пише власнику в Telegram, якщо там щось змінилося (scripts/official.py).
+# Окремо від головного циклу: сайт Пенсійного фонду відповідає повільно, а бот і оголошення чекати не мають.
+on:
+  schedule:
+    - cron: "20 8,11 * * *"      # другий раз — запасний: якщо сьогодні вже прочитано, нічого не робить
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: official
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/official.py
+      - name: Зберегти
+        run: |
+          git add -A -- official.json
+          git diff --cached --quiet && exit 0
+          git config user.name "gpv-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Офіційні джерела перевірено $(TZ=Europe/Kyiv date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3 4 5 6; do
+            git pull -q --rebase && git push -q && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
