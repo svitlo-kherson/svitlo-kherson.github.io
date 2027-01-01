@@ -7,7 +7,7 @@ bot.TRUTH = False   # the rules before 30.12.2026, 21:49 (the switch stays); the
 now = datetime.datetime(2026, 12, 30, 17, 5, tzinfo=bot.KYIV)
 later = lambda m: now + datetime.timedelta(minutes=m)
 ALL = [f"{q}.{k}" for q in range(1, 7) for k in (1, 2, 3)]
-for a, size in ((("city", now), (1200, 675)), (("city", now, (), True), (900, 1080)), (("subs", now, ALL, True), (900, 1080)), (("subs", now, ["4.3"]), (1200, 675))):
+for a, size in ((("city", now), (1200, 675)), (("city", now, (), True), (900, 1323)), (("subs", now, ALL, True), (900, 1323)), (("subs", now, ["4.3"]), (1200, 675))):
     im = Image.open(io.BytesIO(card.render_alarm(*a)))
     assert im.size == size and im.getpixel((5, 5)) == (0xc6, 0x28, 0x28), (a, im.size)
 

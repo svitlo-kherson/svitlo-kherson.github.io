@@ -63,7 +63,7 @@ mirrored.clear(); assert not run({}, at(2027, 2, 24)) and not run({}, at(2028, 5
 mirrored.clear(); assert not run({}, at(2027, 2, 14)) and not mirrored                 # bot.HOLIDAYS has its own words that day
 # the picture: queued once; when another one waits — the text alone
 q, texts = [], []
-bot.vb_pic_queue = lambda st, png, text, day, now, prefix="": q.append((png[:4], text, prefix)) or True
+bot.vb_pic_queue = lambda st, png, text, day, now, prefix="", fb_png=None: q.append((png[:4], text, prefix)) or True
 bot.vb = lambda t, st=None: texts.append(t) or True
 real_mirror({}, "riddle", D["riddle"][0], rubric.text("riddle", 0), at(2027, 1, 8))
 assert q == [(b"\x89PNG", viber.plain(rubric.text("riddle", 0)), "rub-riddle")] and not texts
