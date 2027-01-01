@@ -649,18 +649,24 @@ def gps_check(pw, url):
     def house(street, num, dy):                            # dy — metres to the north of the point
         return {"type": "node", "lat": LA + dy / 111e3, "lon": LO, "tags": {"addr:street": street, "addr:housenumber": num}}
     LA, LO, CORS = 46.64, 32.61, {"Access-Control-Allow-Origin": "*"}
-    two = [house("вулиця Піонерська", "5", 10), house("Перекопська вулиця", "146", 20), house("Перекопська вулиця", "148", 30), house("Перекопська вулиця", "150", 40)]
+    two = [house("вулиця Піонерська", "5", 14), house("Перекопська вулиця", "146", 20), house("Перекопська вулиця", "148", 30), house("Перекопська вулиця", "150", 40)]
+    mixed = [house("Перекопська вулиця", "146", 5), house("Перекопська вулиця", "148", 12)]   # 5.1 and 6.3 in the file
+    # the person is inside a long building whose centre is farther than the next house
+    wide = {"type": "way", "tags": {"addr:street": "Перекопська вулиця", "addr:housenumber": "146"},
+            "geometry": [{"lat": LA + y / 111e3, "lon": LO + x / 76e3} for y, x in ((-5, -5), (-5, 75), (5, 75), (5, -5), (-5, -5))]}
     city = {"road": "Перекопська вулиця", "house_number": "146", "city": "Херсон"}
     # name, points [(lat, lon, accuracy)] of the satellites, point without them, address on the map, houses (None — the map is silent)
     cases = [
-        ("точно", [(LA, LO, 15)], None, city, two),
+        ("точно", [(LA, LO, 12)], None, city, two),
         ("точно, карта будинків мовчить", [(LA, LO, 15)], None, city, None),
+        ("поруч інша підчерга", [(LA, LO, 20)], None, city, mixed),
+        ("довгий будинок", [(LA, LO, 12)], None, {"road": "Перекопська вулиця", "city": "Херсон"}, [house("Перекопська вулиця", "148", 14), wide]),
         ("±120 м", [(LA, LO, 120)], None, city, two),
         ("±800 м", [(LA, LO, 800)], None, city, two),
         ("±3 км", [(LA, LO, 3000)], None, city, two),
         ("за містом", [(45.0, 34.0, 5)], None, city, two),
-        ("супутники за містом, Wi-Fi у місті", [(45.0, 34.0, 5)], (LA, LO, 40), city, two),
-        ("лише Wi-Fi", [], (LA, LO, 40), city, two),
+        ("супутники за містом, Wi-Fi у місті", [(45.0, 34.0, 5)], (LA, LO, 12), city, two),
+        ("лише Wi-Fi", [], (LA, LO, 12), city, two),
         ("без номера", [(LA, LO, 15)], None, {"road": "Ушакова", "city": "Херсон"}, two),
         ("будинок за 200 м", [(LA, LO, 15)], None, dict(city, far=1), []),
         ("карти немає", [(LA, LO, 15)], None, None, None),
@@ -699,6 +705,8 @@ def gps_check(pw, url):
         good = {
             "точно": r["sub"] and "146" in r["st"] and len(r["btn"]) == 3,
             "точно, карта будинків мовчить": r["sub"] and not r["btn"],
+            "поруч інша підчерга": not r["sub"] and "різними" in r["msg"] and len({x[1] for x in r["btn"]}) == 2,
+            "довгий будинок": r["sub"] and "146" in r["st"],
             "±120 м": not r["sub"] and "±120" in r["msg"] and len(r["btn"]) == 3 and all(x[1] for x in r["btn"]),
             "±800 м": not r["sub"] and not r["btn"] and "Wi-Fi" in r["msg"],
             "±3 км": not r["sub"] and not r["btn"] and "Точне" in r["msg"] and "3 км" in r["msg"],
@@ -715,13 +723,29 @@ def gps_check(pw, url):
         if not good:
             wrong.append(f"{name}: {r}")
         # what a button promises is what the answer says
-        for i, (_, sub) in enumerate(r["btn"] if name == "±120 м" else []):
+        for i, (_, sub) in enumerate(r["btn"] if name in ("±120 м", "поруч інша підчерга") else []):
             pg.click("#gps")
             pg.wait_for_selector(".gpsalt button")
             pg.locator(".gpsalt button").nth(i).click()
             pg.wait_for_timeout(200)
             if pg.evaluate(js)["sub"] != sub:
                 wrong.append(f"кнопка {r['btn'][i]}: {pg.evaluate(js)['sub']}")
+        pg.close()
+    # the phone refuses: what to do depends on why
+    TG, VB, IP = "Mozilla/5.0 (Linux; Android 14) Telegram-Android/11", "Mozilla/5.0 (Linux; Android 14; Pixel; wv) Chrome/140", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari"
+    for ua, state, want in ((None, "prompt", "ще раз і оберіть"), (None, "granted", "вимкнене"), (None, "denied", "значок ліворуч"),
+                            (TG, "prompt", "у браузері"), (VB, "denied", "у браузері"), (IP, "prompt", "Служби локації")):
+        pg = b.new_page(**({"user_agent": ua} if ua else {}))
+        pg.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
+        pg.add_init_script("""const S=%s;navigator.permissions.query=async()=>({state:S});Object.defineProperty(navigator,'geolocation',{value:{
+          watchPosition(ok,bad){setTimeout(()=>bad({code:1}),20);return 1},clearWatch(){},getCurrentPosition(){}}})""" % json.dumps(state))
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(500)
+        pg.click("#gps")
+        pg.wait_for_timeout(300)
+        got = pg.evaluate("document.getElementById('gpsm').innerText")
+        if want not in got:
+            wrong.append(f"відмова {state} {ua}: {got}")
         pg.close()
     b.close()
     (ok if not wrong else bad)("GPS: неточне місце, село, місце за містом" + (" · не так: " + "; ".join(wrong)[:1500] if wrong else ""))
