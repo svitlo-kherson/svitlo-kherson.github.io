@@ -11,6 +11,8 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "quiz.json"
 E = html.escape
+# the old picture has nothing to do with its question: another one in the quiz
+BETTER = {"synahoha": "img/old/hoshkevych.jpg", "marka": "img/story/51.jpg", "lektsiia1912": "img/story/56.jpg", "moloda": "img/old/rusov.jpg"}
 
 
 def first_days():
@@ -27,13 +29,13 @@ def first_days():
 
 
 def questions():
-    """[{q, a: three answers, ok: number of the right one, f: fact, p: picture, d: first day, u: link}]"""
+    """[{q, a: three answers, ok: number of the right one, f: fact, p: picture, d: first day}]"""
     import misto
     days, out = first_days(), []
     for x in json.loads((ROOT / "old-places.json").read_text(encoding="utf-8")):
         if x["f"] == "hovard":
             continue                           # about a grave: not for a game
-        out.append({"q": x["q"], "a": x["a"], "ok": x["ok"], "f": x["fact"], "p": f"img/old/{x['f']}.jpg", "d": "", "u": f"misto.html?foto={x['f']}#old-k"})
+        out.append({"q": x["q"], "a": x["a"], "ok": x["ok"], "f": x["fact"], "p": BETTER.get(x["f"], f"img/old/{x['f']}.jpg"), "d": ""})
     for s in (ROOT / "scripts/quiz.txt").read_text(encoding="utf-8").splitlines():
         if not s.strip() or s.startswith("#"):
             continue
@@ -42,7 +44,7 @@ def questions():
             continue                           # the story is not planned in these two years
         k = int(n) * 7 % 3                     # the right answer is not always the first
         a = a[1:k + 1] + a[:1] + a[k + 1:]
-        out.append({"q": q, "a": a, "ok": k, "f": fact, "p": misto.PICS[n]["f"], "d": days[int(n)], "u": f"misto.html#city-{int(n) + 1}"})
+        out.append({"q": q, "a": a, "ok": k, "f": fact, "p": misto.PICS[n]["f"], "d": days[int(n)]})
     return out
 
 
