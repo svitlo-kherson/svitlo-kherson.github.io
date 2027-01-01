@@ -12,6 +12,7 @@ import re
 import socketserver
 import sys
 import threading
+import time
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import sync_playwright
@@ -86,6 +87,8 @@ def check(pw, url, label, **ctx):
     (ok if cards == nq else bad)(f"розклад усіх черг: {cards} карток з {nq}")
     one = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),o=document.getElementById('one');return [o.innerText.trim(),r('#one').bottom<=r('#st').top,!r('#newsw').height||r('#nowc').bottom<=r('#newsw').top+1||innerWidth>=1000,r('#nowc').bottom<=r('#mistow').top+1]})()")
     (ok if all(one[1:]) and (one[0] or pg.evaluate("document.documentElement.classList.contains('accon')")) else bad)(f"спершу світло: відповідь, пошук, будинки, місто ({one[0][:60]!r})")
+    hi = pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),h=r('#hi .hc2');return h.height>30&&h.top>=r('.go').bottom&&(innerWidth>=1000||h.bottom<=r('#nowc').top+14)})()")
+    (ok if hi else bad)("«Підтримати» одразу під пошуком, перед будинками")
     wish = pg.inner_text("#wish").strip()
     (ok if wish else bad)("побажання в шапці")
 
@@ -109,6 +112,10 @@ def check(pw, url, label, **ctx):
         t = pg.inner_text("#ans") if pg.locator("#ans").count() else ""
         good = must.lower() in t.lower() and (must.startswith("немає") or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
+        if q == "Ушакова 75":                             # both thank-you rows (each phone has one of them, and none while the light is off): the words stay inside the button (01.01: the blue one was cut)
+            cut = pg.evaluate("""(()=>{const d=document.querySelector('#ans .dnl');const s=document.createElement('div');s.className='dnl dnl-s';s.innerHTML='<div class="dnl-b one"><a href="#">❤️ Подякувати 20&nbsp;₴</a></div>';document.querySelector('#ans .big').append(s);
+              const o=[d,s].filter(Boolean).flatMap(x=>[...x.querySelectorAll('.dnl-b a')]).filter(a=>{const r=document.createRange(),b=a.getBoundingClientRect();r.selectNodeContents(a);const z=r.getBoundingClientRect();return !b.width||z.left<b.left||z.right>b.right}).map(a=>a.textContent);s.remove();return o})()""")
+            (bad if cut else ok)("подяка у відповіді: слова всередині кнопок" + (": " + ", ".join(cut) if cut else ""))
 
     # «Світло зараз» — a street: six houses in one row, every підчерга is one tile with one word; a tap shows its card with the neighbours' counts, the link opens the queue
     st = pg.evaluate("""(()=>{const hs=[...document.querySelectorAll('#citynow .nwh')],ts=[...document.querySelectorAll('#citynow [data-nw]')],ids=ts.map(b=>b.dataset.nw);
@@ -220,6 +227,7 @@ def midnight_check(pw, url):
          "items": [{"subs": ["1.1", "1.2", "1.3"], "from": "09:00", "to": "12:00"}]}]}
     pg.route("**/news.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(news)))
     pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+    pg.route("**/reports.json*", lambda r: r.fulfill(status=200, content_type="application/json", body="{}"))        # the neighbours of the real evening are not a part of this night
     pg.goto(url, wait_until="load")
     pg.wait_for_timeout(1000)
     pg.clock.run_for(130000)
@@ -234,6 +242,24 @@ def midnight_check(pw, url):
         bad("після півночі відкрита сторінка показує вчорашнє оголошення як сьогоднішнє")
     else:
         ok("після півночі вчорашні оголошення з відкритої сторінки зникають")
+
+
+def same_words_check(pw, url):
+    """01.01: «Сусіди пишуть: світла немає» on top and «Світло поки є» in the card of the same number: reports.json came after the card was drawn."""
+    now = datetime.datetime.now(KYIV)
+    b = pw.chromium.launch()
+    pg = b.new_page(viewport={"width": 384, "height": 777}, timezone_id="Europe/Kyiv")
+
+    def late(r):
+        time.sleep(3)
+        r.fulfill(status=200, content_type="application/json", body=json.dumps({"window": 60, "subs": {"4.2": {"off": 12, "on": 0, "last": (now - datetime.timedelta(minutes=3)).strftime("%H:%M")}}}))
+    pg.route("**/reports.json*", late)
+    pg.goto(url + "?q=4.2", wait_until="domcontentloaded")
+    pg.wait_for_timeout(7000)
+    said, card = pg.evaluate("[NWSAY['4.2'].h,document.querySelector('#ans .now .w').innerText.replace(/\\s+/g,' ')]")
+    b.close()
+    same = said.startswith("Сусіди") == card.startswith("Сусіди") and ("немає" in said) == ("немає" in card)
+    (ok if same else bad)(f"номер угорі й у відповіді каже те саме ({said!r} / {card!r})")
 
 
 def rates_check(pw, url):
@@ -765,6 +791,7 @@ def main():
         check(pw, url, "комп'ютер", viewport={"width": 1366, "height": 800})
         clock_check(pw, url)
         midnight_check(pw, url)
+        same_words_check(pw, url)
         rates_check(pw, url)
         sticky_check(pw, url)
         sky_check(pw, url)
