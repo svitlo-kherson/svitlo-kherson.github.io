@@ -2052,7 +2052,7 @@ html.misto #mistow{display:flex;flex-direction:column;gap:16px}#mistow>.tdy{orde
 /* 01.01, the owner: «должно быть парное количество и отцентрировано» */
 html body .allp>div{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}html body .allp>div a{grid-column:auto!important;flex-direction:row!important;justify-content:center;gap:9px!important;min-height:62px!important;padding:6px 8px!important;font-size:16px!important}
 @media(min-width:620px){html body .allp>div{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
-html body .dnB .dnam.dnbig,html body .joyb,html body .dnl-b{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body .dnB .dnam.dnbig,html body .joyb,html body .dnl-b:not(.one){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
 html body .shr .sf{background:#1877f2!important;color:#fff!important}html body .thx-sh :is(.shr,.shx){grid-template-columns:repeat(2,minmax(0,1fr))!important}html body .thx-sh .shr>*{grid-column:auto!important}
 html body .tdy{background:light-dark(#fff,#1b2535);border-color:light-dark(#bcd3ee,#364154)}html body .tdy>a+a,html body .tdq{border-color:light-dark(#d5e2f2,#364154)!important}html body .tdy>a{text-align:center}
 html body .qc .hr2 .pls{display:grid!important;grid-template-columns:max-content!important;justify-content:center}html body .qc .qlb{flex-direction:column;align-items:center}
@@ -2072,9 +2072,13 @@ main .wrap#one{padding-top:12px;padding-bottom:0}.one{display:block;width:100%;b
 .one.off{background:#a3261c;color:#fff}.one.on{background:#ffd21f;color:#141519}.one.un{background:light-dark(#e9edf4,#232a38);color:var(--ink)}
 button.one{cursor:pointer}.onew{position:relative}.onew .onex{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:inherit;font-size:22px;cursor:pointer}.onew .one{padding-inline:44px}.onew.off .onex{color:#fff}.onew.on .onex{color:#141519}
 .ret #ans .big>.now{order:-2}.ret #ans .big .hd .qbig{margin-top:6px}
-html body .citynow .nwg.l-may b{font-size:min(5.2cqw,20px)}html body .citynow .nwg.l-may .nwt{font-size:min(3.5cqw,15px);line-height:1}html body .citynow .nwg.l-may em{font-size:min(4.2cqw,17px);line-height:.9}
+html body .citynow .nwg.l-may b{font-size:min(5.2cqw,20px)}html body .citynow .nwg.l-may .nwt{font-size:min(3.5cqw,15px);line-height:1}html body .citynow .nwg:is(.l-may,.l-yes) em{font-size:min(4.2cqw,17px);line-height:.9}
 .ret #one,#one:empty,.accon #one .city{display:none}
+html body .dnl-b.one{display:flex!important;justify-content:center;padding:0;border-radius:0}html body .dnl-b.one a{flex:0 1 auto;white-space:nowrap;width:auto;padding-inline:20px}
 /* 18:52, the owner was afraid of fewer donations: the chat and «Підтримати» stand right under the search, before the houses */
+.adrs{margin:0;text-align:center;font-size:16px;font-weight:700;line-height:1.25;letter-spacing:.01em}.top .adrs{color:light-dark(#123a6b,#ffe27a);margin:1px auto 0}html body .top p.unof{font-size:12px;line-height:1.2;margin-top:1px}
+@media(max-width:700px){html body[style*='1.22'] .top .skl{zoom:.3;margin-top:0}body[style*='1.22'] .onew small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body[style*='1.22'] .top .adrs{font-size:14px;margin:0 auto}}
+#ans .big>.adrs{padding:7px 10px;background:light-dark(#e6effb,#101724);color:light-dark(#123a6b,#ffe27a);order:-3}
 #hi,#wishw{text-align:center;padding-top:12px}#hi .hchips{margin-block:0!important}#wishw .wish{margin:0;font-size:18px;line-height:1.35;color:light-dark(#7a5200,#ffe27a);text-wrap:balance}#hi .hchips{margin-inline:auto}
 @media(max-width:999px){#fw .askq,#fw .step>small{display:none!important}#fw .form{gap:10px!important;padding-block:12px!important}#fw .gps{min-height:48px!important;font-size:17px!important}#fw label[for=st]{font-size:19px;font-weight:800}main .wrap#fw{padding-top:12px!important}
  html body .top .skl{zoom:.62;margin-top:4px}html body .top .hsay{display:none!important}}
@@ -2091,6 +2095,7 @@ html body .citynow .nwg.l-may b{font-size:min(5.2cqw,20px)}html body .citynow .n
   <div class="wrap">
     <h1><a class="home" href="./" title="Оновити сторінку"><svg class="bulb0" viewBox="0 0 32 40" aria-hidden="true" focusable="false"><circle cx="16" cy="15" r="15" fill="url(#bg0)"/><defs><radialGradient id="bg0"><stop offset=".35" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs><path d="M16 4a10 10 0 0 0-6 18c1.4 1.1 2 2.4 2 4v1h8v-1c0-1.6.6-2.9 2-4A10 10 0 0 0 16 4z" fill="#ffd23f"/><path d="M13 22c0-3 1-5 3-8 2 3 3 5 3 8" fill="none" stroke="#b07d00" stroke-width="1.6" stroke-linecap="round"/><path d="M12 29h8M12.5 32h7M14 35h4" stroke="#c9c7bf" stroke-width="2.2" stroke-linecap="round"/></svg>Світло <span>Херсон</span></a></h1>
     <p><!--SEODAY-->Графік відключень світла за вашою адресою — на 1 січня.<!--/SEODAY--></p>
+    <p class="adrs">svitlo-kherson.github.io</p>
     <p class="unof">ℹ️ Неофіційний сайт · за даними <b>Херсонобленерго</b> та <b>ХМВА</b></p>
 <script>/* 30.12: до першого показу сторінки — щоб вона не стрибала під час завантаження: великий шрифт, гірлянда, добре слово */
 {const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -2905,7 +2910,7 @@ function bigAnswer(h){try{if(h&&h.sub){window.ACCSUB=h.sub;setTimeout(()=>{try{s
   last=h;const myst=norm(mainOf(h.street||'')),chg=window.MYSUB!==(h.sub||'')||window.MYSTREET!==myst||window.MYDIST!==(h.d||'');window.MYSTREET=myst;window.MYDIST=h.d||'';if(chg){window.MYSUB=h.sub||'';try{drawNews();drawAll()}catch(e){}}const q=qOf(h.q),now=kyivNow();const s=statusN(q,h.sub,now),byNews=!!s.news;
   const items=q.times.map(([a,b])=>{let x=toM(a),y=toM(b);if(y<=x)y+=1440;const cur=(now>=x&&now<y)||(now+1440>=x&&now+1440<y);return {a,b:b24(b),cur,past:!cur&&y<=now}});
   const saved=mine.some(m=>keyOf(m)===keyOf(h));
-  ans.innerHTML=`<div class="big"><div class="hd">${nmOf(h)?`<span class="nmt">${esc(nmOf(h))}</span>`:''}<b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
+  ans.innerHTML=`<div class="big"><p class="adrs">svitlo-kherson.github.io</p><div class="hd">${nmOf(h)?`<span class="nmt">${esc(nmOf(h))}</span>`:''}<b class="st">${esc(nice(h))}</b>${h.d&&h.d!==h.street?`<span class="ds">${esc(h.d)}</span>`:''}
   <div class="qbig"><span class="lbl">${h.isQ?(h.sub?'Підчерга':'Черга'):'Ваша підчерга'}${h.sub?`<small>це черга ${q.q}</small>`:''}</span><span class="num">${h.sub||q.q}</span></div></div>${h.fix?`<p class="nxl gsl">ℹ️ У файлі Херсонобленерго цей будинок записаний у ${esc(h.fix.file)}, але ${esc(h.fix.why)}. Тому показуємо <b>${esc(h.fix.sub)}</b>.</p>`:''}${h.guess?`<p class="nxl gsl">⚠️ Будинку № ${esc(h.num)} немає у файлі Херсонобленерго. Підчергу визначено ${esc(h.guess)} — найімовірніше, вона така сама. Точно — за телефоном (0552) 48\u201106\u201120.</p>`:''}${nextLine(h)}
   <div class="now ${s.off?'off':s.mUntil&&annWait()?'un':'on'}">${bulb(!s.off&&!(s.mUntil&&annWait()))}<div>${s.maybe&&s.mUntil&&annWait()?`<div class="w">Точно невідомо</div>
      <div class="t">За графіком світла може не бути до ${fmt(s.mUntil%1440).replace('00:00','24:00')}</div><div class="c">ХМВА на сьогодні ще нічого не оголошувала</div>`:s.maybe&&s.mUntil?`<div class="w">Світло поки є</div>
@@ -3261,7 +3266,7 @@ function find0(){ans.querySelectorAll('.fixn').forEach(x=>x.remove());
 /* підчерги where neighbours now write «немає світла» although by the schedule / ХМВА the light should be on (most reports first):
    one rule for the chat card («Пишуть, що немає світла не за графіком») and the ⚠️ note on the «Світло зараз» tiles */
 /* the answer must not argue with the tile of «Світло зараз» (31.12: the tile said «not certain», the answer «немає») */
-function sayNow(sub,nw){const v=(window.NWSAY||{})[sub];if(!v||!nw||document.documentElement.classList.contains('citydark'))return;
+function sayNow(sub,nw){const v=(window.NWSAY||{})[sub];window.ANSAY=v?sub+v.l:sub;if(!v||!nw||document.documentElement.classList.contains('citydark'))return;
   const c=nw.classList.contains('un')?'un':nw.classList.contains('off')?'off':'on';if(v.c!=='un'||v.l==='may'||c==='un')return;
   const why=v.x?'Це слова сусідів, не офіційне повідомлення':`ХМВА не оголошувала відключення для ${esc(sub)}`;
   nw.classList.remove('on','off','nbw');nw.classList.add('un');nw.innerHTML=`${bulb(false)}<div><div class="w">${v.h}</div>${v.s?`<div class="t">${v.s}</div>`:''}<div class="c">${why}</div></div>`}
@@ -3613,9 +3618,11 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
         nb=(y,s)=>y?S('yes','Сусіди пишуть: світло є',s,1):(x.off||0)<2*(x.on||0)?S('unk','Точно невідомо',BOTH,1):S('no','Сусіди пишуть: світла немає',s,1);
       if(city)return o.st==='un'?S('unk','Точно невідомо',o.g==='mix'?BOTH:'Сусіди ще мало написали'):o.st==='on'?S('on','Світло є','Так пишуть сусіди'):S('off','Світла немає',offQ.has(id.split('.')[0])||offSubs.has(id)?'За оголошенням':'Так пишуть сусіди');
       if(o.st==='off')return nOn(id,2)?nb(1,T!=null?tm(annDay()?'За оголошенням немає до':'За графіком немає до',T,1):'За графіком немає'):S('off','Світла немає',T!=null?tm('Увімкнуть',T):'');
-      if(o.st==='may'){const t=tm(annWait()?'За графіком немає до':'Можуть вимкнути будь-коли до',T,1);return nOn(id,2)?nb(1,t):nOff(id)?nb(0,t):annWait()?S('unk','Точно невідомо',t+'. ХМВА ще не оголошувала'):S('may','Світло поки є',t)}
+      if(o.st==='may'){const t=tm(annWait()?'За графіком немає до':'Можуть вимкнути будь-коли до',T,1);return nOn(id,2)?nb(1,t):nOff(id)?nb(0,annWait()?t:'За графіком світло поки є'):annWait()?S('unk','Точно невідомо',t+'. ХМВА ще не оголошувала'):S('may','Світло поки є',t)}
       return nOff(id)?nb(0,af?`Мали увімкнути <b>${when(hm(af))}</b>`:'За графіком світло є'):S('on','Світло є',T!=null?tm(o.g==='sure'?'Вимкнуть':'Можуть вимкнути',T):'')};
     const ALL={},cards=D.queues.slice(0,6).map((q,i)=>nwCard(q.subs.map(({id})=>(ALL[id]={...say(q,id),q:q.q,ids:[id],my:id===myS})),i,isMe(q.q,q.subs.map(z=>z.id)))).join('');window.NWSAY=ALL;   /* the only verdict about a number: the tile, the answer, the lists and «Усі черги» say the same */
+    /* 01.01: the neighbours' words came after the card of the address was drawn (a slow reports.json): draw it again at once, or the card says «Світло поки є» under «Сусіди пишуть: світла немає» */
+    {const k=last&&last.sub&&ALL[last.sub]&&ans.querySelector('.big')?last.sub+ALL[last.sub].l:'';if(k&&window.ANSAY&&k!==window.ANSAY)setTimeout(()=>{const o=last&&last.sub&&(window.NWSAY||{})[last.sub];if(o&&last.sub+o.l!==window.ANSAY&&ans.querySelector('.big'))bigAnswer(last)},0)}
     try{oneLine(ALL,city)}catch(e){try{console.error('one',e)}catch(_){}}
     /* the card of one number: the tapped one, else the saved one; without a choice — the way to find one's number */
     /* 01.01, the owner: no numbers of messages and no minutes, only what the neighbours say; one message is not «the neighbours» */
