@@ -20,6 +20,8 @@ for f in sorted(ROOT.glob("*.html")):
         bad.append(f"{f.name}: немає звичайного посилання внизу головної (nav.allp)")
     if f.name not in site and f.name != "privacy.html":
         bad.append(f"{f.name}: немає в seo_day.sitemap")
+if 'href="cherha/"' not in home:
+    bad.append("cherha/: немає посилання внизу головної")
 bad += [f"{x}: посилання є, сторінки немає" for x in sorted(links | site) if not (ROOT / x).exists()]
 print("\n".join(bad) or "seo links: all OK")
 sys.exit(1 if bad else 0)

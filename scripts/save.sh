@@ -30,6 +30,7 @@ fi
 python3 scripts/misto.py || echo "сторінка «Наш Херсон» не оновилась"      # a new text every day (rubric.py)
 python3 scripts/finds.py || { echo "«Знахідка дня» не оновилась"; git checkout -q -- scripts/finds.json; }      # the photo of the day (from 11.01.2027)
 python3 scripts/kalendar.py || { echo "календар не оновився"; git checkout -q -- kalendar.html kalendar.json; }      # a new leaf every day
+python3 scripts/cherha.py || { echo "сторінки підчерг не оновились"; git checkout -q -- cherha; git clean -fdq cherha; }      # a page for every підчерга, changes with the schedule
 MSG="Перевірено $NOW"
 if ! git diff --quiet -- data.json index.html || [ -n "$(git status --porcelain -- next.json)" ]; then
   MSG="ГПВ: оновлено графік $NOW"
@@ -58,6 +59,7 @@ PY
     esac
   fi
 fi
+git add -A cherha
 git add data.json index.html checked.json misto.html misto-arkhiv.html kalendar.html kalendar.json scripts/finds.json $PAGES
 [ -f img/find.jpg ] && git add img/find.jpg
 [ -f sitemap.xml ] && git add sitemap.xml
