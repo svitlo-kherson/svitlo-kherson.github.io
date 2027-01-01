@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import city_look as look  # noqa: E402
 import finds  # noqa: E402
 import misto  # noqa: E402
+import photos  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 E = html.escape
@@ -254,8 +255,7 @@ def page(d, dat, links):
 </head>
 <body class="k-kalendar wide">
 {look.top('kalendar')}
-<header><div>
-<h1>{NAME}</h1><p>Щодня новий листок: поради для дому, городу й побуту.</p></div>{look.SKYLINE}</header>
+{photos.header("kalendar", NAME, "Щодня новий листок: поради для дому, городу й побуту.")}
 <main>
 <div class="kn" data-k2 hidden><button type="button">‹ Назад</button><button type="button">Сьогодні</button><button type="button">Далі ›</button></div>
 <div class="cal" id="cal"><div class="rings" aria-hidden="true">{"<i></i>" * 6}</div>{leaf_html(d, dat)}</div>

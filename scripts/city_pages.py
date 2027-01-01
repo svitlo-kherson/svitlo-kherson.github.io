@@ -21,6 +21,7 @@ import cold  # noqa: E402
 import devices  # noqa: E402
 import homehelp  # noqa: E402
 import misto  # noqa: E402
+import photos  # noqa: E402
 import seo_day  # noqa: E402
 import mova  # noqa: E402
 import play  # noqa: E402
@@ -485,8 +486,7 @@ def page(key, nj, today, ph, links):
 </head>
 <body class="k-{key}{" full" if key == "retsepty" else " wide"}"{live}>
 {look.top(key)}
-<header><div>
-<h1>{E(h1)}</h1><p>{E(sub)}</p></div>{look.SKYLINE}</header>
+{photos.header(key, E(h1), E(sub))}
 <main>
 {old}
 {look.intro(key, body)}
