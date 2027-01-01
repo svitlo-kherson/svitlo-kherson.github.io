@@ -3,7 +3,7 @@
 // or — for the page itself — the network is too slow (mobile internet during an outage):
 // after SLOW ms the saved page opens, and the fresh one is still saved for the next time.
 // The data files are never swapped for old ones because of slowness: the page asks for them itself.
-const C = 'grafik-v195';
+const C = 'grafik-v196';
 const DATA = './data.json';
 const SLOW = 4000;
 self.addEventListener('install', e => {
@@ -16,7 +16,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  const key = u.pathname.endsWith('/data.json') ? DATA : (e.request.mode === 'navigate' && !/\/(privacy|misto|misto-arkhiv|voda|transport|robota|vyplaty|telefony|oholoshennia|retsepty|taryfy|teplo|haz|svitlo|lift|kalendar)\.html$/.test(u.pathname) ? './' : u.pathname);
+  const key = u.pathname.endsWith('/data.json') ? DATA : (e.request.mode === 'navigate' && !/\/(privacy|misto|misto-arkhiv|voda|transport|robota|vyplaty|telefony|oholoshennia|retsepty|taryfy|teplo|haz|svitlo|lift|kalendar)\.html$|\/cherha\//.test(u.pathname) ? './' : u.pathname);
   const saved = () => caches.match(key, { ignoreSearch: true });
   const net = fetch(new Request(u.href, { cache: 'no-cache', credentials: 'same-origin' })).then(r => {
     if (r.ok) { const cp = r.clone(); e.waitUntil(caches.open(C).then(c => c.put(key, cp)).catch(() => {})); }
