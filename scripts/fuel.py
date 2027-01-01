@@ -78,7 +78,10 @@ def card(today, d=None):
     d = load() if d is None else d
     if not body(today, d) or "a95" not in d["v"]:
         return ""
-    return f'<a class="box t-fuel" href="#palne"><span class="ico">⛽</span><b>Пальне</b><strong>{tariffs.f(d["v"]["a95"])}\u00a0₴</strong><small>А-95 за літр, дизель і газ нижче</small></a>'
+    # petrol and diesel: six tiles on the page, no row with one thing (01.01); without the price of diesel the petrol takes the whole row
+    def one(n, k, u, wide=""):
+        return f'<a class="box t-fuel" href="#palne"{wide}><span class="ico">⛽</span><b>{n}</b><strong>{tariffs.f(d["v"][k])}\u00a0₴</strong><small>{u}</small></a>'
+    return one("Бензин", "a95", "А-95 за літр") + one("Дизель", "dp", "за літр") if d["v"].get("dp") else one("Бензин", "a95", "А-95 за літр", ' style="grid-column:1/-1"')
 
 
 def main():

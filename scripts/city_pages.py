@@ -55,8 +55,8 @@ CSS_OF = {
 .pay{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:12px;font-size:16px;color:var(--mute)}.pay>span{white-space:nowrap}.pay strong{font-size:23px;color:var(--ink);line-height:1.2}.bar{display:block;height:10px;margin-top:6px;border-radius:9px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--c),var(--c2))}
 .job em{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-style:normal;font-weight:700;color:var(--link);font-size:18px}.st3{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:10px}.st3>div{padding:10px 4px;border-radius:14px;background:#ffffff24;font-size:16px;line-height:1.25}.st3 b{display:block;font-size:24px}
 .more{width:100%;min-height:54px}""",
-    "telefony": """.sos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.sos a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:18px;color:#fff;text-decoration:none;text-align:center;line-height:1.2;font-size:17px;white-space:normal!important}.sos a:first-child{grid-column:1/-1}.sos .e{font-size:32px;line-height:1}.big .sos a{gap:0 6px;padding:12px 8px}.big .sos .e{font-size:26px}.sos .dim{opacity:.35}.sos a>span{text-wrap:balance}.sos b{display:block;font-size:30px;line-height:1}.sos small{font-size:15px;opacity:.95}
-.s112{background:linear-gradient(135deg,#2c4fb8,#5c80e8)}.s101{background:linear-gradient(135deg,#a83a1c,#cf5a2c)}.s102{background:linear-gradient(135deg,#1d4f8f,#2f78c4)}.s103{background:linear-gradient(135deg,#a82f4c,#cc4c69)}.s104{background:linear-gradient(135deg,#0d6d76,#1a8d95)}@media(min-width:620px){.sos{grid-template-columns:repeat(4,1fr)}}""" + whathappened.CSS,
+    "telefony": """.sos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.sos a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:18px;color:#fff;text-decoration:none;text-align:center;line-height:1.2;font-size:17px;white-space:normal!important}.sos .e{font-size:32px;line-height:1}.big .sos a{gap:0 6px;padding:12px 8px}.big .sos .e{font-size:26px}.sos .dim{opacity:.35}.sos a>span{text-wrap:balance}.sos b{display:block;font-size:30px;line-height:1}.sos small{font-size:15px;opacity:.95}
+.s112{background:linear-gradient(135deg,#2c4fb8,#5c80e8)}.s101{background:linear-gradient(135deg,#a83a1c,#cf5a2c)}.s102{background:linear-gradient(135deg,#1d4f8f,#2f78c4)}.s103{background:linear-gradient(135deg,#a82f4c,#cc4c69)}.s1549{background:linear-gradient(135deg,#8a5a00,#a87410)}.s104{background:linear-gradient(135deg,#0d6d76,#1a8d95)}@media(min-width:620px){.sos{grid-template-columns:repeat(3,1fr)}}""" + whathappened.CSS,
     "vyplaty": """.chg .box{justify-content:space-between}.chg .box span,.chg .box small{text-wrap:balance}.chg .box b{font-size:24px;color:var(--link);white-space:nowrap}.chl ul{list-style:none;margin:6px 0 14px!important;padding:0}.chl ul+h3{margin-top:22px}.chl li{padding:3px 0;text-wrap:balance}""", "oholoshennia": """.note{position:relative;margin:22px 0 14px;padding-top:24px}.note::before{content:"";position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 3px,var(--c2) 4px);box-shadow:0 3px 4px #0005}.stepn{counter-reset:n}.stepn .box::before{counter-increment:n;content:counter(n);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--c2),var(--c));color:#fff;font-weight:700;font-size:21px}.stepn .box{font-size:16px;padding:12px 6px}""",
     "retsepty": recipes.CSS,
     "taryfy": tariffs.CSS + devices.CSS,
@@ -132,7 +132,8 @@ def phones():
         got, sq = row.findall(page[a:b]), tile.findall(page[a:b])          # rows and the square tiles of the banks keep the note in another place
         out[f"pg{i}"] = [(n, clean(x), t, v) for n, x, t, v in got] if len(got) > len(sq) else [(n, clean(x), t, v) for n, t, v, x in sq]
     out["sos"] = [("Єдиний номер", "якщо не знаєте, куди дзвонити", "112", "112"), ("Пожежна", "екстрена", "101", "101"), ("Поліція", "екстрена", "102", "102"),
-                  ("Швидка", "екстрена", "103", "103"), ("Запах газу", "екстрена", "104", "104")]
+                  ("Швидка", "екстрена", "103", "103"), ("Запах газу", "екстрена", "104", "104"),
+                  ("Немає світла", "лінія «Струм»", "1549", "1549")]      # six, so that every row is full (01.01)
     out["power"] = [("Херсонобленерго", "аварія, немає світла не за графіком", "+380552480620", "(0552) 48-06-20"),
                     ("Херсонобленерго", "другий номер", "+380552480606", "(0552) 48-06-06")]
     out["power"] = [(a, b, *(phonefix.fix(x, True) for x in c)) for a, b, *c in out["power"]]
@@ -174,7 +175,7 @@ def voda(nj, today, ph):
     else:
         top = '<article class="lead"><b class="big">Немає води?</b><p>Телефонуйте у водоканал: там знають, що сталося і коли дадуть воду.</p></article>'
     heat = latest(nj, "heat")
-    return top + homehelp.toc(("#shcho", "Що робити"), ("#nomery", "Телефони"), ("#pokaznyky", "Показники"), ("#zapas", "Скільки запасти"), ("taryfy.html", "Ціна")) + f"""
+    return top + homehelp.toc(("#shcho", "Що робити"), ("#nomery", "Телефони"), ("#pokaznyky", "Показники"), ("#zapas", "Скільки запасти"), ("#hra", "Тече труба"), ("taryfy.html", "Ціна")) + f"""
 {homehelp.water(ph)}
 <h2 id="nomery">Телефони водоканалу</h2><p>Натисніть на номер, і телефон сам його набере.</p>
 <article>{rows(ph["city"], "Водоканал")}{"".join(tel(n, "показники й рахунки, щодня 8:00–17:00", t, v) for n, _, t, v in ph["pg1"] if n.startswith("Водоканал"))}</article>
@@ -186,9 +187,10 @@ def voda(nj, today, ph):
 <h2 id="nema">Коли води немає</h2><p>Чотири прості речі.</p>
 {tiles([("🚰", "Закрийте крани", "щоб не залити сусідів, коли воду дадуть"), ("🔌", "Вимкніть бойлер", "і пральну машину"), ("🟤", "Злийте першу воду", "вона буває каламутна"), ("♨️", "Кип’ятіть", "воду для пиття і їжі")], "g2 w4")}
 <h2 id="pokaznyky">Показники лічильника</h2><p>Передавайте щомісяця, навіть якщо водою тимчасово не користуєтеся.</p>
-<div class="g3"><a class="box" href="https://water.kherson.ua/new_cabinet/" target="_blank" rel="noopener"><span class="ico">💻</span><b>Кабінет</b><small>на сайті водоканалу</small></a>
+<div class="g2 w4"><a class="box" href="https://water.kherson.ua/new_cabinet/" target="_blank" rel="noopener"><span class="ico">💻</span><b>Кабінет</b><small>на сайті водоканалу</small></a>
 <a class="box" href="https://t.me/GKH_IN_UA_BOT" target="_blank" rel="noopener"><span class="ico">✈️</span><b>Бот</b><small>у Telegram</small></a>
-<a class="box" href="tel:+380956400907"><span class="ico">📞</span><b>Телефон</b><small>або Viber</small></a></div>
+<a class="box" href="tel:+380956400907"><span class="ico">📞</span><b>Телефон</b><small>подзвонити</small></a>
+<a class="box" href="viber://chat?number=%2B380956400907"><span class="ico">💬</span><b>Viber</b><small>той самий номер</small></a></div>
 """ + homehelp.sources(homehelp.WATER_SRC) + (("<h2>Опалення</h2><p>Остання офіційна новина.</p>" + post_card(heat, "Новина про тепло")) if heat else "")
 
 
@@ -309,7 +311,7 @@ def telefony(nj, today, ph):
            ("Пошта й поїзди", "Посилки, пенсія на пошті, квитки.", "pg3"), ("Банки", "Загубили картку або не проходить оплата.", "pg4"),
            ("Мобільний зв’язок", "Баланс, тариф, немає зв’язку.", "pg5"), ("Домашній інтернет", "Ремонт, тариф, немає зв’язку.", "pg6")]
     ic = {"power": "⚡", "city": "🛠️", "pg1": "📄", "pg2": "🏥", "pg3": "📦", "pg4": "💳", "pg5": "📱", "pg6": "🌐"}
-    em = {"112": "🆘", "101": "🚒", "102": "🚓", "103": "🚑", "104": "🔥"}
+    em = {"112": "🆘", "101": "🚒", "102": "🚓", "103": "🚑", "104": "🔥", "1549": "💡"}
     sos = "".join(f'<a class="s{E(t)}" href="tel:{E(t)}"><span class="e">{em[t]}</span><span><b>{E(v)}</b>{E(n)}{f" <small>· {E(x)}</small>" if t == "112" else ""}</span></a>' for n, x, t, v in ph["sos"])
     return (f'<h2 id="t1">Екстрені, цілодобово</h2><p>Натисніть, і телефон сам набере номер.</p><div class="sos">{sos}</div>' + whathappened.body(ph) + play.block("telefony") +
             '<h2>Кому подзвонити?</h2><p>Виберіть розділ або напишіть, що шукаєте.</p><div data-js hidden><input class="find" id="find" type="search" placeholder="🔎 Лікарня, газ, банк…" aria-label="Пошук телефону" autocomplete="off"></div>' +
@@ -409,14 +411,14 @@ SAMPLE = {"sell": "Продам дитячий велосипед, колеса 
 
 def samples(kinds):
     """Shown while the board is empty: what a good notice looks like. It is called an example, so nobody takes it for a real one."""
-    return ('<div class="g3">' + "".join(f'<button type="button" class="box" data-x="{k}" aria-pressed="{"true" if k == "sell" else "false"}"><span class="ico">{i}</span><b>{E(n)}</b><small>{KIND_NOTE[k]}</small></button>' for k, (i, n) in kinds.items()) + "</div>" +
+    return ('<div class="g2 w4">' + "".join(f'<button type="button" class="box" data-x="{k}" aria-pressed="{"true" if k == "sell" else "false"}"><span class="ico">{i}</span><b>{E(n)}</b><small>{KIND_NOTE[k]}</small></button>' for k, (i, n) in kinds.items()) + f'<a class="box" href="{BOT}ogo" target="_blank" rel="noopener"><span class="ico">✍️</span><b>Написати своє</b><small>у нашому боті</small></a></div>' +
             "".join(f'<article class="note smp" data-s="{k}"><p class="when">Приклад, не справжнє оголошення</p><p>{E(SAMPLE[k])}</p><div class="row"><a href="{BOT}ogo" target="_blank" rel="noopener">Написати своє</a></div></article>' for k in kinds))
 
 
 KIND_NOTE = {"sell": "речі, техніку, меблі", "give": "безкоштовно сусідам", "master": "ремонт, допомога"}
 HOW = """
 <h2>Як це працює</h2><p>Усе безкоштовно.</p>
-<div class="g3 stepn"><div class="box">Напишіть боту</div><div class="box">Ми перевіримо</div><div class="box">Відповіді бачите тільки ви</div></div>"""
+<div class="g2 w4 stepn"><div class="box">Напишіть боту</div><div class="box">Ми перевіримо</div><div class="box">Сусіди побачать</div><div class="box">Відповіді бачите тільки ви</div></div>"""
 RULES = """
 <h2>Щоб усе було безпечно</h2><p>Кожне оголошення перевіряємо перед публікацією.</p>
 """ + tiles([("💸", "Не платіть наперед", "незнайомим людям"), ("🔐", "Коди нікому", "код із SMS, CVV і PIN картки"), ("🏠", "Адресу не пишіть", "називайте лише тому, з ким домовилися"), ("🚩", "Щось не так?", "Натисніть «Відповісти через бота», там є «Поскаржитися»")], "g2 w4")
@@ -492,7 +494,7 @@ def page(key, nj, today, ph, links):
 {look.intro(key, body)}
 {look.nav(key)}
 <section class="end"><h2>Новини міста щодня</h2><p>Зранку світло, вода, транспорт і погода одним повідомленням.</p>
-<div class="btns"><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="misto.html">Історії Херсона</a></div>
+<div class="btns"><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['facebook'])}">Facebook</a><a class="btn" href="misto.html">Історії</a></div>
 <p>Помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>. Сайт безкоштовний і без реклами, його можна <a href="{misto.JAR}">підтримати</a> 💛</p>
 {look.ABOUT}</section>
 </main>

@@ -68,7 +68,7 @@ article>:first-child{margin-top:0!important}article>:last-child{margin-bottom:0!
 article ul:not(.ns){list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-wrap:anywhere}article ul:not(.ns) li{margin:0;padding:10px 12px;border-radius:12px;background:var(--bg);line-height:1.4}
 .row{justify-content:center;gap:10px;margin-top:12px}.row a,.row button{display:inline-flex;align-items:center;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700;text-decoration:none}
 .row [hidden]{display:none}details p{margin:0}.end .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.btn{justify-content:center}.end .btn:last-child:nth-child(odd){grid-column:1/-1}
-@media(min-width:620px){.end .btns{grid-template-columns:repeat(3,minmax(0,1fr))}.end .btn:last-child:nth-child(odd){grid-column:auto}}a[href^="tel:"]{white-space:nowrap}.when a{display:inline-block}h1{margin:16px 0 8px}
+@media(min-width:620px){.end .btns{grid-template-columns:repeat(4,minmax(0,1fr))}}a[href^="tel:"]{white-space:nowrap}.when a{display:inline-block}h1{margin:16px 0 8px}
 html.big body{zoom:1.22}@media(max-width:480px){html.big nav.city a{font-size:15px;padding-inline:2px}}@media(max-width:360px){html.big nav.city a{font-size:12.5px}}
 article>ul+.tl{border-top:0;padding-top:16px}article .big+h3,article .big+p+h3{margin-top:14px}
 /* свята (клас xmas: 1.12–14.01 за Києвом, далі зникає саме): гірлянда і сніг у шапці, як на головній */
@@ -285,7 +285,7 @@ def page(d, links, today):
 {look.old_kherson("misto", links['chat'])}
 {look.nav("misto")}
 <section class="end"><h2>Щодня — щось нове</h2><p>Підпишіться там, де вам зручно.</p>
-<div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a></div>
+<div class="btns"><a class="btn" href="{E(links['viber'])}">Viber</a><a class="btn" href="{E(links['channel'])}">Telegram</a><a class="btn" href="{E(links['facebook'])}">Facebook</a><a class="btn" href="{E(links['chat'])}">Чат сусідів</a></div>
 <p>Знаєте цікаву історію про Херсон або помітили помилку? Напишіть у <a href="{E(links['chat'])}">чат сусідів</a>.</p>
 <p>Сайт безкоштовний і без реклами. Якщо він вам корисний, його можна <a href="{JAR}">підтримати</a> 💛</p>
 {look.ABOUT}</section>
