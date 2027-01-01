@@ -9,6 +9,7 @@ import bot  # noqa: E402
 
 K = bot.KYIV
 bad = []
+bot.STATS_ON = True      # off since 01.01.2027 (test_stats_off.py): the code must still work if it is switched on
 bot.subs = lambda: ["3.2", "5.1"]
 
 
