@@ -2017,12 +2017,15 @@ html body .hbt{margin:0 auto 0 0;flex:none}html body .hbt :is(.fsz,.thm){min-hei
 @media(max-width:520px),(min-width:1000px) and (max-width:1500px){body[style*='1.22'] .hbt .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html body[style*='1.22'] .hbt .fsz{position:relative;right:auto;padding:2px 12px;gap:6px}body[style*='1.22'] .hbt .fsz::after{content:'Аа';font-weight:800}}@media(max-width:350px){#mistow>.tdy>a span{overflow-wrap:anywhere}body .hbt .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html body .hbt .fsz{position:relative;right:auto;padding:2px 12px;gap:6px}body .hbt .fsz::after{content:'Аа';font-weight:800}}@media(min-width:1000px) and (max-width:1219px){body[style*='1.22'] div.tm nav a:nth-child(n+6){display:none}}
 .tmp .k-palne{--c:#4a566e;--c2:#7685a3}html body .hchips{gap:10px 16px}
 @media(max-width:999px){html body #strip .mstt>*{min-height:66px;padding:5px 2px}#strip{padding-top:10px}}
+/* the address search stands right under the red strip at any font size; weather, rate, parcel, fuel come after it */
+#strip{order:3}
+@media(max-width:700px){body[style*='1.22'] .top .sky{height:46px!important;margin-top:6px!important;overflow:hidden}body[style*='1.22'] .top .skl{height:60px!important}body[style*='1.22'] #hq{display:none!important}body[style*='1.22'] #accb .accm{font-size:0;gap:0;padding:8px 11px}body[style*='1.22'] #accb .accm svg{width:20px;height:20px}body[style*='1.22'] #fw .askq{display:none}body[style*='1.22'] #fw label[for=st]{font-size:17px!important;white-space:nowrap}body[style*='1.22'] #accb .acct{font-size:15.5px;white-space:nowrap}body[style*='1.22'] #accb .accs{font-size:14px}}@media(max-width:700px) and (max-height:700px){body .top .sky{height:46px!important;margin-top:6px!important;overflow:hidden}body .top .skl{height:60px!important}body #hq{display:none!important}body #accb .accm{font-size:0;gap:0;padding:8px 11px}body #accb .accm svg{width:20px;height:20px}}@media(max-width:700px){body[style*='1.22'] .top .hsay{display:none!important}}@media(max-width:700px) and (max-height:700px){body[style*='1.22'] .top .skl{height:26px!important;margin-top:8px;background-position:50% 100%}body[style*='1.22'] .top .skl>*{display:none}body[style*='1.22'] #accb .accs{font-size:13px}}@media(max-width:375px){html body .hbt .fsz{padding-inline:7px 9px;gap:5px;font-size:14px}.tmm>summary{padding-inline:11px;gap:7px}}
 /* computer: the red strip is wide and low, the address search must stay on the first screen */
 @media(min-width:1000px){#accb{max-width:1216px!important}#accb{width:100%}.accb .acct{font-size:20px}.accb[open] .acct .nw{display:none}.accon :is(#wish,.hc3w){display:none!important}.accb[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;column-gap:18px;max-width:none!important}.accb:not([open]){max-width:none!important}.accb[open]>summary{align-self:center}.accb .accw{margin-top:0!important;padding-top:0!important}.accb[open] .accq{display:none}#fw .askq::before{display:inline;font-size:1em;margin:0 6px 0 0;vertical-align:-2px}}
 @media(min-width:1000px){div.tm{position:sticky;top:0}div.tm nav{display:flex}.tmm{margin-left:6px}.tmp>div{grid-template-columns:repeat(4,minmax(0,1fr))}html{scroll-padding-top:70px}}
 .top .wrap{padding-top:10px}
 #strip{padding-top:12px;padding-bottom:2px}html:not(.misto) #strip{display:none}html body #strip .mstt>*{min-height:74px;padding:7px 2px 6px;gap:3px;font-size:15px}#strip .mstt i{width:34px;height:34px;border-radius:11px;font-size:20px}#strip .mstt>:nth-child(4) i{background:linear-gradient(135deg,#8796b3,#48566f)}#strip .mstt i svg{width:23px;height:23px}
-@media(min-width:1000px){#strip{max-width:none;padding:12px 0 2px;margin:0}html body #strip .mstt{gap:14px}html body #strip .mstt>*{flex-direction:row;gap:12px;font-size:19px;min-height:54px;padding:4px 2px}}
+@media(min-width:1000px){#strip{max-width:none;padding:14px 0 2px;margin:0}html body #strip .mstt{gap:12px}html body #strip .mstt>*{flex-direction:row;gap:9px;font-size:17px;min-height:54px;padding:4px 2px}}
 /* плитки: малюнок, значок на його краю, назва */
 .mst #mstr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-auto-flow:dense}html:root:root body .mst details.mr{display:block;margin:0;min-width:0;background:color-mix(in srgb,var(--c2) 11%,var(--mbg));box-shadow:0 3px 10px #1b355a1c}:root:root[data-theme=dark] body .mst details.mr{background:color-mix(in srgb,var(--c2) 22%,var(--mbg))}html:root:root body .mst details.mr[open]{grid-column:1/-1;background:var(--mbg)}html:root:root body .mst details.mr.odd{grid-column:1/-1}
 .mst details.mr:not([open])>summary,.mst details.mr[open]>summary{display:flex;flex-direction:column;justify-content:flex-start;gap:0;height:100%;min-height:0;padding:0 6px 12px;box-sizing:border-box;position:relative}.mst details.mr[open]>summary{height:auto}
@@ -2087,7 +2090,6 @@ if(window.XMAS)document.documentElement.classList.add('xmas');
 <main>
 <div class="wrap alertw" id="alertb" role="alert" hidden></div>
 <div class="wrap alertw" id="accb" role="status" hidden></div>
-<section class="wrap" id="strip"><div class="mstt" id="mstt"></div></section>
 <div class="cols">
 <div class="colL">
 <section class="wrap" id="mine"></section>
@@ -2108,6 +2110,7 @@ if(window.XMAS)document.documentElement.classList.add('xmas');
 </section>
 
 <section class="wrap" id="ans" aria-live="polite"></section>
+<section class="wrap" id="strip"><div class="mstt" id="mstt"></div></section>
 <section class="wrap" id="sumw" hidden><div class="sumc" id="sumc"></div></section>
 <section class="wrap" id="newsw"><div id="chgn"></div><div id="newsd"></div></section>
 <section class="wrap" id="nowc"><div class="citynow" id="citynow" hidden></div><div class="wxwarn" id="wxwarn" role="note" hidden></div></section>

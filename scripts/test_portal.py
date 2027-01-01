@@ -25,7 +25,7 @@ for k in covers.KEYS:
 # every tile of «Місто» has its cover
 rows = re.findall(r"\['(\w+)','[^']+',", MAIN[MAIN.index(" const ROWS=["):MAIN.index(" const MI={")])
 assert len(rows) >= 15 and set(rows) | {"porady"} <= set(covers.KEYS), rows
-assert MAIN.count('id="mstt"') == 1 and MAIN.index('id="strip"') < MAIN.index('id="fw"') < MAIN.index('id="mistow"')
+assert MAIN.count('id="mstt"') == 1 and MAIN.index('id="fw"') < MAIN.index('id="strip"') < MAIN.index('id="mistow"')      # the address search first, then weather and prices
 
 # the menu: on every page, works without JavaScript, all the sections, the way home
 for name, t in T.items():
