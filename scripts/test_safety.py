@@ -109,5 +109,11 @@ for th, cap, gone in ((8, "", 1), (None, "", 1), (10, "", 0), (14, "", 0), (None
 for k in ("war", "mil", "damage", "gather", "tck", "crit", "geo", "photo", "audio"):
     if not bot.SAFE_NOTE.get(k):
         bad.append(("note", k))
+# 01.01.2027: «Про сайт» promises that the consequences of strikes and the work of the power crews are not shown — the same rules on the site (WARRX, BROKENRX)
+for kd, text, want in (("heat", "Надійшла допомога жителям, які внаслідок пошкодження ТЕЦ лишилися без опалення. Маємо 1000 пакунків.", "Маємо 1000 пакунків."),
+                       ("water", "Через пошкодження труби немає води на Ушакова.", "Через пошкодження труби немає води на Ушакова."),
+                       ("power", "У громаді перебої зі світлом. Фахівці з’ясовують причини.", "У громаді перебої зі світлом.")):
+    if bot.city_text({"kind": kd, "text": text}) != want:
+        bad.append(("city_text", kd, bot.city_text({"kind": kd, "text": text})))
 print("safety: all OK" if not bad else "safety: FAIL\n  " + "\n  ".join(map(str, bad)))
 sys.exit(1 if bad else 0)

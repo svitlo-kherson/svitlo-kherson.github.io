@@ -56,5 +56,6 @@
  "v12": true,
  "v13": true,
  "v14": true,
- "v15": true
+ "v15": true,
+ "channel_v2": true
 }

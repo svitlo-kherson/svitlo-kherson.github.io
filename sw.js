@@ -3,7 +3,7 @@
 // or — for the page itself — the network is too slow (mobile internet during an outage):
 // after SLOW ms the saved page opens, and the fresh one is still saved for the next time.
 // The data files are never swapped for old ones because of slowness: the page asks for them itself.
-const C = 'grafik-v196';
+const C = 'grafik-v197';
 const DATA = './data.json';
 const SLOW = 4000;
 self.addEventListener('install', e => {
