@@ -1609,6 +1609,15 @@ def recent_rows(st, sub, now, web=True):
         ended = []
     if ended:
         rows = [r for r in rows if not (r["off"] and any(a_ <= r["t"] < b_ for a_, b_ in ended))]
+    # the other way round: «є» written before an announced outage began (or in its first minutes) says nothing about the light in it.
+    # 01.01, 21:13: 2.1 and 2.2, announced from 21:00, were «Сусіди: є» by words of 20:40. Known from its 15th minute, as in early_on
+    try:
+        t_, k_ = datetime.datetime.fromtimestamp(now, KYIV), sched_now(sub, datetime.datetime.fromtimestamp(now, KYIV))
+        if k_[0] == "ann":
+            from_ = now - ((t_.hour * 60 + t_.minute - _iv(k_[1], k_[2])[0]) % 1440) * 60 - t_.second - t_.microsecond / 1e6 + 15 * 60
+            rows = [r for r in rows if r["off"] or r["t"] >= from_]
+    except Exception as e:  # noqa: BLE001
+        print("bot: words before the outage", type(e).__name__)
     return rows
 
 
@@ -6063,7 +6072,7 @@ def accidents(st, now=None):
                               joy=True)        # the moment of relief: one tap, the sum is filled in
                 day = st.get("day") or {}
                 if day.get("d") == now.date().isoformat():
-                    day.setdefault("acc", []).append([sub, a.get("at", ""), a["end"] if ons else "", a.get("n", 0), a.get("af", "")])      # "": it only went quiet
+                    day.setdefault("acc", []).append([sub, ("учора " if a["t"] < now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() else "") + a.get("at", ""), a["end"] if ons else "", a.get("n", 0), a.get("af", "")])      # "": it only went quiet
                 st["lb_dirty"] = 1
 
 
@@ -6225,7 +6234,9 @@ def evening_summary(st, now=None):
                   (f" ({neigh(n)})" if n else "") for sb, _, e, n, af in late]
     if accs:
         lines.append("⚠️ <b>Аварії за повідомленнями сусідів:</b>")
-        lines += [f"• <b>{sb}</b> — з {near_time(f).split()[-1]}" + ("" if e else ",") + " " + ("і досі" if e == "досі" else (f"до {near_time(e).split()[-1]}" if near_time(e) != near_time(f) else "недовго") if e else "далі нових повідомлень не було") + (f" ({neigh(n)})" if n else "") for sb, f, e, n in accs]
+        # 01.01: an accident of 31.12, 21:30 that went quiet after midnight was «з 21:30» in the summary sent at 21:00
+        hm = lambda f: (f.split() or [""])[-1]  # noqa: E731
+        lines += [f"• <b>{sb}</b> — з {hm(near_time(hm(f)))}{' учора' if f.startswith('учора') else ''}" + ("" if e else ",") + " " + ("і досі" if e == "досі" else (f"до {near_time(e).split()[-1]}" if near_time(e) != near_time(hm(f)) else "недовго") if e else "далі нових повідомлень не було") + (f" ({neigh(n)})" if n else "") for sb, f, e, n in accs]
     elif not late:
         lines.append("✅ Аварій не за графіком сусіди сьогодні не помічали.")
     nj = _news()
