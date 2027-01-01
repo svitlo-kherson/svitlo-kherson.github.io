@@ -1,5 +1,5 @@
-"""ХМВА announcement in Viber as a tall picture (27.12), but text at once when the outage starts in < 20 minutes; the picture
-waits at most 8 minutes. Run: python scripts/test_vbannpic.py"""
+"""ХМВА announcement in Viber as a tall picture (27.12), also when the outage starts in a few minutes (1.01.2027); the picture
+waits at most 8 minutes, 4 when the outage is near. Run: python scripts/test_vbannpic.py"""
 import datetime, io, json, os, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import viber  # noqa: E402
@@ -33,12 +33,26 @@ calls.clear()
 n = viber.announcements(st, news, now.replace(minute=23), opener=opener, pic=pic)
 if n != 1 or len(pics) != 1 or [c for c in calls if c[0] == "post"] or pics[0][1] != b"\x89PNG\r\n\x1a\n" or "18:00 до 21:00" not in pics[0][0]:
     bad.append(("37 min ahead → picture", n, len(pics), calls))
-# 14:56 for 15:00 → text at once
+# 20:54 for 21:00 (1.01.2027 it went without a picture) → the picture too, with a short wait
 pics.clear(); calls.clear()
 news["posts"].append({"id": 9002, "at": "20:41", "items": [{"subs": ["2.1"], "from": "21:00", "to": "24:00"}]})
-n = viber.announcements(st, news, now.replace(hour=20, minute=48), opener=opener, pic=pic)
+n = viber.announcements(st, news, now.replace(hour=20, minute=54), opener=opener, pic=lambda *a: st.update(vb_pic={"late": 480}) or pic(*a))
+if n != 1 or len(pics) != 1 or [c for c in calls if c[0] == "post"] or st["vb_pic"]["late"] != 240:
+    bad.append(("6 min ahead → picture", n, pics, calls, st.get("vb_pic")))
+# another picture on its way → wait for it, then a picture, not the text
+pics.clear(); calls.clear()
+news["posts"].append({"id": 9003, "at": "20:50", "items": [{"subs": ["5.1"], "from": "21:00", "to": "24:00"}]})
+n = viber.announcements(st, news, now.replace(hour=20, minute=57), opener=opener, pic=pic)
+st.pop("vb_pic")
+m = viber.announcements(st, news, now.replace(hour=20, minute=59), opener=opener, pic=pic)
+if (n, m, len(pics)) != (0, 1, 1) or [c for c in calls if c[0] == "post"]:
+    bad.append(("waits for the other picture", n, m, pics, calls))
+# right before 22:00 a picture could miss the last minute: the text at once
+pics.clear(); calls.clear()
+news["posts"].append({"id": 9004, "at": "21:46", "items": [{"subs": ["6.1"], "from": "22:00", "to": "24:00"}]})
+n = viber.announcements(st, news, now.replace(hour=21, minute=53), opener=opener, pic=pic)
 if n != 1 or pics or not [c for c in calls if c[0] == "post"]:
-    bad.append(("12 min ahead → text", n, pics, calls))
+    bad.append(("21:53 → text", n, pics, calls))
 # bot side: queued with an 8-minute limit, not when another picture waits
 bot.vb_pic_queue = lambda st_, png, text, day, now_, prefix="", fb_png=None, **k: st_.update(vb_pic={"f": "x.jpeg", "t": text, "since": int(now_.timestamp())}) or True
 s2 = {}
