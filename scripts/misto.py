@@ -316,7 +316,7 @@ def main(today=None):
     index = (ROOT / "index.html").read_text(encoding="utf-8")
     new["index.html"] = re.sub(r"<!--DAY-->.*?<!--/DAY-->", lambda m: f"<!--DAY-->{day_line(today)}<!--/DAY-->", index, count=1, flags=re.S)
     d = json.loads((pathlib.Path(__file__).parent / "rubrics.json").read_text(encoding="utf-8"))
-    new["index.html"] = re.sub(r"<!--STORY-->.*?<!--/STORY-->", lambda m: f"<!--STORY-->{today_card(d, today)}<!--/STORY-->", new["index.html"], count=1, flags=re.S)
+    new["index.html"] = re.sub(r"<!--STORY-->.*?<!--/STORY-->", lambda m: f"<!--STORY-->{today_card(d, today).replace('<img src=', '<img data-src=')}<!--/STORY-->", new["index.html"], count=1, flags=re.S)
     new.update(extra_pages.build(CSS, THEME, SITE))
     for f, t in new.items():
         p = ROOT / f
