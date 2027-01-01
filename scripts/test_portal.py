@@ -7,6 +7,7 @@ import xml.dom.minidom
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import city_look as look  # noqa: E402
 import covers  # noqa: E402
+import icons  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 T = {str(f.relative_to(ROOT)): f.read_text(encoding="utf-8") for f in [*ROOT.glob("*.html"), *(ROOT / "cherha").glob("*.html")]}
@@ -21,6 +22,16 @@ for k in covers.KEYS:
         ids = re.findall(r'id="([^"]+)"', xml.dom.minidom.parseString(t).toxml())
         assert len(ids) == len(set(ids)) and set(re.findall(r"url\(#([^)]+)\)", t)) <= set(ids), f.name
         assert len(t) < 40000, (f.name, len(t))
+
+# the coloured things of the menu: fresh, and the same in the menu, at the bottom of the main page and of the inner pages
+for k in icons.O:
+    f = icons.OUT / (k + ".svg")
+    assert f.read_text(encoding="utf-8") == icons.draw(k), f"run scripts/icons.py: {k}"
+    xml.dom.minidom.parseString(icons.draw(k))
+for name, t in [*T.items(), ("index.html", MAIN)]:
+    assert set(re.findall(r"img/i/(\w+)\.svg", t)) == set(icons.O), name
+# the city in the header is made smaller as a whole on a small screen, never cut (the owner, 1.01)
+assert not re.search(r"\.top \.skl\{height", MAIN)
 
 # every tile of «Місто» has its cover
 rows = re.findall(r"\['(\w+)','[^']+',", MAIN[MAIN.index(" const ROWS=["):MAIN.index(" const MI={")])
