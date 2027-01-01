@@ -209,7 +209,7 @@ main>h2:not(.x)::before,main section:not(.try)>h2::before,.try>h2::before{conten
 # and the same cards; the colour of the section stays in its first card, the icons and the thin lines
 # 01.01, the owner: «должно быть парное количество и отцентрировано»: no row with a single thing left, the words in the middle
 CSS += """html body nav.city:not(.x):not(.y){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html body nav.city a{grid-column:auto!important;flex-direction:row!important;gap:9px!important;min-height:64px!important;padding:6px 8px!important;font-size:16px!important}html body nav.city i{width:42px!important;height:42px!important}
-@media(min-width:620px){html body nav.city:not(.x):not(.y){grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:380px){html.big body nav.city a{font-size:13.5px!important;gap:5px!important;padding:5px 3px!important}html.big body nav.city i{width:32px!important;height:32px!important}}
+@media(min-width:620px){html body nav.city:not(.x):not(.y){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:619px){.chips{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}.chips>.chip{width:auto;justify-content:center;text-align:center}.chips>:first-child:nth-last-child(odd){grid-column:1/-1}}
 ol.stp1 li,.msg p{text-align:center}@media(max-width:420px){.big .st3{grid-auto-flow:row!important;grid-template-columns:minmax(0,1fr)!important}}.rs{display:flex!important;flex-wrap:wrap;justify-content:center}
 """
@@ -236,7 +236,7 @@ def top(cur=""):
     b = lambda k, u, n: f'<a class="k-{k}" href="{u}">{pic(k)}{n}</a>'  # noqa: E731
     short = [x for x in MENU if x[0] in ("voda", "transport", "robota", "vyplaty", "telefony", "misto")]
     return (f'<div class="tm" id="tm"><div>{HOME}<nav aria-label="Головні сторінки">' + "".join(a(k, n) for k, n in short) + '</nav><details class="tmm"><summary>Меню</summary><div class="tmp"><div>'
-            + "".join([b("cherha", "cherha/", "Черги й години"), *(a(k, n, f"{pic(k)}") for k, n in MENU), b("palne", "taryfy.html#palne", "Пальне")]) + "</div></div></details></div></div>")
+            + "".join([b("cherha", "cherha/", "Черги"), *(a(k, n, f"{pic(k)}") for k, n in MENU), b("palne", "taryfy.html#palne", "Пальне")]) + "</div></div></details></div></div>")
 
 
 # the pages that have no big card of their own at the top: a name and a line for the card beside the cover
@@ -281,6 +281,12 @@ header h1{margin-top:2px}.tmm{margin:0}@media(max-width:699px){header>.hsky :is(
 .k-cherha{--c:#8a6a00;--c2:#a88212}
 """
 CSS += PORTAL_CSS
+# 01.01, 21:55, the owner: «все отцентрированы чтобы были»: icon above the word, both in the middle of the tile, at the bottom and in the menu (index.html: the same rules)
+TILE = """html body :is(nav.city,.tmp>div) a{flex-direction:column!important;justify-content:center;gap:4px!important;text-align:center;padding:7px 4px!important}html body nav.city a{min-height:78px!important}html body .tmp>div a{min-height:66px;gap:2px!important;padding-block:5px!important;font-size:16px}html body .tmp>div{gap:7px}html body nav.city i{width:42px;height:42px}html body .tmp>div a>i{width:34px;height:34px}
+html.big body .tmp>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}html.big body .tmp>div a{min-height:57px;font-size:15px;gap:1px!important;padding-block:3px!important}html.big body .tmp>div a>i{width:31px;height:31px}html.big body .tmp{padding-block:8px}
+@media(min-width:1100px){html body .tmp>div,html.big body .tmp>div{grid-template-columns:repeat(4,minmax(0,1fr))}html body .tmp>div a{min-height:78px;font-size:17px}html body .tmp>div a>i{width:42px;height:42px}}
+"""
+CSS += TILE
 # two columns on a computer: every h2 with what follows is a part; the first two stand at the top, the rest go where the columns end most evenly.
 # The vacancies take the whole width, two in a row. Once, before the first paint, after the other scripts of the page; a phone is left as it is
 DUO_JS = """document.addEventListener('DOMContentLoaded',function(){var M=document.querySelector('main');if(!M||!document.body.classList.contains('wide')||!matchMedia('(min-width:1100px)').matches)return;var P=[],W=[],p=null,e=M.querySelector(':scope>.kn,:scope>h2,:scope>section:not(.end)');

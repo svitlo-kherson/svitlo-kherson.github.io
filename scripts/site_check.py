@@ -345,6 +345,29 @@ def dock_check(pw, url):
     (bad if wrong else ok)("«Підтримати» завжди на екрані" + (": " + "; ".join(wrong[:6]) if wrong else ""))
 
 
+def tiles_check(pw, url):
+    """01.01, the owner: «все отцентрированы чтобы были». The icon above the word, both in the middle of the tile: bottom of the page and the menu, both fonts."""
+    b = pw.chromium.launch()
+    wrong = []
+    for big in ("", "1"):
+        c = b.new_context(viewport={"width": 384, "height": 777})
+        c.add_init_script(f"if('{big}')localStorage.setItem('gpv-big','1')")
+        pg = c.new_page()
+        for page in ("", "misto.html", "cherha/index.html"):
+            pg.goto(url.rstrip("/") + "/" + page, wait_until="load")
+            pg.wait_for_timeout(600)
+            pg.click(".tmm>summary")
+            pg.wait_for_timeout(200)
+            n, off = pg.evaluate("""(()=>{const A=[...document.querySelectorAll('.tmp a,.allp>div a,nav.city a')].filter(a=>a.querySelector('i'));return [A.length,A.filter(a=>{
+              const q=a.getBoundingClientRect(),i=a.querySelector('i').getBoundingClientRect(),r=document.createRange();r.setStartAfter(a.querySelector('i'));r.setEndAfter(a.lastChild);
+              const x=r.getBoundingClientRect(),m=q.left+q.width/2;return Math.abs(i.left+i.width/2-m)>1.5||Math.abs(x.left+x.width/2-m)>1.5||i.bottom>x.top+3||x.width>q.width}).map(a=>a.textContent.trim())]})()""")
+            if n != 32 or off:
+                wrong.append(f"{page or 'головна'}{' (великий шрифт)' if big else ''}: плиток {n}, не по центру {off[:4]}")
+        c.close()
+    b.close()
+    (bad if wrong else ok)("плитки розділів по центру" + (": " + "; ".join(wrong) if wrong else ""))
+
+
 def rates_check(pw, url):
     """The rates are drawn after everything else inside a try: an error there only hides the block (31.12: it was hidden for hours)."""
     b = pw.chromium.launch()
@@ -893,7 +916,7 @@ def computer_check(pw, url):
 
 
 CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
-          computer_check, clock_check, midnight_check, same_words_check, support_check, dock_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
+          computer_check, clock_check, midnight_check, same_words_check, support_check, dock_check, tiles_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
           spelling_check, village_check, look_alike_check, suggest_check, tools_check, lessons_check, gps_check)
 
 
