@@ -88,6 +88,22 @@ try:
         bot.handle_private(st, {"chat": {"id": 5, "type": "private"}, "from": {"id": 5, "first_name": "x"}, "text": t, "message_id": 1})
         x = " ".join(k.get("text") or "" for _, k in sent)
         assert "аварійні відключення" in x and "13:49" in x and "1549" in x and "нічого не оголошувала" not in x.split("Сьогодні")[0] and "мали дати" not in x, (t, x)
+    # «5,2 коли відключать» asks when it goes off; the whole private answer does not open with «Зараз світло є» during an accident
+    assert "можуть вимкнути до <b>15:00</b>" in chat(new(), "5.2 коли відключать")
+    clock(16, 10)
+    for t in ("5,2 коли відключать", "когда отключат 5.2?", "5.2 коли буде відключення"):
+        x = chat(new(), t)
+        assert "наступне можливе о <b>21:00</b>" in x and "аварійні відключення" in x and "Коли дадуть" not in x, (t, x)
+    assert "Коли дадуть світло, поки не відомо" in chat(new(), "5.2 коли дадуть?")
+    sent.clear()
+    bot.handle_private(new(), {"chat": {"id": 5, "type": "private"}, "from": {"id": 5, "first_name": "x"}, "text": "5,2 коли відключать", "message_id": 1})
+    x = " ".join(k.get("text") or "" for _, k in sent)
+    assert "аварійні відключення" in x and "Зараз світло є" not in x and "21:00" in x, x
+    bot.AB_NOW = {}
+    x = chat(new(), "5.2 коли відключать")
+    assert "21:00" in x and "аварійн" not in x.lower(), x
+    bot.AB_NOW = OFFICIAL
+    clock(14, 5)
     x = bot.after_report("4.3", True, st)[0]
     assert "аварійні відключення" in x and "мали дати" not in x, x
     assert "відключення не оголошували" not in bot.light_board_text(st)
