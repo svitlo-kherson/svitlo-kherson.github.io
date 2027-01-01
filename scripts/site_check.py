@@ -637,6 +637,35 @@ def look_alike_check(pw, url):
     (ok if not wrong else bad)("пошук: схожа назва не дає чужої підчерги" + (" · не так: " + ", ".join(wrong) if wrong else ""))
 
 
+def russian_check(pw, url):
+    """Streets by their Russian names give the same answer as by the Ukrainian ones (every 5th pair of ru_streets.txt and the ones that once went
+    to another street); «Чорнобаївка, Шкільна 5» never answers with a street of the city; the suggestions understand Russian too."""
+    _addr_rows()
+    import test_russian
+    once = ("Детский", "Степная", "Военный городок", "Херсонских летчиков", "Херсонская", "Полевая", "Лавренева", "40 лет Октября", "9 Января")
+    P = [p for i, p in enumerate(test_russian.pairs()) if i % 5 == 0 or p[1] in once]
+    b = pw.chromium.launch()
+    pg = b.new_page()
+    pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
+    pg.goto(url, wait_until="load")
+    pg.wait_for_timeout(1200)
+    js = """qs=>qs.map(q=>{const s=document.getElementById('st'),a=document.getElementById('ans');s.value=q;document.getElementById('sf').requestSubmit();
+      const g=a.querySelector('.big');return g?'big '+(g.innerText.match(/\\b[1-6]\\.[1-9]\\b/)||[''])[0]:a.querySelector('.msg.nf')?'nf':'list'})"""
+    ua, ru = pg.evaluate(js, [f"{p[0]}, {p[2]}" for p in P]), pg.evaluate(js, [f"{p[1]}, {p[2]}" for p in P])
+    wrong = [f"{p[1]}, {p[2]}" for p, x, y in zip(P, ua, ru) if x != y]
+    r = pg.evaluate("""q=>{const s=document.getElementById('st'),a=document.getElementById('ans');s.value=q;document.getElementById('sf').requestSubmit();
+      const g=a.querySelector('.big');return g?g.innerText:''}""", "Чорнобаївка, Шкільна 5")
+    if r and "Чорнобаївка" not in r:
+        wrong.append("Чорнобаївка, Шкільна 5")
+    if any("Залізничн" in x["street"] for x in _addr_rows()):
+        pg.fill("#st", "железнодор")
+        pg.wait_for_timeout(150)
+        if "Залізничн" not in pg.inner_text("#sug"):
+            wrong.append("підказки: «железнодор»")
+    b.close()
+    (ok if not wrong else bad)(f"пошук: російські назви вулиць ({len(P)}) дають те саме, що українські" + (" · не так: " + ", ".join(wrong[:10]) if wrong else ""))
+
+
 def suggest_check(pw, url):
     """The suggestions name real streets that the file lacks, marked «немає у файлі»; a street of the file is never marked so."""
     b = pw.chromium.launch()
@@ -917,7 +946,7 @@ def computer_check(pw, url):
 
 CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
           computer_check, clock_check, midnight_check, same_words_check, support_check, dock_check, tiles_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
-          spelling_check, village_check, look_alike_check, suggest_check, tools_check, lessons_check, gps_check)
+          spelling_check, village_check, look_alike_check, russian_check, suggest_check, tools_check, lessons_check, gps_check)
 
 
 def run_one(name, url):
