@@ -1148,8 +1148,8 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .top h1 span{color:inherit}
 .top p{color:var(--mute);font-size:17px;margin-top:4px}
 .top p.wish{color:light-dark(#7a5c00,#ffe27a);font-size:16px}
-.top .fsz{top:0;right:28px;background:light-dark(#fff,#1c1e22);color:var(--ink);border:2px solid var(--ink)}.top .fsz[data-on="1"]{background:var(--on);color:#141519;border-color:var(--on)}.top .fsz[data-on="1"] svg{color:#141519}
-@media(max-width:1140px){.top .fsz{position:static;margin:0 0 6px auto;display:flex;width:fit-content}.top h1{padding-right:0}}
+.hbt .fsz{top:0;right:28px;background:light-dark(#fff,#1c1e22);color:var(--ink);border:2px solid var(--ink)}.hbt .fsz[data-on="1"]{background:var(--on);color:#141519;border-color:var(--on)}.hbt .fsz[data-on="1"] svg{color:#141519}
+@media(max-width:1140px){.hbt .fsz{position:static;margin:0 0 6px auto;display:flex;width:fit-content}.top h1{padding-right:0}}
 .hchips{justify-content:flex-start}
 .hq{margin-top:14px;padding:16px;border-radius:20px;gap:14px;font-size:19px;min-height:84px;background:#141519!important;color:#fff!important;box-shadow:none!important}
 .hq .n{width:auto;min-width:72px;height:60px;padding:0 10px;border-radius:14px;background:#2a2c33!important;color:var(--on)!important;font-size:34px;font-weight:800}
@@ -1164,8 +1164,8 @@ dialog:not([open]){display:none}#qrd.fb{display:block;position:fixed;z-index:100
 .top .wrap{text-align:center}
 .top h1 .home{justify-content:center}
 .hchips{justify-content:center}
-.top .fsz{margin:0 auto 8px}
-@media(min-width:1141px){.top .fsz{position:absolute;top:0;right:28px;margin:0}}
+.hbt .fsz{margin:0 auto 8px}
+@media(min-width:1141px){.hbt .fsz{position:absolute;top:0;right:28px;margin:0}}
 .form .askq,.form label[for="st"]{text-align:center}
 #fw .form small{display:block;text-align:center}
 section.wrap h2{text-align:center}
@@ -1329,7 +1329,7 @@ main .wrap:is(#jobsw,#tips,#volt,#pwr){padding-top:10px!important}
 #fw .step>small{color:light-dark(#6b5c2e,#c9bf9a)}
 /* phones (22.12): the address field and the button must fit on the first screen, also with the bigger font */
 @media(max-width:700px){.top>.wrap>p:not([class]){display:none}
- .top .fsz{min-height:40px;padding:2px 12px 2px 8px;font-size:15px;margin-bottom:0}.top .fsz svg{width:28px;height:16px}
+ .hbt .fsz{min-height:40px;padding:2px 12px 2px 8px;font-size:15px;margin-bottom:0}.hbt .fsz svg{width:28px;height:16px}
  .top h1{margin-top:0}.top p.wish{font-size:15px;line-height:1.3;margin-top:2px}
  .hchips{flex-wrap:nowrap;margin:8px auto 0;max-width:440px}
  .hchips a{flex:1 1 0;justify-content:center;min-width:0;padding:8px 6px!important;font-size:15px!important;white-space:nowrap}
@@ -1541,20 +1541,19 @@ html body .qc .st>span:not(.cnt):not(.me-l):not(.rept)::first-letter{text-transf
 :root[data-theme=light] .top .shoot{display:none}
 @media(prefers-reduced-motion:reduce){.top .stars::before,.top .stars::after,.top .shoot{animation:none}.top .shoot{display:none}}
 /* header buttons: bigger font + light/dark theme, side by side */
-html body .top .hbt{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 auto 8px;width:fit-content;max-width:100%}
-html body .top .hbt .fsz{position:static;margin:0}
-html body .top .thm{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 14px 4px 10px;border-radius:999px;border:2px solid var(--ink);background:light-dark(#fff,#1c1e22);color:var(--ink);font:inherit;font-weight:700;font-size:17px;line-height:1.1;cursor:pointer;white-space:nowrap}
-html body .top .thm .ti{font-size:20px;line-height:1}
-html body .top .hbt{position:relative}
-html body .top .thtip{position:absolute;top:calc(100% + 8px);right:0;left:auto;z-index:5;width:max-content;max-width:min(280px,80vw);padding:8px 12px;border-radius:12px;background:var(--ink);color:light-dark(#fff,#141519);font-size:15px;font-weight:600;line-height:1.3;text-align:center;box-shadow:0 4px 14px #0004;white-space:normal}
-html body .top .thtip[hidden]{display:none}
-html body .top .thm:focus-visible,html body .top .fsz:focus-visible{outline:3px solid var(--on);outline-offset:2px}
-@media(min-width:1141px){html body .top .hbt{position:absolute;top:0;right:28px;margin:0;z-index:2}}
-@media(max-width:700px){html body .top .hbt{margin-bottom:0}html body .top .thm{min-height:40px;font-size:15px;padding:2px 12px 2px 8px}html body .top .thm .ti{font-size:18px}}
-@media(max-width:430px){html body .top .thm{padding:0;width:40px;min-height:40px}html body .top .thm .tl{display:none}}
-html body .top .fsz .fl{white-space:nowrap}
+html body .hbt{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 auto 8px;width:fit-content;max-width:100%}
+html body .hbt .fsz{position:static;margin:0}
+html body .hbt .thm{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 14px 4px 10px;border-radius:999px;border:2px solid var(--ink);background:light-dark(#fff,#1c1e22);color:var(--ink);font:inherit;font-weight:700;font-size:17px;line-height:1.1;cursor:pointer;white-space:nowrap}
+html body .hbt .thm .ti{font-size:20px;line-height:1}
+html body .hbt{position:relative}
+html body .hbt .thtip{position:absolute;top:calc(100% + 8px);right:0;left:auto;z-index:5;width:max-content;max-width:min(280px,80vw);padding:8px 12px;border-radius:12px;background:var(--ink);color:light-dark(#fff,#141519);font-size:15px;font-weight:600;line-height:1.3;text-align:center;box-shadow:0 4px 14px #0004;white-space:normal}
+html body .hbt .thtip[hidden]{display:none}
+html body .hbt .thm:focus-visible,html body .hbt .fsz:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+@media(max-width:700px){html body .hbt{margin-bottom:0}html body .hbt .thm{min-height:40px;font-size:15px;padding:2px 12px 2px 8px}html body .hbt .thm .ti{font-size:18px}}
+@media(max-width:430px){html body .hbt .thm{padding:0;width:40px;min-height:40px}html body .hbt .thm .tl{display:none}}
+html body .hbt .fsz .fl{white-space:nowrap}
 @media(max-width:430px){html body[style*='1.22'] .top .melon{display:none!important}}
-@media(max-width:380px){html body[style*='1.22'] .top .fsz{font-size:14px;padding:2px 10px 2px 6px;gap:5px}html body[style*='1.22'] .top .fsz svg{width:24px}html body[style*='1.22'] .top .hbt{gap:6px}}
+@media(max-width:380px){html body[style*='1.22'] .hbt .fsz{font-size:14px;padding:2px 10px 2px 6px;gap:5px}html body[style*='1.22'] .hbt .fsz svg{width:24px}html body[style*='1.22'] .hbt{gap:6px}}
 #fw{scroll-margin-top:10px}
 /* «Де ваш будинок?» choice cards: calm, a «підчерга 4.1» pill, small time chips, and one clear button instead of a dashed line + «Це моя ›» */
 html body .opts{display:grid;gap:12px}
@@ -2012,9 +2011,15 @@ div.tm{position:relative;z-index:30;background:#12355f;color:#fff}div.tm>div{dis
 .tmp{position:absolute;left:0;right:0;top:100%;max-height:calc(100vh - 70px);overflow:auto;padding:14px;background:#12355f;box-shadow:0 14px 30px #0007}.tmp>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:1188px;margin:0 auto}
 .tmp a{display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 10px;border-radius:14px;background:#ffffff1c;font-size:17px;line-height:1.2}.tmp a>i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c2,#5c80e8),var(--c,#3a5cc7))}.tmp a>i svg{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:400px){.tmp a{font-size:15px;gap:7px;padding-inline:7px}.tmp a>i{width:32px;height:32px}}@media(max-width:420px){body[style*='1.22'] .tmp>div{grid-template-columns:minmax(0,1fr)}}
+/* the two buttons «font» and «theme» live in the bar: the address search is higher, and the name is not written twice on a phone */
+html body .hbt{margin:0 auto 0 0;flex:none}html body .hbt :is(.fsz,.thm){min-height:42px;border-color:transparent;background:#fff;color:#141519}html body .hbt .thm{padding:0;width:42px}html body .hbt .thm .tl{display:none}html body .hbt .thtip{left:0;right:auto}
+@media(max-width:999px){.tmn{display:none}}@media(min-width:1000px){html body .hbt{margin:0 0 0 6px}html body .hbt .thtip{left:auto;right:0}}@media(min-width:1000px) and (max-width:1219px){.tmn{display:none}div.tm nav{margin-right:auto}div.tm nav a{padding-inline:8px;font-size:16px}}
+@media(max-width:520px),(min-width:1000px) and (max-width:1500px){body[style*='1.22'] .hbt .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html body[style*='1.22'] .hbt .fsz{position:relative;right:auto;padding:2px 12px;gap:6px}body[style*='1.22'] .hbt .fsz::after{content:'Аа';font-weight:800}}@media(max-width:350px){#mistow>.tdy>a span{overflow-wrap:anywhere}body .hbt .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html body .hbt .fsz{position:relative;right:auto;padding:2px 12px;gap:6px}body .hbt .fsz::after{content:'Аа';font-weight:800}}@media(min-width:1000px) and (max-width:1219px){body[style*='1.22'] div.tm nav a:nth-child(n+6){display:none}}
+.tmp .k-palne{--c:#4a566e;--c2:#7685a3}html body .hchips{gap:10px 16px}
+@media(max-width:999px){html body #strip .mstt>*{min-height:66px;padding:5px 2px}#strip{padding-top:10px}}
 /* computer: the red strip is wide and low, the address search must stay on the first screen */
-@media(min-width:1000px){#accb{max-width:1216px!important}.accb[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;column-gap:18px;max-width:none!important}.accb:not([open]){max-width:none!important}.accb[open]>summary{align-self:center}.accb .accw{margin-top:0!important;padding-top:0!important}.accb[open] .accq{display:none}#fw .askq::before{display:inline;font-size:1em;margin:0 6px 0 0;vertical-align:-2px}}
-@media(min-width:1000px){div.tm{position:sticky;top:0}div.tm nav{display:flex}.tmm{margin-left:6px}.tmp>div{grid-template-columns:repeat(5,minmax(0,1fr))}html{scroll-padding-top:70px}}
+@media(min-width:1000px){#accb{max-width:1216px!important}#accb{width:100%}.accb .acct{font-size:20px}.accb[open] .acct .nw{display:none}.accon :is(#wish,.hc3w){display:none!important}.accb[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;column-gap:18px;max-width:none!important}.accb:not([open]){max-width:none!important}.accb[open]>summary{align-self:center}.accb .accw{margin-top:0!important;padding-top:0!important}.accb[open] .accq{display:none}#fw .askq::before{display:inline;font-size:1em;margin:0 6px 0 0;vertical-align:-2px}}
+@media(min-width:1000px){div.tm{position:sticky;top:0}div.tm nav{display:flex}.tmm{margin-left:6px}.tmp>div{grid-template-columns:repeat(4,minmax(0,1fr))}html{scroll-padding-top:70px}}
 .top .wrap{padding-top:10px}
 #strip{padding-top:12px;padding-bottom:2px}html:not(.misto) #strip{display:none}html body #strip .mstt>*{min-height:74px;padding:7px 2px 6px;gap:3px;font-size:15px}#strip .mstt i{width:34px;height:34px;border-radius:11px;font-size:20px}#strip .mstt>:nth-child(4) i{background:linear-gradient(135deg,#8796b3,#48566f)}#strip .mstt i svg{width:23px;height:23px}
 @media(min-width:1000px){#strip{max-width:none;padding:12px 0 2px;margin:0}html body #strip .mstt{gap:14px}html body #strip .mstt>*{flex-direction:row;gap:12px;font-size:19px;min-height:54px;padding:4px 2px}}
@@ -2038,11 +2043,10 @@ html.misto #mistow{display:flex;flex-direction:column;gap:16px}#mistow>.tdy{orde
 </head>
 <body>
 
-<div class="tm" id="tm"><div><a class="tmn" href="./">Світло Херсон</a><nav aria-label="Головні сторінки"><a href="#mistow">Місто</a><a href="voda.html">Вода</a><a href="transport.html">Транспорт</a><a href="robota.html">Робота</a><a href="vyplaty.html">Виплати</a><a href="misto.html">Історії</a><a href="telefony.html">Телефони</a></nav><details class="tmm"><summary>Меню</summary><div class="tmp"></div></details></div></div>
+<div class="tm" id="tm"><div><a class="tmn" href="./">Світло Херсон</a><nav aria-label="Головні сторінки"><a href="#mistow">Місто</a><a href="voda.html">Вода</a><a href="transport.html">Транспорт</a><a href="robota.html">Робота</a><a href="vyplaty.html">Виплати</a><a href="misto.html">Історії</a><a href="telefony.html">Телефони</a></nav><div class="hbt"><button type="button" class="fsz" id="fsz" data-on="0" aria-pressed="false"><svg viewBox="0 0 32 18" width="34" height="19" aria-hidden="true" focusable="false"><circle cx="7.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13.3 9.2q2.7-2 5.4 0M1.7 9 0 4M30.3 9 32 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="fl">Більший шрифт</span></button><button type="button" class="thm" id="thm" aria-label="Темна тема"><span class="ti" aria-hidden="true">🌙</span><span class="tl">Темна</span></button></div><details class="tmm"><summary>Меню</summary><div class="tmp"></div></details></div></div>
 <header class="top">
   <div class="xgar" aria-hidden="true"><i></i><i></i></div><div class="xsn" aria-hidden="true"><i></i><i></i></div>
   <div class="wrap">
-    <div class="hbt"><button type="button" class="fsz" id="fsz" data-on="0" aria-pressed="false"><svg viewBox="0 0 32 18" width="34" height="19" aria-hidden="true" focusable="false"><circle cx="7.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="10" r="5.8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13.3 9.2q2.7-2 5.4 0M1.7 9 0 4M30.3 9 32 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="fl">Більший шрифт</span></button><button type="button" class="thm" id="thm" aria-label="Темна тема"><span class="ti" aria-hidden="true">🌙</span><span class="tl">Темна</span></button></div>
     <h1><a class="home" href="./" title="Оновити сторінку"><svg class="bulb0" viewBox="0 0 32 40" aria-hidden="true" focusable="false"><circle cx="16" cy="15" r="15" fill="url(#bg0)"/><defs><radialGradient id="bg0"><stop offset=".35" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs><path d="M16 4a10 10 0 0 0-6 18c1.4 1.1 2 2.4 2 4v1h8v-1c0-1.6.6-2.9 2-4A10 10 0 0 0 16 4z" fill="#ffd23f"/><path d="M13 22c0-3 1-5 3-8 2 3 3 5 3 8" fill="none" stroke="#b07d00" stroke-width="1.6" stroke-linecap="round"/><path d="M12 29h8M12.5 32h7M14 35h4" stroke="#c9c7bf" stroke-width="2.2" stroke-linecap="round"/></svg>Світло <span>Херсон</span></a></h1>
     <p><!--SEODAY-->Графік відключень світла за вашою адресою — на 1 січня.<!--/SEODAY--></p>
     <p class="unof">ℹ️ Неофіційний сайт · за даними <b>Херсонобленерго</b> та <b>ХМВА</b></p>
@@ -3917,7 +3921,7 @@ const ICO={"⚠":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21
 const lic=e=>{const v=ICO[String(e).replace(/\ufe0f/g,'')];return v?`<svg class="lic" viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`:e};window.lic=lic;      // the rates are drawn in another block
 document.querySelectorAll('#tips li>span:first-child,.tips .ti,.nzl>span[aria-hidden]').forEach(e=>{const v=lic(e.textContent.trim());if(v[0]==='<')e.innerHTML=v});
 (function(){const m=document.querySelector('.tmm'),l=document.querySelector('.allp>div');if(!m||!l)return;
- m.addEventListener('toggle',()=>{const p=m.querySelector('.tmp');if(m.open&&!p.firstChild)p.append(l.cloneNode(true))});
+ m.addEventListener('toggle',()=>{const p=m.querySelector('.tmp');if(m.open&&!p.firstChild){const c=l.cloneNode(true),f=c.querySelector('.k-taryfy').cloneNode(true);f.className='k-palne';f.href='taryfy.html#palne';f.innerHTML=`<i>${window.lic('⛽')}</i>Пальне`;c.append(f);p.append(c)}});
  document.addEventListener('click',e=>{if(m.open&&(!m.contains(e.target)||e.target.closest('.tmp a')))m.open=false});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.open){m.open=false;m.firstElementChild.focus()}})})();
 (function(){const box=document.getElementById('mstr'),tiles=document.getElementById('mstt');if(!box||!window.MISTO)return;
