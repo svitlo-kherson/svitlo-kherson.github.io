@@ -107,6 +107,29 @@ try:
     x = bot.after_report("4.3", True, st)[0]
     assert "аварійні відключення" in x and "мали дати" not in x, x
     assert "відключення не оголошували" not in bot.light_board_text(st)
+    # 18:27, «1.2 отключили по графику»: in the hours of the schedule, not announced — «за графіком», never «аварія» (the owner's choice)
+    clock(18, 35)
+    bot.AB_NOW = {}
+    priv = lambda st, t: (sent.clear(), bot.handle_private(st, {"chat": {"id": 5, "type": "private"}, "from": {"id": 5, "first_name": "x"}, "text": t, "message_id": 1}),
+                          " ".join(k.get("text") or "" for _, k in sent))[2]
+    dark = lambda: new(rep("1.2", 6, 18, 5))
+    for x in (chat(dark(), "1.2 отключили по графику"), chat(dark(), "1.2 де світло?"), priv(dark(), "1.2 немає світла"), priv(dark(), "1.2 коли дадуть"), bot.after_report("1.2", True, dark())[0]):
+        assert "вимкнули за графіком" in x and "21:00" in x and "1549" in x and "аварі" not in x.lower().replace("аварійна", ""), x
+    early = new(rep("1.2", 6, 14, 10))             # dark since the afternoon: that is not the schedule
+    assert "схоже на аварію" in chat(early, "1.2 немає") and "вимкнули за графіком" not in str(sent)
+    st = new(rep("1.2", 6, 18, 31))
+    st["sb"] = {bot.who(7): {"s": ["1.2"], "c": bot._enc(7)}}
+    sent.clear()
+    bot.mass_send = lambda s_, h_, c_, **k: sent.append(("mass", k))
+    bot.accidents(st, Clock.NOW)
+    x = " ".join(k.get("text") or "" for _, k in sent)
+    assert x.count("вимкнули за графіком") == 2 and "аварі" not in x and not (st.get("fx") or {}).get("acc"), x
+    # their own word is «немає», the site's «є» is retold; a story about yesterday gets no answer
+    st = new()
+    chat(st, "3.1 ще немає, а пишуть вже є")
+    assert last(st) == ("3.1", True)
+    assert not chat(new(rep("4.2", 5, 18, 5)), "вчора 4.2 з 18 по 21, вкл в 20.40")
+    assert chat(new(), "вчора 4.2 не було, а сьогодні коли?")
 finally:
     bot.time.time, bot.datetime.datetime = real, RealDT
 print("jan1 ok")

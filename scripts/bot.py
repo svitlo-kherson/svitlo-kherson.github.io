@@ -673,7 +673,8 @@ def dark_before(st, sub, start, now):
     """Two neighbours were without light more than 35 minutes before the outage at `start`, and light did not come back since: it is not
     «switched off a little early» (01.01, 14:30: 3.2 dark since 13:38 was «вимкнули раніше: мали о 15:00»)."""
     t, ends = now.timestamp(), [b for _, b in windows_over(sub, now.timestamp(), sched=True)]
-    cut = t + (_mins(start) - now.hour * 60 - now.minute) % 1440 * 60 - 35 * 60
+    left = (_mins(start) - now.hour * 60 - now.minute) % 1440
+    cut = t + (left - 1440 if left > 720 else left) * 60 - 35 * 60         # `start` may have passed already
     rows = [r for r in (st.get("reports") or []) + web_rows(st) if r["s"] == sub and max(ends, default=0) <= r["t"] <= t]
     on = {}
     for r in rows:
@@ -681,6 +682,24 @@ def dark_before(st, sub, start, now):
             on[r["u"]] = max(on.get(r["u"], 0), r["t"])
     back = sorted(on.values())[-2] if len(on) >= 2 else 0
     return len({r["u"] for r in rows if r["off"] and back < r["t"] < cut}) >= 2
+
+
+def cap(t):
+    return t[:1].upper() + t[1:]
+
+
+def may_off(st, sub, k):
+    """No light in the hours of the schedule, and ХМВА announced nothing: most likely the schedule, not an accident (the owner's choice 01.01.2027,
+    «1.2 отключили по графику» was answered with «схоже на аварію»). Dark since long before those hours — then it is not the schedule."""
+    if not by_plan(st, sub, k):
+        return ("світла не було ще до годин за графіком, і ХМВА нічого не оголошувала — схоже на аварію.\n"
+                "📞 Аварійна: <b>1549</b> або <b>(0552) 48-06-20</b>.")
+    return (f"схоже, вимкнули за графіком, до <b>{k[2]}</b>. ХМВА цього відключення не оголошувала.\n"
+            f"Не дадуть о <b>{k[2]}</b> — телефонуйте <b>1549</b> або <b>(0552) 48-06-20</b>.")
+
+
+def by_plan(st, sub, k):
+    return k[0] == "maybe" and not (st and dark_before(st, sub, k[1], datetime.datetime.now(KYIV)))
 
 
 def why_text(w):
@@ -875,7 +894,8 @@ def status_text(sub, now=None):
             "💡 <b>Світло поки є</b>", "💡 <b>За графіком світло поки є</b>", 1)
         lines.insert(2, (f"⚠️ <b>Але після {aft} світло, схоже, не повернули:</b> {neigh(no)} з {sub} написали, що світла немає"
                          if aft else f"⚠️ <b>Але {neigh(no)} з {sub} за останню годину написали, що світла немає</b>") +
-                        f"{'' if aft or why_dark(sub, now)[0] == 'early' else ' — схоже на аварію'}.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20")
+                        (f". {cap(may_off(CUR_ST, sub, ('maybe', cur[0], b24(cur[1]))))}" if cur and not aft else
+                         f"{'' if aft or why_dark(sub, now)[0] == 'early' else ' — схоже на аварію'}.\n📞 Аварійна Херсонобленерго: (0552) 48-06-20"))
     if lines[1].startswith("❔"):
         no, yes = neighbours_off(sub)[0], neighbours_back(sub)
         if no or yes:
@@ -2132,8 +2152,7 @@ def after_report(sub, off, st=None, invite=True):
             head += ("\n\n" + ("⚡ " if AB_NOW.get("why") == "official" else "🗓 ") + known[0].upper() + known[1:] if known else
                      "\n\n📢 " + f"ХМВА оголосила відключення з {k[1]} до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
                      f"\n\n🗓 Зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
-                     f"\n\n⚠️ ХМВА не оголошувала відключення для {sub} (за графіком воно можливе до <b>{k[2]}</b>) — "
-                     "схоже на відключення без оголошення або аварію. Аварійна: <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
+                     f"\n\n🗓 {cap(may_off(st, sub, k))}" if k[0] == "maybe" else
                      "\n\n⚠️ За графіком зараз <b>має бути світло</b> — схоже на аварійне відключення. "
                      "Аварійна служба Херсонобленерго: <b>(0552) 48-06-20</b>.")
         except Exception:  # noqa: BLE001
@@ -3243,6 +3262,8 @@ def impatient_answer(st, chat, uid, text, city=False):
             parts.append(f"⏳ <b>{sb}</b>: {why_text(w)}" + (f"\n👥 Так за годину написали {neigh(n)}." if n > 1 else ""))
         elif n and ab_affects(sb) and AB_NOW.get("why") == "official":
             parts.append(f"⚡ <b>{sb}</b>: {why_text(('official', '', '')).split(chr(10))[0]}\n👥 За годину {neigh(n)} написали, що світла немає.")
+        elif n and k[0] == "maybe":
+            parts.append(f"🔌 <b>{sb}</b>: {may_off(st, sb, k)}\n👥 За годину {neigh(n)} написали, що світла немає.")
         elif n:
             parts.append(f"⚠️ <b>{sb}</b>: світла немає <b>не за графіком</b> — так за годину написали {neigh(n)}. Схоже на аварію.")
         elif ab_affects(sb):
@@ -3301,8 +3322,8 @@ def auto_reply(st, msg, chat, uid, text):
                     f"ХМВА оголосила відключення до {k[2]} — світло мають дати орієнтовно о <b>{k[2]}</b>." if k[0] == "ann" else
                     f"ХМВА на сьогодні ще нічого не оголошувала. Якщо світла немає за графіком, його мають дати о <b>{k[2]}</b>." if k[0] == "sched" and ann_wait() else
                     f"зараз відключення за графіком — світло має бути о <b>{k[2]}</b>." if k[0] == "sched" else
-                    "ХМВА зараз не оголошувала відключення — світло, найімовірніше, <b>є</b>. Якщо його немає — це відключення без оголошення "
-                    "або аварія: Херсонобленерго (0552) 48-06-20." if k[0] == "maybe" else
+                    f"ХМВА зараз не оголошувала відключення. Якщо світла немає, схоже, вимкнули за графіком: мають дати о <b>{k[2]}</b>. "
+                    "Не дадуть — телефонуйте <b>1549</b> або <b>(0552) 48-06-20</b>." if by_plan(st, sb, k) else cap(may_off(st, sb, k)) if k[0] == "maybe" else
                     "за графіком зараз <b>має бути світло</b>. Якщо його немає — це, мабуть, аварія: "
                     "Херсонобленерго (0552) 48-06-20. Натисніть «🔌 Немає світла» — сусіди побачать."))
             parts.append(status_full(sb))
@@ -3442,16 +3463,14 @@ def nolight_answer(st, msg, chat, uid, text, nosub=False, on=False, pre=""):
             why = why_text(w)
             why = why[0].upper() + why[1:]
         elif k[0] == "maybe":
-            off_sched = True
-            why = (f"ХМВА не оголошувала відключення для {sb}, хоча за графіком воно можливе до <b>{k[2]}</b> — "
-                   "схоже на відключення без оголошення або аварію.")
+            why = cap(may_off(st, sb, k))
         else:
             off_sched = True
             why = "За графіком зараз <b>має бути світло</b> і ХМВА нічого не оголошувала — схоже на аварійне відключення."
         few = "людини" if 2 <= ACC_MIN <= 4 else "людей"
         out.append(f"🔌 <b>Підчерга {sb}</b>: записали, що немає світла. Дякуємо — це бачать сусіди на сайті й у боті.\n{why}" +
                    (f"\n👥 За останню годину так написали {neigh(n)}." if n > 1 else
-                    (f"\n👥 Поки що ви перший. Розкажіть сусідам: коли повідомлять {ACC_MIN} {few}, ми покажемо, що це аварія." if k[0] in ("on", "maybe") and not w[0] else "")))
+                    (f"\n👥 Поки що ви перший. Розкажіть сусідам: коли повідомлять {ACC_MIN} {few}, ми покажемо, що це аварія." if k[0] == "on" and not w[0] else "")))
     out += [x for x in (split_line(st, sb) for sb in use) if x]
     tail = (LONG_OFF_TXT if LONG_OFF.search(text or "") else
             "\n\n📞 Аварійна служба Херсонобленерго: <b>(0552) 48-06-20</b> — повідомте їм, якщо світла немає не за графіком."
@@ -5196,7 +5215,10 @@ def light_state(text, in_light):
     if (off or on) and ons and offs:
         off = offs[-1] > ons[-1] or bool(A_WHILE.search(text))
         on = not off
-    if on and (ASKS_ON.search(text) or HEARSAY.search(text) or A_WHILE.search(text)):
+    hs = HEARSAY.search(text)
+    if on and not off and hs and named and re.search(r"(?<!\w)(?:нема\w*|нет|нету)(?!\w)", text[:hs.start()], re.I) and not NOT_LIGHT.search(text) and "?" not in text:
+        return True, False                  # 01.01: «3.1 ще немає, а пишуть вже є» — their own word is «немає»
+    if on and (ASKS_ON.search(text) or hs or A_WHILE.search(text)):
         on = False                          # «3.1 дали світло?» asks, «пишут, 5.2 есть свет» retells: neither is a report
     if off and not named and WHOSE.search(text):
         off = False                         # «Який час у вас немає світла?» — a question to a neighbour
@@ -5274,6 +5296,8 @@ def sub_line(st, sb, text=""):
         return (f"відключення мало закінчитися о <b>{w[1]}</b>, але <b>{neigh(n)}</b> написали, що світла ще немає. "
                 + ("Часто вмикають із затримкою 15–40 хвилин. Не буде й за годину — телефонуйте <b>1549</b>" if w[0] == "late" else
                    "Коли дадуть, знає лише Херсонобленерго: <b>1549</b> або <b>(0552) 48-06-20</b>"))
+    if n >= 2 and n > there and k[0] == "maybe":
+        return may_off(st, sb, k).rstrip(".")
     if n >= 2 and n > there:
         return (f"за графіком світло мало б бути, але за годину <b>{neigh(n)}</b> написали, що його немає — схоже на аварію. "
                 "Коли дадуть, знає лише Херсонобленерго: <b>1549</b> або <b>(0552) 48-06-20</b>")
@@ -5344,6 +5368,9 @@ def said_no(st, msg, h):
     return sub if mine and not mine[-1]["off"] else ""
 
 
+YESTERDAY = re.compile(r"^\W*(?:[1-6][.,][1-3]\W+)?(?:поза)?(?:вчора|вчера)(?!\w)", re.I)
+
+
 def light_reply(st, msg, tp):
     """A neighbour wrote about light in the chat: answer under the message — their підчерга, what the schedule says,
     how many neighbours report the same. Light reports count for the site, like the ones sent to the bot."""
@@ -5352,6 +5379,8 @@ def light_reply(st, msg, tp):
     uid = (msg.get("from") or {}).get("id")
     if not text or len(text) > 300 or not uid or text.startswith("/"):
         return False
+    if YESTERDAY.match(text) and not light_state(text, True)[0] and not WHERE_Q.search(text):
+        return False                        # 01.01: «вчора 4.2 з 18 по 21, вкл в 20.40» is a story, not a question about now
     in_light = bool(tp.get("light")) and thread == tp.get("light")
     named = subs_in(light_norm(text))
     # «6.2 немає», «5.3 дали» in the general talk mean light too; in the other topics (water, ads…) only plain words about light count
@@ -5469,8 +5498,7 @@ def light_reply(st, msg, tp):
                 why = (known if known else
                        f"ХМВА оголосила відключення до <b>{k[2]}</b>." if k[0] == "ann" else
                        f"зараз відключення за графіком — до <b>{k[2]}</b>." if k[0] == "sched" else
-                       f"😔 ХМВА не оголошувала відключення (за графіком можливе до <b>{k[2]}</b>) — схоже на відключення без оголошення "
-                       "або аварію. 📞 <b>1549</b> або <b>(0552) 48-06-20</b>." if k[0] == "maybe" else
+                       may_off(st, sb, k) if k[0] == "maybe" else
                        "😔 світла немає, хоча за графіком мало б бути — схоже на <b>аварійне відключення</b>.\n"
                        "📞 Залиште заявку: <b>1549</b> або <b>(0552) 48-06-20</b> — що більше заявок, то швидше бачать масштаб.")
                 lines.append(f"🔌 {head}{why}" + (f"\n👥 Без світла в {sb} — так написали {neigh(n)}" if n > 1 else ""))
@@ -5929,15 +5957,15 @@ def accidents(st, now=None):
             if af:
                 text = f"⚠️ <b>{sub}: світло не повернули після {af}</b> — так написали {neigh(n)}.\n\n"
             elif k[0] == "maybe":
-                text = (f"⚠️ <b>{sub}: світла немає</b> — {neigh(n)} повідомили. За графіком відключення можливе до {k[2]}, "
-                        "але ХМВА його не оголошувала. Можливо, оголосять пізніше або це аварія.\n\n")
+                text = f"🔌 <b>{sub}: світла немає</b> — {neigh(n)} повідомили. {cap(may_off(st, sub, k))}"
             else:
                 text = f"⚠️ <b>{sub}: схоже на аварію</b> — {neigh(n)} повідомили, що світла немає, хоча ХМВА відключення не оголошувала.\n\n"
-            text += "📞 Аварійна Херсонобленерго: (0552) 48-06-20"
+            text += "" if k[0] == "maybe" and not af else "📞 Аварійна Херсонобленерго: (0552) 48-06-20"
             a = acc.setdefault(sub, {"t": int(t)})
             a.update(t=int(t), n=n, at=f"{now:%H:%M}", af=af)
             bump(st, "acc")
-            st.setdefault("fx", {}).setdefault("acc", []).append([now.date().isoformat(), sub])
+            if not by_plan(st, sub, k):                # in the schedule's hours it is no accident for the week's numbers
+                st.setdefault("fx", {}).setdefault("acc", []).append([now.date().isoformat(), sub])
             one = st.get("accm") or {}
             if one.get("mid") and k[0] == "on" and t - one["t"] < 1800 and sub not in one["s"]:
                 # 30.12: ten posts in three minutes when the whole city went dark — one post now, with every підчерга in it
@@ -5967,7 +5995,8 @@ def accidents(st, now=None):
                     if uid:
                         try:
                             mass_send(st, h, e.get("c", ""), disable_notification=True,
-                                text=(f"⚠️ <b>У вашій підчерзі {named(st, h, sub)} світло не повернули після {af}</b>: так написали {neigh(n)}.\n\n" if af else
+                                text=f"🔌 <b>У вашій підчерзі {named(st, h, sub)} немає світла</b>: {neigh(n)} повідомили. {cap(may_off(st, sub, k))}" if k[0] == "maybe" and not af else
+                                     (f"⚠️ <b>У вашій підчерзі {named(st, h, sub)} світло не повернули після {af}</b>: так написали {neigh(n)}.\n\n" if af else
                                       f"⚠️ <b>У вашій підчерзі {named(st, h, sub)} схоже на аварію</b>: {neigh(n)} повідомили, що світла немає не за графіком.\n\n") +
                                      "📞 Аварійна Херсонобленерго: (0552) 48-06-20",
                                 reply_markup={"inline_keyboard": [[{"text": "💡 Світло є", "callback_data": f"on_{sub}"},
