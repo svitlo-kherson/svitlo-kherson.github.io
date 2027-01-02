@@ -67,7 +67,7 @@ def build(css, theme, site):
         "privacy.html": page(css, theme, "k-privacy", "Політика конфіденційності | Світло Херсон",
                              '<meta name="description" content="Які дані використовують сайт, Telegram-бот і сторінки «Світло Херсон» та як їх видалити.">\n'
                              f'<link rel="canonical" href="{site}privacy.html">\n{icon}',
-                             "Політика конфіденційності", "«Світло Херсон». Оновлено 1&nbsp;січня 2027&nbsp;року.", privacy((HERE / "privacy.txt").read_text(encoding="utf-8").strip()), "kruchi", ""),
+                             "Політика конфіденційності", "«Світло Херсон». Оновлено 2&nbsp;січня 2027&nbsp;року.", privacy((HERE / "privacy.txt").read_text(encoding="utf-8").strip()), "kruchi", ""),
         # shown at any wrong address, so every path starts from the root
         "404.html": page(css, theme, "k-nema", "Сторінки немає — Світло Херсон", f'<base href="/">\n<meta name="robots" content="noindex">\n<link rel="canonical" href="{site}">\n{icon}',
                          "Такої сторінки немає", "Трохи заблукали? Буває.",

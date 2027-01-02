@@ -3993,8 +3993,16 @@ window.LRN={key:s=>{const ws=norm(String(s||'').replace(/\d+/g,' ')).split(' ').
     if(LRN.pick||lev(m.k,fk)<=Math.max(3,m.k.length/3|0)||m.k.slice(0,4)===fk.slice(0,4)){const mine=LRN.mine();mine[m.k]=h.street;try{localStorage.setItem('gpv-fix',JSON.stringify(Object.fromEntries(Object.entries(mine).slice(-50))))}catch(e){}}   /* only a look-alike or a picked suggestion — not a different address typed next */
     if(!LRN.sent.has('f'+m.k)){LRN.sent.add('f'+m.k);gcPath('fix/'+m.k.replace(/ /g,'_')+'/'+h.street.replace(/ /g,'_'),'Знайшли: '+m.k+' → '+h.street)}}};
 window.gcEvent=title=>{const gc=window.goatcounter;if(!gc||!gc.count)return;try{gc.count({path:'event-'+title.toLowerCase().replace(/[^a-zа-яіїєґ0-9]+/gi,'-').replace(/^-|-$/g,''),title,event:true})}catch(e){}};
+/* different people of a day (bot: /rist). GoatCounter itself knows a person for 8 hours and takes people with the same phone model behind one
+   mobile IP for one. So the browser remembers only today's date (Kyiv) and sends «day/<weekday>/<0-9 at random>» once a day; growth.py adds the ten up.
+   The weekday in the path: after midnight the same path would not be counted again within 8 hours. No id, nothing about the person */
+window.gcDay=()=>{const gc=window.goatcounter;if(!gc||!gc.count||document.visibilityState==='hidden'||gc.filter&&gc.filter())return;
+ try{const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  if(localStorage.getItem('gpv-day')===d)return;localStorage.setItem('gpv-day',d);if(localStorage.getItem('gpv-day')!==d)return;
+  gcPath('day/'+new Date(d+'T12:00:00Z').getUTCDay()+'/'+(Math.random()*10|0),'Перший раз за день')}catch(e){}};
+document.addEventListener('visibilitychange',gcDay);
 (function(){if(!location.hostname.endsWith('github.io'))return;
- addEventListener('load',()=>setTimeout(()=>{const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter='https://svitlo-kherson.goatcounter.com/count';document.body.appendChild(sc)},800));
+ addEventListener('load',()=>setTimeout(()=>{const sc=document.createElement('script');sc.async=true;sc.onload=gcDay;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter='https://svitlo-kherson.goatcounter.com/count';document.body.appendChild(sc)},800));
  const EV=[['#thxr a','Підтримали з нагадування'],['#thxr .later','Баночка: «Не зараз»'],['#gps','Знайти мою адресу (GPS)'],['.shr .sv','Поділились у Viber'],['.shr .sw','Поділились у WhatsApp'],['.shr .st','Поділились у Telegram'],['.shr [data-copy]','Скопіювали посилання'],
   ['#add,#addq','Запам’ятали адресу'],['.abot','Нагадування в боті з відповіді'],['.achat','Чат сусідів з відповіді'],['.supw .supc','Чат сусідів: велика кнопка'],['.achan:not(.abot)','Канал з відповіді'],['.thxc a[href*="send.monobank"],.thx1 a[href*="send.monobank"]','Подякувати'],['#pwr>details>summary','Відкрили калькулятор'],['.up2','Нагору з підвалу']];
  document.addEventListener('click',e=>{const gc=window.goatcounter;if(!gc||!gc.count)return;for(const[sel,title]of EV){if(e.target.closest(sel)){
