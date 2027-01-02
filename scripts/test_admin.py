@@ -219,7 +219,7 @@ ok("opens by itself", did("setChatPermissions")[-1]["permissions"] == PERM and "
 sent.clear()
 admin_cmds.menus()
 ok("menus", {k["scope"]["type"] for k in did("setMyCommands")} == {"chat", "chat_administrators"} and all(len(k["commands"]) <= 100 for k in did("setMyCommands")))
-ok("every owner command works", all(c == "help" or c in ("post", "news", "alert", "poll", "undo", "edit", "stan", "stats", "chat", "miss", "auto", "links", "admin", "cherga", "plan", "stop", "start_all", "bans", "telefon") for c, _ in admin_cmds.OWNER_MENU))
+ok("every owner command works", all(c == "help" or c in ("post", "news", "alert", "poll", "undo", "edit", "stan", "stats", "chat", "miss", "auto", "links", "admin", "cherga", "plan", "stop", "start_all", "bans", "telefon", "rist") for c, _ in admin_cmds.OWNER_MENU))
 
 # ---- Facebook
 fb.creds = lambda: ("1", "t")

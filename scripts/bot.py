@@ -996,7 +996,7 @@ def status_folded(sub, now=None, line=None):
     return f"{head}\n\n{line or f'📍 Підчерга <b>{sub}</b>'}\n\n<blockquote expandable>{details}</blockquote>"
 
 
-META_V = 16
+META_V = 17
 DESCRIPTION = ("💡 Світло Херсон — графік відключень світла за вашою адресою.\n\n"
                "📍 Напишіть адресу, наприклад «Перекопська 146» — бот скаже, коли не буде світла і коли дадуть.\n"
                "🔔 Напише, коли ХМВА оголосить відключення, і нагадає за 30 хв.\n"
@@ -2370,6 +2370,7 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/chat off — закрити чат на 2 години (пишуть лише адміни), /chat on — відкрити. Це пишіть тут, у боті\n\n"
               "<b>Інше</b>\n"
               "/stan — чи все працює\n"
+              "/rist — скільки людей заходить на сайт: сьогодні, по днях, ріст\n"
               "/stats — підписники, учасники чату, цифри тижня\n"
               "/links — усі посилання\n\n"
               "Повідомлення людей бот пересилає вам сюди. Фото й тексти про небезпечне бот перед публікацією перепитає.")
@@ -4208,7 +4209,7 @@ def handle_private(st, msg):
     if uid in admins() and msg.get("photo"):
         photo = msg["photo"][-1]["file_id"]
         text = (msg.get("caption") or "").strip() or "/post"
-    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat|cherga|plan|stop|start_all|bans|warn|telefon)\b", text):
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat|cherga|plan|stop|start_all|bans|warn|telefon|rist)\b", text):
         run_admin(st, chat, text, photo)
         return
     mk = None if photo or helpme.hot(text) else masters.find(text)      # «потрібен сантехнік»

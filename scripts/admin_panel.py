@@ -1,6 +1,7 @@
 """The owner's panel (30.12.2026, seven points approved by the owner). In private, the owner only:
   /admin — one menu with buttons, /cherga — letters without an answer and everything that waits for the owner's decision, /plan — the posts of the coming week with
   «Пропустити», /post 18:00 TEXT — a post at a given time, /stop and /start_all — all posts and mailings except those about the light,
+  /rist — the visitors of the site day by day (growth.visitors),
   /bans — who is blocked or read-only, with «Повернути». In the chat, in reply: /warn — the third within 30 days = 24 hours read-only.
 State in bot.json: stop (since when), skip ["2027-01-05|lively.weekly_talk"]; encrypted (bot.PRIVATE): pl — posts by the clock,
 bans — {user id: who, till when, why}, warn — {person's code: [when]}."""
@@ -21,6 +22,7 @@ CITY = {"weekly_extra", "city_rubric", "sunday_post", "pin_post", "weather_post"
         "monthly_thanks", "weekly_quiz", "jobs_digest", "remind_donate", "citymenu.daily", "citymenu.hello", "lively.weekly_talk", "lively.invite",
         "city_week.run", "city_week.chat_invite", "columns.run", "finds.run", "ads.run", "masters.invite"}
 MENU = [[("📥 Черга", "cherga"), ("🗓 План на тиждень", "plan")], [("🩺 Чи все працює", "stan"), ("📈 Цифри тижня", "stats")],
+        [("👥 Відвідувачі сайту по днях", "rist")],
         [("⛔ Заблоковані", "bans"), ("📞 Змінити телефон", "telefon")], [("🔒 Чат", "chat"), ("🤔 Не зрозумів", "miss")], [("🗑 Видалити останній пост", "undo")],
         [("🔗 Посилання", "links"), ("🛠 Усі команди", "help")]]
 RUN = {"chat_off": "/chat off", "chat_on": "/chat on"}
@@ -405,6 +407,9 @@ def private(st, chat, cmd, arg=""):
         text, kb = plan(st)
         import bot
         bot.api("sendMessage", chat_id=chat, text=text, reply_markup=kb)
+    elif cmd == "rist":
+        import growth
+        _say(chat, growth.visitors(st, _now()))
     elif cmd == "warn":
         _say(chat, "/warn пишіть у чаті, у відповідь на повідомлення людини. Можна з причиною: /warn реклама")
     elif cmd in ("admin", "cherga", "stop", "start_all", "bans"):

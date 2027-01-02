@@ -3,7 +3,9 @@
 How many people there are now and how many came in a week, which channel posts were read most, what people press on the site and in the bot.
 Numbers only. Each source that does not answer is left out and named at the end.
 
-  python scripts/growth.py     print the report (GitHub Actions, «📊 Статистика сайту»); sends nothing"""
+  python scripts/growth.py     print the report (GitHub Actions, «📊 Статистика сайту»); sends nothing
+
+/rist (02.01.2027, asked for by the owner): the visitors of the site day by day, at any moment — visitors()."""
 import datetime
 import html
 import os
@@ -140,6 +142,59 @@ def report(st, now, fetch=None, page=None):
     return text, cur
 
 
+GC_HOME = 134233361                      # GoatCounter's id of the path «/»: never changes, so the incomplete list of paths is not asked (bot.GC_REP)
+
+
+def by_day(now, fetch, days=30):
+    """{date: [people by the hour, Kyiv]} of the main page; GoatCounter counts one person once per visit (8 hours), not every opening.
+    A day it says nothing about is a day without people."""
+    q = urllib.parse.urlencode({"start": (now.date() - datetime.timedelta(days=days)).isoformat(), "end": (now.date() + datetime.timedelta(days=1)).isoformat(),
+                                "limit": 10, "include_paths": GC_HOME})
+    h = next((x for x in fetch("stats/hits", q).get("hits") or [] if x.get("path") == "/"), None)
+    if not h:
+        raise ValueError("no main page in the answer")
+    got = {s["day"]: s.get("hourly") or [] for s in h.get("stats") or []}
+    return {d: got.get(d.isoformat(), []) for d in (now.date() - datetime.timedelta(days=n) for n in range(days + 1))}
+
+
+def visitors(st, now, fetch=None):
+    """The answer to /rist: today against yesterday at the same hour, the last 7 days, this week against the one before, people in the channel, chat and bot."""
+    import bot
+    import rubric
+    tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
+    num = lambda n: f"{n:,}".replace(",", " ")  # noqa: E731
+    pct = lambda a, b: "" if not b else " (стільки ж)" if round(100 * (a - b) / b) == 0 else f" ({100 * (a - b) / b:+.0f}%)"  # noqa: E731
+    text = "👥 <b>Відвідувачі сайту</b>"
+    try:
+        if not (tok or fetch):
+            raise ValueError("no token")
+        d = by_day(now, fetch or (lambda kind, q: bot.gc_get(q, tok, kind)))
+        day = lambda n: d[now.date() - datetime.timedelta(days=n)]  # noqa: E731
+        text += f"\n\nСьогодні до {now:%H:%M}: <b>{num(sum(day(0)))}</b>"
+        if now.hour:                               # only whole hours can be compared
+            a, b = sum(day(0)[:now.hour]), sum(day(1)[:now.hour])
+            text += f"\nДо {now.hour}:00 сьогодні {num(a)}, учора {num(b)}{pct(a, b)}"
+        text += "\n\n<b>Останні 7 днів</b>"
+        for n in range(1, 8):
+            x = now.date() - datetime.timedelta(days=n)
+            text += f"\n{('пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд')[x.weekday()]} {x:%d.%m}: <b>{num(sum(day(n)))}</b>"
+        w, w0 = (sum(sum(day(n)) for n in r) for r in (range(1, 8), range(8, 15)))
+        text += f"\n\nУ середньому за день: <b>{num(round(w / 7))}</b>\nТижнем раніше: {num(round(w0 / 7))}{pct(w, w0)}"
+        top = max((x for x in d if x != now.date()), key=lambda x: sum(d[x]))
+        text += f"\nНайкращий день за місяць: {top.day} {rubric.MONTHS[top.month - 1]}, {num(sum(d[top]))}"
+        note = "\n\n<i>Рахуємо людей на головній сторінці, а не кожне відкриття. Хто повернувся через 8 годин і пізніше, рахується ще раз.</i>"
+    except Exception as e:  # noqa: BLE001
+        print("growth: visitors", type(e).__name__, str(e).replace(tok or "\0", "***")[:80])
+        text += "\n\n⚠️ Лічильник сайту зараз не відповідає. Спробуйте за кілька хвилин: /rist"
+        note = ""
+    try:
+        cur, was = audience(st)[0], (st.get("gr") or {}).get("n") or SEED
+        text += "\n\n<b>Підписники</b> (зміна від неділі)\n" + "\n".join(f"{lab}: <b>{num(cur[k])}</b>{diff(cur[k], was.get(k))}" for k, lab in PEOPLE if k in cur)
+    except Exception as e:  # noqa: BLE001
+        print("growth: audience", type(e).__name__, str(e)[:80])
+    return text + note
+
+
 def weekly(st, now=None):
     import bot
     now = now or datetime.datetime.now(bot.KYIV)
@@ -158,4 +213,6 @@ def weekly(st, now=None):
 if __name__ == "__main__":
     import json
     import bot as _bot
-    print(report(json.loads(_bot.STATE.read_text(encoding="utf-8")), datetime.datetime.now(_bot.KYIV))[0])
+    _st, _now = json.loads(_bot.STATE.read_text(encoding="utf-8")), datetime.datetime.now(_bot.KYIV)
+    print(report(_st, _now)[0])
+    print("\n" + visitors(_st, _now))
