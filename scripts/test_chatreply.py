@@ -86,6 +86,18 @@ txt = [k.get("text", "") for m_, k in sent if m_ == "sendMessage"]
 if not (txt and "в Херсоні" in txt[0] and "може не діяти" in txt[0] and "по всьому місту" not in txt[0]
         and "не оголошувала" not in txt[0] and st2.get("ab_lr_msg")):
     bad.append(("official accident reply", txt, st2.get("ab_lr_msg")))
+# 02.01: the next full reply after half an hour, it explains ✍; at the end of the accident every one of them is marked
+say2 = lambda uid, mid: (sent.clear(), bot.light_reply(st2, msg(uid, "6.2 немає світла", mid), tp), [m_ for m_, k in sent])[2]  # noqa: E731
+if "✍ означає" not in txt[0] or "sendMessage" in say2(51, 411):
+    bad.append(("✍ explained, then only ✍", sent))
+st2["ab_lr"] -= 1801
+if "sendMessage" not in say2(52, 412) or len(st2["ab_lr_msg"]) != 2:
+    bad.append(("again after half an hour", sent))
+was_ab, bot.AB_NOW, closed = bot.AB_NOW, {}, []
+bot.ab_close_reply(st2, send=lambda m_, **k: closed.append(k["text"]))
+bot.AB_NOW = was_ab
+if len(closed) != 2 or "завершився" not in closed[0]:
+    bad.append(("both replies marked", closed))
 # when neighbours already report light is back, the reply mentions it honestly
 sent.clear()
 t_now = time.time()
