@@ -3828,7 +3828,7 @@ def addr_answer(chat, text, st=None):
                      "Ваша — та, чиї години збігаються з тим, коли у вас вимикають світло. Натисніть, щоб побачити графік:",
                 reply_markup={"inline_keyboard": [[{"text": f"🗓 {x}", "callback_data": f"g_{x}"} for x in subs_[:4]],
                                                   [{"text": "🔎 Відкрити на сайті", "web_app": {"url": site_q}}]]})
-            return "nf"
+            return "two"                          # 02.01: an answer, not «адреса не визначена» («200 років Херсона 7»: 1.1 and 4.1)
         try:                                  # the street is there, the house number is not: show which houses are where
             st_, num_ = addr.parse(text)
             hits = addr.street_only(st_) if num_ else []
@@ -4244,10 +4244,11 @@ def handle_private(st, msg):
     if ar:
         if ar == "nf":
             if uid not in admins():
-                forward_to_admins(msg, st, "адресу не визначив точно (немає у файлі або кілька підчерг) — показав кнопку сайту")
+                forward_to_admins(msg, st, "адресу не визначив точно (немає у файлі) — показав кнопку сайту")
                 try:
                     import addr
-                    note_miss(st, uid, addr.parse(text)[0], text)
+                    if not addr.street_only(addr.parse(text)[0]):          # the street is found, only the house is not: nothing to learn about the name
+                        note_miss(st, uid, addr.parse(text)[0], text)
                 except Exception:  # noqa: BLE001
                     pass
         else:
@@ -8129,6 +8130,14 @@ def misses_out(st):
             "streets": rows[:60]}
 
 
+def found_street(addr, key):
+    """The streets that the search itself finds now by what was typed (a learned spelling, a typo, a Russian name)."""
+    try:
+        return sorted({h["street"] for h in addr.street_only(addr.apply_learned(key))})[:3]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def known_street(addr, key):
     try:
         kw = [w for w in addr.ns_of(key).split(" ") if len(w) > 1]
@@ -8156,14 +8165,22 @@ def triage_misses(st, now=None):
     for key, e in list(st["missn"].items())[:120]:
         if str(e.get("s", "")).startswith(("learned", "owner")):
             continue
+        gone = addr.gone_name(key)
+        if gone or addr.gone_village(key):         # 02.01: «бородина», «привокзална» — a real street that the file lacks: nothing to ask the owner, no look-alike to learn
+            e["s"] = f"a real street, not in the file: {gone}" if gone else "a village that is not in the file"
+            continue
+        now_found = found_street(addr, key)
+        if now_found and addr.ns_of(addr.parse(key)[0]) != addr.ns_of(key):       # a Russian name («железнодорожная») that the search reads by itself
+            e["s"] = "in the file: " + " / ".join(now_found)
+            continue
         cands = addr.nearest_streets(key)
         near = max(2, len(key) // 4)
-        if cands and cands[0][0] <= near and (len(cands) == 1 or cands[1][0] - cands[0][0] >= 2) and len(e["u"]) >= 2:
+        if cands and 0 < cands[0][0] <= near and (len(cands) == 1 or cands[1][0] - cands[0][0] >= 2) and len(e["u"]) >= 2:
             if learn_alias(e.get("nk") or norm_key(key), cands[0][1]):
                 fixed.append((f"«{key}» → {cands[0][1]}", e.get("nk") or norm_key(key), cands[0][1]))
             e["s"], e["to"] = "learned", cands[0][1]
-        elif known_street(addr, key):              # the street is in the file — only the house or the choice between streets was unclear
-            e["s"] = "in the file: " + " / ".join(known_street(addr, key))
+        elif known_street(addr, key) or now_found:  # the street is in the file — only the house or the choice between streets was unclear
+            e["s"] = "in the file: " + " / ".join(known_street(addr, key) or now_found)
         elif not cands or cands[0][0] > max(3, len(key) // 3):
             e["s"] = "no close street in the file (a renamed street? not in the file?)"
             after = sorted(((len(v), k_) for k_, v in ((st.get("ren") or {}).get(e.get("nk") or norm_key(key)) or {}).items()

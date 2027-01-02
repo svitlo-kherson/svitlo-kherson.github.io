@@ -47,14 +47,14 @@ def main():
         say(right, uid)
     check("unrelated streets are not learned", "дубова" not in addr.learned())
     # 3) the 3-hourly triage: a typo of a street that exists (two people) is fixed by itself, a street that does not exist is left for the owner
-    st["missn"] = {"перекопьскка": {"u": ["a", "b"], "d": DAY, "nk": "перекопскка"},
+    st["missn"] = {"перекобська": {"u": ["a", "b"], "d": DAY, "nk": "перекобска"},
                    "абракадабрська": {"u": ["a", "b"], "d": DAY, "nk": "абракадабрска"}}
     bot.triage_misses(st)
-    check("the typo is learned", addr.learned().get("перекопскка") == "Перекопська")
+    check("the typo is learned", addr.learned().get("перекобска") == "Перекопська")
     check("the unknown street is not learned", "абракадабрска" not in addr.learned())
     check("the owner is told what the bot could not fix", any("абракадабрська" in (p.get("text") or "") for m, p in sent if m == "sendMessage"))
     out = bot.misses_out(st)
-    check("misses.json says what happened", {x["q"]: x["status"] for x in out["streets"]}.get("перекопьскка") == "learned")
+    check("misses.json says what happened", {x["q"]: x["status"] for x in out["streets"]}.get("перекобська") == "learned")
     # 4) an old (renamed) name does not look like the new one: it is learned only from RENAME_MIN different people, all going to one street
     owner = 1
     for i, uid in enumerate((5101, 5102)):
