@@ -138,7 +138,8 @@ def out_by(today):
         if it:
             last.setdefault(it[:2], n)
     got = {k: [i for (kk, i), n in sorted(last.items(), key=lambda e: e[1]) if kk == k] for k in FIRST}
-    return {k: v + [i for i in range(FIRST[k]) if i not in v] for k, v in got.items()}
+    site = {k: [i for i, x in enumerate(rubric.DATA[k]) if x.get("m") == "o"] for k in FIRST}      # only on the site, always out
+    return {k: v + site[k] + [i for i in range(FIRST[k]) if i not in v] for k, v in got.items()}
 
 
 def today_item(today):

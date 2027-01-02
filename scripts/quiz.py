@@ -40,7 +40,7 @@ def first_days():
     """{number of the story: the first day it is out}, "" for those that were there from the start"""
     import misto
     import rubric
-    out = {n: "" for n in range(misto.FIRST["city"])}
+    out = {n: "" for n, x in enumerate(rubric.DATA["city"]) if n < misto.FIRST["city"] or x.get("m") == "o"}
     for i in range(rubric.DAYS2):
         d = rubric.START + datetime.timedelta(days=i)
         it = rubric.item(d)

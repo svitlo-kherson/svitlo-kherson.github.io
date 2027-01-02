@@ -22,7 +22,7 @@ Never while there is an accident (bot.AB_NOW), with /auto off, on the 1st of a m
 A post that found no quiet minute till 18:00 stays on the site only.
 Nothing about the war here (the owner, 02.01.2027: «Не надо, чтобы про войну было»), test_no_war.py watches it.
 Facts are checked: every city text in rubrics.json has its source («s»); do not add one without a source.
-«m» of a text is its season: w s u a — winter, spring, summer, autumn; p, x, n, m — before Easter, before Christmas, New Year, before Mother's Day.
+«m» of a text is its season: w s u a — winter, spring, summer, autumn; o — only on the site, there from the start, never in the calendar (02.01.2027); p, x, n, m — before Easter, before Christmas, New Year, before Mother's Day.
 """
 import datetime
 import json
@@ -107,7 +107,7 @@ def greeting(d):
 def fits(x, d):
     """Is this text for this day of the year?"""
     m, e, mum = x.get("m"), (easter(d.year) - d).days, (nth(d.year, 5, 6, 2) - d).days
-    return {None: True, "w": d.month in (12, 1, 2), "s": d.month in (3, 4, 5), "u": d.month in (6, 7, 8), "a": d.month in (9, 10, 11),
+    return {None: True, "o": False, "w": d.month in (12, 1, 2), "s": d.month in (3, 4, 5), "u": d.month in (6, 7, 8), "a": d.month in (9, 10, 11),
             "p": 0 <= e <= 25, "m": 0 <= mum <= 16, "x": d.month == 12 and d.day <= 24, "n": (d.month, d.day) >= (12, 26) or (d.month == 1 and d.day <= 20)}[m]
 
 
