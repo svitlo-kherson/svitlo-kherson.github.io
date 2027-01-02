@@ -20,6 +20,7 @@ Viber and Facebook get the text with a picture (picture()), Telegram the text al
 
 Never while there is an accident (bot.AB_NOW), with /auto off, on the 1st of a month (the month in numbers) or on a day of memory.
 A post that found no quiet minute till 18:00 stays on the site only.
+Nothing about the war here (the owner, 02.01.2027: «Не надо, чтобы про войну было»), test_no_war.py watches it.
 Facts are checked: every city text in rubrics.json has its source («s»); do not add one without a source.
 «m» of a text is its season: w s u a — winter, spring, summer, autumn; p, x, n, m — before Easter, before Christmas, New Year, before Mother's Day.
 """
@@ -43,11 +44,9 @@ FROM, TILL = 12, 18
 GREETING = {(1, 1), (12, 25), (12, 31)}        # these days have a post of their own
 SHARE = "📤 Сподобалося? Перешліть рідним і сусідам."
 
-FIXED = {(1, 22): "День Соборності України", (3, 8): "Міжнародний жіночий день", (5, 8): "День пам’яті та перемоги над нацизмом",
-         (5, 9): "День Європи", (6, 1): "День захисту дітей", (6, 18): "день народження Херсона (1778)", (6, 28): "День Конституції України",
+FIXED = {(1, 22): "День Соборності України", (3, 8): "Міжнародний жіночий день", (5, 9): "День Європи", (6, 1): "День захисту дітей", (6, 18): "день народження Херсона (1778)", (6, 28): "День Конституції України",
          (7, 15): "День Української Державності", (8, 23): "День Державного Прапора", (8, 24): "День Незалежності України",
-         (9, 1): "День знань", (10, 1): "День захисників і захисниць України", (11, 11): "День визволення Херсона (2022)",
-         (12, 6): "День святого Миколая"}
+         (9, 1): "День знань", (12, 6): "День святого Миколая"}
 
 
 def easter(year):
