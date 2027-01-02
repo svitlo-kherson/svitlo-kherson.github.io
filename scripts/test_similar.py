@@ -25,6 +25,19 @@ def buttons(ms):
 
 def main():
     st = {"reports": [], "sb": {}}
+    # a house written in two підчерги: the buttons are the answer, /miss must not call it «адреса не визначена»
+    logged = []
+    bot.miss_log = lambda kind, text: logged.append((kind, text))
+    bot.forward_to_admins = lambda msg, st_=None, note="": bot.miss_log("адреса", msg.get("text", "")) or True
+    for q in ("200 років херсона буд.7", "Ушакова 5", "Абракадабрська 5"):
+        say(q, st)
+    two = len({o[2] for o in addr.options("200 років херсона буд.7")}) > 1
+    if two and any("200" in t for _, t in logged) or not any("Абра" in t for _, t in logged):
+        bad.append(f"/miss: {logged}")
+    if "ушакова" in (st.get("missn") or {}) or not st.get("missn"):
+        bad.append(f"вулиця, яку знайдено, потрапила в ненайдені: {list(st.get('missn') or {})}")
+    bot.forward_to_admins = lambda *a, **k: True
+    st = {"reports": [], "sb": {}}
     known = addr.find("Перекопська 146")
     # Latin letters, the wrong keyboard
     for q in ("Perekopska 146", "Gthtrjgcmrf 146", "perekopskaya 146", "Kherson, Perekopska 146"):
