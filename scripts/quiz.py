@@ -15,6 +15,27 @@ E = html.escape
 BETTER = {"synahoha": "img/old/hoshkevych.jpg", "marka": "img/story/51.jpg", "lektsiia1912": "img/story/56.jpg", "moloda": "img/old/rusov.jpg"}
 
 
+def ratio(f):
+    """Width / height of a picture of the site, from its header (no image library where the page is built): every photo is shown whole,
+    the frame takes the shape of the photo (02.01.2027, the owner: «Почему фото обрезанное»)"""
+    b = (ROOT / f).read_bytes()
+    if b[:3] == b"\xff\xd8\xff":
+        i = 2
+        while i < len(b) - 9:
+            n = int.from_bytes(b[i + 2:i + 4], "big")
+            if b[i + 1] in (0xC0, 0xC1, 0xC2):
+                return round(int.from_bytes(b[i + 7:i + 9], "big") / int.from_bytes(b[i + 5:i + 7], "big"), 3)
+            i += 2 + n
+    if b[1:4] == b"PNG":
+        return round(int.from_bytes(b[16:20], "big") / int.from_bytes(b[20:24], "big"), 3)
+    return 1.5
+
+
+def frame(f):
+    """The style of a photo in its own shape: a wide one takes the whole width, a tall one stands in the middle (CSS: --h, the greatest height)"""
+    return f'style="--r:{ratio(f)}"' + (' class="tall"' if ratio(f) < 1 else "")
+
+
 def first_days():
     """{number of the story: the first day it is out}, "" for those that were there from the start"""
     import misto
@@ -45,7 +66,7 @@ def questions():
         k = int(n) * 7 % 3                     # the right answer is not always the first
         a = a[1:k + 1] + a[:1] + a[k + 1:]
         out.append({"q": q, "a": a, "ok": k, "f": fact, "p": misto.PICS[n]["f"], "d": days[int(n)]})
-    return out
+    return [{**x, "r": ratio(x["p"])} for x in out]
 
 
 def of_day(today, used=""):
@@ -58,7 +79,7 @@ def of_day(today, used=""):
 def day_row(today, used=""):
     """The last row of the card «Сьогодні» on the main page; the answer is checked by the script «питання дня» in index.html"""
     x = of_day(today, used)
-    return (f'<div class="tdq" id="tdq" data-ok="{x["ok"]}"><img src="{x["p"]}" alt="" loading="lazy" decoding="async"><small>Питання дня</small><b>{E(x["q"])}</b><div>' + "".join(f'<button type="button">{E(a)}</button>' for a in x["a"]) +
+    return (f'<div class="tdq" id="tdq" data-ok="{x["ok"]}"><img src="{x["p"]}" alt="" {frame(x["p"])} loading="lazy" decoding="async"><small>Питання дня</small><b>{E(x["q"])}</b><div>' + "".join(f'<button type="button">{E(a)}</button>' for a in x["a"]) +
             f'</div><p aria-live="polite" data-f="{E(x["f"])}"></p><a href="misto.html#viktoryna" data-gc="quiz">Ще питання про Херсон</a></div>')
 
 
@@ -67,7 +88,7 @@ def block():
 <p data-js hidden><button type="button" class="btn" id="qgo">Почати</button></p><noscript><p>Для гри потрібен JavaScript. Історії нижче читаються й без нього.</p></noscript></article></section>"""
 
 
-CSS = """#qz .big{position:relative;display:block;font-size:25px;line-height:1.25;margin-bottom:6px}.quiz{scroll-margin-top:10px;margin-top:20px}.quiz .btn{min-height:56px;padding:8px 34px;font-size:20px}#qz:not(.lead){padding:0 0 18px;overflow:hidden}#qz>img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;object-position:50% 30%;background:var(--line)}#qz .in{padding:14px 14px 0}#qz h3{font-size:23px;margin:10px 0 0}
+CSS = """#qz .big{position:relative;display:block;font-size:25px;line-height:1.25;margin-bottom:6px}.quiz{scroll-margin-top:10px;margin-top:20px}.quiz .btn{min-height:56px;padding:8px 34px;font-size:20px}#qz:not(.lead){padding:0 0 18px;overflow:hidden}#qz>img{display:block;width:min(100%,calc(420px*var(--r,1.5)));aspect-ratio:var(--r,1.5);margin:0 auto}.qcov:has(#qz:not(.lead)) .cov{height:auto;min-height:0;aspect-ratio:9/5;align-self:center}#qz>img.tall{margin-top:14px!important;border-radius:14px}#qz .in{padding:14px 14px 0}#qz h3{font-size:23px;margin:10px 0 0}
 .qd{display:flex;justify-content:center;gap:8px;align-items:center;font-size:17px;color:var(--mute)}.qd i{width:16px;height:16px;border-radius:50%;border:2px solid var(--mute)}.qd .y{background:#1f7a4d;border-color:#1f7a4d}.qd .n{background:#b5651d;border-color:#b5651d}.qd .c{border-color:var(--c2);border-width:5px}
 .qa{display:grid;gap:10px;margin-top:14px}.qa button{min-height:56px;padding:8px 10px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:19px;line-height:1.25;cursor:pointer}.qa .ok{background:#1f7a4d;border-color:#1f7a4d;color:#fff}.qa .no{background:#b5651d;border-color:#b5651d;color:#fff}.qa .x{opacity:.5}
 .qf{margin:14px 0!important}.qf b{display:block;font-size:21px}.qs5{font-size:54px!important;line-height:1.1!important}.qb{display:grid;gap:10px;justify-items:center;margin-top:14px}.qb .l{background:none;border:2px solid #fff;color:#fff}
@@ -79,7 +100,7 @@ function pick(){var s=seen(),d=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe
 f=f.map(function(x){return[Math.random(),x]}).sort(function(x,y){return x[0]-y[0]}).slice(0,5).map(function(x){return x[1]});try{localStorage.setItem(K,JSON.stringify(s.concat(f.map(function(x){return x.q}))))}catch(e){}return f}
 function dots(){var d=el('div','qd');d.append('Питання '+(n+1)+' з '+Q.length);Q.forEach(function(_,i){d.append(el('i',i<R.length?(R[i]?'y':'n'):i==n?'c':''))});return d}
 function top(){A.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
-function ask(){var x=Q[n],im=el('img'),b=el('div','in'),q=el('div','qa'),f=el('div');A.className='pop';A.textContent='';im.src=x.p;im.alt='';f.setAttribute('aria-live','polite');b.append(dots(),el('h3','',x.q),q,f);A.append(im,b);
+function ask(){var x=Q[n],im=el('img'),b=el('div','in'),q=el('div','qa'),f=el('div');A.className='pop';A.textContent='';if(x.r){im.style.setProperty('--r',x.r);if(x.r<1)im.className='tall'}im.src=x.p;im.alt='';f.setAttribute('aria-live','polite');b.append(dots(),el('h3','',x.q),q,f);A.append(im,b);
 x.a.forEach(function(t,i){var e=el('button','',t);e.type='button';e.onclick=function(){var ok=i==x.ok;R.push(ok);[].forEach.call(q.children,function(k,j){k.disabled=true;k.className=j==x.ok?'ok':j==i?'no':'x'});b.replaceChild(dots(),b.firstChild);
 var p=el('p','qf pop');p.append(el('b','',ok?'Правильно!':'Не вгадали, але тепер знатимете'),x.f);var g=el('button','btn',n+1<Q.length?'Далі':'Мій результат');g.type='button';g.onclick=function(){n++;n<Q.length?ask():end();top()};f.append(p,g);g.scrollIntoView({block:'nearest'})};q.append(e)});
 if(Q[n+1])new Image().src=Q[n+1].p}

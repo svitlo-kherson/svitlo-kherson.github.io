@@ -58,3 +58,11 @@ pr = (ROOT / "privacy.html").read_text(encoding="utf-8")
 src = (ROOT / "scripts/privacy.txt").read_text(encoding="utf-8")
 assert all(x.strip() in pr for x in re.findall(r"<(?:li|p)>.*?</(?:li|p)>", src)) and pr.count('class="fold"') == src.count("<h2>")
 print("quiz, devices, what happened: ok")
+
+# 02.01, «Почему фото обрезанное»: the frame has the shape of the photo
+from PIL import Image  # noqa: E402
+
+for _x in quiz.questions():
+    with Image.open(quiz.ROOT / _x["p"]) as _i:
+        assert abs(_i.width / _i.height - _x["r"]) < .01, _x["p"]
+print("quiz photos: whole")
