@@ -77,11 +77,14 @@ t = viber.plain(rubric.text("riddle", 0)); assert "кавун" not in t and "mis
 root = pathlib.Path(__file__).parent.parent
 early, old0 = misto.build(datetime.date(2027, 1, 12))
 page, old = misto.build(datetime.date(2028, 10, 10))
-assert "Слово тижня" in early and "Сьогодні, 12 січня" in early and D["city"][1]["t"] in early and D["city"][20]["t"] not in early + old0      # not ahead of time
-assert all(x["t"] in page + old for i, x in enumerate(D["city"][:40])) and len(page) < 105_000 and len(gzip.compress(page.encode())) < 36_000 and "misto-arkhiv.html#zagadky" in page
+assert "Слово тижня" in early and "Сьогодні, 12 січня" in early and D["city"][1]["t"] in early + old0 and D["city"][57]["t"] in early and D["city"][20]["t"] not in early + old0      # not ahead of time
+assert all(x["t"] in page + old for i, x in enumerate(D["city"][:40])) and len(page) < 115_000 and len(gzip.compress(page.encode())) < 36_000 and "misto-arkhiv.html#zagadky" in page
 assert 'id="sohodni"' not in misto.build(datetime.date(2027, 2, 24))[0]
 assert all((root / f).exists() for f in ("misto.html", "misto-arkhiv.html")) and "<!--DAY-->" in (root / "index.html").read_text(encoding="utf-8")
 assert "Відгадаєте" not in misto.day_line(datetime.date(2027, 1, 5)) and "загадка" in misto.day_line(datetime.date(2027, 1, 8)).lower()
+# «o» — only on the site: out at once, never in the calendar or in a post
+only = [(k, i) for k in misto.FIRST for i, x in enumerate(D[k]) if x.get("m") == "o"]
+assert len(only) >= 80 and not {f"{k}:{i}" for k, i in only} & set(rubric.CAL.values()) and all(f'id="{k}-{i + 1}"' in early + old0 for k, i in only)
 ids = re.findall(r' id="([^"]+)"', page); assert len(ids) == len(set(ids)) and all(h in ids for h in re.findall(r'href="#([^"]+)"', page))
 assert "misto" in (pathlib.Path(__file__).parent.parent / "sw.js").read_text(encoding="utf-8")   # not saved over the offline main page
 print("rubrics: all OK")
