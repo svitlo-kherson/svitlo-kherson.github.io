@@ -35,6 +35,7 @@ import accuracy  # noqa: E402
 import lively  # noqa: E402
 import letters  # noqa: E402
 import ads  # noqa: E402
+import ask  # noqa: E402
 import notices  # noqa: E402
 import columns  # noqa: E402
 import finds  # noqa: E402
@@ -306,6 +307,8 @@ def vb_tomorrow_text(day, data, nj):
 def vb_ask(now=None):
     """The support line of the morning post in Viber and Facebook: on Wednesdays only (Sunday evening has its own), not every day."""
     now = now or datetime.datetime.now(KYIV)
+    if ask.ON:                                     # the weekly post with a picture asks instead (ask.py)
+        return ""
     return f"💛 Сайт і боти безкоштовні й без реклами — працюють завдяки вашій підтримці: {JAR}" if now.weekday() == 2 else ""
 
 
@@ -9720,7 +9723,7 @@ def wait(seconds):
             print("bot: support post failed", type(e).__name__)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, accuracy.note, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, accuracy.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
+            ups = run_jobs(st, (web_reports, accuracy.note, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, accuracy.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, ask.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)

@@ -5,6 +5,8 @@ import json
 import pathlib
 import urllib.parse
 
+import quiz
+
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 E = lambda t: html.escape(t).replace("0-х", "0\u2011х")      # noqa: E731  «1890-х» stays on one line
@@ -62,7 +64,7 @@ def years_html():
     Y, rows = years(), ""
     for x in Y:
         f, by = _pic(x["p"])
-        rows += (f'<li><img src="{f}" alt="" width="96" height="96" loading="lazy" decoding="async"{" class=i" if f.endswith("svg") else ""}><div><b class="yy">{x["y"]}</b><h3>{E(x["t"])}</h3><p>{E(x["b"])}</p>'
+        rows += (f'<li><img src="{f}" alt="" width="96" height="{96 if f.endswith("svg") else round(96 / quiz.ratio(f))}" loading="lazy" decoding="async"{" class=i" if f.endswith("svg") else ""}><div><b class="yy">{x["y"]}</b><h3>{E(x["t"])}</h3><p>{E(x["b"])}</p>'
                  f'<small>{_link(x["s"], "Джерело")}{f" · {by}" if by else ""}</small></div></li>')
     game = json.dumps([[x["y"], x["t"]] for x in Y], ensure_ascii=False, separators=(",", ":"))
     return (f'<article class="lead yg" id="yg" data-js hidden><b class="big">Що було раніше?</b><p aria-live="polite">Виберіть подію, яка сталася першою.</p><div class="qa"></div><script type="application/json">{game}</script></article>'
@@ -86,7 +88,7 @@ TABS = [("roky", "📅 Херсон рік за роком", "Від засну�
         ("vulytsi", "📌 Чому вулиця так зветься?", "Історія за табличкою на вашому будинку.", "Вулиці", streets_html, lambda: sum(len(x[2]) for x in streets()))]
 
 CSS = """.yrs{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}.yrs li{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;margin:0;padding:12px;border-radius:18px;border:2px solid color-mix(in srgb,var(--c2) var(--edge),var(--line));background:var(--box);text-align:left}
-.yrs img{width:96px;height:96px;border-radius:14px;object-fit:cover;background:var(--line)}.yrs img.i{object-fit:contain;padding:12px;box-sizing:border-box;background:#fff;border:1px solid var(--line)}.yy{display:inline-block;margin-bottom:5px;padding:1px 12px;border-radius:12px;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;font-size:21px}
+.yrs img{width:96px;height:auto;border-radius:12px;background:var(--line)}.yrs img.i{height:96px;object-fit:contain;padding:12px;box-sizing:border-box;background:#fff;border:1px solid var(--line)}.yy{display:inline-block;margin-bottom:5px;padding:1px 12px;border-radius:12px;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;font-size:21px}
 .yrs h3{margin:0;font-size:20px;line-height:1.25;text-wrap:balance}.yrs p{margin:4px 0;line-height:1.4;text-wrap:pretty}.yrs small{font-size:15px;color:var(--mute)}.yrs small a{color:inherit;line-height:1.9}
 .ch>.yg{grid-column:1/-1;width:100%;box-sizing:border-box}.yg .qa{margin-top:12px}.yg .qa b{display:block;font-size:24px}.yg .btn{margin:12px auto 0}
 .stf input{width:100%;box-sizing:border-box;min-height:56px;margin:12px 0 0;padding:8px 16px;border-radius:16px;border:2px solid var(--c2);background:var(--box);color:var(--ink);font:inherit;font-size:19px;text-align:center}

@@ -62,8 +62,8 @@ bot.api, bot.channel_name, bot.vb, bot.topics = real
 if [bot.JAR in k for k in kbs] != [False, True]:
     bad.append(("urgent post without the jar", kbs))
 asks = [bot.JAR in bot.vb_board_text("a", datetime.datetime(2027, 1, d_, 7, tzinfo=K)) for d_ in range(4, 11)]
-if asks != [False, False, True, False, False, False, False]:
-    bad.append(("Viber: Wednesday only", asks))
+if any(asks):                                       # ask.py has its own weekly post with a picture
+    bad.append(("Viber: no money in the morning post", asks))
 # «what is new» in the Sunday post of 3 January, the usual ending a week later
 wk_ = []
 real_tc, bot.to_channel = bot.to_channel, lambda t, **k: wk_.append(t)

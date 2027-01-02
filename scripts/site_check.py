@@ -387,6 +387,26 @@ def tiles_check(pw, url):
     (bad if wrong else ok)("плитки розділів по центру" + (": " + "; ".join(wrong) if wrong else ""))
 
 
+def photos_check(pw, url):
+    """02.01, the owner: «Почему фото обрезанное» (two men without heads in the question of the day). Every photo is shown whole; only the small squares in a row of text are cut."""
+    b = pw.chromium.launch()
+    cut, n = [], 0
+    for w in (384, 1366):
+        pg = b.new_page(viewport={"width": w, "height": 800})
+        for page in ("index.html", "misto.html", "misto-arkhiv.html", "kalendar.html"):
+            pg.goto(url.rstrip("/") + "/" + page, wait_until="load")
+            pg.wait_for_timeout(600)
+            r = pg.evaluate("""(async()=>{document.querySelectorAll('[hidden]').forEach(e=>e.hidden=false);document.querySelectorAll('details').forEach(e=>e.open=true);
+              const I=[...document.querySelectorAll('img')].filter(i=>!/svg/.test(i.src||i.dataset.src));for(const i of I){i.loading='eager';if(i.dataset.src)i.src=i.dataset.src}
+              await Promise.all(I.map(i=>i.decode().catch(()=>{})));
+              return I.filter(i=>i.clientWidth>80&&i.naturalWidth).map(i=>{const n=i.naturalWidth/i.naturalHeight,q=i.clientWidth/i.clientHeight;return [i.src.split('/').pop(),getComputedStyle(i).objectFit=='contain'?1:Math.min(n/q,q/n)]})})()""")
+            n += len(r)
+            cut += [f"{page} {w}: {f} видно {v:.0%}" for f, v in r if v < .94]
+        pg.close()
+    b.close()
+    (bad if cut or not n else ok)(f"фото не обрізані ({n})" + (": " + "; ".join(cut[:5]) if cut else ""))
+
+
 def rates_check(pw, url):
     """The rates are drawn after everything else inside a try: an error there only hides the block (31.12: it was hidden for hours)."""
     b = pw.chromium.launch()
@@ -1007,7 +1027,7 @@ def computer_check(pw, url):
 
 
 CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
-          computer_check, clock_check, midnight_check, same_words_check, support_check, dock_check, tiles_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
+          computer_check, clock_check, midnight_check, same_words_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
           spelling_check, village_check, look_alike_check, russian_check, suggest_check, tools_check, lessons_check, gps_check, panel_check)
 
 

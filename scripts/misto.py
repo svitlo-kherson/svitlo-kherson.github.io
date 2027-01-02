@@ -80,7 +80,7 @@ article>ul+.tl{border-top:0;padding-top:16px}article .big+h3,article .big+p+h3{m
 
 
 CSS_P = """/* малюнок історії: на всю ширину картки, підпис і автор під ним */
-article:has(>.pic){border-top:2px solid var(--line)!important}article>.pic,article>.pic:first-child{margin:-16px -14px 12px!important}.pic img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:16px 16px 0 0;background:var(--line)}.pic figcaption{padding:7px 14px 0;font-size:15px;line-height:1.35;color:var(--mute);text-wrap:balance}.pic a{color:inherit;display:inline-block}
+article:has(>.pic){border-top:2px solid var(--line)!important}article>.pic,article>.pic:first-child{margin:-16px -14px 12px!important}.pic img{display:block;width:min(100%,calc(420px*var(--r,1.5)));height:auto;aspect-ratio:var(--r,1.5);margin:0 auto;border-radius:16px 16px 0 0}.pic img.tall{position:relative;top:14px;margin-bottom:14px;border-radius:14px}.pic figcaption{padding:7px 14px 0;font-size:15px;line-height:1.35;color:var(--mute);text-wrap:balance}.pic a{color:inherit;display:inline-block}
 """
 CSS_M = """nav.tabs:not(.city){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}nav:is(.n2,.n4,.n8).tabs:not(.city){grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs:not(.city) a{flex-direction:column;gap:5px;padding:12px 4px;background:var(--card);border-radius:16px;min-height:96px}nav.tabs a[aria-current]{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff}nav.tabs a[aria-current] small{color:#fff}
 .tab article,#day-1{position:relative;padding-top:18px;border-top:5px solid var(--c2)}details[open] p{animation:up .3s ease-out}
@@ -106,7 +106,7 @@ PICS = json.loads((ROOT / "scripts/story_pics.json").read_text(encoding="utf-8")
 def pic(kind, n):
     """The picture of a story with what it shows and whose it is (31.12, the owner: «тут хочу с картинками»). A story without one is a failed test."""
     p = PICS.get(str(n)) if kind == "city" else None
-    return "" if not p else (f'<figure class="pic"><img src="{p["f"]}" alt="" width="720" height="480" loading="lazy" decoding="async"' + (f' style="object-position:50% {p["y"]}%"' if "y" in p else "") +
+    return "" if not p else (f'<figure class="pic"><img src="{p["f"]}" alt="" width="720" height="480" loading="lazy" decoding="async"' + f' {quiz.frame(p["f"])}' +
                              f'><figcaption>{E(p["c"])} <a href="{E(p["u"])}" target="_blank" rel="noopener">{E(p["a"])}</a></figcaption></figure>')
 
 
