@@ -2385,10 +2385,11 @@ const nxDay=d=>{const[y,m,dd]=String(d).split('-');return `${dd}.${m}`};
 const nextFor=(sub,q)=>{const n=window.NEXT;if(!n||!Array.isArray(n.posts))return[];const out=[];for(const p of n.posts)if(!p.cancel)for(const it of p.items||[])if(it.subs.some(x=>x===sub||x===String(q)))out.push({...it,at:p.at,posted:p.posted});return out};
 window.kyivDay=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}};
 window.pAt=p=>hm(p.at)-(p.d&&p.d<window.kyivDay()?1440:0);const pAt=window.pAt;
-window.powerNow=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.city))return null;const now=kyivMin();const ps=n.city.filter(p=>p.kind==='power'&&now>=pAt(p)&&now<pAt(p)+240).sort((a,b)=>pAt(b)-pAt(a));return ps[0]||null};
+window.powerNow=()=>{const n=window.NEWS;if(!n||!Array.isArray(n.city))return null;const now=kyivMin();const ps=n.city.filter(p=>p.kind==='power'&&now>=pAt(p)&&now<pAt(p)+240&&!window.pwOver(p)).sort((a,b)=>pAt(b)-pAt(a));return ps[0]||null};
 /* 30.12: «перебої… 17:08» stayed for hours after ХМВА went on with ordinary announcements. An official «power» post is over once a later
    announcement of outages came today and the red accident bar is down; what the neighbours write is shown by their own tiles */
 window.pwOver=p=>{const n=window.NEWS,a=window.REP&&window.REP.acc;if(p.kind!=='power'||!n||!Array.isArray(n.posts)||(a&&a.why&&Date.now()<Date.parse(a.until||0)))return false;
+  const v=window.REP&&window.REP.acc_over;if(v&&String(p.d||kyivISO())+' '+p.at<=v[1]+' '+v[0])return true;   /* the neighbours said the light is back (bot.py, NB_END_ON) */
   return n.posts.some(o=>!o.cancel&&(o.items||[]).length&&(!o.posted||o.posted===todayDM())&&hm(o.at)>pAt(p))};
 const CITYK={power:['⚡','Світло не за графіком'],water:['💧','Вода'],heat:['♨️','Тепло'],gas:['🔥','Газ'],transport:['🚎','Транспорт']};
 const telNb=x=>x.replace(/(\d{3,4}) (\d{3}) (\d{3})(?!\d)/g,'$1\u00a0$2\u00a0$3');   /* a phone number stays on one line */
@@ -3693,6 +3694,8 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       if(o.st==='may'){const t=tm(annWait()?'За графіком немає до':'Можуть вимкнути будь-коли до',T,1);return nOn(id,2)?nb(1,t):nOff(id)?nb(0,annWait()?t:'За графіком світло поки є'):annWait()?S('unk','Точно невідомо',t+'. ХМВА ще не оголошувала'):wide&&!nOn(id,2)?S('unk','Точно невідомо',WIDE):S('may','Світло поки є',t)}
       return nOff(id)?nb(0,af?`Мали увімкнути <b>${when(hm(af))}</b>`:'За графіком світло є'):wide&&!nOn(id,2)?S('unk','Точно невідомо',WIDE):old?S('sch','За графіком світло є','Що пишуть сусіди, ще не завантажилось'):S('on','Світло є',T!=null?tm(o.g==='sure'?'Вимкнуть':'Можуть вимкнути',T):'')};
     const ALL={},cards=D.queues.slice(0,6).map((q,i)=>nwCard(q.subs.map(({id})=>(ALL[id]={...say(q,id),q:q.q,ids:[id],my:id===myS})),i,isMe(q.q,q.subs.map(z=>z.id)))).join('');window.NWSAY=ALL;   /* the only verdict about a number: the tile, the answer, the lists and «Усі черги» say the same */
+    /* 02.01: the light comes back number by number: the red bar says so at once, by the same words as the tiles */
+    {const A=Object.values(ALL),y=A.filter(o=>o.l==='on'||o.l==='yes').length,w=city&&y>2?`Сусіди: світло є у ${y} з ${A.length}`:'',e=document.querySelector('#accb .accs');window.ACCW=w;if(e&&e.textContent!==(w||ACC0))e.textContent=w||ACC0}
     /* 01.01: the neighbours' words came after the card of the address was drawn (a slow reports.json): draw it again at once, or the card says «Світло поки є» under «Сусіди пишуть: світла немає» */
     {const k=last&&last.sub&&ALL[last.sub]&&ans.querySelector('.big')?last.sub+ALL[last.sub].l:'';if(k&&window.ANSAY&&k!==window.ANSAY)queueMicrotask(()=>{const o=last&&last.sub&&(window.NWSAY||{})[last.sub];if(o&&last.sub+o.l!==window.ANSAY&&ans.querySelector('.big'))bigAnswer(last)})}   /* before the next paint: nobody sees the two disagree */
     try{oneLine(ALL,city,wide)}catch(e){try{console.error('one',e)}catch(_){}}
@@ -4391,6 +4394,7 @@ try{showAlert(JSON.parse(localStorage.getItem('gpv-alert')||'null'))}catch(e){}
    saved); without one — a button that takes them to the address field. More taps = a truer picture for everybody */
 function accSub(){const v=String(window.ACCSUB||window.MYSUB||'');return /^[1-6]\.[1-3]$/.test(v)?v:''}
 function accAsk(){const sb=accSub();return sb?askBox(sb):''}   /* 27.12: without a known підчерга — nothing (the owner: «непонятно для чего») */
+const ACC0='Графік зараз може не діяти';
 function showAcc(a){const el=document.getElementById('accb');if(!el)return;const live=a&&a.why&&Date.now()<Date.parse(a.until||0)&&!window.ALERT;
  try{document.documentElement.classList.toggle('citydark',!!(a&&a.why==='official'&&Date.now()<Date.parse(a.until||0)))}catch(e){}   /* the whole city: street lamps go out too */
  document.documentElement.classList.toggle('noask',!!(live||window.ALERT));   /* no asks for money during an accident */
@@ -4400,7 +4404,7 @@ function showAcc(a){const el=document.getElementById('accb');if(!el)return;const
  const who=a.why==='official'?`За офіційним повідомленням ${when}${a.url?` <a href="${esc(a.url)}" target="_blank" rel="noopener">читати&nbsp;›</a>`:''}`
   :`Так пишуть сусіди${a.subs&&a.subs.length?` з підчерг ${esc(a.subs.slice(0,6).join(', '))}`:''}`;
  const was=el.hidden,od=el.querySelector('details'),open=od?od.open:innerWidth>=1000;   /* 01.01: a thin bar on a phone, or the address field goes off the screen; the rest opens by a tap and stays open when the data refreshes */
- el.innerHTML=`<details class="accb"${open?' open':''}><summary><span><b class="acct">⚡ Аварійні відключення <span class="nw">в Херсоні</span></b><span class="accs">Графік зараз може не діяти</span></span><i class="accm">Телефони <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i></summary><div class="accw">${who}</div>`+
+ el.innerHTML=`<details class="accb"${open?' open':''}><summary><span><b class="acct">⚡ Аварійні відключення <span class="nw">в Херсоні</span></b><span class="accs">${window.ACCW||ACC0}</span></span><i class="accm">Телефони <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i></summary><div class="accw">${who}</div>`+
   `<div class="accq">Світла немає не за графіком? Херсонобленерго:</div><div class="accp"><a href="tel:1549">📞 1549</a><a href="tel:+380552480620">📞 (0552) 48-06-20</a></div>${accAsk()}</details>`;el.hidden=false;
  if(was&&window.gcEvent)try{gcEvent('Аварійна смуга: показана')}catch(e){}}
 /* reports from people via the Telegram bot (reports.json: counts per підчерга for the last 30 minutes, no personal data) */
