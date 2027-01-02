@@ -862,6 +862,18 @@ def lessons_check(pw, url):
         ok("незнайдена вулиця: сайт передає боту, яку не знайшли")
     except Exception:  # noqa: BLE001
         bad("сайт не передає боту, які вулиці люди не знайшли (index.html → LRN.miss)")
+    # «first time today» (/rist): once a day, again the next day, and kept over a reload
+    day = "window.SENT.filter(x=>/^day\\/[0-6]\\/[0-9]$/.test(x)).length"
+    pg.evaluate("localStorage.removeItem('gpv-day');SENT.length=0;gcDay();gcDay()")
+    one = pg.evaluate(day)
+    pg.reload()
+    pg.wait_for_function("!!window.gcDay")
+    again = pg.evaluate("gcDay()," + day)
+    pg.evaluate("localStorage.setItem('gpv-day','2020-01-01');gcDay()")
+    if (one, again, pg.evaluate(day)) == (1, 0, 1):
+        ok("різні люди за добу: сайт передає перший захід раз на день")
+    else:
+        bad("сайт неправильно рахує різних людей за добу (index.html → gcDay)")
     b.close()
 
 

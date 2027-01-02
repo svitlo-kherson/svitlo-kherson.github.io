@@ -17,7 +17,7 @@ import urllib.request
 SEED = {"channel": 108, "chat": 449, "sb": 671}
 PEOPLE = [("channel", "📣 Канал"), ("chat", "💬 Чат сусідів"), ("sb", "🔔 Сповіщення в боті"), ("ct", "🏙️ Обрали теми міста"), ("vb", "📳 Viber-канал")]
 # site events that tell nothing about what people want (the page's own work, failures, closed hints) or hold what a person typed
-NOISE = re.compile(r"^(?:miss|fix|rep|q)/|стерли|close|аварійна-смуга|не-зараз|точність|нагору|не-вдалося|не-дозволили|вибрати-зі-списку|"
+NOISE = re.compile(r"^(?:miss|fix|rep|q|day)/|стерли|close|аварійна-смуга|не-зараз|точність|нагору|не-вдалося|не-дозволили|вибрати-зі-списку|"
                    r"не-знайшли|запам-ятали|карта-поруч|лише-вулиця|показали-qr|для-під-їзду|розкладку")
 NAMES = [(r"пошук-знайшли-адресу|пошук-черга|пошук-місто", "🔎 знайшли свій графік"), (r"gps", "📍 шукали за GPS"), (r"донат-v", "❤️ підтримка"),
          (r"fab-chat|чат-сусідів", "💬 відкрили чат"), (r"поділи", "📤 поділилися"), (r"калькулятор", "🧮 калькулятор"), (r"viber", "📳 Viber-канал"),
@@ -157,32 +157,64 @@ def by_day(now, fetch, days=30):
     return {d: got.get(d.isoformat(), []) for d in (now.date() - datetime.timedelta(days=n) for n in range(days + 1))}
 
 
+UNIQ_FROM = datetime.date(2027, 1, 3)       # the first full day of the site's own mark «first time today» (index.html, gcDay)
+
+
+def uniq(now, fetch, days=14):
+    """{date: different people}, only the days counted in full and today. The marks are «day/<weekday, 0 = Sunday>/<0-9>»: ten paths a day."""
+    first = max(UNIQ_FROM, now.date() - datetime.timedelta(days=days))
+    if now.date() < first:
+        return {}
+    q = urllib.parse.urlencode({"start": first.isoformat(), "end": (now.date() + datetime.timedelta(days=1)).isoformat(), "limit": 100, "path_by_name": "true",
+                                "include_paths": ",".join(f"day/{w}/{n}" for w in range(7) for n in range(10))})
+    out = {first + datetime.timedelta(days=n): 0 for n in range((now.date() - first).days + 1)}
+    for h in fetch("stats/hits", q).get("hits") or []:
+        for s in h.get("stats") or []:
+            d = datetime.date.fromisoformat(s["day"])
+            if d in out and str(h.get("path")).startswith(f"day/{d.isoweekday() % 7}/"):
+                out[d] += sum(s.get("hourly") or [])
+    return out if any(out.values()) else {}      # nothing at all: the marks did not come, not «nobody»
+
+
 def visitors(st, now, fetch=None):
     """The answer to /rist: today against yesterday at the same hour, the last 7 days, this week against the one before, people in the channel, chat and bot."""
     import bot
     import rubric
     tok = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
-    num = lambda n: f"{n:,}".replace(",", " ")  # noqa: E731
+    num = lambda n: f"{n:,}".replace(",", "\u00a0")  # noqa: E731
     pct = lambda a, b: "" if not b else " (стільки ж)" if round(100 * (a - b) / b) == 0 else f" ({100 * (a - b) / b:+.0f}%)"  # noqa: E731
     text = "👥 <b>Відвідувачі сайту</b>"
     try:
         if not (tok or fetch):
             raise ValueError("no token")
-        d = by_day(now, fetch or (lambda kind, q: bot.gc_get(q, tok, kind)))
+        ask = fetch or (lambda kind, q: bot.gc_get(q, tok, kind))
+        d, u = by_day(now, ask), {}
+        try:
+            u = uniq(now, ask)
+        except Exception as e:  # noqa: BLE001
+            print("growth: different people", type(e).__name__, str(e).replace(tok or "\0", "***")[:80])
+        both = lambda x: (f"<b>{num(u[x])}</b> людей, {num(sum(d[x]))} заходів" if x in u else f"<b>{num(sum(d[x]))}</b>" + (" заходів" if u else ""))  # noqa: E731
         day = lambda n: d[now.date() - datetime.timedelta(days=n)]  # noqa: E731
-        text += f"\n\nСьогодні до {now:%H:%M}: <b>{num(sum(day(0)))}</b>"
+        text += f"\n\nСьогодні до {now:%H:%M}: {both(now.date())}"
         if now.hour:                               # only whole hours can be compared
             a, b = sum(day(0)[:now.hour]), sum(day(1)[:now.hour])
-            text += f"\nДо {now.hour}:00 сьогодні {num(a)}, учора {num(b)}{pct(a, b)}"
+            text += f"\n{'Заходів до' if u else 'До'} {now.hour}:00 сьогодні {num(a)}, учора {num(b)}{pct(a, b)}"
         text += "\n\n<b>Останні 7 днів</b>"
         for n in range(1, 8):
             x = now.date() - datetime.timedelta(days=n)
-            text += f"\n{('пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд')[x.weekday()]} {x:%d.%m}: <b>{num(sum(day(n)))}</b>"
+            text += f"\n{('пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд')[x.weekday()]} {x:%d.%m}: {both(x)}"
         w, w0 = (sum(sum(day(n)) for n in r) for r in (range(1, 8), range(8, 15)))
-        text += f"\n\nУ середньому за день: <b>{num(round(w / 7))}</b>\nТижнем раніше: {num(round(w0 / 7))}{pct(w, w0)}"
+        full = [u.get(now.date() - datetime.timedelta(days=n)) for n in range(1, 15)]
+        if None not in full[:7]:
+            text += f"\n\nРізних людей за день у середньому: <b>{num(round(sum(full[:7]) / 7))}</b>"
+            if None not in full:
+                text += f"\nТижнем раніше: {num(round(sum(full[7:]) / 7))}{pct(sum(full[:7]), sum(full[7:]))}"
+        text += f"\n\n{'Заходів у' if u else 'У'} середньому за день: <b>{num(round(w / 7))}</b>\nТижнем раніше: {num(round(w0 / 7))}{pct(w, w0)}"
         top = max((x for x in d if x != now.date()), key=lambda x: sum(d[x]))
         text += f"\nНайкращий день за місяць: {top.day} {rubric.MONTHS[top.month - 1]}, {num(sum(d[top]))}"
-        note = "\n\n<i>Рахуємо людей на головній сторінці, а не кожне відкриття. Хто повернувся через 8 годин і пізніше, рахується ще раз.</i>"
+        note = ("\n\n<i>Люди — різні за добу, кожен один раз. Заходи — хто повернувся через 8 годин і пізніше, рахується ще раз. Усе про головну сторінку.</i>" if u else
+                "\n\n<i>Рахуємо заходи на головну сторінку: хто повернувся через 8 годин і пізніше, рахується ще раз."
+                + (" Різних людей за добу видно з 3 січня.</i>" if now.date() <= UNIQ_FROM else " Скільки було різних людей, лічильник зараз не сказав.</i>"))
     except Exception as e:  # noqa: BLE001
         print("growth: visitors", type(e).__name__, str(e).replace(tok or "\0", "***")[:80])
         text += "\n\n⚠️ Лічильник сайту зараз не відповідає. Спробуйте за кілька хвилин: /rist"
@@ -216,3 +248,6 @@ if __name__ == "__main__":
     _st, _now = json.loads(_bot.STATE.read_text(encoding="utf-8")), datetime.datetime.now(_bot.KYIV)
     print(report(_st, _now)[0])
     print("\n" + visitors(_st, _now))
+    _q = urllib.parse.urlencode({"start": _now.date().isoformat(), "end": (_now.date() + datetime.timedelta(days=1)).isoformat(), "limit": 100, "path_by_name": "true",
+                                 "include_paths": ",".join(["/"] + [f"day/{_now.isoweekday() % 7}/{n}" for n in range(10)])})
+    print("\nсьогодні: шлях → відвідувачів:", {h["path"]: h["count"] for h in _bot.gc_get(_q, os.environ.get("GOATCOUNTER_TOKEN", "").strip()).get("hits") or []})
