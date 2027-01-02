@@ -349,7 +349,8 @@ def silent_check(pw, url):
     for name, body, want in (("не прийшли", None, {"1.1": "Графік: є", "4.1": "Графік: є", "2.1": "Не знаємо"}), ("немає майже всюди", rep([i for i in ids if i not in ("4.1", "3.3")], ["3.3"]), {"1.1": "Сусіди: немає", "4.1": "Не знаємо", "3.3": "Є"}),
                              ("немає всюди", rep(ids), {"4.1": "Сусіди: немає"}), ("лише черга 4", rep(["4.1", "4.2", "4.3"]), {"4.1": "Сусіди: немає", "1.1": "Є"}), ("черги 2 і 5 за графіком", rep(["2.1", "5.1", "1.1"]), {"4.1": "Є", "5.1": "Сусіди: немає"}),
                              ("офіційна аварія", json.dumps({"window": 60, "acc": {"why": "official", "at": "13:44", "at_date": "2027-01-02", "until": "2027-01-02T14:20+02:00", "subs": []},
-                                                             "subs": {"1.1": {"off": 10, "on": 0, "last": "13:40"}, "4.1": {"off": 2, "on": 0, "last": "13:40"}, "3.3": {"off": 1, "on": 0, "last": "13:40"}, "5.2": {"off": 0, "on": 2, "last": "13:40"}}}), {"5.2": "Сусіди: є", "1.1": "Немає", "4.1": "Сусіди: немає", "3.3": "Не знаємо"})):
+                                                             "subs": {"1.1": {"off": 10, "on": 0, "last": "13:40"}, "4.1": {"off": 2, "on": 0, "last": "13:40"}, "3.3": {"off": 1, "on": 0, "last": "13:40"}, "5.2": {"off": 0, "on": 2, "last": "13:40"},
+                                                                      "2.1": {"off": 0, "on": 5, "last": "13:40"}, "2.2": {"off": 0, "on": 5, "last": "13:40"}}}), {"5.2": "Сусіди: є", "1.1": "Немає", "4.1": "Сусіди: немає", "3.3": "Не знаємо"})):
         c = b.new_context(viewport={"width": 384, "height": 777}, timezone_id="Europe/Kyiv")
         pg = c.new_page()
         pg.clock.install(time=now)
@@ -381,6 +382,8 @@ def silent_check(pw, url):
             wrong.append(f"{name}: «{top}», картка «{card}»")
         if name.startswith("немає") and ("Світло є" in top or "Схоже на аварію" not in top or "світло є" in card.lower()):
             wrong.append(f"{name}: «{top}», картка «{card}»")
+        if name.startswith("офіц") and "є у 3 з 18" not in pg.evaluate("document.querySelector('#accb .accs').innerText"):
+            wrong.append("червона смуга не каже, що світло повертається")
         if name.startswith("офіц") and not pg.evaluate("(()=>{const a=document.querySelector('#citynow .nwa').getBoundingClientRect(),c=document.getElementById('citynow').getBoundingClientRect();return a.left>=c.left+2&&a.right<=c.right-2})()"):
             wrong.append("рядок «Аварія в місті» виходить за картку")
         if name.startswith("черг") and "аварію" in top:

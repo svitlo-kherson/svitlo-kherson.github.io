@@ -6020,7 +6020,16 @@ def accidents(st, now=None):
     tp, chat = topics(), _chat()
     acc = st.setdefault("acc", {})
     t = time.time()
+    accq = st.setdefault("accq", {})           # without light in an official accident, no post of their own: {підчерга: since}
     for sub in subs():
+        if (acc.get(sub) or {}).get("mid") and not acc[sub].get("end") or t - accq.get(sub, t) > 12 * 3600:
+            accq.pop(sub, None)                # its own alert gets its own ending below
+        elif AB_NOW.get("why") == "official" and sub not in accq and sched_now(sub, now)[0] in ("on", "maybe") and len(off_since(st, sub, now)) >= ACC_MIN:
+            accq[sub] = int(t)
+        elif sub in accq and sched_now(sub, now)[0] in ("on", "maybe") and back_sure(st, sub, now, accq[sub]):
+            accq.pop(sub)                      # 02.01.2027: who was told of the accident only by the red post never heard that the light is back
+            tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали. Дякуємо всім, хто повідомляв!", joy=True)
+            st["lb_dirty"] = 1
         a = acc.get(sub)
         if a and t - a.get("t", 0) > 6 * 3600:
             acc.pop(sub, None)
@@ -8508,6 +8517,25 @@ def ab_neighbours(st, now):
     return sorted(out, key=lambda x: -x[1])
 
 
+# 02.01.2027: the light comes back number by number, the official «відновлено» comes hours later or never
+NB_END_ON = True           # the red bar goes by the neighbours' words: the owner said yes on 02.01.2027, 14:12
+NB_END_SUBS, NB_END_DARK, NB_END_HOLD = 12, 3, 15 * 60      # «є» sure in 12+ of 18 підчерги, «немає» in 3 at most, for 15 minutes
+
+
+def light_back(st, now):
+    """(підчерги where the light is surely back, підчерги still without it) by the neighbours, during an accident."""
+    t, back, dark = now.timestamp(), [], []
+    for sub in subs():
+        if sched_now(sub, now)[0] in ("ann", "sched"):
+            continue
+        off, on = live_users(st, sub, t)
+        if back_sure(st, sub, now):
+            back.append(sub)
+        elif len(off) >= 2 and len(off) > 2 * len(on):
+            dark.append(sub)
+    return back, dark
+
+
 def still_dark(st, now):
     """An official accident older than AB_OFFICIAL is not over: in the last hour neighbours of 3+ підчерги in 2+ черги write «немає»
     (2+ people each, more than twice as many as «є», light due now), and fewer підчерги say that the light is back."""
@@ -8584,7 +8612,24 @@ def acc_bar(st, now=None, nj=None):
                 except (TypeError, ValueError, OSError):
                     hold_date = now.date().isoformat()
             off = (b["hold_at"], "", hold_date)    # the long official post scrolled out of news.json — it still holds
-    if not off and b.get("since") and b.get("ofc") and not AB_BACK[0]:
+    if off and b.get("nb_end") == [off[0], off[2]]:
+        off = None                            # this very message: the neighbours said the light is back; a newer one starts a new bar
+    back, dark = [], []
+    if off and b.get("since"):
+        try:
+            back, dark = light_back(st, now)
+        except Exception as e:  # noqa: BLE001
+            print("bot: acc bar light back failed", e)
+        if NB_END_ON and len(back) >= NB_END_SUBS and len(dark) <= NB_END_DARK:
+            if t - b.setdefault("nb_w", t) >= NB_END_HOLD:
+                nb_end = [off[0], off[2]]
+                b.clear()
+                b.update(cool=t, nb_end=nb_end, nb_t=t)
+                AB_NOW = {}
+                return None
+        else:
+            b.pop("nb_w", None)
+    if not off and b.get("since") and b.get("ofc") and not AB_BACK[0] and not b.get("nb_end"):
         # 02.01.2027, the owner: «держать, пока пишут немає». The official post is 3 h old, nobody said the light is back, people still have none
         try:
             off = tuple(b["ofc"]) if still_dark(st, now) else None
@@ -8602,7 +8647,10 @@ def acc_bar(st, now=None, nj=None):
             and all(sched_now(x, now)[0] in ("ann", "sched") for x in AB_NOW["subs"]):
         b["seen"] = 0                     # ХМВА announced it after all: a planned outage, the bar goes at once
     if b.get("since") and ((t - b["since"] > AB_MAX and not off) or (not sig and t - b.get("seen", 0) > AB_QUIET)):   # AB_MAX: only a neighbours-only bar
+        nb_end, nb_t = b.get("nb_end"), b.get("nb_t")
         b.clear()
+        if nb_end:
+            b.update(nb_end=nb_end, nb_t=nb_t)
         b["cool"] = t                     # it ended: a new bar only on a signal that is still there after the cool-down
     if sig:
         # after a bar ended: again only after 30 minutes, or at once on a new official post
@@ -8619,6 +8667,8 @@ def acc_bar(st, now=None, nj=None):
          "subs": [s_ for s_, _ in nb][:8], "until": (now + datetime.timedelta(minutes=30)).isoformat(timespec="minutes")}
     if off:
         r.update(at=off[0], url=off[1], at_date=off[2])
+        if back:
+            r.update(back=back, dark=dark)
     AB_NOW = r
     return r
 
@@ -8677,6 +8727,12 @@ def ab_viber_text(a, src=None):
     return ab_post_text(a, src).replace("\n\n<i>Це повідомлення зникне само, коли аварію усунуть.</i>", "")
 
 
+def ab_back_lines(a):
+    """«Where the light is back», for the red post: the neighbours' words, named so."""
+    return (f"👥 <b>Сусіди пишуть:</b>\n💡 світло вже є: <b>{', '.join(a['back'])}</b>\n" +
+            (f"🔌 ще немає: <b>{', '.join(a['dark'])}</b>\n" if a.get("dark") else "") + "\n")
+
+
 def ab_post_text(a, src=None):
     said = ""
     if src:
@@ -8690,7 +8746,10 @@ def ab_post_text(a, src=None):
             "<i>Це повідомлення зникне само, коли аварію усунуть.</i>")
 
 
-def ab_end_text(b):
+def ab_end_text(b, nb=False):
+    if nb:
+        return (f"💡 {datetime.datetime.now(KYIV):%H:%M} — сусіди майже з усіх черг пишуть, що світло вже є. "
+                f"Офіційного повідомлення про це ще немає. Що пишуть у вашій підчерзі: {SITE}")
     if TRUTH and not AB_BACK[0]:
         return (f"ℹ️ {datetime.datetime.now(KYIV):%H:%M} — нових офіційних повідомлень про аварію вже 3 години немає. "
                 f"Чи є світло у вашій підчерзі і що пишуть сусіди: {SITE}")
@@ -8750,9 +8809,10 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
         told = bool(p.get("vb")) and not vb_red_drop(st, "city")      # did Viber/Facebook hear of it
         if not AB_NOW and not st.get("auto_off"):                      # really over (not /auto off, not the next accident at once)
             if 7 <= now.hour < 22:
-                ab_end_tg(send, name, ab_end_text(p))
+                end_ = ab_end_text(p, now.timestamp() - (st.get("ab") or {}).get("nb_t", 0) < 1800)
+                ab_end_tg(send, name, end_)
                 if told:
-                    vb(ab_end_text(p), st)
+                    vb(end_, st)
             else:
                 p["vb_back"] = bool(AB_BACK[0])
                 p["vb_end"] = f"{now:%H:%M}"      # ended at night: the end is told at 7:00, not never
@@ -8777,6 +8837,10 @@ def ab_channel(st, now=None, send=None, photo=None, repaint=None):
         return
     src = ab_src(st, AB_NOW)
     txt = ab_post_text(AB_NOW, src)
+    if p.get("mid") and AB_NOW.get("back"):   # the Telegram post is edited quietly as the light comes back; Viber and Facebook can't be
+        more = ab_back_lines(AB_NOW)
+        if len(re.sub(r"<[^>]+>", "", txt + more)) <= 1000:
+            txt = txt.replace("Світла немає не за графіком?", more + "Світла немає не за графіком?", 1)
     if p.get("mid"):
         if RED_ON and repaint and not p.get("pic") and p.get("tries", 0) < 2:   # posted as text (before 30.12 17:25, or the picture failed): paint it red
             p["tries"] = p.get("tries", 0) + 1
@@ -8891,7 +8955,8 @@ def write_out(st, me):
     except Exception as e:  # noqa: BLE001
         print("bot: acc bar failed", e)
         ab = None
-    out = {"bot": me, "window": WINDOW // 60, **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"week": wk} if STATS_ON and (wk := week_all(st)) else {}), **({"acc": ab} if ab else {}), "subs": {
+    over = (st.get("ab") or {}).get("nb_end")      # the accident of this official message is over by the neighbours' words
+    out = {"bot": me, "window": WINDOW // 60, **({"acc_over": over} if over and not ab else {}), **links(), "members": st.get("members") or {}, "facts": fct, "houses": houses, **({"week": wk} if STATS_ON and (wk := week_all(st)) else {}), **({"acc": ab} if ab else {}), "subs": {
         k: {**dict(zip(("off", "on"), rough(len(v["off"]), len(v["on"])))),
             "last": datetime.datetime.fromtimestamp(v["last"] // 600 * 600, KYIV).strftime("%H:%M"), **({"after": after_end(k, now)} if after_end(k, now) else {}),
             **({"soon": w_[1]} if (w_ := why_dark(k, datetime.datetime.fromtimestamp(now, KYIV), st))[0] == "early" else {})}

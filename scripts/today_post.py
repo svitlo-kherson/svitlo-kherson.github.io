@@ -90,6 +90,9 @@ def power_over(p, nj, now):
     import bot
     today = now.date()
     t = (p.get("d") or today.isoformat(), p.get("at") or "")
+    over = (((getattr(bot, "CUR_ST", None) or {}).get("ab") or {}).get("nb_end") or ["", ""])      # over by the neighbours' words (bot.NB_END_ON)
+    if not bot.AB_NOW and over[1] and t <= (over[1], over[0]):
+        return True
     return not bot.AB_NOW and any(not o.get("cancel") and o.get("items") and o.get("at") and o.get("posted", f"{today:%d.%m}") == f"{today:%d.%m}"
                                   and (today.isoformat(), o["at"]) > t for o in nj.get("posts") or [])
 
