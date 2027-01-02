@@ -45,10 +45,13 @@ assert "майже немає" in sent[-1][1] and "повернули" not in se
 # the official post → red everywhere at once
 NJ["city"] = [{"d": "2026-12-30", "at": "17:18", "kind": "power", "url": "u", "text": "У громаді спостерігаються перебої з електропостачанням."}]
 assert tick(st, 17, 20)["why"] == "official" and any("Зараз аварійні відключення" in t for _, t in sent) and len(vb) == 1
-# three hours later: the bar goes at once, never as «за повідомленнями сусідів», and Viber does not hear «світло дають за графіком»
+# three hours later: never as «за повідомленнями сусідів», and Viber does not hear «світло дають за графіком»
 st["reports"] += sum((rep(s, 20, 20, 0) for s in ("4.3", "2.1", "5.2")), [])
 sent.clear()
-assert tick(st, 20, 20) is None and any(m_ == "deleteMessage" for m_, _ in sent)
+a = tick(st, 20, 20)                 # 02.01.2027, the owner: people still write «немає» → the bar stays, as the official one (test_still_dark.py)
+assert a and a["why"] == "official" and a["at"] == "17:18" and len(vb) == 1, (a, vb)
+st["reports"] = []                   # …and once they stop, it goes
+assert tick(st, 20, 24) is None and any(m_ == "deleteMessage" for m_, _ in sent)
 assert len(vb) == 2 and "нових офіційних повідомлень" in vb[1] and "за графіком" not in vb[1], vb
 # «відновлено» → the usual «✅»
 bot.AB_BACK[0] = 1

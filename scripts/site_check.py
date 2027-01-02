@@ -138,8 +138,8 @@ def check(pw, url, label, **ctx):
         t = pg.inner_text("#ans") if pg.locator("#ans").count() else ""
         good = must.lower() in t.lower() and (must.startswith(("немає", "вгадувати")) or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
-        if q == "Ушакова 75":                             # both thank-you rows (each phone has one of them, and none while the light is off): the words stay inside the button (01.01: the blue one was cut)
-            cut = pg.evaluate("""(()=>{const d=document.querySelector('#ans .dnl');const s=document.createElement('div');s.className='dnl dnl-s';s.innerHTML='<div class="dnl-b one"><a href="#">❤️ Подякувати 20&nbsp;₴</a></div>';document.querySelector('#ans .big').append(s);
+        if q == "Ушакова 75":                             # both thank-you rows (each phone has one of them, and none while the light is off or in an accident: 02.01 a real one failed this check): the words stay inside the button (01.01: the blue one was cut)
+            cut = pg.evaluate("""(()=>{if(document.documentElement.classList.contains('noask'))return[];const d=document.querySelector('#ans .dnl');const s=document.createElement('div');s.className='dnl dnl-s';s.innerHTML='<div class="dnl-b one"><a href="#">❤️ Подякувати 20&nbsp;₴</a></div>';document.querySelector('#ans .big').append(s);
               const o=[d,s].filter(Boolean).flatMap(x=>[...x.querySelectorAll('.dnl-b a')]).filter(a=>{const r=document.createRange(),b=a.getBoundingClientRect();r.selectNodeContents(a);const z=r.getBoundingClientRect();return !b.width||z.left<b.left||z.right>b.right}).map(a=>a.textContent);s.remove();return o})()""")
             (bad if cut else ok)("подяка у відповіді: слова всередині кнопок" + (": " + ", ".join(cut) if cut else ""))
 
@@ -337,8 +337,66 @@ def same_words_check(pw, url):
     b.close()
 
 
+def silent_check(pw, url):
+    """02.01.2027, 13:43: the light went off in the whole city, reports.json did not reach the owner's phone, and the page said «Є» for 12 numbers
+    and «Світло є в інших». Without the neighbours' words: «за графіком» only; they come → at once; no light almost everywhere → «Є» nowhere."""
+    b = pw.chromium.launch()
+    now = datetime.datetime(2027, 1, 2, 13, 43, tzinfo=KYIV)
+    news = json.dumps({"date": "2027-01-02", "ann_d": "2027-01-01", "posts": [], "city": [], "info": [], "jobs": [], "next": {"date": "2027-01-03", "posts": []}})
+    ids = [f"{q}.{s}" for q in range(1, 7) for s in (1, 2, 3)]
+    rep = lambda off, on=(): json.dumps({"window": 60, "subs": {**{i: {"off": 10, "on": 0, "last": "13:40"} for i in off}, **{i: {"off": 0, "on": 5, "last": "13:40"} for i in on}}})  # noqa: E731
+    wrong, shot = [], os.environ.get("SHOT")
+    for name, body, want in (("не прийшли", None, {"1.1": "Графік: є", "4.1": "Графік: є", "2.1": "Не знаємо"}), ("немає майже всюди", rep([i for i in ids if i not in ("4.1", "3.3")], ["3.3"]), {"1.1": "Сусіди: немає", "4.1": "Не знаємо", "3.3": "Є"}),
+                             ("немає всюди", rep(ids), {"4.1": "Сусіди: немає"}), ("лише черга 4", rep(["4.1", "4.2", "4.3"]), {"4.1": "Сусіди: немає", "1.1": "Є"}), ("черги 2 і 5 за графіком", rep(["2.1", "5.1", "1.1"]), {"4.1": "Є", "5.1": "Сусіди: немає"}),
+                             ("офіційна аварія", json.dumps({"window": 60, "acc": {"why": "official", "at": "13:44", "at_date": "2027-01-02", "until": "2027-01-02T14:20+02:00", "subs": []},
+                                                             "subs": {"1.1": {"off": 10, "on": 0, "last": "13:40"}, "4.1": {"off": 2, "on": 0, "last": "13:40"}, "3.3": {"off": 1, "on": 0, "last": "13:40"}, "5.2": {"off": 0, "on": 2, "last": "13:40"}}}), {"5.2": "Сусіди: є", "1.1": "Немає", "4.1": "Сусіди: немає", "3.3": "Не знаємо"})):
+        c = b.new_context(viewport={"width": 384, "height": 777}, timezone_id="Europe/Kyiv")
+        pg = c.new_page()
+        pg.clock.install(time=now)
+        pg.route("**/news.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=news))
+        asked = []
+
+        def answer(r, _q, body=body, asked=asked):
+            asked.append(1)
+            if body and len(asked) > 1:                           # the first request dies: the page must ask again by itself
+                r.fulfill(status=200, content_type="application/json", body=body)
+            else:
+                r.abort()
+        pg.route("**/reports.json*", answer)
+        pg.goto(url + "?q=4.1", wait_until="load")
+        for _ in range(12):
+            pg.clock.run_for(1000)
+            pg.wait_for_timeout(60)
+        tile = lambda i: " ".join(pg.evaluate("i=>document.querySelector(`#citynow [data-nw=\"${i}\"] .nwt`).innerText", i).split())  # noqa: E731,B023
+        got = {i: tile(i) for i in want}
+        card = " ".join((pg.evaluate("(document.querySelector('#ans .now .w')||{}).innerText") or "").split())
+        pg.goto(url, wait_until="load")
+        for _ in range(12):
+            pg.clock.run_for(1000)
+            pg.wait_for_timeout(60)
+        top = " ".join(pg.evaluate("document.getElementById('one').innerText").split())
+        if got != want:
+            wrong.append(f"{name}: плитки {got}")
+        if name in ("не прийшли",) and ("За графіком" not in top or "ще не завантажилось" not in top or card != "За графіком світло є"):
+            wrong.append(f"{name}: «{top}», картка «{card}»")
+        if name.startswith("немає") and ("Світло є" in top or "Схоже на аварію" not in top or "світло є" in card.lower()):
+            wrong.append(f"{name}: «{top}», картка «{card}»")
+        if name.startswith("офіц") and not pg.evaluate("(()=>{const a=document.querySelector('#citynow .nwa').getBoundingClientRect(),c=document.getElementById('citynow').getBoundingClientRect();return a.left>=c.left+2&&a.right<=c.right-2})()"):
+            wrong.append("рядок «Аварія в місті» виходить за картку")
+        if name.startswith("черг") and "аварію" in top:
+            wrong.append(f"{name}: «{top}»")
+        if shot:
+            pg.evaluate("document.fonts.ready")
+            pg.screenshot(path=f"{shot}-{len(name)}.png", clip={"x": 0, "y": 0, "width": 384, "height": 1250}, full_page=True)
+        c.close()
+    b.close()
+    (bad if wrong else ok)("сайт без слів сусідів і коли світла немає майже всюди" + (": " + "; ".join(wrong) if wrong else ""))
+
+
 PLATE = {"аварія": None, "коротко": (["4.1", "4.2", "4.3", "1.1"], [], []), "довго": (["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "4.1", "4.3", "5.2"], [], ["6.3"]),
-         "найдовше": ([f"{q}.{s}" for q in range(1, 7) for s in (1, 2)], [f"{q}.3" for q in range(1, 7)], []), "невідомо": ([], ["4.1", "1.1"], []), "усі є": ([], [], [])}
+         "найдовше": ([f"{q}.{s}" for q in range(1, 7) for s in (1, 2)], [f"{q}.3" for q in range(1, 7)], []), "невідомо": ([], ["4.1", "1.1"], []), "усі є": ([], [], []),
+         "майже всюди немає": ([], ["4.1", "3.3"], [f"{q}.{s}" for q in range(1, 7) for s in (1, 2, 3) if f"{q}.{s}" not in ("4.1", "3.3")]), "сусіди: ніде немає": ([], [], [f"{q}.{s}" for q in range(1, 7) for s in (1, 2, 3)]),
+         "слова сусідів не прийшли": ([], ["2.1", "2.2", "2.3", "5.1", "5.2", "5.3"], [], "sch"), "не прийшли, усі за графіком": ([], [], [], "sch")}
 
 
 def plate_check(pw, url):
@@ -360,9 +418,9 @@ def plate_check(pw, url):
                 pg.goto(url, wait_until="load")
                 pg.wait_for_function("window.oneLine&&document.querySelector('#one>*,#accb .accb')")
                 pg.wait_for_timeout(500)
-                r = pg.evaluate("""s=>{const A={};for(let q=1;q<7;q++)for(let k=1;k<4;k++){const i=q+'.'+k,[off,unk,no]=s||[[],[],[]];
-                    A[i]=off.includes(i)?{l:'off',c:'off',h:'Світла немає',s:'Увімкнуть <b>о 21:00</b>'}:unk.includes(i)?{l:'unk',c:'un',h:'Точно невідомо',s:''}:no.includes(i)?{l:'no',c:'un',h:'Сусіди пишуть: світла немає',s:''}:{l:'on',c:'on',h:'Світло є',s:''}}
-                  if(s)oneLine(A,false);
+                r = pg.evaluate("""s=>{const A={},sch=s&&s[3];if(sch)window.REPLATE=1;for(let q=1;q<7;q++)for(let k=1;k<4;k++){const i=q+'.'+k,[off,unk,no]=s||[[],[],[]];
+                    A[i]=off.includes(i)?{l:'off',c:'off',h:'Світла немає',s:'Увімкнуть <b>о 21:00</b>'}:unk.includes(i)?{l:'unk',c:'un',h:'Точно невідомо',s:''}:no.includes(i)?{l:'no',c:'un',h:'Сусіди пишуть: світла немає',s:''}:{l:sch||'on',c:'on',h:'Світло є',s:''}}
+                  if(s)oneLine(A,false,s[2].length>11);
                   const R=q=>document.querySelector(q).getBoundingClientRect(),t=document.querySelector(s?'#one>*':'#accb'),f=R('#st'),g=R('#fw .go');
                   const cut=[...document.querySelectorAll('#one b,#one span,#one small')].some(e=>e.offsetHeight&&e.scrollWidth>e.parentElement.clientWidth+1);
                   return {shown:!!(t&&t.offsetHeight),over:!!t&&t.getBoundingClientRect().bottom>f.top,field:Math.round(f.bottom),button:Math.round(g.bottom),cut,wide:document.documentElement.scrollWidth-innerWidth}}""", sets)
@@ -1109,7 +1167,7 @@ def computer_check(pw, url):
 
 
 CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
-          computer_check, clock_check, midnight_check, trolleybus_check, same_words_check, plate_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
+          computer_check, clock_check, midnight_check, trolleybus_check, same_words_check, silent_check, plate_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
           spelling_check, village_check, look_alike_check, russian_check, suggest_check, tools_check, lessons_check, gps_check, panel_check)
 
 

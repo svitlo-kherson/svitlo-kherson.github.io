@@ -4,7 +4,7 @@
 // after SLOW ms the saved page opens, and the fresh one is still saved for the next time. «Too slow» means the whole page
 // (250 KB), not its first byte: on a weak connection the first byte is quick and the rest takes 5 to 10 seconds (01.01.2027).
 // The data files are never swapped for old ones because of slowness: the page asks for them itself.
-const C = 'grafik-v198';
+const C = 'grafik-v199';
 const DATA = './data.json';
 const SLOW = 1500;
 self.addEventListener('install', e => {
@@ -19,6 +19,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const key = u.pathname.endsWith('/data.json') ? DATA : (e.request.mode === 'navigate' && !/\/(privacy|misto|misto-arkhiv|voda|transport|robota|vyplaty|telefony|oholoshennia|retsepty|taryfy|teplo|haz|svitlo|lift|kalendar)\.html$|\/cherha\//.test(u.pathname) ? './' : u.pathname);
   const saved = () => caches.match(key, { ignoreSearch: true });
+  // the neighbours' words are about this minute: an old copy would pass for a new one (02.01.2027); the page keeps its own with the time
+  if (u.pathname.endsWith('/reports.json')) { e.respondWith(fetch(new Request(u.href, { cache: 'no-store', credentials: 'same-origin' }))); return; }
   const net = fetch(new Request(u.href, { cache: 'no-cache', credentials: 'same-origin' })).then(r => {
     if (r.ok) { const cp = r.clone(); e.waitUntil(caches.open(C).then(c => c.put(key, cp)).catch(() => {})); }
     return r;
