@@ -38,4 +38,5 @@ for s, (times, sub) in subs.items():      # nothing of the schedule is lost
     t = P[s.replace(".", "-") + ".html"]
     assert all(x in t for x in c.hours(times)) and f'href="../?q={s}"' in t, s
     assert t.count("<li>") == sum(not c.SKIP.search(i) for b in sub["blocks"] for i in b["items"]), s
+assert "wait()?3:1" in P["index.html"] and "Точно невідомо" in P["index.html"] and ".q6 .unk{" in P["index.html"]      # 02.01: before the first announcement of the day, as on the first page
 print("cherha: all OK")
