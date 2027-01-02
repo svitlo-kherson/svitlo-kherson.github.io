@@ -275,6 +275,40 @@ def midnight_check(pw, url):
         ok("після півночі вчорашні оголошення з відкритої сторінки зникають")
 
 
+def trolleybus_check(pw, url):
+    """«Призупинено рух на 11-му маршруті»: only №11 is grey and stands, №9 and №12 stay as they were (02.01.2027: all three were grey)."""
+    import news as parser
+    day = "2027-01-02"
+    post = lambda at, text: {"id": int(at[:2]), "url": "https://t.me/x/1", "at": at, "d": day, "kind": "transport", "text": text}  # noqa: E731
+    s11, whole = post("12:52", "🚎 До уваги херсонців!\n\nНаразі тимчасово призупинено рух електротранспорту на 11-му маршруті."), post("13:10", "Тимчасово призупинено рух тролейбусів.")
+    back = post("13:20", "UPD: 🚎 Відновлено рух тролейбусів на 9-му та 12-му маршрутах.")
+    b = pw.chromium.launch()
+    for city, grey, line, mine in (([s11], ["11"], "№11 не їздить", "є у списку"), ([s11, whole], ["9", "11", "12"], "стоять", "рух призупинено"), ([s11, whole, back], ["11"], "Їздять №9 і №12", "є у списку")):
+        nj = {"date": day, "city": city, "info": [], "jobs": [], "posts": [], "next": {"date": "2027-01-03", "posts": []},
+              "transport": {"bus": ["3"], "trol": ["9", "11", "12"], "nb": 26, "nt": 5, "url": "https://t.me/x/2", "at": "08:00", "d": day}}
+        nj["transport"]["now"] = parser.trol_state(nj, day)
+        c = b.new_context(viewport={"width": 384, "height": 850}, timezone_id="Europe/Kyiv")
+        pg = c.new_page()
+        pg.clock.install(time=datetime.datetime(2027, 1, 2, 13, 30, tzinfo=KYIV))
+        pg.add_init_script("localStorage.setItem('gpv-route','t12')")
+        pg.route("**/news.json*", lambda r, _=None, x=json.dumps(nj): r.fulfill(status=200, content_type="application/json", body=x))
+        pg.route("**/api.open-meteo.com/**", lambda r: r.abort())
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(1000)
+        got = pg.evaluate("[...document.querySelectorAll('#mistow [data-r^=t].off')].map(x=>x.textContent)")
+        row = pg.evaluate("document.querySelector('#mistow [data-r^=t]').closest('details').textContent")
+        if got != grey or line not in row or f"Тролейбус №12: {mine}" not in row:
+            bad(f"тролейбуси на головній: сірі {got}, а мають бути {grey}; рядок «{' '.join(row.split())[:120]}»")
+        else:
+            ok(f"тролейбуси на головній: не їздять {', '.join(grey)}")
+        if os.environ.get("SHOT") and len(city) == 1:
+            pg.evaluate("const d=document.querySelector('#mistow [data-r^=t]').closest('details');d.open=true;d.scrollIntoView()")
+            pg.wait_for_timeout(500)
+            pg.screenshot(path=os.environ["SHOT"])
+        c.close()
+    b.close()
+
+
 def same_words_check(pw, url):
     """01.01: «Сусіди пишуть: світла немає» on top and «Світло поки є» in the card of the same number: reports.json came after the card was drawn.
     02.01, 00:31: the same only after midnight, before the first announcement: so the clock is set, every run checks the night and the day."""
@@ -1075,7 +1109,7 @@ def computer_check(pw, url):
 
 
 CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
-          computer_check, clock_check, midnight_check, same_words_check, plate_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
+          computer_check, clock_check, midnight_check, trolleybus_check, same_words_check, plate_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
           spelling_check, village_check, look_alike_check, russian_check, suggest_check, tools_check, lessons_check, gps_check, panel_check)
 
 
