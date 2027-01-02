@@ -292,8 +292,8 @@ def _count(st, key):
         bot.bump(st, "hp_" + key)
 
 
-def show(st, chat, key=None):
-    """The menu or one case as a new message."""
+def show(st, chat, key=None, top=""):
+    """The menu or one case as a new message; top — a line before it."""
     import bot
     if key and alive(key):
         _count(st, key)
@@ -303,16 +303,15 @@ def show(st, chat, key=None):
         text, kb = group(key)
     else:
         text, kb = home()
-    bot.api("sendMessage", chat_id=chat, text=text, reply_markup=kb, disable_web_page_preview=True)
+    bot.api("sendMessage", chat_id=chat, text=top + text, reply_markup=kb, disable_web_page_preview=True)
 
 
-def private(st, msg, chat, text):
+def private(st, msg, chat, text, top=""):
     """An ordinary message. True — answered here."""
-    import bot
     key = find(text)
     if not key:
         return False
-    show(st, chat, key)
+    show(st, chat, key, top)
     return True
 
 
