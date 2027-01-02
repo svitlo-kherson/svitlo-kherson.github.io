@@ -5592,9 +5592,9 @@ def light_reply(st, msg, tp):
         body = "\n".join(lines)
         if off and AB_NOW.get("why") == "official":
             # 27.12 night: official emergency outage — «ХМВА не оголошувала, схоже на аварію» for every підчерга is
-            # nonsense. One short reply in 2 hours, then only ✍ (the report is counted all the same)
+            # nonsense. One short reply in half an hour (02.01, the owner's yes; it was 2 hours), then only ✍ (the report is counted all the same)
             g["lr"] = int(time.time())
-            if time.time() - st.get("ab_lr", 0) < 7200:
+            if time.time() - st.get("ab_lr", 0) < 1800:
                 react(msg, "✍")
                 bump(st, "grp")
                 return True
@@ -5608,7 +5608,7 @@ def light_reply(st, msg, tp):
             except Exception:  # noqa: BLE001
                 pass
             body = (f"⚡ <b>Зараз аварійні відключення в Херсоні</b> — графік може не діяти (офіційне повідомлення {ab_when(AB_NOW)}). "
-                    f"Ваше повідомлення записали 👍{on_note}\nЩо відомо — у закріпленому повідомленні «💡 Світло зараз» вгорі теми.")
+                    f"Ваше повідомлення записали 👍{on_note}\nЩо відомо — у закріпленому повідомленні «💡 Світло зараз» вгорі теми.\n\n✍ означає, що ваше повідомлення враховано.")
         lrb = st.setdefault("lrb", {})
         prev = lrb.get(use[0]) if len(use) == 1 and not r and not ab_lr_flag else None
         if prev and time.time() - prev.get("t", 0) < 1200 and prev.get("off") == bool(off) and prev.get("th") == thread:
@@ -5635,7 +5635,8 @@ def light_reply(st, msg, tp):
             params["message_thread_id"] = thread
         r_ = api("sendMessage", **params)
         if ab_lr_flag and isinstance(r_, dict) and r_.get("message_id"):
-            st["ab_lr_msg"] = {"chat": msg["chat"]["id"], "mid": r_["message_id"], "t": int(time.time()), "txt": body, "kb": kb}
+            old = st.get("ab_lr_msg") or []                # every such reply of this accident gets «вже завершився» at its end
+            st["ab_lr_msg"] = ((old if isinstance(old, list) else [old]) + [{"chat": msg["chat"]["id"], "mid": r_["message_id"], "t": int(time.time()), "txt": body, "kb": kb}])[-12:]
         if pending_used and isinstance(r_, dict) and r_.get("message_id"):
             (st.get("gpend") or {}).pop(pending_key, None)
         if not use and in_light and (off or on) and isinstance(r_, dict) and r_.get("message_id"):
@@ -8677,23 +8678,24 @@ def ab_end_text(b):
 
 
 def ab_close_reply(st, now=None, send=None):
-    """When official accident mode ends, mark the last official chat reply so readers don't think it is still active."""
+    """When official accident mode ends, mark its official chat replies so readers don't think it is still active."""
     m = st.get("ab_lr_msg")
     if not m or AB_NOW.get("why") == "official":
         return
     now = now or datetime.datetime.now(KYIV)
     send = send or api
     st.pop("ab_lr_msg", None)
-    if now.timestamp() - m.get("t", 0) >= 12 * 3600:
-        return
-    extra = {"reply_markup": m["kb"]} if m.get("kb") else {}
-    try:
-        send("editMessageText", chat_id=m["chat"], message_id=m["mid"],
-             text=m["txt"] + "\n\n✅ <i>Цей режим уже завершився — актуальний стан у закріпленому повідомленні вгорі теми.</i>",
-             **extra)
-    except Exception as e:  # noqa: BLE001
-        if "not modified" not in str(e):
-            print("bot: acc bar close reply failed", str(e)[:80])
+    for m in m if isinstance(m, list) else [m]:
+        if now.timestamp() - m.get("t", 0) >= 12 * 3600:
+            continue
+        extra = {"reply_markup": m["kb"]} if m.get("kb") else {}
+        try:
+            send("editMessageText", chat_id=m["chat"], message_id=m["mid"],
+                 text=m["txt"] + "\n\n✅ <i>Цей режим уже завершився — актуальний стан у закріпленому повідомленні вгорі теми.</i>",
+                 **extra)
+        except Exception as e:  # noqa: BLE001
+            if "not modified" not in str(e):
+                print("bot: acc bar close reply failed", str(e)[:80])
 
 
 def ab_end_tg(send, name, text):
