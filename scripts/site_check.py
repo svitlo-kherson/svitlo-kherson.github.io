@@ -138,8 +138,8 @@ def check(pw, url, label, **ctx):
         t = pg.inner_text("#ans") if pg.locator("#ans").count() else ""
         good = must.lower() in t.lower() and (must.startswith(("немає", "вгадувати")) or pg.locator("#ans .now").count() == 1)
         (ok if good else bad)(f"пошук «{q}»")
-        if q == "Ушакова 75":                             # both thank-you rows (each phone has one of them, and none while the light is off): the words stay inside the button (01.01: the blue one was cut)
-            cut = pg.evaluate("""(()=>{const d=document.querySelector('#ans .dnl');const s=document.createElement('div');s.className='dnl dnl-s';s.innerHTML='<div class="dnl-b one"><a href="#">❤️ Подякувати 20&nbsp;₴</a></div>';document.querySelector('#ans .big').append(s);
+        if q == "Ушакова 75":                             # both thank-you rows (each phone has one of them, and none while the light is off or in an accident: 02.01 a real one failed this check): the words stay inside the button (01.01: the blue one was cut)
+            cut = pg.evaluate("""(()=>{if(document.documentElement.classList.contains('noask'))return[];const d=document.querySelector('#ans .dnl');const s=document.createElement('div');s.className='dnl dnl-s';s.innerHTML='<div class="dnl-b one"><a href="#">❤️ Подякувати 20&nbsp;₴</a></div>';document.querySelector('#ans .big').append(s);
               const o=[d,s].filter(Boolean).flatMap(x=>[...x.querySelectorAll('.dnl-b a')]).filter(a=>{const r=document.createRange(),b=a.getBoundingClientRect();r.selectNodeContents(a);const z=r.getBoundingClientRect();return !b.width||z.left<b.left||z.right>b.right}).map(a=>a.textContent);s.remove();return o})()""")
             (bad if cut else ok)("подяка у відповіді: слова всередині кнопок" + (": " + ", ".join(cut) if cut else ""))
 
@@ -349,7 +349,7 @@ def silent_check(pw, url):
     for name, body, want in (("не прийшли", None, {"1.1": "Графік: є", "4.1": "Графік: є", "2.1": "Не знаємо"}), ("немає майже всюди", rep([i for i in ids if i not in ("4.1", "3.3")], ["3.3"]), {"1.1": "Сусіди: немає", "4.1": "Не знаємо", "3.3": "Є"}),
                              ("немає всюди", rep(ids), {"4.1": "Сусіди: немає"}), ("лише черга 4", rep(["4.1", "4.2", "4.3"]), {"4.1": "Сусіди: немає", "1.1": "Є"}), ("черги 2 і 5 за графіком", rep(["2.1", "5.1", "1.1"]), {"4.1": "Є", "5.1": "Сусіди: немає"}),
                              ("офіційна аварія", json.dumps({"window": 60, "acc": {"why": "official", "at": "13:44", "at_date": "2027-01-02", "until": "2027-01-02T14:20+02:00", "subs": []},
-                                                             "subs": {"1.1": {"off": 10, "on": 0, "last": "13:40"}, "4.1": {"off": 2, "on": 0, "last": "13:40"}, "3.3": {"off": 1, "on": 0, "last": "13:40"}}}), {"1.1": "Немає", "4.1": "Сусіди: немає", "3.3": "Не знаємо"})):
+                                                             "subs": {"1.1": {"off": 10, "on": 0, "last": "13:40"}, "4.1": {"off": 2, "on": 0, "last": "13:40"}, "3.3": {"off": 1, "on": 0, "last": "13:40"}, "5.2": {"off": 0, "on": 2, "last": "13:40"}}}), {"5.2": "Сусіди: є", "1.1": "Немає", "4.1": "Сусіди: немає", "3.3": "Не знаємо"})):
         c = b.new_context(viewport={"width": 384, "height": 777}, timezone_id="Europe/Kyiv")
         pg = c.new_page()
         pg.clock.install(time=now)

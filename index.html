@@ -3681,7 +3681,8 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const wide=!city&&new Set(nbs.map(([id])=>id).filter(id=>one(D.queues.find(x=>String(x.q)===id[0]),id).st==='on').map(id=>id[0])).size>=3,WIDE='Майже всюди сусіди пишуть, що світла немає',old=repOld();
     const say=(q,id)=>{const o=one(q,id),T=Number.isFinite(o.m)?o.m:null,x=R[id]||{},af=x.after,S=(l,h,s,d)=>({l,k:l==='sch'?'on':l==='on'||l==='off'||l==='may'?l:'un',c:l==='sch'?'on':l==='on'||l==='off'?l:'un',w:TW[l],h,s:s||'',x:d}),
         nb=(y,s)=>y?S('yes','Сусіди пишуть: світло є',s,1):(x.off||0)<2*(x.on||0)?S('unk','Точно невідомо',BOTH,1):S('no','Сусіди пишуть: світла немає',s,1);
-      if(city&&o.st==='un'&&(x.off||0)>=2&&(x.off||0)>2*(x.on||0))return nb(0);   /* 02.01: two messages are «Сусіди: немає» on an ordinary day, and so in an accident */
+      if(city&&o.st==='un'&&(x.off||0)>=2&&(x.off||0)>2*(x.on||0))return nb(0);   /* 02.01: two messages are «Сусіди: немає» / «Сусіди: є» on an ordinary day, and so in an accident: the first light is seen number by number */
+      if(city&&o.st==='un'&&nOn(id,2))return nb(1);
       if(city)return o.st==='un'?S('unk','Точно невідомо',o.g==='mix'?BOTH:'Сусіди ще мало написали'):o.st==='on'?S('on','Світло є','Так пишуть сусіди'):S('off','Світла немає',offQ.has(id.split('.')[0])||offSubs.has(id)?'За оголошенням':'Так пишуть сусіди');
       if(o.st==='off')return nOn(id,2)?nb(1,T!=null?tm(annDay()?'За оголошенням немає до':'За графіком немає до',T,1):'За графіком немає'):S('off','Світла немає',T!=null?tm('Увімкнуть',T):'');
       if(o.st==='may'){const t=tm(annWait()?'За графіком немає до':'Можуть вимкнути будь-коли до',T,1);return nOn(id,2)?nb(1,t):nOff(id)?nb(0,annWait()?t:'За графіком світло поки є'):annWait()?S('unk','Точно невідомо',t+'. ХМВА ще не оголошувала'):wide&&!nOn(id,2)?S('unk','Точно невідомо',WIDE):S('may','Світло поки є',t)}
