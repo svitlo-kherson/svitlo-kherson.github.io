@@ -70,6 +70,7 @@ def run(st, f, now=None):
 
 def stop(st, chat):
     st.setdefault("stop", int(time.time()))
+    st.pop("vb_city", None)                        # a city picture waiting for Viber and Facebook
     for k in ("oq", "held"):                       # city news already on the way to people
         for b in st.get(k) or []:
             b["to"] = [x for x in b["to"] if not str(x[0]).startswith("ct:")]
