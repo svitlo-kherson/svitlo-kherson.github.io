@@ -53,4 +53,17 @@ assert any(m == "deleteMessage" for m, _ in sent) and "майже з усіх ч
 assert tick(st, 14, 29) is None and tick(st, 15, 5) is None           # the same message does not bring it back
 NJ["city"] = [POST, dict(POST, at="15:10")]
 assert tick(st, 15, 12)["at"] == "15:10"                              # a new official one does
+# 14:28 on the day itself: 2 and 5 in the hours of the schedule, nothing announced → they count too
+NJ["city"], NJ["ann_d"] = [POST], "2027-01-01"
+bot._queues = lambda: [{"q": q, "times": [["12:00", "15:00"]] if q in (2, 5) else []} for q in range(1, 7)]
+assert bot.nb_end_need(at(14, 0)) == 12
+st, a = run(most)
+assert len(a["back"]) == 15 and "2.1" in a["back"] and "5.2" in told, a
+tick(st, 14, 20)
+assert tick(st, 14, 27) is None
+# announced from 12 to 15 for 2 and 5: they say nothing about the accident, two thirds of the rest are enough
+NJ["posts"] = [{"items": [{"subs": [f"{q}.{s}" for q in (2, 5) for s in (1, 2, 3)], "from": "12:00", "to": "15:00"}]}]
+assert bot.nb_end_need(at(14, 0)) == 8
+st, a = run(ALL)
+assert len(a["back"]) == 12 and "2.1" not in a["back"], a
 print("ok")
