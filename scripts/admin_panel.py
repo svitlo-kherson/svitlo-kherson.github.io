@@ -2,6 +2,7 @@
   /admin — one menu with buttons, /cherga — letters without an answer and everything that waits for the owner's decision, /plan — the posts of the coming week with
   «Пропустити», /post 18:00 TEXT — a post at a given time, /stop and /start_all — all posts and mailings except those about the light,
   /rist — the visitors of the site day by day (growth.visitors),
+  /note and /site — the announcement on the main page and the hidden sections of the site (sitectl.py),
   /bans — who is blocked or read-only, with «Повернути». In the chat, in reply: /warn — the third within 30 days = 24 hours read-only.
 State in bot.json: stop (since when), skip ["2027-01-05|lively.weekly_talk"]; encrypted (bot.PRIVATE): pl — posts by the clock,
 bans — {user id: who, till when, why}, warn — {person's code: [when]}."""
@@ -23,6 +24,7 @@ CITY = {"weekly_extra", "city_rubric", "sunday_post", "pin_post", "weather_post"
         "city_week.run", "city_week.chat_invite", "columns.run", "finds.run", "ads.run", "masters.invite"}
 MENU = [[("📥 Черга", "cherga"), ("🗓 План на тиждень", "plan")], [("🩺 Чи все працює", "stan"), ("📈 Цифри тижня", "stats")],
         [("👥 Відвідувачі сайту по днях", "rist")],
+        [("📌 Оголошення на сайті", "note"), ("🙈 Розділи сайту", "site")],
         [("⛔ Заблоковані", "bans"), ("📞 Змінити телефон", "telefon")], [("🔒 Чат", "chat"), ("🤔 Не зрозумів", "miss")], [("🗑 Видалити останній пост", "undo")],
         [("🔗 Посилання", "links"), ("🛠 Усі команди", "help")]]
 RUN = {"chat_off": "/chat off", "chat_on": "/chat on"}
@@ -403,6 +405,12 @@ def private(st, chat, cmd, arg=""):
     if cmd == "telefon":
         import phonefix
         phonefix.command(st, chat, arg)
+    elif cmd == "note":
+        import sitectl
+        sitectl.show(st, chat, arg)
+    elif cmd == "site":
+        import sitectl
+        sitectl.command(st, chat)
     elif cmd == "plan":
         text, kb = plan(st)
         import bot
@@ -436,6 +444,9 @@ def tap(st, cb, act, k):
     elif act in ("ph", "pg", "pb"):
         import phonefix
         phonefix.tap(st, chat, act, k)
+    elif act in ("nt", "sh"):
+        import sitectl
+        sitectl.tap(st, cb, act, k)
     elif act == "pn":
         _publish(st, chat, k)
     elif act == "px":

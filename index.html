@@ -4138,11 +4138,11 @@ document.querySelectorAll('#tips li>span:first-child,.tips .ti,.nzl>span[aria-hi
  box.addEventListener('toggle',e=>{const d=e.target;if(d.parentNode!==box||!d.open)return;const y=d.getBoundingClientRect().top;if(y<0||y>innerHeight*.45)scrollBy({top:y-14-(mq.matches?64:0),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},true);
  /* full rows: the eight first stay, the others are «x2»; the last one without a pair is as wide as two (phone), as many columns as make the rows even (computer) */
  const pair=()=>{const v=[...box.querySelectorAll('details.mr')].filter(e=>e.style.display!=='none'),n=v.length-8,N=v.length+1;v.forEach((e,i)=>{e.classList.toggle('x2',i>=8);e.classList.toggle('odd',i===v.length-1&&v.length%2===1)});
-  box.style.setProperty('--n',N%8?N%5?N%7?6:7:5:8);more.textContent=box.classList.contains('few')?`Ще ${n} ${pl(n,'розділ','розділи','розділів')}`:'Згорнути'};
+  box.style.setProperty('--n',N%8?N%5?N%7?6:7:5:8);more.style.display=n<1?'none':'';more.textContent=box.classList.contains('few')?`Ще ${n} ${pl(n,'розділ','розділи','розділів')}`:'Згорнути'};
  some(false);
- function draw(){ROWS.forEach((r,k)=>{let v;try{v=r[2]()}catch(e){v={s:'',b:''}}const key=v.s+'|'+v.b+(v.w||'');if(r[0]==='palne'||r[0]==='teplo')el[k].style.display=v.s?'':'none';if(was[k]===key)return;was[k]=key;
+ function draw(){ROWS.forEach((r,k)=>{let v;try{v=r[2]()}catch(e){v={s:'',b:''}}const key=v.s+'|'+v.b+(v.w||'');el[k].style.display=(window.HIDE||[]).includes(r[0])||(r[0]==='palne'||r[0]==='teplo')&&!v.s?'none':'';if(was[k]===key)return;was[k]=key;
    const o=!!el[k].querySelector('.ml[open]');el[k].classList.toggle('mw',!!v.w);{const sp=el[k].querySelector('summary>span');if(v.w)sp.dataset.w=v.w;else delete sp.dataset.w}el[k].querySelector('summary small').innerHTML=v.s;el[k].querySelector('.mb').innerHTML=v.b;if(o){const m=el[k].querySelector('.ml');if(m)m.open=true}});
-  const tp=T(document.querySelector('#wx .tp')),w=document.getElementById('mstw');if(w&&tp&&w.textContent!==tp)w.textContent=tp;const g=document.getElementById('mstf'),gp=FU&&FU.v.a95?'А-95 '+FU.v.a95.toFixed(2).replace('.',','):'Пальне';if(g&&g.textContent!==gp)g.textContent=gp;pair()}
+  const tp=T(document.querySelector('#wx .tp')),w=document.getElementById('mstw');if(w&&tp&&w.textContent!==tp)w.textContent=tp;const g=document.getElementById('mstf'),gp=FU&&FU.v.a95?'А-95 '+FU.v.a95.toFixed(2).replace('.',','):'Пальне';if(g&&g.textContent!==gp)g.textContent=gp;adv.style.display=(window.HIDE||[]).includes('porady')?'none':'';pair()}
  tiles.innerHTML='<button type="button" data-to="wxw"><i aria-hidden="true">'+lic('🌤️')+'</i><span id="mstw">Погода</span></button><button type="button" data-to="fxw"><i aria-hidden="true">'+lic('💵')+'</i>Курс</button><button type="button" data-to="trk"><i aria-hidden="true">'+lic('📦')+'</i>Посилка</button><a href="taryfy.html#palne" aria-label="Ціни на пальне"><i aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true">'+MI.palne+'</svg></i><span id="mstf">Пальне</span></a>';
  tiles.querySelectorAll('button').forEach(b=>b.onclick=()=>{const w=document.getElementById('wx');
   if(b.dataset.to==='wxw'&&!(w&&w.childElementCount&&!w.hidden)){const l=document.getElementById('mstw');l.textContent='Немає даних';setTimeout(()=>{if(l.textContent==='Немає даних')l.textContent='Погода'},3000);return}   /* the weather did not load: the tile must not be silent */
@@ -4155,7 +4155,7 @@ document.querySelectorAll('#tips li>span:first-child,.tips .ti,.nzl>span[aria-hi
  const adv=document.createElement('details');adv.className='mr k-porady';adv.id='msta';adv.innerHTML='<summary>'+ico('porady')+'<span><b>Поради</b><small>що робити, напруга, чи потягне генератор</small></span></summary><div class="mbx"></div>';
  const inside=()=>{if(mq.matches){['wxw','fxw','trk'].forEach(i=>{const e=document.getElementById(i);if(e&&pan.contains(e)&&R)R.appendChild(e)});adv.remove();window.colBal&&colBal();return}box.appendChild(adv);const m=adv.querySelector('.mbx');
   ['tips','volt','pwr'].forEach(i=>{const e=document.getElementById(i);if(e)m.appendChild(e)});['wxw','fxw','trk'].forEach(i=>{const e=document.getElementById(i);if(e)pan.appendChild(e)})};
- inside();pair();mq.addEventListener?mq.addEventListener('change',inside):mq.addListener(inside);
+ window.mistoDraw=draw;inside();pair();mq.addEventListener?mq.addEventListener('change',inside):mq.addListener(inside);
  draw();setInterval(draw,20000);addEventListener('news',()=>setTimeout(draw,300));
  let q=0;const mo=new MutationObserver(()=>{clearTimeout(q);q=setTimeout(draw,150)});['wx','trn','jobsw'].forEach(id=>{const e=document.getElementById(id);if(e)mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})});
  {const h=location.hash.slice(1);if(/^(tips|volt|pwr)$/.test(h))setTimeout(()=>go(h),400)}})();
@@ -4669,5 +4669,6 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io')){const 
 })();
 </script>
 <script>(function(){const q=document.querySelector('#qrd .qrimg'),b=document.querySelector('.shqr');if(q&&b)b.innerHTML=q.outerHTML+'<p><b>📱 Відкрийте на телефоні</b><br>наведіть камеру на цей код — і сайт буде завжди під рукою</p>'})()</script>
+<script src="site.js" defer></script>
 </body>
 </html>

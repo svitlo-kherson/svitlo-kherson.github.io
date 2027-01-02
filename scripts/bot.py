@@ -41,6 +41,7 @@ import finds  # noqa: E402
 import safety  # noqa: E402
 import mova  # noqa: E402
 import phonefix  # noqa: E402
+import sitectl  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE, OUT, DATA = ROOT / "bot.json", ROOT / "reports.json", ROOT / "data.json"
@@ -223,7 +224,7 @@ CUR_ST = {}
 
 # The records that put a person's code (or the moment they wrote) next to a street or a house. bot.json is public and the same code stands
 # in the subscriptions, so these are saved only as one encrypted block, st["prv"]; in memory they are ordinary fields and are used as before.
-PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl", "lt", "cmp", "lrm", "reports", "ask", "askn", "gpend", "mk", "web", "acc", "day", "cv")
+PRIVATE = ("missn", "lastmiss", "learn", "ren", "ut", "hv", "hsp", "nf", "oq", "found", "nm", "held", "unkq", "tip", "apend", "pl", "bans", "warn", "ct", "adv", "cs", "csw", "col", "ms", "rk", "mvl", "lt", "sn", "cmp", "lrm", "reports", "ask", "askn", "gpend", "mk", "web", "acc", "day", "cv")
 
 
 def _prv_stream(raw, nonce):
@@ -2340,6 +2341,8 @@ ADMIN_HELP = ("🛠 <b>Команди власника</b>\n\n"
               "/admin — панель з кнопками\n"
               "/cherga — листи без відповіді й усе, що чекає на ваше рішення\n"
               "/telefon — змінити телефон служби на сайті й у боті\n"
+              "/note — оголошення на головній сайту (в канал не йде)\n"
+              "/site — сховати або показати розділи сайту\n"
               "/plan — пости на тиждень, кожен можна пропустити\n"
               "/stop — зупинити всі пости й розсилки, крім світла · /start_all — увімкнути\n\n"
               "<b>На сайт і в канал</b>\n"
@@ -3926,7 +3929,7 @@ def handle_private(st, msg):
     chat = msg["chat"]["id"]
     if msg.get("reply_to_message") and (msg.get("from") or {}).get("id") in admins() and owner_reply(st, msg):
         return
-    if (msg.get("from") or {}).get("id") in admins() and phonefix.private(st, msg):      # /telefon waits for the new number
+    if (msg.get("from") or {}).get("id") in admins() and (phonefix.private(st, msg) or sitectl.private(st, msg)):      # /telefon waits for the new number, «Оголошення на сайті» for its text
         return
     if (msg.get("text") or "") and short_sub(msg["text"]) != msg["text"].strip():
         msg = dict(msg, text=short_sub(msg["text"]))
@@ -4209,7 +4212,7 @@ def handle_private(st, msg):
     if uid in admins() and msg.get("photo"):
         photo = msg["photo"][-1]["file_id"]
         text = (msg.get("caption") or "").strip() or "/post"
-    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat|cherga|plan|stop|start_all|bans|warn|telefon|rist)\b", text):
+    if uid in admins() and re.match(r"/(alert|news|post|poll|undo|stats|links|admin|help|auto|rezhym|miss|stan|edit|chat|cherga|plan|stop|start_all|bans|warn|telefon|rist|note|site)\b", text):
         run_admin(st, chat, text, photo)
         return
     mk = None if photo or helpme.hot(text) else masters.find(text)      # «потрібен сантехнік»
