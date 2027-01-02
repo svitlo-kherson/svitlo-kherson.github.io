@@ -8508,6 +8508,20 @@ def ab_neighbours(st, now):
     return sorted(out, key=lambda x: -x[1])
 
 
+def still_dark(st, now):
+    """An official accident older than AB_OFFICIAL is not over: in the last hour neighbours of 3+ підчерги in 2+ черги write «немає»
+    (2+ people each, more than twice as many as «є», light due now), and fewer підчерги say that the light is back."""
+    t, dark = now.timestamp(), []
+    for sub in subs():
+        k = sched_now(sub, now)
+        if k[0] != "on" or near_off(k, now) or ended_recently(sub, now):
+            continue
+        off, on = off_since(st, sub, now), live_users(st, sub, t)[1]
+        if len(off) >= 2 and len(off) > 2 * len(on):
+            dark.append(sub)
+    return len(dark) >= 3 and len({x.split(".")[0] for x in dark}) >= AB_QUEUES and len(dark) > len(ab_on_subs(st, now))
+
+
 def ab_on_subs(st, now):
     """Підчерги, де щонайменше 2 сусіди пишуть, що світло є (і таких більше, ніж «немає»)."""
     t = now.timestamp()
@@ -8570,6 +8584,12 @@ def acc_bar(st, now=None, nj=None):
                 except (TypeError, ValueError, OSError):
                     hold_date = now.date().isoformat()
             off = (b["hold_at"], "", hold_date)    # the long official post scrolled out of news.json — it still holds
+    if not off and b.get("since") and b.get("ofc") and not AB_BACK[0]:
+        # 02.01.2027, the owner: «держать, пока пишут немає». The official post is 3 h old, nobody said the light is back, people still have none
+        try:
+            off = tuple(b["ofc"]) if still_dark(st, now) else None
+        except Exception as e:  # noqa: BLE001
+            print("bot: acc bar still dark failed", e)
     if TRUTH:
         nb = []                               # neighbours alone: never «аварійні відключення в Херсоні»
         if not off and b.get("since"):
@@ -8594,7 +8614,7 @@ def acc_bar(st, now=None, nj=None):
         AB_NOW = {}
         return None
     if off:
-        b["last_off"] = off[0]
+        b["last_off"], b["ofc"] = off[0], list(off)
     r = {"why": "official" if off else "neighbours", "since": datetime.datetime.fromtimestamp(b["since"], KYIV).strftime("%H:%M"),
          "subs": [s_ for s_, _ in nb][:8], "until": (now + datetime.timedelta(minutes=30)).isoformat(timespec="minutes")}
     if off:
@@ -9766,9 +9786,39 @@ def run_jobs(st, jobs):
     return got
 
 
+SURGE_SUBS, SURGE_GAP = 3, 50      # 50 s: GitHub Pages needs about 45, a newer commit would cancel the build that is under way
+
+
+def neigh_words(path=None):
+    """{підчерга: "off" | "on"}: what the site says from reports.json, the same rules as its tiles."""
+    try:
+        subs_ = json.loads((path or OUT).read_text(encoding="utf-8")).get("subs") or {}
+    except Exception:  # noqa: BLE001
+        return {}
+    return {k: "off" if v.get("off", 0) > v.get("on", 0) else "on" for k, v in subs_.items()
+            if v.get("off", 0) >= 2 and v["off"] > v.get("on", 0) or v.get("on", 0) >= 2 and v["on"] > 2 * v.get("off", 0)}
+
+
+def surge(was, now_):
+    """02.01.2027, 13:35: the light went off in the whole city, and the site waited for the end of the two-minute cycle.
+    The neighbours' word is new in 3+ підчерги (gone or back) → the cycle ends at once and save.sh publishes it. A word that only
+    faded out (an hour has passed) is not news."""
+    return sum(1 for k, v in now_.items() if was.get(k) != v) >= SURGE_SUBS
+
+
+def bar_public():
+    """Is there a red bar in reports.json? It too must not wait for the end of the cycle: 02.01.2027 the official post of 13:44 was on the site at 13:49."""
+    try:
+        return bool(json.loads(OUT.read_text(encoding="utf-8")).get("acc"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def wait(seconds):
     global QUEUE_ON
-    end = time.time() + seconds
+    began = time.time()
+    end = began + seconds
+    public, bar = neigh_words(), bar_public()      # what the site shows now: the file as it was committed
     QUEUE_ON = True
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)      # the log shows when things really happened, not all at the end of the cycle
@@ -9869,6 +9919,9 @@ def wait(seconds):
             print("bot: back notify failed", e)
         if ups:
             write_out(st, me)
+        if time.time() - began > SURGE_GAP and not st.get("oq") and (surge(public, neigh_words()) or bar_public() != bar):
+            print("bot: the light changed in many підчерги, publishing now")
+            break
     keep_copies(st)
     write_out(st, me)
 
