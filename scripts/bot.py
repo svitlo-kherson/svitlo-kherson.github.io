@@ -6024,9 +6024,9 @@ def accidents(st, now=None):
     for sub in subs():
         if (acc.get(sub) or {}).get("mid") and not acc[sub].get("end") or t - accq.get(sub, t) > 12 * 3600:
             accq.pop(sub, None)                # its own alert gets its own ending below
-        elif AB_NOW.get("why") == "official" and sub not in accq and sched_now(sub, now)[0] in ("on", "maybe") and len(off_since(st, sub, now)) >= ACC_MIN:
+        elif AB_NOW.get("why") == "official" and sub not in accq and sched_now(sub, now)[0] != "ann" and len(off_since(st, sub, now)) >= ACC_MIN:
             accq[sub] = int(t)
-        elif sub in accq and sched_now(sub, now)[0] in ("on", "maybe") and back_sure(st, sub, now, accq[sub]):
+        elif sub in accq and sched_now(sub, now)[0] != "ann" and back_sure(st, sub, now, accq[sub]):
             accq.pop(sub)                      # 02.01.2027: who was told of the accident only by the red post never heard that the light is back
             tell_subs(st, sub, f"💡 <b>У вашій підчерзі {sub}</b> сусіди повідомляють, що світло дали. Дякуємо всім, хто повідомляв!", joy=True)
             st["lb_dirty"] = 1
@@ -8522,11 +8522,17 @@ NB_END_ON = True           # the red bar goes by the neighbours' words: the owne
 NB_END_SUBS, NB_END_DARK, NB_END_HOLD = 12, 3, 15 * 60      # «є» sure in 12+ of 18 підчерги, «немає» in 3 at most, for 15 minutes
 
 
+def nb_end_need(now):
+    """12 of 18; with an announced outage going on — the same two thirds of the rest."""
+    n = sum(1 for s_ in subs() if sched_now(s_, now)[0] != "ann")
+    return -(-NB_END_SUBS * n // 18)
+
+
 def light_back(st, now):
     """(підчерги where the light is surely back, підчерги still without it) by the neighbours, during an accident."""
     t, back, dark = now.timestamp(), [], []
     for sub in subs():
-        if sched_now(sub, now)[0] in ("ann", "sched"):
+        if sched_now(sub, now)[0] == "ann":     # only an announced outage explains the dark; the bare schedule is not in force in an accident
             continue
         off, on = live_users(st, sub, t)
         if back_sure(st, sub, now):
@@ -8620,7 +8626,7 @@ def acc_bar(st, now=None, nj=None):
             back, dark = light_back(st, now)
         except Exception as e:  # noqa: BLE001
             print("bot: acc bar light back failed", e)
-        if NB_END_ON and len(back) >= NB_END_SUBS and len(dark) <= NB_END_DARK:
+        if NB_END_ON and len(back) >= max(6, nb_end_need(now)) and len(dark) <= NB_END_DARK:
             if t - b.setdefault("nb_w", t) >= NB_END_HOLD:
                 nb_end = [off[0], off[2]]
                 b.clear()
