@@ -858,7 +858,7 @@ def lessons_check(pw, url):
     pg.evaluate("localStorage.removeItem('gpv-day');SENT.length=0;gcDay();gcDay()")
     one = pg.evaluate(day)
     pg.reload()
-    pg.wait_for_function("window.gcDay")
+    pg.wait_for_function("!!window.gcDay")
     again = pg.evaluate("gcDay()," + day)
     pg.evaluate("localStorage.setItem('gpv-day','2020-01-01');gcDay()")
     if (one, again, pg.evaluate(day)) == (1, 0, 1):
