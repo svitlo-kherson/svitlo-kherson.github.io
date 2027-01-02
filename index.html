@@ -2104,6 +2104,9 @@ body.has-fab .totop{bottom:calc(98px + env(safe-area-inset-bottom))}
 @media(max-width:999px){#fw .askq,#fw .step>small{display:none!important}#fw .form{gap:10px!important;padding-block:12px!important}#fw .gps{min-height:48px!important;font-size:17px!important}#fw label[for=st]{font-size:19px;font-weight:800}main .wrap#fw{padding-top:12px!important}
  html body .top .skl{zoom:.62;margin-top:4px}html body .top .hsay{display:none!important}}
 @media(max-width:700px){body[style*='1.22'] .top .skl{zoom:.42}body[style*='1.22'] .one{padding:8px 10px 9px}body[style*='1.22'] .one>b{font-size:20px}body[style*='1.22'] .one span{font-size:17px}body[style*='1.22'] .one.city small,body[style*='1.22'] .ohs>p{display:none}body[style*='1.22'] .ohs .one{padding:7px 4px 8px}body[style*='1.22'] .ohs .one>b{font-size:18px}body[style*='1.22'] .ohs .one span{font-size:15.500px;margin-top:1px}body[style*='1.22'] .ohs .one small{font-size:14.500px;margin-top:1px}body[style*='1.22'] #fw .gps{font-size:16px!important}}
+/* 02.01, the owner: when the address is being typed in, all three rows of houses stay on the screen, also in an accident */
+@media(max-width:700px){.citynow .nwa{white-space:nowrap;text-align:center;margin:0 4px -6px;padding:6px;border-radius:12px;font-size:16px}html body .citynow .cr.nb:not(.nbt){padding:5px 8px!important;margin:0 8px -4px}html body .citynow .cr.nb:not(.nbt) .crt{white-space:nowrap;font-size:17px}.citynow .nwf{margin-bottom:-47%}.citynow .nwa6{padding-top:10px}
+body[style*='1.22'] .citynow .nwa{font-size:14.5px}body[style*='1.22'] .citynow .nwf{margin-bottom:-70%}html body[style*='1.22'] .citynow .nwg{height:54px;margin-bottom:3px}body[style*='1.22'] .citynow .cnh{font-size:21px!important}}
 @media(min-width:1000px) and (max-height:900px){html body .top .skl{zoom:.62;margin-top:4px}html body .top .hsay{display:none!important}body[style*='1.22'] .top .skl{zoom:.42}body[style*='1.22'] .top h1{font-size:30px}body[style*='1.22'] .one{padding-block:8px}body[style*='1.22'] .one>b{font-size:23px}body[style*='1.22'] .top .wrap>p:not(.adrs):not(.unof),body[style*='1.22'] #fw .step>small,body[style*='1.22'] .ohs>p{display:none!important}#fw .form{gap:10px!important;padding-block:12px!important}main .wrap#fw{padding-top:10px!important}}
 @media(min-width:1000px){main .wrap#one{padding-top:16px}.one>b{font-size:28px}#hi{padding-top:16px}#chatw{padding-top:10px}#fw .askq{display:none}}
 </style>
@@ -2728,7 +2731,9 @@ function showSug(){if(queueOf(st.value)){hideSug();return}const pr=parse(),raw=p
 /* the whole card with its title is shown when the field and ~3 suggestions still fit above the keyboard; on short screens the label goes to the top */
 const lift=()=>{if(innerWidth>700||document.activeElement!==st)return;const card=document.getElementById('sf')||document.getElementById('fw');   /* the yellow card itself, not its section: no strip of the picture above it */const lab=card&&card.querySelector('label[for="st"]');
   const vh=(window.visualViewport&&visualViewport.height)||innerHeight,ct=card?card.getBoundingClientRect().top:0,ib=st.getBoundingClientRect().bottom;
-  const r=(card&&ib-ct+8<=vh-150?card:(lab||st)).getBoundingClientRect(),y=Math.max(0,Math.round(scrollY+r.top-8));if(Math.abs(scrollY-y)>4)scrollTo({top:y,behavior:'auto'})};
+  const r=(card&&ib-ct+8<=vh-150?card:(lab||st)).getBoundingClientRect(),hs=[...document.querySelectorAll('#citynow .nwg')].map(e=>e.getBoundingClientRect().bottom),more=hs.length&&r.top!==st.getBoundingClientRect().top?Math.max(0,Math.min(st.getBoundingClientRect().top-r.top,Math.max(...hs)-r.top+8-vh+6)):0,
+   /* 02.01: the lowest row of houses under the edge: the title of the field gives way to it, the field itself never does (with the keyboard open the houses are far below and the field goes to the top) */
+   y=Math.max(0,Math.round(scrollY+r.top-8+more));if(Math.abs(scrollY-y)>4)scrollTo({top:y,behavior:'auto'})};
 st.addEventListener('focus',()=>{if(innerWidth>700)return;const t0=Date.now();setTimeout(()=>{if((window.LASTSUBMIT||0)>=t0)return;lift()},350)});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(document.activeElement===st)setTimeout(lift,60)});
 function hideSug(){sug.hidden=true;st.setAttribute('aria-expanded','false');act=-1}
@@ -3662,7 +3667,7 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
       .filter(x=>x.t>=0&&now%1440>=x.t&&now%1440<x.t+300).sort((a,b)=>b.t-a.t)[0];
     const pnT=pn?safePower(String(pn.p.text).split(/(?<=[.!?])\s/)[0],140).t:'';
     /* the city's post about an accident: a box of its own; the neighbours' words stand by the number they are about */
-    const nbH=pn?`<span class="cr nb" data-nb="warn"><span class="crt">⚠️ Немає не за графіком</span><span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span></span>`:'';
+    const nbH=pn?`<span class="cr nb" data-nb="warn"><span class="crt">⚠️ Немає не за графіком</span></span>`:'',nbT=pn?`<span class="cr nb nbt"><span class="nbn">${esc(pnT)} <small>(${esc(pn.p.at)})</small></span></span>`:'';   /* one line above the houses, the words of the announcement under them: all three rows must fit the screen */
     /* the whole city is dark by accident: the schedule is not in force, so the houses show the neighbours' words of the last hour */
     const city=document.documentElement.classList.contains('citydark');
     /* every підчерга by itself: st = off | on | un; tx = the phrase, g = its group of lines under the street */
@@ -3706,8 +3711,8 @@ function drawAll(){window.SKYQ=n=>{const q=D.queues.find(x=>String(x.q)===String
     const any=!city||Object.keys(R).length||offQ.size||offSubs.size;
     const mon=new Date().getMonth();cn.classList.toggle('nosnow',mon>1&&mon<11);window.nwSky&&nwSky();   /* snow on the roofs: December–February */
     cn.innerHTML=`<span class="cnh">Світло зараз <small>${fmt(now%1440)}</small></span>`+
-      (city?`<span class="nwa"><b>⚡ Аварія в місті.</b> Графік зараз може не діяти.${any?(Object.keys(R).length?' Ось що пишуть сусіди:':' Без світла за оголошенням ХМВА:'):' Світла може не бути в жодній черзі.'}</span>`:'')+
-      (city?'':nbH)+NWD+`<span class="nwa6w"><span class="nwa6">${cards}</span></span>`+card+nbL;
+      (city?`<span class="nwa"><b>⚡ Аварія.</b> ${any?(Object.keys(R).length?'Ось що пишуть сусіди:':'Без світла за ХМВА:'):'Світла може не бути ніде'}</span>`:'')+
+      (city?'':nbH)+NWD+`<span class="nwa6w"><span class="nwa6">${cards}</span></span>`+(city?'':nbT)+card+nbL;
     cn.querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>{window.NWSEL=b.dataset.nw;drawAll();const f=document.querySelector(`#citynow [data-nw="${window.NWSEL}"]`);f&&f.focus({preventScroll:true})});
     cn.querySelectorAll('[data-nwf]').forEach(b=>b.onclick=()=>{const s=document.getElementById('st');if(s){s.scrollIntoView({block:'center'});s.focus()}});
     cn.querySelectorAll('[role=button]').forEach(b=>b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}});

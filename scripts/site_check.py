@@ -434,6 +434,32 @@ def plate_check(pw, url):
     (bad if wrong else ok)("плашка про світло: поле адреси й кнопка на першому екрані, нічого не наїхало" + (": " + "; ".join(wrong) if wrong else ""))
 
 
+def typing_check(pw, url):
+    """02.01, the owner: after a tap on the address field all three rows of houses are on his phone's screen (the keyboard closed), also in an accident and with the large font."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    acc = {"why": "official", "at": "13:44", "at_date": f"{now:%Y-%m-%d}", "until": (now + datetime.timedelta(hours=1)).isoformat(), "subs": []}
+    b = pw.chromium.launch()
+    wrong = []
+    for big in ("", "1"):
+        for state in (None, acc):
+            c = b.new_context(viewport={"width": 384, "height": 777})
+            c.add_init_script(f"if('{big}')localStorage.setItem('gpv-big','1')")
+            pg = c.new_page()
+            pg.route("**/reports.json*", lambda r, _q, a=state: r.fulfill(json=dict(r.fetch().json(), acc=a)))
+            pg.goto(url, wait_until="load")
+            pg.wait_for_selector("#citynow .nwa" if state else "#citynow .nwg")
+            pg.wait_for_timeout(700)
+            pg.evaluate("document.getElementById('st').focus()")
+            pg.wait_for_timeout(700)
+            top, low, line = pg.evaluate("""[document.getElementById('st').getBoundingClientRect().top,Math.max(...[...document.querySelectorAll('#citynow .nwg')].map(e=>e.getBoundingClientRect().bottom)),
+              [...document.querySelectorAll('#citynow .nwa')].every(e=>e.scrollWidth<=e.clientWidth)]""")
+            if top < 0 or low > 777 or not line:
+                wrong.append(f"{'великий' if big else 'звичайний'} шрифт{', аварія' if state else ''}: поле з {top:.0f}, низ будинків {low:.0f} з 777{'' if line else ', рядок аварії обрізано'}")
+            c.close()
+    b.close()
+    (bad if wrong else ok)("коли вводять адресу, видно всі три ряди будинків" + (": " + "; ".join(wrong) if wrong else ""))
+
+
 def support_check(pw, url):
     """01.01, the owner's phone (384 × 777): «Підтримати» whole on the first screen in both fonts, also under an answer of three lines; the city in the header is not cut."""
     b = pw.chromium.launch()
@@ -1170,7 +1196,7 @@ def computer_check(pw, url):
 
 
 CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
-          computer_check, clock_check, midnight_check, trolleybus_check, same_words_check, silent_check, plate_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
+          computer_check, clock_check, midnight_check, trolleybus_check, same_words_check, silent_check, plate_check, typing_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
           spelling_check, village_check, look_alike_check, russian_check, suggest_check, tools_check, lessons_check, gps_check, panel_check)
 
 
