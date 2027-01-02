@@ -4222,6 +4222,8 @@ def handle_private(st, msg):
     if mk is not None and masters.ON:
         masters.show(st, chat, mk)
         return
+    if not photo and ut_private(st, chat, uid, text):      # «Гордієнка, немає води»: do the neighbours write the same
+        return
     ca = None if photo else city_ask(st, text)          # «бензин», «тарифи», «рецепт борща», «погода»
     if ca:
         api("sendMessage", chat_id=chat, text=ca[1], reply_markup=feedback.add(ca[0], ca[2]))
@@ -4268,7 +4270,8 @@ def handle_private(st, msg):
         if so:                                     # 27.12: «4.3 немає», «6.2 немає.», «Не має», «Тільки що зникло» went to the owner as «незрозуміло»
             if nolight_answer(st, msg, chat, uid, (f"{so.group(1)}.{so.group(2)} " if so.group(1) else "") + "немає світла"):
                 return
-        if CITY_Q.search(text) and city_answer(st, chat):
+        other = bool(ut_kind(text)) and not IS_LIGHT.search(text)           # «чи є вода?» got the board about light
+        if not other and CITY_Q.search(text) and city_answer(st, chat):
             forward_to_admins(msg, st, "запитали, як зі світлом у місті — показав, що зараз по всіх підчергах")
             return
         if IMPATIENT.match(text) and impatient_answer(st, chat, uid, text):
@@ -4277,7 +4280,7 @@ def handle_private(st, msg):
             api("sendMessage", chat_id=chat, text=DOCS_QA[-1][1], disable_web_page_preview=True, reply_markup=MENU)
             forward_to_admins(msg, st, "спитали про показники лічильника води — дав контакти водоканалу")
             return
-        if (ALT_Q.search(text) or STATUS_Q.search(text) and not NOLIGHT.search(text)) and impatient_answer(st, chat, uid, text, city=True):
+        if not other and (ALT_Q.search(text) or STATUS_Q.search(text) and not NOLIGHT.search(text)) and impatient_answer(st, chat, uid, text, city=True):
             forward_to_admins(msg, st, "спитали, що зі світлом — відповів станом підчерги / міста")
             return
     if text and not text.startswith("/") and (NOLIGHT.search(text) and not ALT_Q.search(text) or still_off(text)) and uid not in admins():
@@ -6409,23 +6412,22 @@ def ut_street(text):
         return ""
     clean = lambda nm: re.sub(r"\s*\(.*?\)", "", nm).strip()  # noqa: E731
     try:
-        if re.search(r"\d", t):
-            r = addr.find_any(t, sentence=True)
-            if r and r.get("street"):
-                return clean(r["street"])
         street = re.sub(r"\s*\d+\s*[а-яіїєґ]?(?:/\d+)?\s*$", "", t).strip(" ,.-")
         words = [w for w in addr.ns_of(street).split(" ") if len(w) > 1 and w not in addr.PREP_NS and w not in addr.STOPW]
         if not words or len("".join(words)) < 4:
-            return ""
-        hits = addr.street_only(" ".join(words))
+            words = []
+        hits = addr.street_only(" ".join(words)) if words else []
         if hits and len({clean(h["street"]) for h in hits}) == 1:
             return clean(hits[0]["street"])
         R = addr.rows()
         for r in R:
             r.setdefault("ns", " ".join(r["tk"]))
         raw = [w.lower() for w in re.findall(r"[А-Яа-яІіЇїЄєҐґ'’ʼ]+", street)]
-        canon = addr.best_name(words, addr.loose_rows(words, R), fem=any(w.endswith(("ій", "ої", "ою", "ую")) and len(w) >= 6 for w in raw))
-        return clean(canon) if canon else ""
+        canon = words and addr.best_name(words, addr.loose_rows(words, R), fem=any(w.endswith(("ій", "ої", "ою", "ую")) and len(w) >= 6 for w in raw))
+        if canon:
+            return clean(canon)
+        r = addr.find_any(t, sentence=True) if re.search(r"\d", t) else None        # last: «Гордієнка 12» may stand in the file under the old name of the street
+        return clean(r["street"]) if r and r.get("street") else ""
     except Exception as e:  # noqa: BLE001
         print("bot: ut street failed", e)
         return ""
@@ -6438,34 +6440,93 @@ def ut_kind(text):
     return None
 
 
+def ut_entry(st, k, street):
+    """→ the street's name as it is kept, its reports {"off": {person: when}, "on": …}."""
+    d = st.setdefault("ut", {}).setdefault(k[0], {})
+    words = lambda nm: sorted(re.findall(r"\w+", nm.lower()))  # noqa: E731
+    street = next((x for x in d if words(x) == words(street)), street)        # «Гордієнка Костя» = «Костя Гордієнка»
+    return street, d.setdefault(street, {"off": {}, "on": {}})
+
+
+UT_BACK = {"hot": "гаряча вода", "water": "вода", "heat": "опалення", "gas": "газ"}
+UT_CASE = {"hot": "teplo", "water": "voda", "heat": "teplo", "gas": "haz"}
+
+
+def ut_private(st, chat, uid, text):
+    """«Гордієнка, немає води» in private (02.01.2027, the owner's yes): only this person is told whether neighbours of the same street write
+    the same. Words, never numbers; the street is not repeated, a house number is neither kept nor shown."""
+    if not text or len(text) > 200 or text.startswith("/") or helpme.hot(text):
+        return False
+    gp, pk, now = st.setdefault("gpend", {}), f"ut:{who(uid)}", time.time()
+    asked = gp.pop(pk, None) or {}
+    k, on, off = ut_kind(text), bool(UT_ON.search(text)), bool(UT_OFF.search(text))
+    if "?" in text:
+        return False
+    if not k and now - asked.get("t", 0) < 15 * 60 and len(text.split()) <= 5 and not IS_LIGHT.search(text) and not subs_in(text):
+        k, off = next((x for x in UT_KINDS if x[0] == asked["k"]), None), True         # the bot asked for the street a moment ago
+    if not k or IS_LIGHT.search(text) or not (on or off):
+        return False
+    street = ut_street(text)
+    if not street:
+        if off and not on and len(text.split()) <= 6 and helpme.find(text):
+            helpme.private(st, {}, chat, text, "👥 Напишіть ще свою <b>вулицю</b>, і я скажу, чи пишуть про це ваші сусіди.\n\n")
+            for key_ in [x for x, v in gp.items() if now - v.get("t", 0) > 15 * 60]:
+                gp.pop(key_)
+            gp[pk] = {"t": int(now), "k": k[0], "off": True}
+            return True
+        return False
+    h = who(uid)
+    street, e = ut_entry(st, k, street)
+    state = "on" if on and not off else "off"
+    e[state][h] = int(now)
+    e["on" if state == "off" else "off"].pop(h, None)
+    st["ub_dirty"] = 1
+    head = f"{k[1]} Записав: <b>на вашій вулиці немає {k[2]}</b>." if state == "off" else f"✅ Записав: <b>на вашій вулиці {UT_BACK[k[0]]} знову є</b>. Дякуємо 💛"
+    n_off, n_on = (len([1 for p, t in e[x].items() if p != h and now - t < UT_WINDOW]) for x in ("off", "on"))
+    say = lambda n: f"{'пише' if n == 1 or n > 4 else 'пишуть'} ще {neigh(n)}"  # noqa: E731
+    lines = ([f"👥 Що немає {k[2]}, {say(n_off)} з вашої вулиці."] if n_off else []) + ([f"👥 Що {UT_BACK[k[0]]} є, {say(n_on)} з вашої вулиці."] if n_on else [])
+    lines = lines or ["👥 Інші сусіди з вашої вулиці поки про це не писали."]
+    api("sendMessage", chat_id=chat, text=head + "\n" + "\n".join(lines) + f"\n\n📞 {k[4]}",
+        reply_markup={"inline_keyboard": [[{"text": "Що робити", "callback_data": "hp_n_" + UT_CASE[k[0]]}]]})
+    bump(st, "utp")
+    return True
+
+
 def ut_reply(st, msg, tp):
     """The «💧 Вода, тепло, газ» topic: «Перекопська — немає води» is recorded and answered with the service to call."""
     if not tp.get("util") or msg.get("message_thread_id") != tp.get("util"):
         return False
     text = (msg.get("text") or "").strip()
     k = ut_kind(text) if text and len(text) <= 400 else None
-    if not k:
-        return False
-    on, off = bool(UT_ON.search(text)), bool(UT_OFF.search(text))
-    if "?" in text and not (on or off) or not (on or off):
+    uid, now, chat = (msg.get("from") or {}).get("id"), time.time(), msg["chat"]["id"]
+    gp, pk = st.setdefault("gpend", {}), f"{tp['util']}:{who(uid)}"
+    on, off, street = bool(UT_ON.search(text)), bool(UT_OFF.search(text)), ""
+    asked = gp.get(pk) or {}
+    if not k and now - asked.get("t", 0) < 15 * 60 and "?" not in text and len(text.split()) <= 6:
+        street = ut_street(text)                    # the bot asked for the street a moment ago: this is it
+        if street:
+            k, off, on = next(x for x in UT_KINDS if x[0] == asked["k"]), asked["off"], not asked["off"]
+    if not k or not (on or off):
         return False
     state = "on" if on and not off else "off"
-    street = ut_street(text)
-    uid, now, chat = (msg.get("from") or {}).get("id"), time.time(), msg["chat"]["id"]
+    street = street or ut_street(text)
+    gp.pop(pk, None)
     if not street:
+        for key_ in [x for x, v in gp.items() if now - v.get("t", 0) > 15 * 60]:
+            gp.pop(key_)
+        gp[pk] = {"t": int(now), "k": k[0], "off": state == "off"}
         api("sendMessage", chat_id=chat, message_thread_id=tp["util"], reply_parameters={"message_id": msg["message_id"]},
-            disable_notification=True, text=f"{k[1]} Щоб бот зміг порахувати сусідів, напишіть ще <b>вулицю</b> (без номера будинку): наприклад «Перекопська — немає {k[2]}».\n📞 {k[4]}")
+            disable_notification=True, text=f"{k[1]} Не бачу вулиці, яку знаю. Напишіть <b>вулицю</b> ще раз, без номера будинку, наприклад «Перекопська»: так порахуємо сусідів.\n📞 {k[4]}")
         return True
-    ut = st.setdefault("ut", {})
-    e = ut.setdefault(k[0], {}).setdefault(street, {"off": {}, "on": {}})
+    street, e = ut_entry(st, k, street)
     e[state][who(uid)] = int(now)
     e["on" if state == "off" else "off"].pop(who(uid), None)
     n = len([t for t in e["off"].values() if now - t < UT_WINDOW])
     if state == "off":
-        txt = f"{k[1]} Записав: <b>немає {k[2]}</b>" + (f" — з вашої вулиці вже повідомили {neigh(n)}" if n > 1 else "") + f".\n📞 {k[4]}"
+        txt = f"{k[1]} Записав: <b>на вашій вулиці немає {k[2]}</b>" + (f". Так уже написали {neigh(n)}" if n > 1 else "") + f".\n📞 {k[4]}"
     else:
-        back = {"hot": "гаряча вода", "water": "вода", "heat": "опалення", "gas": "газ"}[k[0]]
-        txt = f"✅ Записав: <b>{back} знову є</b>. Дякуємо, що сказали сусідам 💛"
+        back = UT_BACK[k[0]]
+        txt = f"✅ Записав: <b>на вашій вулиці {back} знову є</b>. Дякуємо, що сказали сусідам 💛"
     api("sendMessage", chat_id=chat, message_thread_id=tp["util"], reply_parameters={"message_id": msg["message_id"]}, disable_notification=True, text=txt)
     al = st.setdefault("ut_al", {})
     ak = f"{k[0]}|{street}"
