@@ -38,6 +38,7 @@ def paths():
             time.sleep(.3)
         sizes.append(n)
     print("== paths listed in each try:", sizes, "· wanted:", len(ids))
+    print("== id of «/»:", ids.get("/"))       # growth.GC_HOME
     return ids
 
 
