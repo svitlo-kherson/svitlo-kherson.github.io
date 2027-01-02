@@ -142,7 +142,7 @@ def report(st, now, fetch=None, page=None):
     return text, cur
 
 
-GC_HOME = 0                      # GoatCounter's id of the path «/»: never changes, so the incomplete list of paths is not asked (bot.GC_REP)
+GC_HOME = 134233361                      # GoatCounter's id of the path «/»: never changes, so the incomplete list of paths is not asked (bot.GC_REP)
 
 
 def by_day(now, fetch, days=30):
