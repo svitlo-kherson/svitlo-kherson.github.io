@@ -29,7 +29,7 @@ def check(what, ok, *more):
 
 for t in ("1.3 пропав", "4.3 Света -", "2.2 зник", "5.1 ---"):
     check("off", bot.light_state(t, True) == (True, False), t)
-for t in ("2.2 е", "4.3 єєєє", "5,2 світло далі..."):                 # the person says there is light; the bot answered «схоже на аварію»
+for t in ("2.2 е", "1,2 світло е.", "1.2 е світло", "світло вже е 1.2", "4.3 єєєє", "5,2 світло далі..."):                 # the person says there is light; the bot answered «схоже на аварію»
     check("on", bot.light_state(t, True) == (False, True), t)
 check("not on", bot.light_state("3.1 і далі", True) == (False, False))
 
