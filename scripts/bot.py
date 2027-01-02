@@ -1994,6 +1994,42 @@ def red_edit(send, name, mid, text, pic):
     return send("editMessageText", chat_id="@" + name, message_id=mid, text=text, disable_web_page_preview=True)
 
 
+def vb_city(st, news_, said, now, when=None):
+    """A short city news post → Viber (tall picture) and Facebook (wide), the same text under it (city_card.py; 02.01.2027). It has a queue
+    of its own, st["vb_city"]: an announcement or an accident never waits for it.
+    when — the time of the official post, it stands on the picture. False — the caller sends the text alone, as before."""
+    if (now.hour, now.minute) >= (21, 45):
+        return False
+    try:
+        import city_card
+        import viber
+        its = city_card.items(news_)
+        text = viber.plain(said)
+        full = None
+        if len(text) > 768:                                     # Viber takes no more under a picture: shorter texts there, the links stay
+            links_ = viber.plain(said.rsplit("\n\n", 1)[-1])
+            n = max(40, (740 - len(links_)) // len(news_) - 20)
+            full, text = text, viber.plain("\n\n".join("{} {}\n{}".format(*KIND.get(k, ("📢", "Місто")), _clean(t, n)) for k, t in news_)) + "\n\n" + links_
+        return bool(vb_pic_queue(st, city_card.render(its, when or now, tall=True), text, now.date(), now, prefix=f"misto-{now:%H%M}",
+                                 fallback_text=full, fb_png=city_card.render(its, when or now), slot="vb_city"))
+    except Exception as e:  # noqa: BLE001
+        print("bot: city picture failed", type(e).__name__)
+        return False
+
+
+def vb_city_pic(st, now=None, online=None):
+    """The city pictures that wait → Viber and Facebook once they are online; after 8 minutes the text alone."""
+    left = []
+    for pend in st.pop("vb_city", None) or []:
+        try:
+            if not _vb_out(st, pend, now or datetime.datetime.now(KYIV), online, 23):
+                left.append(pend)
+        except Exception as e:  # noqa: BLE001
+            print("bot: city picture not sent", type(e).__name__)
+    if left:
+        st["vb_city"] = left
+
+
 def vb_red(st, kind, text, now, subs_=()):
     """The same post in Viber (tall picture) and Facebook (wide). The text alone when another picture waits, or late in the evening
     (vb_pic posts nothing after 22:00); not online in 8 minutes → the text alone too."""
@@ -7287,8 +7323,9 @@ def vb_shape(png):
     return b.getvalue()
 
 
-def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallback_text=None, fb_png=None):
-    """Viber takes a picture only by a public link: save it into the repo (save.sh pushes img/vb), post it once it is online."""
+def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallback_text=None, fb_png=None, slot="vb_pic"):
+    """Viber takes a picture only by a public link: save it into the repo (save.sh pushes img/vb), post it once it is online.
+    slot "vb_city" — the separate queue of city news (a list, vb_city_pic)."""
     import viber
     if not ((viber.token() and viber.ON) or viber.facebook_enabled()):
         return
@@ -7305,13 +7342,17 @@ def vb_pic_queue(st, png, text, day, now, prefix="zavtra", fallback=True, fallba
     th = f"{VB_IMG}/{prefix}-{day.isoformat()}-mini.jpeg"
     (ROOT / f).write_bytes(to_jpeg(png, 1280, 85, 1000_000))
     (ROOT / th).write_bytes(to_jpeg(png, 400, 70, 100_000))
-    st["vb_pic"] = {"f": f, "th": th, "t": text, "since": int(now.timestamp()), "fb": fallback}
+    pend = {"f": f, "th": th, "t": text, "since": int(now.timestamp()), "fb": fallback}
     if fb_png:                                    # Facebook shows a wide picture whole (and cuts a tall one): its own copy
         ff = f"{VB_IMG}/{prefix}-{day.isoformat()}-fb.jpeg"
         (ROOT / ff).write_bytes(to_jpeg(fb_png, 1280, 85, 1000_000))
-        st["vb_pic"]["fbf"] = ff
+        pend["fbf"] = ff
     if fallback_text:
-        st["vb_pic"]["ft"] = fallback_text
+        pend["ft"] = fallback_text
+    if slot == "vb_city":
+        st.setdefault(slot, []).append(dict(pend, late=480))
+    else:
+        st[slot] = pend
     return True
 
 
@@ -7367,23 +7408,25 @@ def _online(url):
 def vb_pic(st, now=None, online=None):
     """The queued picture → Viber as soon as GitHub serves it; after 30 minutes (or at night) the text alone, so nothing is lost."""
     pend = st.get("vb_pic")
-    if not pend:
-        return
-    now = now or datetime.datetime.now(KYIV)
+    if pend and _vb_out(st, pend, now or datetime.datetime.now(KYIV), online):
+        st.pop("vb_pic", None)
+
+
+def _vb_out(st, pend, now, online=None, night=22):
+    """One waiting picture: True — done with it (posted, or its text alone), False — it waits on. night — the hour after which nothing is posted."""
     import viber
     url = RAW + pend["f"]
-    late = now.timestamp() - pend.get("since", 0) > pend.get("late", 1800) or now.hour >= 22
+    late = now.timestamp() - pend.get("since", 0) > pend.get("late", 1800) or now.hour >= night
     if (online or _online)(url):
         ok = viber.post_picture(st, url, pend["t"], thumb=RAW + pend["th"] if pend.get("th") else None,
                                 fb_url=RAW + pend["fbf"] if pend.get("fbf") else None)
         if not ok and pend.get("fb", True):
             # post_picture already tried Facebook independently; keep the fallback Viber-only to avoid a duplicate.
             vb(pend.get("ft") or pend["t"], st, mirror_fb=False)
-        st.pop("vb_pic", None)
-    elif late:
-        if now.hour < 22 and pend.get("fb", True):
-            vb(pend.get("ft") or pend["t"], st)
-        st.pop("vb_pic", None)
+        return True
+    if late and now.hour < night and pend.get("fb", True):
+        vb(pend.get("ft") or pend["t"], st)
+    return late
 
 
 # ---------- the picture of the day (scripts/card.py) sent as a photo ----------
@@ -9004,7 +9047,9 @@ def autopost(st, now=None):
         us = [u for u in dict.fromkeys(src) if u][:6]
         links_ = (f'<a href="{html.escape(us[0])}">джерело</a>' if len(us) == 1 else
                   " · ".join(f'<a href="{html.escape(u)}">джерело {i}</a>' for i, u in enumerate(us, 1)))
-        print("bot: city post", to_channel("\n\n".join(parts) + f"\n\n<i>{links_}</i>", silent=True).strip())
+        said = "\n\n".join(parts) + f"\n\n<i>{links_}</i>"
+        pic = vb_city(st, [(k, html.unescape(city_text(p))) for k, _, p, _ in plain], said, now, max(x[3] for x in plain))      # Viber and Facebook: with a picture
+        print("bot: city post", to_channel(said, silent=True, mirror=not pic).strip())
     try:
         citymenu.fresh(st, city, now)
     except Exception as e:  # noqa: BLE001
@@ -9784,7 +9829,7 @@ def wait(seconds):
             print("bot: support post failed", type(e).__name__)
         if time.time() - st.get("acc_t", 0) > 120:
             st["acc_t"] = int(time.time())
-            ups = run_jobs(st, (web_reports, accuracy.note, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, early_back, evening_summary, weekly_owner, growth.weekly, accuracy.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, ask.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
+            ups = run_jobs(st, (web_reports, accuracy.note, acc_followup, accidents, big_acc_channel, vb_ann, weekly_extra, city_rubric, sunday_post, pin_post, weather_post, vb_pic, vb_city_pic, early_back, evening_summary, weekly_owner, growth.weekly, accuracy.weekly, unknown_week, weekly_channel, tomorrow_channel, market_digest, newyear_post, xmas_post, holiday_post, water_post, ideas_hello, site_lessons, triage_misses, city_renames, lively.weekly_talk, lively.invite, citymenu.hello, city_week.run, city_week.chat_invite, columns.run, finds.run, ask.run, notices.tidy, ads.run, masters.tidy, masters.invite, admin_cmds.chat_reopen, admin_panel.due)) or ups
             prev = (AB_NOW.get("since"), AB_NOW.get("why"))
             try:
                 acc_bar(st)
