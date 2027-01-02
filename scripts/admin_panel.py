@@ -20,7 +20,7 @@ NOW = []                        # not empty while a post by the clock goes out: 
 CITY = {"weekly_extra", "city_rubric", "sunday_post", "pin_post", "weather_post", "weekly_channel", "market_digest", "newyear_post",
         "xmas_post", "holiday_post", "water_post", "ideas_hello", "new_topics_hello", "meet_hello", "daily_prompt", "chat_question", "weekly_personal",
         "monthly_thanks", "weekly_quiz", "jobs_digest", "remind_donate", "citymenu.daily", "citymenu.hello", "lively.weekly_talk", "lively.invite",
-        "city_week.run", "city_week.chat_invite", "columns.run", "finds.run", "ads.run", "masters.invite"}
+        "city_week.run", "city_week.chat_invite", "columns.run", "finds.run", "ask.run", "ads.run", "masters.invite"}
 MENU = [[("📥 Черга", "cherga"), ("🗓 План на тиждень", "plan")], [("🩺 Чи все працює", "stan"), ("📈 Цифри тижня", "stats")],
         [("👥 Відвідувачі сайту по днях", "rist")],
         [("⛔ Заблоковані", "bans"), ("📞 Змінити телефон", "telefon")], [("🔒 Чат", "chat"), ("🤔 Не зрозумів", "miss")], [("🗑 Видалити останній пост", "undo")],
@@ -85,6 +85,7 @@ def start_all(st, chat):
 # ---------- /plan ----------
 def week(st, now, days=7):
     """[(date, hour, job, what)] — what the jobs would post, by their own rules; what has already gone out is left out."""
+    import ask
     import bot
     import citymenu
     import city_week
@@ -131,6 +132,8 @@ def week(st, now, days=7):
             add(city_week.HOUR, city_week.HOUR + 1, "city_week.run", "🌇 Тиждень у Херсоні", (st.get("cw") or {}).get("d") == iso)
         if finds.ON and d >= finds.START and wd in finds.DAYS and not rubric.memory_day(d):
             add(finds.HOUR, finds.TILL, "finds.run", "🖼 Знахідка дня: тема в чаті", (st.get("fnd") or {}).get("d", "") >= iso)
+        if ask.ON and d == ask.day_of_week(d, now) and not ask.done(st, d):
+            add(ask.FROM, ask.TILL, "ask.run", "💛 Viber і Facebook: картинка з проханням про підтримку")
         if iso == city_week.CHAT_DAY:
             add(18, 21, "city_week.chat_invite", "📣 У чаті: запрошення в канал (18:30)", bool((st.get("cw") or {}).get("ci")))
         if wd == 6:
