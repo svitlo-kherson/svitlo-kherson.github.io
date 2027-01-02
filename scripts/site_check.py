@@ -303,6 +303,42 @@ def same_words_check(pw, url):
     b.close()
 
 
+PLATE = {"аварія": None, "коротко": (["4.1", "4.2", "4.3", "1.1"], [], []), "довго": (["1.1", "1.2", "1.3", "2.1", "2.2", "2.3", "3.1", "3.2", "4.1", "4.3", "5.2"], [], ["6.3"]),
+         "найдовше": ([f"{q}.{s}" for q in range(1, 7) for s in (1, 2)], [f"{q}.3" for q in range(1, 7)], []), "невідомо": ([], ["4.1", "1.1"], []), "усі є": ([], [], [])}
+
+
+def plate_check(pw, url):
+    """02.01, the owner: the plate about the light must never push or cover the address field, also in an accident, with long lists, with the large font."""
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc)
+    acc = {"why": "official", "at": "20:10", "at_date": f"{now:%Y-%m-%d}", "until": (now + dt.timedelta(hours=1)).isoformat(), "subs": []}
+    b = pw.chromium.launch()
+    wrong = []
+    for w, h in ((384, 777), (360, 640), (1366, 768)):
+        for big in ("", "1"):
+            for name, sets in PLATE.items():
+                c = b.new_context(viewport={"width": w, "height": h})
+                c.add_init_script(f"if('{big}')localStorage.setItem('gpv-big','1')")
+                pg = c.new_page()
+                pg.route(url, lambda r: r.fulfill(body=r.fetch().text().replace("window.drawAllX=()=>drawAll();", "window.drawAllX=()=>drawAll();window.oneLine=oneLine;"), content_type="text/html"))
+                state = None if sets else acc
+                pg.route("**/reports.json*", lambda r, _q, a=state: r.fulfill(json=dict(r.fetch().json(), acc=a)))
+                pg.goto(url, wait_until="load")
+                pg.wait_for_function("window.oneLine&&document.querySelector('#one>*,#accb .accb')")
+                pg.wait_for_timeout(500)
+                r = pg.evaluate("""s=>{const A={};for(let q=1;q<7;q++)for(let k=1;k<4;k++){const i=q+'.'+k,[off,unk,no]=s||[[],[],[]];
+                    A[i]=off.includes(i)?{l:'off',c:'off',h:'Світла немає',s:'Увімкнуть <b>о 21:00</b>'}:unk.includes(i)?{l:'unk',c:'un',h:'Точно невідомо',s:''}:no.includes(i)?{l:'no',c:'un',h:'Сусіди пишуть: світла немає',s:''}:{l:'on',c:'on',h:'Світло є',s:''}}
+                  if(s)oneLine(A,false);
+                  const R=q=>document.querySelector(q).getBoundingClientRect(),t=document.querySelector(s?'#one>*':'#accb'),f=R('#st'),g=R('#fw .go');
+                  const cut=[...document.querySelectorAll('#one b,#one span,#one small')].some(e=>e.offsetHeight&&e.scrollWidth>e.parentElement.clientWidth+1);
+                  return {shown:!!(t&&t.offsetHeight),over:!!t&&t.getBoundingClientRect().bottom>f.top,field:Math.round(f.bottom),button:Math.round(g.bottom),cut,wide:document.documentElement.scrollWidth-innerWidth}}""", sets)
+                if not r["shown"] or r["over"] or r["field"] > h or r["button"] > h or r["cut"] or r["wide"] > 0:
+                    wrong.append(f"{w}×{h}{', великий шрифт' if big else ''}, {name}: {r}")
+                c.close()
+    b.close()
+    (bad if wrong else ok)("плашка про світло: поле адреси й кнопка на першому екрані, нічого не наїхало" + (": " + "; ".join(wrong) if wrong else ""))
+
+
 def support_check(pw, url):
     """01.01, the owner's phone (384 × 777): «Підтримати» whole on the first screen in both fonts, also under an answer of three lines; the city in the header is not cut."""
     b = pw.chromium.launch()
@@ -313,7 +349,7 @@ def support_check(pw, url):
         pg = c.new_page()
         pg.goto(url, wait_until="load")
         pg.wait_for_timeout(1000)
-        y = pg.evaluate("""(()=>{const o=document.getElementById('one');if(o.offsetHeight)o.innerHTML='<div class="one off city"><b>Зараз без світла черги 1, 2 і підчерги 3.1, 3.2, 4.1, 4.3, 5.2</b><span>Увімкнуть <b>о 21:00</b></span><small>Сусіди пишуть, що немає і в 6.3</small></div>';
+        y = pg.evaluate("""(()=>{const o=document.getElementById('one');if(o.offsetHeight)o.innerHTML='<div class="ohs city"><div class="one off"><b>Немає</b><span>черги 1, 2, 3.1, 3.2, 4.1, 4.3, 5.2</span><small>Увімкнуть <b>о 21:00</b></small></div><div class="one on"><b>Світло поки є</b><span>в інших чергах</span></div><p>Сусіди пишуть, що немає і в 6.3</p></div>';
           return document.querySelector('.supw').getBoundingClientRect().bottom})()""")
         for _ in range(2):                                        # opened twice: the same 16 sections, none of them twice
             pg.click(".tmm>summary")
@@ -1039,7 +1075,7 @@ def computer_check(pw, url):
 
 
 CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
-          computer_check, clock_check, midnight_check, same_words_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
+          computer_check, clock_check, midnight_check, same_words_check, plate_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
           spelling_check, village_check, look_alike_check, russian_check, suggest_check, tools_check, lessons_check, gps_check, panel_check)
 
 
