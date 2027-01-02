@@ -962,7 +962,8 @@ def best_name(words, hits, fem=False):
         d = sum(min(min(lev(w, t), lev(w, t[:len(w)])) for t in tk) for w in words)
         return d + (2 if fem and tk[-1].endswith("и") else 0)     # «на Партизанській»: feminine, not «Партизанський провулок»
     ranked = sorted((dist(v[0]), v[1]) for v in pool.values())
-    if len(ranked) > 1 and ranked[0][0] == ranked[1][0] and ranked[0][1] != ranked[1][1]:
+    same = lambda nm: sorted(ns_of(nm).split(" "))  # noqa: E731
+    if len(ranked) > 1 and ranked[0][0] == ranked[1][0] and same(ranked[0][1]) != same(ranked[1][1]):      # «Гордієнка Костя» and «Костя Гордієнка» are one street
         return None
     return ranked[0][1]
 
