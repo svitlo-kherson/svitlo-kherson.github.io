@@ -8508,6 +8508,20 @@ def ab_neighbours(st, now):
     return sorted(out, key=lambda x: -x[1])
 
 
+def still_dark(st, now):
+    """An official accident older than AB_OFFICIAL is not over: in the last hour neighbours of 3+ підчерги in 2+ черги write «немає»
+    (2+ people each, more than twice as many as «є», light due now), and fewer підчерги say that the light is back."""
+    t, dark = now.timestamp(), []
+    for sub in subs():
+        k = sched_now(sub, now)
+        if k[0] != "on" or near_off(k, now) or ended_recently(sub, now):
+            continue
+        off, on = off_since(st, sub, now), live_users(st, sub, t)[1]
+        if len(off) >= 2 and len(off) > 2 * len(on):
+            dark.append(sub)
+    return len(dark) >= 3 and len({x.split(".")[0] for x in dark}) >= AB_QUEUES and len(dark) > len(ab_on_subs(st, now))
+
+
 def ab_on_subs(st, now):
     """Підчерги, де щонайменше 2 сусіди пишуть, що світло є (і таких більше, ніж «немає»)."""
     t = now.timestamp()
@@ -8570,6 +8584,12 @@ def acc_bar(st, now=None, nj=None):
                 except (TypeError, ValueError, OSError):
                     hold_date = now.date().isoformat()
             off = (b["hold_at"], "", hold_date)    # the long official post scrolled out of news.json — it still holds
+    if not off and b.get("since") and b.get("ofc") and not AB_BACK[0]:
+        # 02.01.2027, the owner: «держать, пока пишут немає». The official post is 3 h old, nobody said the light is back, people still have none
+        try:
+            off = tuple(b["ofc"]) if still_dark(st, now) else None
+        except Exception as e:  # noqa: BLE001
+            print("bot: acc bar still dark failed", e)
     if TRUTH:
         nb = []                               # neighbours alone: never «аварійні відключення в Херсоні»
         if not off and b.get("since"):
@@ -8594,7 +8614,7 @@ def acc_bar(st, now=None, nj=None):
         AB_NOW = {}
         return None
     if off:
-        b["last_off"] = off[0]
+        b["last_off"], b["ofc"] = off[0], list(off)
     r = {"why": "official" if off else "neighbours", "since": datetime.datetime.fromtimestamp(b["since"], KYIV).strftime("%H:%M"),
          "subs": [s_ for s_, _ in nb][:8], "until": (now + datetime.timedelta(minutes=30)).isoformat(timespec="minutes")}
     if off:
