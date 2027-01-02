@@ -330,4 +330,4 @@ def old_kherson(key, chat):
 
 def live(key):
     """The living picture at the very bottom, its own for each page (scripts/live_scenes.js); without JavaScript there is nothing"""
-    return f'<p class="fsay" id="fsay" aria-live="polite"></p><div class="fsc" id="fsc" data-s="{key}" aria-hidden="true"></div><script src="city-live.js" defer></script>'
+    return f'<p class="fsay" id="fsay" aria-live="polite"></p><div class="fsc" id="fsc" data-s="{key}" aria-hidden="true"></div><script src="city-live.js" defer></script><script src="site.js" defer></script>'

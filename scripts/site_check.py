@@ -55,6 +55,15 @@ def serve():
         def log_message(self, *a):
             pass
 
+        def do_GET(self):
+            if self.path.split("?")[0] == "/site.json":      # what the owner has hidden in /admin is not a fault of the site (panel_check gives its own)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b"{}")
+                return
+            super().do_GET()
+
     srv = Server(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return f"http://127.0.0.1:{srv.server_address[1]}/"
@@ -978,6 +987,49 @@ def gps_check(pw, url):
     (ok if not wrong else bad)("GPS: неточне місце, село, місце за містом" + (" · не так: " + "; ".join(wrong)[:1500] if wrong else ""))
 
 
+def panel_check(pw, url):
+    """«Оголошення на сайті» and «Розділи сайту» of the bot's /admin: site.json → the main page and the menus (site.js)."""
+    b, wrong = pw.chromium.launch(), []
+    import sitectl
+    keys = list(sitectl.NAMES)
+    for w in (390, 1280):
+        pg = b.new_page(viewport={"width": w, "height": 850})
+        state = {"note": {"t": "<b>Тест</b> https://svitlo-kherson.github.io/voda.html, (0552) 48-06-20", "until": None}, "hide": ["retsepty", "wish", "quiz"]}
+        pg.on("pageerror", lambda e: wrong.append(f"{w}: помилка {e}"))
+        pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith(url) else r.continue_())
+        pg.route("**/site.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(state)))
+        seen = lambda: pg.evaluate("""()=>{const v=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length).length,n=document.querySelector('#sitew p');document.documentElement.classList.add('x');
+          const m=document.getElementById('mstm');if(m&&m.offsetHeight&&m.getAttribute('aria-expanded')==='false')m.click();
+          return{note:n?n.textContent:'',links:n?n.querySelectorAll('a').length:0,bold:n?n.querySelectorAll('b').length:0,under:n?n.getBoundingClientRect().top>document.getElementById('fw').getBoundingClientRect().bottom-1:null,
+           food:v('a.k-retsepty,details.k-retsepty,.tdy a[href*=retsepty]'),wish:v('#wishw'),quiz:v('#tdq'),rows:v('#mstr>*'),all:v('.allp>div>a'),wide:document.documentElement.scrollWidth>innerWidth,
+           always:[v('#st'),v('#nowc'),v('details.k-svitlo'),v('details.k-telefony')].every(x=>x)}}""")  # noqa: E731
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(900)
+        r = seen()
+        if r["note"] != "<b>Тест</b> svitlo-kherson.github.io/voda.html, (0552) 48-06-20" or r["links"] != 2 or r["bold"] or not r["under"]:
+            wrong.append(f"{w}: оголошення {r}")
+        if r["food"] or r["wish"] or r["quiz"] or r["wide"] or not r["always"] or r["all"] != 15:
+            wrong.append(f"{w}: сховане {r}")
+        state.update(note={"t": "старе", "until": "2026-01-01T10:00+02:00"}, hide=keys)      # all that can be hidden; the announcement is over
+        pg.reload(wait_until="load")
+        pg.wait_for_timeout(900)
+        r = seen()
+        if r["note"] or r["all"] != 3 or not r["always"] or r["wide"] or pg.evaluate("[...document.querySelectorAll('#strip,.tdy')].some(e=>e.getClientRects().length)"):
+            wrong.append(f"{w}: сховано все {r}")
+        pg.goto(url + "haz.html", wait_until="load")
+        pg.wait_for_timeout(500)
+        n = pg.evaluate("[...document.querySelectorAll('nav.city>a')].filter(e=>e.offsetHeight).length")
+        state.update(hide=[])
+        pg.goto(url, wait_until="load")
+        pg.wait_for_timeout(900)
+        r = seen()
+        if n != 3 or not r["food"] or r["all"] != 16:
+            wrong.append(f"{w}: меню сторінок {n}, повернуто {r}")
+        pg.close()
+    b.close()
+    (ok if not wrong else bad)("оголошення й сховані розділи з /admin" + (" · не так: " + "; ".join(wrong)[:1500] if wrong else ""))
+
+
 def phone_check(pw, url):
     check(pw, url, "телефон", **pw.devices["Pixel 5"])
 
@@ -988,7 +1040,7 @@ def computer_check(pw, url):
 
 CHECKS = (typo1_check, typo2_check, typo3_check, phone_check,      # the longest first
           computer_check, clock_check, midnight_check, same_words_check, support_check, dock_check, tiles_check, photos_check, rates_check, sticky_check, sky_check, overflow_check, alert_check,
-          spelling_check, village_check, look_alike_check, russian_check, suggest_check, tools_check, lessons_check, gps_check)
+          spelling_check, village_check, look_alike_check, russian_check, suggest_check, tools_check, lessons_check, gps_check, panel_check)
 
 
 def run_one(name, url):
