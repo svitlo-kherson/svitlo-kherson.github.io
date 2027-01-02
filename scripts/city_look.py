@@ -282,7 +282,9 @@ header h1{margin-top:2px}.tmm{margin:0}@media(max-width:699px){header>.hsky :is(
 """
 CSS += PORTAL_CSS
 # 01.01, 21:55, the owner: «все отцентрированы чтобы были»: icon above the word, both in the middle of the tile, at the bottom and in the menu (index.html: the same rules)
-TILE = """html body :is(nav.city,.tmp>div) a{flex-direction:column!important;justify-content:center;gap:4px!important;text-align:center;padding:7px 4px!important}html body nav.city a{min-height:78px!important}html body .tmp>div a{min-height:66px;gap:2px!important;padding-block:5px!important;font-size:16px}html body .tmp>div{gap:7px}html body nav.city i{width:42px;height:42px}html body .tmp>div a>i{width:34px;height:34px}
+TILE = """/* 02.01: some phones paint selected text dark grey: always white on blue */
+::selection{background:#1f5fc4;color:#fff}
+html body :is(nav.city,.tmp>div) a{flex-direction:column!important;justify-content:center;gap:4px!important;text-align:center;padding:7px 4px!important}html body nav.city a{min-height:78px!important}html body .tmp>div a{min-height:66px;gap:2px!important;padding-block:5px!important;font-size:16px}html body .tmp>div{gap:7px}html body nav.city i{width:42px;height:42px}html body .tmp>div a>i{width:34px;height:34px}
 html.big body .tmp>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}html.big body .tmp>div a{min-height:57px;font-size:15px;gap:1px!important;padding-block:3px!important}html.big body .tmp>div a>i{width:31px;height:31px}html.big body .tmp{padding-block:8px}
 @media(min-width:1100px){html body .tmp>div,html.big body .tmp>div{grid-template-columns:repeat(4,minmax(0,1fr))}html body .tmp>div a{min-height:78px;font-size:17px}html body .tmp>div a>i{width:42px;height:42px}}
 """
