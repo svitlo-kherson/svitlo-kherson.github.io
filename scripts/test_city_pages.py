@@ -89,12 +89,18 @@ for x in (tr(("09:56", STAND), ("11:00", "Рух тролейбусів відн
     assert 'class="r t off"' not in x
 # «Відновлено на 9-му та 12-му»: the others stay grey, «4 одиниці» is not route 4
 b = c.build(dict(NJ, transport=dict(TR, trol=["4", "9", "11", "12"]), city=[dict(u[0], at="13:33", text="Відновлено рух тролейбусів на 9-му та 12-му маршрутах. В роботі 4 одиниці.")]), T)["transport"]
-assert re.findall(r'class="r t( off)?" data-r="t(\d+)"', b) == [(" off", "4"), ("", "9"), (" off", "11"), ("", "12")] and "їздять №9, №12" in b
+assert re.findall(r'class="r t( off)?" data-r="t(\d+)"', b) == [(" off", "4"), ("", "9"), (" off", "11"), ("", "12")] and "їздять №9 і №12" in b
 # two posts of one minute (31.12, 13:33): «UPD: відновлено» is the last word, not the repost «призупинено» from the other channel
 two = [dict(u[0], id=87043, at="13:33", text="UPD: 🚎 Відновлено рух тролейбусів на 9-му та 12-му маршрутах."), dict(u[0], id=10009025, at="13:33", text=STAND + " Стежте за…")]
 for xs in (two, two[::-1]):
     b = c.build(dict(NJ, transport=dict(TR, trol=["4", "9", "11", "12"]), city=sorted(xs, key=news.city_order)), T)["transport"]
-    assert "їздять №9, №12" in b and "<p>Відновлено рух тролейбусів" in b and "<p>Тимчасово призупинено" not in b and "Рух призупинено, повідомлення" not in b
+    assert "їздять №9 і №12" in b and "<p>Відновлено рух тролейбусів" in b and "<p>Тимчасово призупинено" not in b and "Рух призупинено, повідомлення" not in b
+# 2.01.2027: «призупинено на 11-му маршруті» made all three grey; only the named one stands, and with its return all go
+L3, S11 = dict(TR, trol=["9", "11", "12"], at="08:00"), "🚎 До уваги херсонців!\n\nНаразі тимчасово призупинено рух електротранспорту на 11-му маршруті.\n\nПлануйте свої пересування містом."
+t3 = lambda *x: c.build(dict(NJ, transport=L3, city=[dict(u[0], at=a, text=b) for a, b in x]), T)["transport"]  # noqa: E731
+grey = lambda p: re.findall(r'class="r t off" data-r="t(\d+)"', p)  # noqa: E731
+b = t3(("12:52", S11)); assert grey(b) == ["11"] and "№11 не їздить, повідомлення ХМВА" in b and "Рух призупинено, повідомлення" not in b
+assert grey(t3(("12:52", S11), ("14:00", "UPD: Відновлено рух на 11-му маршруті. 🚎"))) == []
 assert "Стежте" not in tr(("09:56", STAND + " Стежте за…"))
 kinds = {"водій автотранспортних засобів": "drive", "eлектромонтер": "tech", "лікар ветеринарної медицини": "med", "інспектор відділу лікувально-профілактичної допомоги": "office", "швачка": "make", "рятувальник": "help", "астроном": "other"}
 assert {k: c.job_kind(k) for k in kinds} == kinds and [c.pay_max({"pay": x}) for x in ("28 000 – 32 000 грн", "15642 -31284 грн", "", "22 000 грн + надбавки")] == [32000, 31284, 0, 22000]

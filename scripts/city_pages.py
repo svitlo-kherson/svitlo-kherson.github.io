@@ -23,6 +23,7 @@ import homehelp  # noqa: E402
 import misto  # noqa: E402
 import seo_day  # noqa: E402
 import mova  # noqa: E402
+import news  # noqa: E402
 import play  # noqa: E402
 import phonefix  # noqa: E402
 import recipes  # noqa: E402
@@ -69,11 +70,11 @@ JS_OF = {
     "voda": homehelp.JS + """(function(){var p=2,d=3,B='<svg viewBox="0 0 30 58"><path d="M11 9h8v5c5 2 8 5 8 10v28a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V24c0-5 3-8 8-10z" fill="#4aa3e8" fill-opacity=".55" stroke="#4aa3e8" stroke-width="2"/><path d="M4 28h22v23a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d8fe0"/><rect x="9" y="3" width="12" height="6" rx="2" fill="#1f6fb8"/></svg>',$=function(i){return document.getElementById(i)},w=function(n,a,b,c){var x=n%100,y=n%10;return x>10&&x<20?c:y==1?a:y>1&&y<5?b:c};
 function r(){var l=p*d*3,n=Math.ceil(l/6);$('wp').textContent=p;$('wd').textContent=d;$('wl').textContent=l+' '+w(l,'літр','літри','літрів');$('wn').textContent=n+' '+w(n,'бутель','бутлі','бутлів')+' по 6 літрів';$('wb').innerHTML=B.repeat(Math.min(n,14))+(n>14?'<span class="t">і ще '+(n-14)+'</span>':'')}
 $('calc').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var k=+b.dataset.n;if(b.dataset.k=='p')p=Math.max(1,Math.min(8,p+k));else d=Math.max(1,Math.min(7,d+k));r()});r()})();""",
-    "transport": """(function(){var K='gpv-route',m=document.getElementById('mine'),D=m.dataset,bs=[].slice.call(document.querySelectorAll('.r')),F=function(){return D.back&&bs.some(function(b){return b.dataset.r==v&&b.classList.contains('off')})},nm=function(v){return(v[0]=='t'?'Тролейбус':'Автобус')+' №'+v.slice(1)},v='';
+    "transport": """(function(){var K='gpv-route',m=document.getElementById('mine'),D=m.dataset,O=JSON.parse(D.off||'{}'),S=function(){return v[0]=='t'&&O[v.slice(1)]},bs=[].slice.call(document.querySelectorAll('.r')),F=function(){return D.back&&bs.some(function(b){return b.dataset.r==v&&b.classList.contains('off')})},nm=function(v){return(v[0]=='t'?'Тролейбус':'Автобус')+' №'+v.slice(1)},v='';
 try{v=localStorage.getItem(K)||''}catch(e){}if(!/^[bt]\\d{1,3}[а-яіa-z]?$/i.test(v))v='';
 function r(p){var on=bs.some(function(b){var t=b.dataset.r==v;b.setAttribute('aria-pressed',t);return t})||bs.some(function(b){return b.dataset.r==v}),h=document.createElement('b'),s=document.createElement('div');bs.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.r==v)});m.textContent='';
-if(!v){h.textContent='Натисніть свій маршрут';s.textContent='Запам’ятаємо його й покажемо відповідь одразу.'}else{h.textContent='⭐ '+nm(v)+': '+(!on?'немає у списку':v[0]=='t'&&D.stop?'рух призупинено':F()?'ще не повідомляли, що їздить':'є у списку');
-s.textContent=!on?'У повідомленні ХМВА за '+D.day+' його немає.':v[0]=='t'&&D.stop?'Повідомлення ХМВА о '+D.stop+'. Їдьте автобусом.':F()?'Повідомлення ХМВА о '+D.back+'.':'За повідомленням ХМВА на '+D.day+'.'}
+if(!v){h.textContent='Натисніть свій маршрут';s.textContent='Запам’ятаємо його й покажемо відповідь одразу.'}else{h.textContent='⭐ '+nm(v)+': '+(!on?'немає у списку':S()?'рух призупинено':F()?'ще не повідомляли, що їздить':'є у списку');
+s.textContent=!on?'У повідомленні ХМВА за '+D.day+' його немає.':S()?'Повідомлення ХМВА о '+S()+'. Їдьте автобусом.':F()?'Повідомлення ХМВА о '+D.back+'.':'За повідомленням ХМВА на '+D.day+'.'}
 m.append(h,s);if(v){var c=document.createElement('button');c.type='button';c.textContent='Забути маршрут';c.onclick=function(){v='';try{localStorage.removeItem(K)}catch(e){}r()};m.append(c)}
 if(p){m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}}
 bs.forEach(function(b){b.onclick=function(){v=b.dataset.r;try{localStorage.setItem(K,v)}catch(e){}r(1)}});r()})();""",
@@ -194,52 +195,34 @@ def voda(nj, today, ph):
 """ + homehelp.sources(homehelp.WATER_SRC) + (("<h2>Опалення</h2><p>Остання офіційна новина.</p>" + post_card(heat, "Новина про тепло")) if heat else "")
 
 
-def trol_stop(nj, today):
-    """The time of today's last word about the trolleybuses, if it says that they stand; "" if they go or nothing was said."""
-    ps = [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today and re.search(r"тролейбус|електротранспорт|🚎", p.get("text") or "", re.I)]
-    if not ps:
-        return ""
-    p = max(reversed(ps), key=lambda p: p.get("at") or "")      # one minute: the last in the list is the newest (news.city_order)
-    t = nj.get("transport") or {}
-    if t.get("d") == today and (t.get("at") or "") > (p.get("at") or ""):
-        return ""
-    x = p["text"].lower()
-    return (p.get("at") or "") if re.search(r"призупин|зупинен|не курсу", x) and not re.search(r"відновлено|відновив|відновили|частково|(?<!не )курсують", x) else ""
-
-
-def trol_back(nj, today):
-    """(time, routes) when today's last word about the trolleybuses says that only some routes go again; else ("", [])."""
-    ps = [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today and re.search(r"тролейбус|електротранспорт|🚎", p.get("text") or "", re.I)]
-    p, t = max(reversed(ps), key=lambda p: p.get("at") or "", default=None), nj.get("transport") or {}
-    if not p or (t.get("d") == today and (t.get("at") or "") > (p.get("at") or "")) or not re.search(r"відновлено|відновив|відновили", p["text"], re.I):
-        return "", []
-    said = set(re.findall(r"\d{1,3}", re.sub(r"\d{1,2}:\d{2}|\d+\s*(?:одиниц|тролейбус|машин|вагон)\w*", " ", p["text"], flags=re.I)))      # «4 одиниці» is not route 4
-    on = [x for x in t.get("trol") or [] if x in said]
-    return (p.get("at") or "", on) if 0 < len(on) < len(t.get("trol") or []) else ("", [])
-
-
 def transport(nj, today, ph):
     t, ups = nj.get("transport") or {}, [p for p in nj.get("city") or [] if p.get("kind") == "transport" and p.get("d") == today]
     ups = sorted((p for p in ups if t.get("d") != today or (p.get("at") or "") > (t.get("at") or "")), key=lambda p: p.get("at") or "")
     out = ""
     if ups:
         out += post_card(ups[-1], "Зміни в русі сьогодні" if len(ups) == 1 else "Остання зміна в русі")
-    if t.get("d") and (t.get("bus") or t.get("trol")):
+    tr = news.trol_state(nj, today)
+    trol = sorted([*(t.get("trol") or []), *(tr.get("add") or [])], key=lambda x: int(re.match(r"\d+", x)[0]))
+    if t.get("d") and (t.get("bus") or trol):
         now_ = t["d"] == today
-        stop = trol_stop(nj, today) if now_ else ""
-        back, on = trol_back(nj, today) if now_ else ("", [])
-        no = lambda k, x: k == "t" and (stop or back and x not in on)  # noqa: E731
+        off, wait = tr.get("off") or {}, tr.get("wait") or []
+        nos = lambda xs: re.sub(r", (?=[^,]*$)", " і ", ", ".join("№" + E(x) for x in xs))  # noqa: E731
+        no = lambda k, x: k == "t" and (x in off or x in wait)  # noqa: E731
+        warn = "".join(f'<p class="warn">{w}, повідомлення ХМВА {mova.ob("о " + E(at))}</p>' for w, at in
+                       ([("Рух призупинено", max(off.values()))] if off and len(off) == len(trol) else
+                        [(f"{nos([x for x in off if off[x] == at])} не {'їздить' if list(off.values()).count(at) == 1 else 'їздять'}", at) for at in sorted(set(off.values()))]))
+        quiet = f'<p class="when">{mova.ob("О " + E(tr["at"]))} повідомили, що їздять {nos([x for x in trol if x not in off and x not in wait])}. Про {nos(wait)} ще не повідомляли.</p>' if wait else ""
         nums = lambda xs, k: '<div class="rs">' + "".join(f'<button type="button" class="r {k}{" off" if no(k, x) else ""}" data-r="{k}{E(x)}" aria-label="{"Тролейбус" if k == "t" else "Автобус"} {E(x)}">{E(x)}</button>' for x in xs) + "</div>"  # noqa: E731
         head = f"Маршрути на {day(t['d'])}" if now_ else f"Маршрути за {day(t['d'])}"
         st = "".join(f"<div><b>{t[n]}</b>{w}</div>" for n, w in (("nb", mova.plural(t.get("nb") or 0, "автобус", "автобуси", "автобусів")), ("nt", mova.plural(t.get("nt") or 0, "тролейбус", "тролейбуси", "тролейбусів"))) if t.get(n))
         out += f'<article class="lead"><b class="big">{head}</b>' + ("" if now_ else "<p>Сьогоднішні з’являться тут, щойно їх оголосить ХМВА, зазвичай близько 8:30.</p>")
         out += (f'<div class="st2">{st}</div>' if st else "") + (f"<p>❗ {E(t['note'])}</p>" if t.get("note") else "")
         out += f'<p class="when">ХМВА, {day(t["d"])} {mova.ob("о " + E(t.get("at") or ""))} · <a href="{E(t.get("url") or "")}" target="_blank" rel="noopener">у Telegram</a></p></article>'
-        out += f'<div id="mine" data-js data-day="{day(t["d"])}" data-stop="{E(stop)}" data-back="{E(back)}" aria-live="polite" hidden></div><article>'
+        out += f'<div id="mine" data-js data-day="{day(t["d"])}" data-off="{E(json.dumps(off))}" data-back="{E(tr["at"]) if wait else ""}" aria-live="polite" hidden></div><article>'
         if t.get("bus"):
             out += "<h3>🚌 Автобуси</h3>" + nums(t["bus"], "b")
-        if t.get("trol"):
-            out += "<h3>🚎 Тролейбуси</h3>" + (f'<p class="warn">Рух призупинено, повідомлення ХМВА {mova.ob("о " + E(stop))}</p>' if stop else "") + nums(t["trol"], "t") + (f'<p class="when">{mova.ob("О " + E(back))} повідомили, що їздять {", ".join("№" + E(x) for x in on)}. Про інші ще не повідомляли.</p>' if back else "")
+        if trol:
+            out += "<h3>🚎 Тролейбуси</h3>" + warn + nums(trol, "t") + quiet
         out += "</article>"
     else:
         out += '<article class="lead"><b class="big">Маршрути з’являться зранку</b><p>ХМВА оголошує їх щодня, зазвичай близько 8:30.</p></article>'

@@ -500,6 +500,77 @@ def city_order(p, today=""):
     return (p.get("d") or today, p.get("at") or "", bool(re.match(r"\W*UPD\b", p.get("text") or "", re.I)), -(p["id"] // 10_000_000), p["id"])
 
 
+TROL = ("4", "9", "11", "12")       # the trolleybus routes of the city
+TROL_RE = re.compile(r"тролейбус|електротранспорт|🚎", re.I)
+TROL_STOP = re.compile(r"призупин|зупинен|припин|не\s+(?:курсу|працю|здійсню|рухат|їзд)", re.I)
+TROL_DONE = re.compile(r"віднов(?!лення)|запрац|запущен|запустил", re.I)
+TROL_GO = re.compile(r"працю|курсу|здійсню|рухат|їзд|[ву]\s+роботі", re.I)
+
+
+def trol_said(text, trol):
+    """What one post says: {"all": "stop" | "go" | "", "stop": {routes}, "go": {routes}, "done": it is about the movement restored}.
+    Sentence by sentence: «призупинено рух на 11-му маршруті» is about route 11 only, and about the others nothing was said."""
+    t = re.sub(r"\d{1,2}:\d{2}", " ", " ".join((text or "").split()))
+    t = re.sub(r"(?<=\d)\s*[-–—]\s*\d+", " ", t)                       # «9 - 2»: two trolleybuses on route 9
+    t = re.sub(r"\bза\s+\d+\s+маршрут|\d+\s*(?:одиниц|тролейбус|машин|вагон|годин|хв|січ|лют|берез|квіт|трав|черв|лип|серп|верес|жовт|листоп|груд)\w*", " ", t, flags=re.I)
+    out = {"all": "", "stop": set(), "go": set(), "done": False}
+    for s in re.split(r"[.!?;]+(?=\s|$)", t):
+        parts = s.split(",") if TROL_STOP.search(s) and (TROL_DONE.search(s) or TROL_GO.search(TROL_STOP.sub(" ", s))) else [s]
+        for x in parts:
+            if re.search(r"повідомимо|буде\s+віднов|плану[юєв]|очіку", x, re.I) or re.search(r"автобус", x, re.I) and not TROL_RE.search(x):
+                continue
+            nums = {n for n in re.findall(r"(?<!\d)\d{1,2}(?!\d)", x) if n in TROL or n in trol}
+            stop, done = bool(TROL_STOP.search(x)), bool(TROL_DONE.search(x))
+            if stop:
+                if re.search(r"(?<!\w)(?:о?крім|за винятком)(?!\w)", x, re.I) and nums:
+                    nums = set(trol) - nums
+                if nums:
+                    out["stop"] |= nums
+                elif not re.search(r"частково|маршрут\w*\s*№?\s*\d", x, re.I):
+                    out["all"] = "stop"
+            elif nums and (done or TROL_GO.search(x)):
+                out["go"] |= nums
+                out["done"] |= done
+            elif done and not re.search(r"частково|поступово|електропостач|світл", x, re.I):
+                out["all"], out["done"] = "go", True
+            elif done:
+                out["done"] = True
+    return out
+
+
+def trol_state(nj, today):
+    """The trolleybuses after all of today's posts that are newer than the morning list, in their order:
+    {"at": the last word, "off": {route: the time when it was said that it stands}, "wait": [routes of which nobody said yet that they go again],
+     "add": [routes that started after the list]}. {} when nothing was said. Used by transport.html and, through news.json, by the main page."""
+    t = (nj or {}).get("transport") or {}
+    t = t if t.get("d") == today else {}
+    trol, off, whole, wait, add, at = list(t.get("trol") or []), {}, set(), set(), set(), ""
+    ps = [p for p in (nj or {}).get("city") or [] if p.get("kind") == "transport" and p.get("d") == today and (p.get("at") or "") > (t.get("at") or "") and TROL_RE.search(p.get("text") or "")]
+    for p in sorted(ps, key=lambda p: p.get("at") or ""):               # one minute: the order of the list (city_order)
+        s, when = trol_said(p["text"], trol), p.get("at") or ""
+        if not (s["all"] or s["stop"] or s["go"]):
+            continue
+        at, every = when, set(trol) | add
+        if s["all"] == "stop":
+            off, whole, wait = {x: when for x in every}, set(every), set()
+        if s["all"] == "go" and not s["go"]:
+            off, whole, wait = {}, set(), set()
+        go, stop = s["go"] - s["stop"], s["stop"]
+        add |= go - set(trol)
+        if s["all"] != "stop" and not stop and (len(go) > 1 or s["done"]) and go:              # «відновлено на 9-му та 12-му», «працюють 9 і 12»: the others are not named
+            wait |= {x for x in every - go if x in whole} if off or wait else every - go
+        for x in go | wait:
+            off.pop(x, None)
+        wait -= go | stop
+        for x in stop & every:
+            off[x] = when
+        whole = (whole & set(off)) - stop
+    if not at:
+        return {}
+    k = lambda x: (int(re.match(r"\d+", x)[0]), x)  # noqa: E731
+    return {"at": at, "off": {x: off[x] for x in sorted(off, key=k)}, "wait": sorted(wait, key=k), "add": sorted(add, key=k)}
+
+
 def reparsed(p):
     """A post kept from the earlier file: read its text again, so an improved parser fixes it too (not only fresh posts)."""
     if p.get("cancel") or not p.get("text"):
@@ -676,6 +747,10 @@ def main():
         wx = [w for w in (old or {}).get("weather", []) if w.get("day", "") >= today.isoformat()]
     data = {"date": today.isoformat(), "source": f"https://t.me/{CHANNEL}", "posts": keep, "city": city[-12:],
             "next": {"date": tomorrow.isoformat(), "posts": nxt}, "transport": trn, "info": [], "jobs": jb, "weather": wx, "grid": grid}
+    if trn:
+        trn = {k: v for k, v in trn.items() if k != "now"}
+        now_t = trol_state(dict(data, transport=trn), today.isoformat())
+        data["transport"] = dict(trn, now=now_t) if now_t else trn      # which trolleybuses stand now: the main page reads it ready
     last = today.isoformat() if any(p["items"] and not p.get("cancel") for p in keep) else ann_last(old)
     if last:
         data["ann_d"] = last                        # the last day with announced outages: until today's first one the schedule is only «possible»
