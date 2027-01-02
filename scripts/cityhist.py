@@ -10,7 +10,7 @@ import quiz
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 E = lambda t: html.escape(t).replace("0-х", "0\u2011х")      # noqa: E731  «1890-х» stays on one line
-LIB = {"@L": "https://unalib.ks.ua/files/unalib/File/resources/KHERSON_HISTORY_in_new_street_names.pdf", "@E": "https://euromaidanpress.com/2015/06/23/awesome-ukraine-part-1-scientists-and-innovators/"}
+LIB = {"@M": "https://mycity.kherson.ua/street_kherson", "@L": "https://unalib.ks.ua/files/unalib/File/resources/KHERSON_HISTORY_in_new_street_names.pdf", "@E": "https://euromaidanpress.com/2015/06/23/awesome-ukraine-part-1-scientists-and-innovators/"}
 CITY = json.loads((HERE / "rubrics.json").read_text(encoding="utf-8"))["city"]
 
 FEW, FEWY = 6, 12      # streets of a group and years shown at once, the rest behind a button
@@ -76,8 +76,8 @@ def streets_html():
            '<p class="none" id="stn" hidden>Про цю вулицю ще не написали. Знаєте її історію? Розкажіть у чаті сусідів.</p>')
     for h, p, L in streets():
         out += f'<div class="stg"><h3>{E(h)}</h3><p>{E(p)}</p><div class="stl">' + "".join(
-            f'<div class="st1"><b>{E(n)}</b>{f"<small>колись {E(o)}</small>" if o else ""}<p>{E(w)}</p></div>' for n, o, w, s in L) + f'</div><button type="button" class="btn stm" data-js hidden>Ще {len(L) - FEW} вулиць</button></div>'
-    names = {"unalib.ks.ua": "довідник обласної бібліотеки", "suspilne.media": "Суспільне Херсон", "www.ukrinform.ua": "Укрінформ", "uk.wikipedia.org": "Вікіпедія", "www.encyclopediaofukraine.com": "Енциклопедія України", "osvita.ua": "Освіта.ua", "euromaidanpress.com": "Euromaidan Press"}
+            f'<div class="st1"><b>{E(n)}</b>{f"<small>колись {E(o)}</small>" if o else ""}<p>{E(w)}</p></div>' for n, o, w, s in L) + f'</div><button type="button" class="btn stm" data-js hidden>Показати всі ({len(L)})</button></div>'
+    names = {"unalib.ks.ua": "довідник обласної бібліотеки", "suspilne.media": "Суспільне Херсон", "www.ukrinform.ua": "Укрінформ", "uk.wikipedia.org": "Вікіпедія", "www.encyclopediaofukraine.com": "Енциклопедія України", "mycity.kherson.ua": "Моє місто", "kavun.city": "Кавун.City", "krai.lib.kherson.ua": "Краєзнавство Таврії", "most.ks.ua": "Мост", "grivna.ua": "Гривна", "pivdenukraine.com.ua": "Український південь", "en.wikipedia.org": "Вікіпедія (англійською)", "osvita.ua": "Освіта.ua", "euromaidanpress.com": "Euromaidan Press"}
     seen = {}
     for s in [s for g in streets() for *_, s in g[2]]:
         seen.setdefault(urllib.parse.urlparse(src(s)).netloc, s)      # one link a site is enough for people; the exact one of every line is in streets.txt
